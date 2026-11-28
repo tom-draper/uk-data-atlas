@@ -87,3 +87,4 @@
 ["Northern Ireland Statistics and Research Agency","https://www.nisra.gov.uk/publications/2025-mid-year-population-estimates-northern-ireland-and-estimates-population-aged-85","Open Government Licence v3.0"]
 ["Office for National Statistics","https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/placeofworkbylocalauthorityashetable7","Open Government Licence v3.0"]
 ["Office for National Statistics","https://www.arcgis.com/sharing/rest/content/items/44063437a31c4a068e4757ef50e20dc7/data","Open Government Licence v3.0"]
+["Scottish Government","https://maps.gov.scot/ATOM/shapefiles/SG_DataZoneBdry_2001.zip","Open Government Licence v3.0"]
