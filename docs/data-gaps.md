@@ -181,7 +181,9 @@ collection.
   not recorded. Neither publisher has a predecessor lookup: NRS publishes only
   2022 output-area linkage, not data zone 2011 to 2022. The data-zone
   crosswalk is derived and checked against councils in a built test. The 2001
-  Scottish data-zone edition is absent from the atlas.
+  Scottish data zones are held (6,505 areas, most named by code) but not yet
+  linked to 2011: the Scottish Government's 2001 to 2011 data zone matching
+  file gives population and area overlaps for that.
 - County electoral divisions, integrated care boards, sub-ICB locations and
   fire and rescue authorities still have no events. Their crosswalks connect
   different geographies, so they cannot supply changes between editions.
@@ -377,4 +379,5 @@ What is still out of reach:
    section 5, then compile the other staged population files.
 2. Police Scotland and PSNI recorded crime, once a direct download is found.
 3. Collect official predecessor lookups to link the Scottish data-zone and
-   Senedd constituency events, and add the 2001 Scottish data-zone inventory.
+   Senedd constituency events, and link the 2001 Scottish data zones to 2011
+   through the Scottish Government's matching file.
