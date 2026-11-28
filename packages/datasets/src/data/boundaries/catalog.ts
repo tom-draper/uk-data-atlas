@@ -615,6 +615,18 @@ const CATALOG = {
 				nameKey: "Name",
 				asset: asset("data-zone", "2011-12-sc-bfc"),
 			},
+			{
+				// Held, not served: the 2001 data zones that 2011's replaced.
+				// The API compiles their codes and the few names published;
+				// no dataset is keyed by them.
+				id: "2001-sc-bfc",
+				year: 2001,
+				extent: "sc",
+				codeKey: "DZ_CODE",
+				nameKey: "DZ_NAME",
+				holdReason:
+					"It is published only as a British National Grid shapefile, and no dataset is keyed by 2001 data zones.",
+			},
 		],
 	},
 	superOutputArea: {
