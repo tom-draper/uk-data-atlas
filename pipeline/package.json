@@ -15,6 +15,7 @@
 		"fetch:onspd-county-electoral-divisions": "tsx src/sources/fetch-onspd-county-electoral-divisions.ts",
 		"fetch:weight-sources": "tsx src/sources/fetch-weight-sources.ts",
 		"fetch:boundaries": "tsx --max-old-space-size=3072 src/sources/fetch-ons-boundaries.ts",
+		"fetch:scottish-boundaries": "tsx src/sources/fetch-scottish-boundaries.ts",
 		"typecheck": "tsc --noEmit -p tsconfig.json"
 	},
 	"dependencies": {
