@@ -214,8 +214,8 @@ collection.
       2021 (34,629 rows), Scottish Parliament and Senedd constituencies 2022
       to 2026. Most code-changing splits and merges elsewhere also lack an
       `area` weight.
-    - 12 releases have a later vintage but no one-hop route to it, so have no
-      rows: constituency 2022-12-uk-bgc, data zone 2021-ni, historical
+    - 13 releases have a later vintage but no one-hop route to it, so have no
+      rows: constituency 2022-12-uk-bgc, data zone 2001-sc-bfc and 2021-ni, historical
       constituency 1918, 1945, 1950, 1955, 1974, 1983 and 1997, LSOA
       2011-12-w-bgc, NHS England region 2022-07-en-bgc, ward 2019-12-gb-bgc. Constituency 2022-12, LSOA
       2011-12-w and ward 2019-12-gb still reach the current release through
