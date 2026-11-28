@@ -1,6 +1,11 @@
 {
 	"schemaVersion": 1,
 	"releases": {
+		"dataZone/2001-sc-bfc": {
+			"codeProperty": "DZ_CODE",
+			"nameProperty": "DZ_NAME",
+			"unnamedByCode": true
+		},
 		"dataZone/2011-12-sc-bfc": {
 			"codeProperty": "DataZone",
 			"nameProperty": "Name"

@@ -18,7 +18,7 @@ test("compiles identities from original Shapefile attribute tables", () => {
 		releases: fullRegistry.releases.filter(
 			(release) =>
 				(release.geography === "dataZone" &&
-					release.id === "2011-12-sc-bfc") ||
+					["2001-sc-bfc", "2011-12-sc-bfc"].includes(release.id)) ||
 				(release.geography === "superOutputArea" &&
 					release.id === "2011-ni"),
 		),
@@ -40,6 +40,23 @@ test("compiles identities from original Shapefile attribute tables", () => {
 	);
 	assert.equal(dataZones?.areas.length, 6976);
 	assert.ok(dataZones?.areas.some((area) => area.code === "S01006506"));
+
+	const dataZones2001 = artifacts.find(
+		(artifact) =>
+			artifact.geography === "dataZone" &&
+			artifact.boundaryRelease === "2001-sc-bfc",
+	);
+	assert.equal(dataZones2001?.areas.length, 6505);
+	const byCode = new Map(
+		dataZones2001?.areas.map((area) => [area.code, area.name]),
+	);
+	// Only some councils named their 2001 data zones; the rest go by code.
+	assert.equal(byCode.get("S01002340"), "North Barra");
+	assert.equal(byCode.get("S01000001"), "S01000001");
+	assert.equal(
+		[...byCode].filter(([code, name]) => code !== name).length,
+		1843,
+	);
 
 	const superOutputAreas = artifacts.find(
 		(artifact) =>
