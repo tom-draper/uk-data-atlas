@@ -221,7 +221,8 @@ test("any ward of an old release reaches the current wards in one join", () => {
 test("every older release reaches the current one, bar the releases no carrying crosswalk joins", () => {
 	// Releases with no crosswalk that carries a value to the next one, plus
 	// nhsEnglandRegion 2022-07, whose only crosswalk is area-overlap, which is not
-	// a carrying method, and dataZone 2021-ni, which is not a Scottish release.
+	// a carrying method, dataZone 2021-ni, which is not a Scottish release, and
+	// dataZone 2001-sc-bfc, held until the 2001 to 2011 matching file is linked.
 	const unrouted = all(`SELECT r.geography, r.release FROM area_release r
 		WHERE r.inventory_position > (
 		  SELECT min(x.inventory_position) FROM area_release x WHERE x.geography = r.geography)
@@ -230,6 +231,7 @@ test("every older release reaches the current one, bar the releases no carrying 
 	assert.deepEqual(
 		unrouted.map((row) => `${row.geography}|${row.release}`),
 		[
+			"dataZone|2001-sc-bfc",
 			"dataZone|2021-ni",
 			"historicalConstituency|1918-uk",
 			"historicalConstituency|1945-uk",
