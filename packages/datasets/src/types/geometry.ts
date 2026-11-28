@@ -229,6 +229,12 @@ interface DataZoneProperties2011 {
 	Name: string;
 }
 
+// The Scottish Government's 2001 data zones. Most have a blank DZ_NAME.
+interface DataZoneProperties2001 {
+	DZ_CODE: string;
+	DZ_NAME: string;
+}
+
 // The Scottish Government's 2022 data zones, and NISRA's Census 2021 data
 // zones for Northern Ireland, which share the name but not the code system.
 interface DataZoneProperties2022 {
@@ -508,6 +514,7 @@ export type YearToProperties = {
 	lsoa_2011: LSOAProperties2011;
 	lsoa_2021: LSOAProperties2021;
 	// Scottish Data Zones
+	dataZone_2001: DataZoneProperties2001;
 	dataZone_2011: DataZoneProperties2011;
 	dataZone_ons_2011: DataZoneOnsProperties2011;
 	dataZone_ni_2021: DataZoneNiProperties2021;
