@@ -121,6 +121,60 @@ test("uses a release-specific adapter when a source contains parent fields", () 
 	}
 });
 
+test("names an unnamed area by its code only when its adapter says so", () => {
+	const root = mkdtempSync(join(tmpdir(), "uk-data-atlas-api-"));
+	const directory = join(
+		root,
+		"data/source",
+		"boundaries",
+		"combined-authority",
+		"2025-12-en-bgc",
+	);
+	mkdirSync(directory, { recursive: true });
+	writeFileSync(
+		join(directory, "meta.json"),
+		JSON.stringify({ files: [{ path: "areas.geojson", role: "source" }] }),
+	);
+	writeFileSync(
+		join(directory, "areas.geojson"),
+		JSON.stringify({
+			type: "FeatureCollection",
+			features: [
+				{ properties: { DZ_CODE: "S01000001", DZ_NAME: "" } },
+				{
+					properties: {
+						DZ_CODE: "S01002340",
+						DZ_NAME: "North Barra",
+					},
+				},
+			],
+		}),
+	);
+	const adapter = { codeProperty: "DZ_CODE", nameProperty: "DZ_NAME" };
+
+	try {
+		assert.throws(
+			() =>
+				compileAreas(root, registry, {
+					"combinedAuthority/2025-12-en-bgc": adapter,
+				}),
+			/feature 0 has no usable code or name/,
+		);
+		const { artifacts } = compileAreas(root, registry, {
+			"combinedAuthority/2025-12-en-bgc": {
+				...adapter,
+				unnamedByCode: true,
+			},
+		});
+		assert.deepEqual(artifacts[0].areas, [
+			{ code: "S01000001", name: "S01000001" },
+			{ code: "S01002340", name: "North Barra" },
+		]);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
 test("coalesces matching feature fragments for one official area code", () => {
 	const root = mkdtempSync(join(tmpdir(), "uk-data-atlas-api-"));
 	const directory = join(

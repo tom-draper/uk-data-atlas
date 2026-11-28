@@ -125,7 +125,9 @@ const compileProperties = (
 	const areasByCode = new Map<string, AreaRecord>();
 	for (const [index, properties] of propertiesByFeature.entries()) {
 		const code = stringValue(properties[fields.codeProperty]);
-		const name = stringValue(properties[fields.nameProperty]);
+		const name =
+			stringValue(properties[fields.nameProperty]) ??
+			(adapter?.unnamedByCode ? code : undefined);
 		if (!code || !name) {
 			throw new Error(
 				`${path}: feature ${index} has no usable code or name`,

@@ -3,6 +3,11 @@ import { readFileSync } from "node:fs";
 export type AreaPropertyAdapter = {
 	codeProperty: string;
 	nameProperty: string;
+	/**
+	 * Name an area whose name property is blank by its code, for a release
+	 * that names only some of its areas, such as the 2001 Scottish data zones.
+	 */
+	unnamedByCode?: boolean;
 };
 
 export type AreaAdapterManifest = Record<string, AreaPropertyAdapter>;
@@ -13,7 +18,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isAreaPropertyAdapter = (value: unknown): value is AreaPropertyAdapter =>
 	isRecord(value) &&
 	typeof value.codeProperty === "string" &&
-	typeof value.nameProperty === "string";
+	typeof value.nameProperty === "string" &&
+	(value.unnamedByCode === undefined ||
+		typeof value.unnamedByCode === "boolean");
 
 export const readAreaAdapters = (path: string): AreaAdapterManifest => {
 	const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
