@@ -12,11 +12,11 @@ import { crosswalkSetHash } from "./crosswalkSetHash.ts";
 import { crosswalkWeightsDirectory, crosswalkWeightsPath } from "./paths.ts";
 import { EXACT_EDGE_SQL, SINGLE_TARGET_SQL } from "./exactEdges.ts";
 import { readWeightAtoms } from "./inputs.ts";
-import { releasesWithGeometry } from "./placement.ts";
 import {
 	atomsKey,
 	ensurePlacements,
 	placementFile,
+	placementInputs,
 	readPlacement,
 } from "./placements.ts";
 import { weightAtomsDirectory } from "./storedAtoms.ts";
@@ -73,7 +73,7 @@ export const buildCrosswalkWeights = async (
 			toGeography: string;
 			toRelease: string;
 		}>;
-		const inputHash = releasesWithGeometry(root);
+		const inputHash = placementInputs(root);
 		const atoms = await readWeightAtoms(root);
 		buildLog.info(
 			`Weight atoms: ${formatCount(atoms.postcodes)} postcodes and ${formatCount(atoms.count - atoms.postcodes)} output areas without one`,

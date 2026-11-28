@@ -420,6 +420,16 @@ const crosswalkWeightInputs = (root) => {
 			"oa-2022-sc/oa-2022-sc-pwc.csv",
 		),
 		sourceDir("council-tax-stock", "2026/CTSOP1_1_2026_03_31.csv"),
+		// The postcode lookups that place atoms in releases with no boundaries:
+		// POSTCODE_LOOKUP_PLACEMENTS in crosswalk-weights/postcodeLookupPlacement.ts.
+		sourceDir(
+			"lookups",
+			"postcode-to-county-electoral-division/2017-05-en/meta.json",
+		),
+		sourceDir(
+			"lookups",
+			"postcode-to-county-electoral-division/2017-05-en/postcode-county-electoral-division.csv.gz",
+		),
 		...(edition
 			? [
 					`postcodes/onspd/${edition}/meta.json`,

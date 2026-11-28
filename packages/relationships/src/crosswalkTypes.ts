@@ -237,6 +237,11 @@ export type PostcodeOverlapCrosswalkArtifact = CrosswalkArtifactBase & {
 			side: "from" | "to";
 			geography: string;
 			boundaryRelease: string;
+			/**
+			 * The geometry the atoms were placed in, or for a release with no
+			 * boundaries, `postcode-lookup:` and the hash of the official postcode
+			 * lookup that placed them.
+			 */
 			geometryInput: string;
 		}>;
 	};

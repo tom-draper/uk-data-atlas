@@ -10,7 +10,10 @@ import {
 import { join } from "node:path";
 import { labelsFor, round } from "../geographies/areaOverlap.ts";
 import { MEASURES } from "../crosswalk-weights/atoms.ts";
-import { readPlacement } from "../crosswalk-weights/placements.ts";
+import {
+	placementInputs,
+	readPlacement,
+} from "../crosswalk-weights/placements.ts";
 import {
 	readStoredAtoms,
 	weightAtomsDirectory,
@@ -57,13 +60,21 @@ export const compilePostcodeOverlapCrosswalk = (
 ): PostcodeOverlapCrosswalkArtifact => {
 	const atoms = readStoredAtoms(repositoryRoot);
 	const directory = join(weightAtomsDirectory(repositoryRoot), "placements");
+	const inputOf = placementInputs(
+		repositoryRoot,
+		(geography, boundaryRelease) =>
+			geometrySources.get(releaseKey(geography, boundaryRelease))
+				?.inputHash,
+	);
 	const side = (endpoint: PostcodeOverlapCrosswalkAdapter["from"]) => {
-		const geometryInput = geometrySources.get(
-			releaseKey(endpoint.geography, endpoint.boundaryRelease),
-		)?.inputHash;
+		// The release's geometry, or the postcode lookup that places atoms in it.
+		const geometryInput = inputOf(
+			endpoint.geography,
+			endpoint.boundaryRelease,
+		);
 		if (geometryInput === undefined)
 			throw new Error(
-				`${adapter.id}: ${endpoint.geography}/${endpoint.boundaryRelease} has no geometry to place postcodes in.`,
+				`${adapter.id}: ${endpoint.geography}/${endpoint.boundaryRelease} has no geometry or postcode lookup to place postcodes in.`,
 			);
 		const placement = readPlacement(
 			[directory],
