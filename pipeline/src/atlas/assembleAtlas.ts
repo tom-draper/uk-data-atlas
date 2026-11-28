@@ -3,7 +3,10 @@ import { writeAreaHierarchy } from "../storage/areaHierarchy.ts";
 import { writePlaceLocations } from "../storage/placeLocations.ts";
 import { writeAreaLocations } from "../storage/areaLocations.ts";
 import { buildProvenance } from "./buildProvenance.ts";
-import { weightInputPaths } from "../storage/crosswalkInputSources.ts";
+import {
+	postcodeLookupsOf,
+	weightInputPaths,
+} from "../storage/crosswalkInputSources.ts";
 import { statisticsReadPathTables } from "../storage/statisticsReadPathTables.ts";
 import { writeSqliteTables } from "@uk-data-atlas/artifacts";
 import type { StatisticsReadPath } from "@uk-data-atlas/measures";
@@ -236,17 +239,31 @@ export function assembleAtlas(
 				const addWeightInput = database.prepare(
 					"INSERT INTO crosswalk_weight_input VALUES (?, ?, ?)",
 				);
+				const provenanceOf = database.prepare(
+					"SELECT provenance FROM crosswalk WHERE id = ?",
+				);
 				for (const row of database
 					.prepare(
 						"SELECT DISTINCT crosswalk_id, basis_id FROM weights_component.crosswalk_weight",
 					)
-					.iterate())
-					for (const input of weightInputPaths(root))
+					.all()) {
+					const provenance = provenanceOf.get(
+						row.crosswalk_id as number,
+					)?.provenance;
+					for (const input of [
+						...weightInputPaths(root),
+						...postcodeLookupsOf(
+							typeof provenance === "string"
+								? JSON.parse(provenance)
+								: null,
+						),
+					])
 						addWeightInput.run(
 							row.crosswalk_id as number,
 							row.basis_id as string,
 							input,
 						);
+				}
 			}
 			// Every converted series is marked as one, and none of its values
 			// as observed, or the copy fails.

@@ -3,6 +3,11 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { placeInRelease, releasesWithGeometry } from "./placement.ts";
+import {
+	placeByPostcodeLookup,
+	postcodeLookupInput,
+	postcodeLookupInputs,
+} from "./postcodeLookupPlacement.ts";
 import type { WeightAtoms } from "./atoms.ts";
 import type { Placement } from "./weigh.ts";
 import { readJsonSync } from "../lib/json.ts";
@@ -30,6 +35,27 @@ const fileOf = (
 	geography: string,
 	boundaryRelease: string,
 ) => join(directory, `${geography}__${boundaryRelease}.i32`);
+
+/**
+ * The input each release's placement is keyed by: its geometry, or for a
+ * release placed by postcode lookup, that lookup (see
+ * postcodeLookupPlacement.ts), even when the release has a names-only
+ * geometry source. Undefined for a release with neither, or whose lookup is
+ * not fetched.
+ */
+export const placementInputs = (
+	root: string,
+	geometryInput: (
+		geography: string,
+		boundaryRelease: string,
+	) => string | undefined = releasesWithGeometry(root),
+) => {
+	const lookupInput = postcodeLookupInputs(root);
+	return (geography: string, boundaryRelease: string) =>
+		postcodeLookupInput(geography, boundaryRelease) === undefined
+			? geometryInput(geography, boundaryRelease)
+			: lookupInput(geography, boundaryRelease);
+};
 
 /** Raise when the placement rules change, so kept placements are made again. */
 const PLACEMENT_VERSION = 2;
@@ -76,7 +102,7 @@ export const readPlacement = (
  */
 export const ensurePlacements = async (
 	root: string,
-	atoms: Pick<WeightAtoms, "longitude" | "latitude">,
+	atoms: Pick<WeightAtoms, "longitude" | "latitude" | "count" | "postcodes">,
 	releases: ReadonlyArray<{ geography: string; boundaryRelease: string }>,
 	directories: readonly string[],
 	{
@@ -91,7 +117,7 @@ export const ensurePlacements = async (
 	} = {},
 ) => {
 	const key = atomsKey(atoms);
-	const geometryInput = releasesWithGeometry(root);
+	const inputOf = placementInputs(root);
 	const longitudes = new Float64Array(
 		new SharedArrayBuffer(atoms.longitude.byteLength),
 	);
@@ -102,10 +128,13 @@ export const ensurePlacements = async (
 	latitudes.set(atoms.latitude);
 	mkdirSync(directories[0]!, { recursive: true });
 	for (const release of releases) {
-		const input = geometryInput(release.geography, release.boundaryRelease);
+		const byLookup =
+			postcodeLookupInput(release.geography, release.boundaryRelease) !==
+			undefined;
+		const input = inputOf(release.geography, release.boundaryRelease);
 		if (input === undefined)
 			throw new Error(
-				`No geometry for ${release.geography}/${release.boundaryRelease}`,
+				`No geometry or postcode lookup for ${release.geography}/${release.boundaryRelease}`,
 			);
 		const expected = { atomsKey: key, geometryInput: input };
 		if (
@@ -120,13 +149,20 @@ export const ensurePlacements = async (
 			onPlaced?.(release, undefined);
 			continue;
 		}
-		const result = await placeInRelease({
-			root,
-			geography: release.geography,
-			boundaryRelease: release.boundaryRelease,
-			longitudes: longitudes.buffer as SharedArrayBuffer,
-			latitudes: latitudes.buffer as SharedArrayBuffer,
-		});
+		const result = byLookup
+			? await placeByPostcodeLookup(
+					root,
+					release.geography,
+					release.boundaryRelease,
+					atoms,
+				)
+			: await placeInRelease({
+					root,
+					geography: release.geography,
+					boundaryRelease: release.boundaryRelease,
+					longitudes: longitudes.buffer as SharedArrayBuffer,
+					latitudes: latitudes.buffer as SharedArrayBuffer,
+				});
 		const file = fileOf(
 			directories[0]!,
 			release.geography,

@@ -4,6 +4,7 @@ import type { SqliteTable } from "@uk-data-atlas/artifacts";
 import { IdRegistries } from "../ids/idRegistries.ts";
 import { SOURCES, sourceDir, sourceInput } from "@uk-data-atlas/datasets";
 import { onspdEdition } from "../crosswalk-weights/atoms.ts";
+import { postcodeLookupInput } from "../crosswalk-weights/postcodeLookupPlacement.ts";
 
 /** Inputs used to construct postcode atoms, including their placement and counts. */
 export function weightInputPaths(root: string): string[] {
@@ -36,6 +37,23 @@ export function weightInputPaths(root: string): string[] {
 		sourceDir("council-tax-stock", "2026/CTSOP1_1_2026_03_31.csv"),
 	];
 }
+
+/**
+ * The postcode lookups that placed a postcode-overlap crosswalk's atoms in a
+ * release with no boundaries, from the inputs its provenance records.
+ */
+export const postcodeLookupsOf = (provenance: unknown): string[] => {
+	const inputs = (provenance as { inputs?: unknown } | null)?.inputs;
+	if (!Array.isArray(inputs)) return [];
+	return inputs.flatMap((input) => {
+		const lookup =
+			typeof input?.geometryInput === "string" &&
+			input.geometryInput.startsWith("postcode-lookup:")
+				? postcodeLookupInput(input.geography, input.boundaryRelease)
+				: undefined;
+		return lookup ? [lookup] : [];
+	});
+};
 
 type Metadata = {
 	publisher: string;
@@ -107,6 +125,8 @@ export function crosswalkInputSourceTables(
 							: JSON.parse(String(row.provenance));
 					if (typeof p?.population?.input === "string")
 						inputs.add(p.population.input);
+					for (const lookup of postcodeLookupsOf(p))
+						inputs.add(lookup);
 				}
 				const insert = db.prepare(
 					"INSERT OR IGNORE INTO source (id, publisher, url, licence, licence_url, citation) VALUES (?, ?, ?, ?, ?, ?)",
@@ -161,7 +181,10 @@ export function crosswalkInputSourceTables(
 							: JSON.parse(String(row.provenance));
 					const inputs =
 						row.method === "postcode-overlap"
-							? (atoms ??= weightInputPaths(root))
+							? [
+									...(atoms ??= weightInputPaths(root)),
+									...postcodeLookupsOf(provenance),
+								]
 							: typeof provenance?.population?.input === "string"
 								? [provenance.population.input]
 								: [];
