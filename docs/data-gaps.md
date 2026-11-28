@@ -184,12 +184,15 @@ collection.
   Scottish data zones are held (6,505 areas, most named by code) but not yet
   linked to 2011: the Scottish Government's 2001 to 2011 data zone matching
   file gives population and area overlaps for that.
-- County electoral divisions 2023 to 2025 and integrated care boards 2023 to
-  2026 are linked through derived postcode-overlap crosswalks: 124 and 3
-  events. The 2017 divisions are names only, with no route. Sub-ICB locations
-  and fire and rescue authorities still have no events: their crosswalks
-  connect different geographies, so they cannot supply changes between
-  editions.
+- County electoral divisions 2017 to 2023 and 2023 to 2025, and integrated
+  care boards 2023 to 2026, are linked through derived postcode-overlap
+  crosswalks: 516, 124 and 3 events. The 2017 divisions have no boundaries, so
+  their postcodes are placed by the February 2018 ONSPD, which the pipeline's
+  `fetch:onspd-county-electoral-divisions` script downloads. 352 of their 353
+  endings are the divisions of the six counties that became unitary by 2023.
+  Sub-ICB locations and fire and rescue authorities still have no events:
+  their crosswalks connect different geographies, so they cannot supply
+  changes between editions.
 - Local authorities 2009 have 380 recodings to the GSS codes, linked through
   the postcode overlap.
 - Very few events elsewhere: Senedd constituencies have 3 and ITL1 has 1.
@@ -204,17 +207,17 @@ collection.
 - An event is a point in time. `area_version` validity is only known for the
   four recorded polling dates (task 3).
 - How much each area changed between releases (`area_change_extent`, task 34) has gaps:
-    - Land is null on 58,951 of 689,562 rows. No pair with only an official
-      lookup has measured land: local authorities 2009 to 2011, 2022-12 to
+    - Land is null on 60,318 of 690,929 rows. County electoral divisions 2017
+      to 2023 (1,367 rows) have no 2017 boundaries to measure. No pair with
+      only an official lookup has measured land: local authorities 2009 to 2011, 2022-12 to
       2023-05 and 2024-12 to 2025-05, LSOA 2001 to 2011 splits, LSOA 2011 to
       2021 (34,629 rows), Scottish Parliament and Senedd constituencies 2022
       to 2026. Most code-changing splits and merges elsewhere also lack an
       `area` weight.
-    - 13 releases have a later vintage but no one-hop route to it, so have no
-      rows: constituency 2022-12-uk-bgc, county electoral division
-      2017-05-en-names, data zone 2021-ni, historical constituency 1918, 1945,
-      1950, 1955, 1974, 1983 and 1997, LSOA 2011-12-w-bgc, NHS England region
-      2022-07-en-bgc, ward 2019-12-gb-bgc. Constituency 2022-12, LSOA
+    - 12 releases have a later vintage but no one-hop route to it, so have no
+      rows: constituency 2022-12-uk-bgc, data zone 2021-ni, historical
+      constituency 1918, 1945, 1950, 1955, 1974, 1983 and 1997, LSOA
+      2011-12-w-bgc, NHS England region 2022-07-en-bgc, ward 2019-12-gb-bgc. Constituency 2022-12, LSOA
       2011-12-w and ward 2019-12-gb still reach the current release through
       crosswalk chains.
     - The 171 LSOAs of 2001 that merged in 2011 have no successor row.
