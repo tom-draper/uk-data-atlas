@@ -22,6 +22,9 @@ export const NORTHERN_IRELAND_REASON =
 	"no postcodes in ONSPD for Northern Ireland";
 const NO_RESIDENTS_REASON = "no residents placed in the source";
 const NO_TARGET_REASON = "no pair holds the source's residents";
+/** The target release has no area where the source's residents live. */
+const OUTSIDE_TARGET_REASON =
+	"the target release does not cover the source's residents";
 
 const COUNT = MEASURES.length;
 const POPULATION = MEASURES.indexOf("population");
@@ -126,7 +129,9 @@ export const compilePostcodeOverlapCrosswalk = (
 		} else {
 			const reason =
 				people > 0
-					? NO_TARGET_REASON
+					? inPairs > 0
+						? NO_TARGET_REASON
+						: OUTSIDE_TARGET_REASON
 					: code.startsWith("N")
 						? NORTHERN_IRELAND_REASON
 						: NO_RESIDENTS_REASON;
