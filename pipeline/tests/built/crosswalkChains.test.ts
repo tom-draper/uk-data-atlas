@@ -230,7 +230,6 @@ test("every older release reaches the current one, bar the releases no carrying 
 	assert.deepEqual(
 		unrouted.map((row) => `${row.geography}|${row.release}`),
 		[
-			"countyElectoralDivision|2017-05-en-names",
 			"dataZone|2021-ni",
 			"historicalConstituency|1918-uk",
 			"historicalConstituency|1945-uk",
