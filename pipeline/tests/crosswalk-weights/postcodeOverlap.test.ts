@@ -46,7 +46,10 @@ const adapter = (minimumShare: number): PostcodeOverlapCrosswalkAdapter => ({
  *   A: atoms 0-5, in X (0-3) and Y (4-5)   B: atoms 6-8, all in Y
  *   C: atom 9, in Z                         one atom of A is in no constituency
  */
-const fixture = (context: { onTestFinished: (run: () => void) => void }) => {
+const fixture = (
+	context: { onTestFinished: (run: () => void) => void },
+	inNoConstituency: readonly number[] = [5],
+) => {
 	const root = mkdtempSync(join(tmpdir(), "postcode-overlap-"));
 	context.onTestFinished(() =>
 		rmSync(root, { recursive: true, force: true }),
@@ -100,7 +103,7 @@ const fixture = (context: { onTestFinished: (run: () => void) => void }) => {
 		"constituency",
 		["X", "Y", "Z"],
 		[0, 0, 0, 0, 1, 1, 1, 1, 1, 2].map((value, at) =>
-			at === 5 ? -1 : value,
+			inNoConstituency.includes(at) ? -1 : value,
 		),
 		"constituency-input",
 	);
@@ -173,6 +176,25 @@ test("every target holding a source's people is an edge, weighed by residents an
 			},
 		],
 	});
+});
+
+test("a source whose people are all outside the target release says so", (context) => {
+	// C's only atom is in no constituency, as in an area the target omits.
+	const { root, sources, lookup } = fixture(context, [5, 9]);
+	const artifact = compilePostcodeOverlapCrosswalk(
+		root,
+		adapter(0.001),
+		sources,
+		lookup,
+	);
+	assert.deepEqual(artifact.records[2]!.targets, []);
+	assert.deepEqual(artifact.validation.coverage.unplacedReasons, [
+		{ reason: "no postcodes in ONSPD for Northern Ireland", count: 1 },
+		{
+			reason: "the target release does not cover the source's residents",
+			count: 1,
+		},
+	]);
 });
 
 test("a pair under the minimum share on every basis is dropped and the rest renormalised", (context) => {
