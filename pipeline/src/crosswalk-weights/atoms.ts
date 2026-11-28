@@ -70,6 +70,19 @@ const sum = (values: Iterable<number>) => {
 	return total;
 };
 
+/**
+ * Whether a postcode row becomes an atom: live, small-user, with a grid
+ * reference and an output area. Atoms keep the order of the rows that pass.
+ */
+export const isAtomRow = (
+	row: PostcodeRow,
+): row is PostcodeRow & { easting: number; northing: number } =>
+	!row.terminated &&
+	!row.largeUser &&
+	row.easting !== undefined &&
+	row.northing !== undefined &&
+	row.outputArea !== "";
+
 /** Build the atoms from counts and a stream of postcode rows (any order). */
 export const buildWeightAtoms = async (
 	counts: OutputAreaCounts,
@@ -99,14 +112,7 @@ export const buildWeightAtoms = async (
 	let used = 0;
 	let areaAtoms = new Int32Array(Math.max(codes.length, 1));
 	for await (const row of rows) {
-		if (
-			row.terminated ||
-			row.largeUser ||
-			row.easting === undefined ||
-			row.northing === undefined ||
-			row.outputArea === ""
-		)
-			continue;
+		if (!isAtomRow(row)) continue;
 		const area = at(row.outputArea);
 		if (area >= areaAtoms.length) {
 			const grown = new Int32Array(
