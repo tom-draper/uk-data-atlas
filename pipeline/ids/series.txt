@@ -11888,3 +11888,10 @@ census-2022-scotland-uv902/census-2022-scotland-uv902/dataZone:2022-sc-bfc/censu
 census-2022-scotland-uv902/census-2022-scotland-uv902/dataZone:2022-sc-bfc/census-2022-scotland-uv902=all-households~converted:country:2025-12-uk-bgc
 census-2022-scotland-uv902/census-2022-scotland-uv902/dataZone:2022-sc-bfc/census-2022-scotland-uv902=household-contains-at-least-one-uk-armed-forces-veteran~converted:country:2025-12-uk-bgc
 census-2022-scotland-uv902/census-2022-scotland-uv902/dataZone:2022-sc-bfc/census-2022-scotland-uv902=household-contains-no-uk-armed-forces-veterans~converted:country:2025-12-uk-bgc
+local-election/electorate/countyElectoralDivision:2017-05-en-names~converted:localAuthority:2026-05-uk-bgc
+local-election/party-votes/countyElectoralDivision:2017-05-en-names/party=lab~converted:localAuthority:2026-05-uk-bgc
+local-election/party-votes/countyElectoralDivision:2017-05-en-names/party=con~converted:localAuthority:2026-05-uk-bgc
+local-election/party-votes/countyElectoralDivision:2017-05-en-names/party=ld~converted:localAuthority:2026-05-uk-bgc
+local-election/party-votes/countyElectoralDivision:2017-05-en-names/party=green~converted:localAuthority:2026-05-uk-bgc
+local-election/party-votes/countyElectoralDivision:2017-05-en-names/party=ukip~converted:localAuthority:2026-05-uk-bgc
+local-election/turnout/countyElectoralDivision:2017-05-en-names~converted:localAuthority:2026-05-uk-bgc
