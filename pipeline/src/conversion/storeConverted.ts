@@ -1,6 +1,12 @@
 import { mkdirSync, renameSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import {
+	SERIES_GAP_REASONS,
+	codeCheckSql,
+	codeOf,
+	decodeSql,
+} from "@uk-data-atlas/atlas-db";
 import type { IdRegistries } from "../ids/idRegistries.ts";
 import type { ConvertedSeries } from "./convertSeries.ts";
 import type { ConversionRule, MeasureRow } from "./rules.ts";
@@ -13,6 +19,9 @@ import { BACKTEST_SCHEMA, BACKTEST_TABLES } from "./storeBacktest.ts";
  * from the id registry when `assemble-atlas` copies them in, as every other
  * series does.
  */
+
+/** A gap's reason is stored as its code in `SERIES_GAP_REASONS`. */
+const GAP_REASON_CHECK = codeCheckSql(SERIES_GAP_REASONS, "reason");
 
 /** The references are left out of the component, which holds no table to refer to. */
 const measureConversion = (measure = "", basis = "") => `
@@ -64,7 +73,7 @@ CREATE TABLE converted_observation (
 	PRIMARY KEY (n, area_version_id, period_id)) WITHOUT ROWID, STRICT;
 CREATE TABLE converted_gap (
 	n INTEGER NOT NULL, area_version_id INTEGER NOT NULL, period_id INTEGER NOT NULL,
-	reason TEXT NOT NULL,
+	reason INTEGER NOT NULL CHECK (${GAP_REASON_CHECK}),
 	PRIMARY KEY (n, area_version_id, period_id)) WITHOUT ROWID, STRICT;
 ${measureConversion()}
 ${conversionSkip()}
@@ -87,7 +96,8 @@ ${BACKTEST_SCHEMA}
  * - `series_estimate`: each estimated value's share that took a split or a
  *   pruned pair, so `1 - estimated_share` of it was regrouped exactly. A
  *   regrouped value has no row. This is where per-value uncertainty belongs.
- * - `series_gap`: the areas it has no value for, and why. The area is one of
+ * - `series_gap`: the areas it has no value for, and why, as the reason's
+ *   code in `SERIES_GAP_REASONS` (`v_series_gap` shows it). The area is one of
  *   the series' own release, except where the reason is `not-carried`, when
  *   it is the source area whose value no crosswalk carried.
  * - `measure_conversion`: the rule of every measure, with the reason a
@@ -125,8 +135,10 @@ CREATE TABLE series_gap (
 	series_id INTEGER NOT NULL REFERENCES series(id),
 	area_version_id INTEGER NOT NULL REFERENCES area_version(id),
 	period_id INTEGER NOT NULL REFERENCES period(id),
-	reason TEXT NOT NULL,
+	reason INTEGER NOT NULL CHECK (${GAP_REASON_CHECK}),
 	PRIMARY KEY (series_id, area_version_id, period_id)) WITHOUT ROWID, STRICT;
+CREATE VIEW v_series_gap AS SELECT series_id, area_version_id, period_id,
+	${decodeSql(SERIES_GAP_REASONS, "reason")} AS reason FROM series_gap;
 ${measureConversion(" REFERENCES measure(id)", " REFERENCES weight_basis(id)")}
 ${conversionSkip(" REFERENCES area_release(id)", " REFERENCES dataset(id)", " REFERENCES measure(id)")}
 ${BACKTEST_SCHEMA}
@@ -253,7 +265,12 @@ export const openConvertedWriter = (path: string) => {
 					estimatedShareOf(o),
 				);
 			for (const g of converted.gaps)
-				gap.run(n, g.area, g.period, g.reason);
+				gap.run(
+					n,
+					g.area,
+					g.period,
+					codeOf(SERIES_GAP_REASONS, g.reason),
+				);
 		},
 		finish() {
 			database.exec("COMMIT");

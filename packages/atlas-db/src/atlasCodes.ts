@@ -44,7 +44,7 @@ export type CrosswalkEdgeChange = (typeof CROSSWALK_EDGE_CHANGES)[number];
 /** The stored code for `name`; throws on a name outside the list. */
 export const codeOf = <Name extends string>(
 	names: readonly Name[],
-	name: Name,
+	name: NoInfer<Name>,
 ): number => {
 	const index = names.indexOf(name);
 	if (index < 0)

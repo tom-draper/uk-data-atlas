@@ -54,7 +54,7 @@ CREATE TABLE measure_break (measure_id INTEGER NOT NULL REFERENCES measure(id), 
 CREATE TABLE series_source (series_id INTEGER NOT NULL REFERENCES series(id), source_id INTEGER NOT NULL REFERENCES source(id), via TEXT NOT NULL, vias TEXT NOT NULL, depth INTEGER NOT NULL, PRIMARY KEY (series_id, source_id)) WITHOUT ROWID;
 CREATE TABLE series_source_licence (series_id INTEGER NOT NULL REFERENCES series(id), source_id INTEGER NOT NULL REFERENCES source(id), licence_id TEXT NOT NULL, PRIMARY KEY (series_id, source_id, licence_id)) WITHOUT ROWID;
 CREATE TABLE series_notice (series_id INTEGER NOT NULL REFERENCES series(id), source_id INTEGER NOT NULL REFERENCES source(id), notice TEXT NOT NULL, PRIMARY KEY (series_id, source_id, notice)) WITHOUT ROWID;
-CREATE TABLE series_gap (series_id INTEGER NOT NULL REFERENCES series(id), area_version_id INTEGER NOT NULL REFERENCES area_version(id), period_id INTEGER NOT NULL REFERENCES period(id), reason TEXT NOT NULL, PRIMARY KEY (series_id, area_version_id, period_id)) WITHOUT ROWID;
+CREATE TABLE series_gap (series_id INTEGER NOT NULL REFERENCES series(id), area_version_id INTEGER NOT NULL REFERENCES area_version(id), period_id INTEGER NOT NULL REFERENCES period(id), reason INTEGER NOT NULL, PRIMARY KEY (series_id, area_version_id, period_id)) WITHOUT ROWID;
 CREATE TABLE conversion_skip (dataset_id INTEGER NOT NULL REFERENCES dataset(id), measure_id INTEGER NOT NULL REFERENCES measure(id), source_release_id INTEGER NOT NULL REFERENCES area_release(id), target_release_id INTEGER NOT NULL REFERENCES area_release(id), reason TEXT NOT NULL, series INTEGER NOT NULL, PRIMARY KEY (dataset_id, measure_id, source_release_id, target_release_id, reason)) WITHOUT ROWID;
 CREATE TABLE weight_basis (id TEXT NOT NULL PRIMARY KEY, label TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE, from_release_id INTEGER NOT NULL REFERENCES area_release(id), to_release_id INTEGER NOT NULL REFERENCES area_release(id), basis_id TEXT REFERENCES weight_basis(id));
@@ -142,7 +142,7 @@ INSERT INTO series_source VALUES (1, 1, 'dataset', 'dataset', 0), (2, 1, 'datase
 INSERT INTO series_source_licence VALUES (1, 1, 'ogl-3.0'), (7, 1, 'cc-by-sa-3.0');
 INSERT INTO series_notice VALUES (1, 1, 'Contains OS data');
 INSERT INTO series_coverage VALUES (1, 1, 3, 2, 3, 'E'), (2, 1, 2, 2, 3, 'E'), (3, 2, 1, 1, 3, 'E'), (4, 1, 1, 1, 3, 'E'), (4, 2, 1, 1, 3, 'E'), (5, 1, 1, 1, 3, 'E'), (6, 1, 1, 1, 3, 'E'), (7, 3, 2, 2, 3, 'E'), (7, 4, 1, 1, 3, 'E'), (8, 1, 2, 2, 3, 'E'), (9, 1, 1, 1, 3, 'E');
-INSERT INTO series_gap VALUES (1, 3, 1, 'suppressed'), (4, 2, 2, 'missing'), (7, 3, 3, 'missing'), (7, 3, 4, 'missing');
+INSERT INTO series_gap VALUES (1, 3, 1, 1), (4, 2, 2, 4), (7, 3, 3, 4), (7, 3, 4, 4);
 INSERT INTO conversion_skip VALUES (1, 1, 1, 1, 'no-route', 2), (3, 2, 1, 1, 'no-values', 1);
 INSERT INTO weight_basis VALUES ('pop', 'Population');
 INSERT INTO crosswalk VALUES (1, 'x', 1, 1, 'pop');
