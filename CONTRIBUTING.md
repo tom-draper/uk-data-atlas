@@ -66,7 +66,7 @@ calls `console.log`, `console.info` or `console.warn` directly.
 the stage's own output by two spaces:
 
 ```text
-Data build: 44 stages, 12 to run, 32 unchanged
+Data build: 55 stages, 12 to run, 43 unchanged
 
 sources: unchanged, skipped
 datasets: running (2 of 12)
@@ -74,7 +74,7 @@ datasets: running (2 of 12)
   Compiled 322 datasets into data/build/datasets in 1m 07s
 datasets: done in 1m 07s
 
-Data build done in 1h 02m (12 ran, 32 unchanged)
+Data build done in 1h 02m (12 ran, 43 unchanged)
 Slowest stages:
   boundary-tiles  41m 10s
   datasets        1m 07s
