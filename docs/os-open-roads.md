@@ -4,6 +4,12 @@ The map streams roads as vector tiles. Do not turn the nationwide OS Open Roads
 release into a single GeoJSON asset: it is too large to download and parse in a
 browser.
 
+**Status: switched off.** The roads dataset is hidden everywhere, including a
+development checkout with a tile URL set, by `ROADS_DATASET_ENABLED = false` in
+`lib/data/networks/catalog.ts`. It stays off until a production tile host is
+chosen. To try it locally, follow the steps below and set that constant to
+`true` in your working copy.
+
 ## Provisioning
 
 1. Download the current **Vector Tiles (MBTiles)** release from the [OS Data
@@ -22,8 +28,8 @@ browser.
     MBTiles use the `road_link` source layer and provide road tiles from zoom 9
     through 14.
 
-4. Put the resulting values in local `.env` (already configured for the local
-   server) and restart `pnpm dev` after changing them:
+4. Put these values in your local `.env` (`.env.example` leaves the tile URL
+   empty) and restart `pnpm dev` after changing them:
 
     ```dotenv
     NEXT_PUBLIC_OS_OPEN_ROADS_TILE_URL=http://localhost:8080/data/oproad_gb/{z}/{x}/{y}.pbf
@@ -33,11 +39,13 @@ browser.
 For production, host the MBTiles (or an equivalent PMTiles/vector-tile
 conversion) behind a public CORS-enabled tile service and replace the local URL
 with its URL template. Do not deploy the local Docker setup as the production
-tile host.
+tile host. The boundary tiles are already served as PMTiles by Nginx (see
+[deploy/README.md](../deploy/README.md)), so converting the roads to PMTiles
+and serving them the same way is the likely route.
 
-**OS Open Roads** is a first-class Transport dataset. Its chart card selects
-the network on the map; until the tile URL is configured, the card clearly
-shows that hosting still needs to be set up. The map uses the supplied
+Once enabled, **OS Open Roads** is a Transport dataset. Its chart card selects
+the network on the map, and it is listed only when the tile URL is configured.
+The map uses the supplied
 `road_classification` attribute for styling: motorways are blue, A roads red,
 B roads amber, and the remaining local and unclassified roads grey.
 
