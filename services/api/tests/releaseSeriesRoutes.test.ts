@@ -38,7 +38,7 @@ database.exec(`
 	CREATE TABLE series_conversion (series_id INTEGER PRIMARY KEY, rule TEXT, basis_id TEXT, exact INTEGER, exact_share REAL, coverage REAL, note TEXT);
 	CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, slug TEXT);
 	CREATE TABLE series_crosswalk (series_id INTEGER, position INTEGER, crosswalk_id INTEGER, reversed INTEGER);
-	CREATE TABLE series_gap (series_id INTEGER, area_version_id INTEGER, period_id INTEGER, reason TEXT);
+	CREATE TABLE series_gap (series_id INTEGER, area_version_id INTEGER, period_id INTEGER, reason INTEGER);
 	CREATE TABLE series_estimate (series_id INTEGER, area_version_id INTEGER, period_id INTEGER, estimated_share REAL);
 	CREATE TABLE measure_conversion (measure_id INTEGER PRIMARY KEY, rule TEXT, split_basis_id TEXT, reason TEXT);
 	CREATE TABLE conversion_skip (dataset_id INTEGER, measure_id INTEGER, source_release_id INTEGER, target_release_id INTEGER, reason TEXT, series INTEGER);
@@ -59,7 +59,7 @@ database.exec(`
 		(2, 12, 3, 93000, 1, NULL, NULL), (2, 22, 3, 5000, 1, NULL, NULL),
 		(10, 12, 1, 92000, 6, NULL, NULL), (10, 12, 2, 92500, 6, NULL, NULL),
 		(10, 22, 1, 4800, 2, 4500, 5100);
-	INSERT INTO series_gap VALUES (10, 22, 2, 'missing-input');
+	INSERT INTO series_gap VALUES (10, 22, 2, 4);
 	INSERT INTO series_estimate VALUES (10, 22, 1, 1);
 	INSERT INTO series_input VALUES (10, 1, 'value');
 	INSERT INTO series_conversion VALUES (10, 'sum', 'population', 0, 0.99, 1, NULL);

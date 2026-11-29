@@ -190,12 +190,17 @@ test("a copied series is marked converted, names its inputs, and holds no observ
 		period_id: 2,
 		estimated_share: 0.25,
 	});
+	// The reason is stored as its code, and the view gives its name.
 	assert.deepEqual(one("SELECT * FROM series_gap"), {
 		series_id: 50,
 		area_version_id: 202,
 		period_id: 2,
-		reason: "unmeasured-split",
+		reason: 2,
 	});
+	assert.equal(
+		one("SELECT reason FROM v_series_gap").reason,
+		"unmeasured-split",
+	);
 	// The series keeps the members of the one it derives from.
 	assert.deepEqual(
 		one(

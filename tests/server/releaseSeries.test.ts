@@ -32,7 +32,7 @@ const atlas = () => {
 		CREATE TABLE series_conversion (series_id INTEGER PRIMARY KEY, rule TEXT, basis_id TEXT, exact INTEGER, exact_share REAL, coverage REAL, note TEXT);
 		CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, slug TEXT);
 		CREATE TABLE series_crosswalk (series_id INTEGER, position INTEGER, crosswalk_id INTEGER, reversed INTEGER);
-		CREATE TABLE series_gap (series_id INTEGER, area_version_id INTEGER, period_id INTEGER, reason TEXT);
+		CREATE TABLE series_gap (series_id INTEGER, area_version_id INTEGER, period_id INTEGER, reason INTEGER);
 		CREATE TABLE series_estimate (series_id INTEGER, area_version_id INTEGER, period_id INTEGER, estimated_share REAL);
 		CREATE TABLE measure_conversion (measure_id INTEGER PRIMARY KEY, rule TEXT, split_basis_id TEXT, reason TEXT);
 		CREATE TABLE conversion_skip (dataset_id INTEGER, measure_id INTEGER, source_release_id INTEGER, target_release_id INTEGER, reason TEXT, series INTEGER);
@@ -275,7 +275,7 @@ describe("a measure's series rebuilt on one boundary release", () => {
 			INSERT INTO series_estimate VALUES (14, 12, 1, 0.5);
 			INSERT INTO series_conversion VALUES (14, 'sum', 'population', 0, 0.5, 1, NULL);
 			INSERT INTO series_crosswalk VALUES (14, 0, 1, 0);
-			INSERT INTO series_gap VALUES (14, 22, 2, 'missing-input');
+			INSERT INTO series_gap VALUES (14, 22, 2, 4);
 		`;
 
 		it("fills a period its parts lack, with the error bounds", () => {

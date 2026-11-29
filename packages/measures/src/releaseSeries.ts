@@ -1,4 +1,5 @@
 import type { SQLOutputValue, SqlReader } from "@uk-data-atlas/atlas-db";
+import { SERIES_GAP_REASONS, nameOf } from "@uk-data-atlas/atlas-db";
 
 /**
  * One area's series rebuilt on one boundary release.
@@ -433,7 +434,13 @@ const readQuantity = (
 				put(period, series.signature, {
 					kind: "gap",
 					sources: [
-						{ release: series.release, reason: String(row.reason) },
+						{
+							release: series.release,
+							reason: nameOf(
+								SERIES_GAP_REASONS,
+								Number(row.reason),
+							),
+						},
 					],
 				});
 			}
@@ -549,7 +556,12 @@ const readTotals = (
 		for (const row of gaps.all(total.id, area))
 			fill(Number(row.period), {
 				kind: "gap",
-				sources: [{ release, reason: String(row.reason) }],
+				sources: [
+					{
+						release,
+						reason: nameOf(SERIES_GAP_REASONS, Number(row.reason)),
+					},
+				],
 			});
 	}
 };
