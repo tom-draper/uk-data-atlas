@@ -1,7 +1,7 @@
 # Server deployment
 
 Both applications run as the `uk-data-atlas` system user from
-`/srv/uk-data-atlas`, using Node 24 in `/opt/node24/bin`, pnpm 12.5.1,
+`/srv/uk-data-atlas`, using Node 24 in `/opt/node24/bin`, pnpm 12.21.0,
 systemd, Nginx and Certbot.
 
 | Hostname                             | Upstream                 |
@@ -106,8 +106,8 @@ Pages and lookups are release assets under `data/build/atlas-assets/`. The
 `pipeline/` workspace assembles their bytes into SQLite in the `website-lookups`
 stage. Deploy `atlas-assets/` alongside SQLite for API page and lookup routes.
 Next.js builds only read SQLite, so website deployment needs neither API build
-output nor a running API. Other files under `data/build/artifacts/` remain in
-place while the compiler groups move out of the API.
+output nor a running API. The data build no longer runs inside the API; the
+files it leaves under `data/build/artifacts/` are pipeline outputs.
 
 ## Migrating a root install
 
@@ -295,8 +295,33 @@ Next.js. Re-run that command after replacing archives independently of an app bu
 ### Local SQLite cache
 
 Deploy `data/build/atlas.sqlite`, `data/build/atlas-build.sqlite` and
-`data/build/atlas-cache.sqlite` from the same build. The pipeline builds and stamps the cache. The API only reads both
+`data/build/atlas-cache.sqlite` from the same build. The pipeline builds and stamps the cache. The API only reads the three
 files. It checks the stamp and required dataset payloads at startup and
 fails readiness if they are missing or
-mismatched. It does not rebuild the cache. Neither file holds the website's
+mismatched. It does not rebuild the cache. None of the three holds the website's
 pages and lookups, which are in `data/build/website-assets.sqlite`.
+
+### What the servers read
+
+About 4 GB of the roughly 10 GB under `data/build/` is read at run time. The
+rest is build intermediates, such as `modules/`, `datasets/`, `atlas-base.sqlite`,
+`crosswalk-weights/`, `weight-atoms/`, `converted-series/` and
+`website-boundaries/`, kept so the next build reruns only what changed.
+
+| Runtime file or folder               | Read by                          |
+| ------------------------------------ | -------------------------------- |
+| `atlas.sqlite`, `atlas-build.sqlite` | API and website                  |
+| `atlas-cache.sqlite`                 | API                              |
+| `atlas-assets/`                      | API                              |
+| `map-resources/`                     | API                              |
+| `artifacts/geometry-store/`          | API                              |
+| `website-assets.sqlite`              | Website                          |
+| `boundaries/`                        | Nginx, through the linked export |
+
+`data/build/artifacts/atlas-release.json` pins hashes for `atlas.sqlite`,
+`atlas-build.sqlite`, `atlas-assets/`, `map-resources/` and nine catalogue files
+under `artifacts/`. It does not cover `atlas-cache.sqlite`,
+`website-assets.sqlite`, `boundaries/` or `artifacts/geometry-store/`. Building
+locally and copying only these files to the server, so that a corrected build
+can be published without an hours-long server build, is task 53 in
+`docs/database-roadmap.md`.
