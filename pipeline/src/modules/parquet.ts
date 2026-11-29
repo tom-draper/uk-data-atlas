@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
+import { decodedSelectSql } from "@uk-data-atlas/atlas-db";
 
 /**
  * Parquet output of the module build (docs/database-roadmap.md, tasks 16 and
@@ -15,6 +16,8 @@ const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 /**
  * Writes `<table>.parquet` for each table into `folder`. One thread keeps the
  * rows in the order SQLite scans them, so a rerun writes the same bytes.
+ * Columns the SQLite file stores as integer codes (`CODED_COLUMNS`) are
+ * written as their names, so Parquet readers need no lookup.
  */
 export const exportParquet = async (
 	sqlite: string,
@@ -31,7 +34,7 @@ export const exportParquet = async (
 		);
 		for (const table of tables)
 			await connection.run(
-				`COPY (SELECT * FROM module.${quote(table)}) TO ${text(join(folder, `${table}.parquet`))} (FORMAT PARQUET, COMPRESSION ZSTD)`,
+				`COPY (${decodedSelectSql(table, `module.${quote(table)}`)}) TO ${text(join(folder, `${table}.parquet`))} (FORMAT PARQUET, COMPRESSION ZSTD)`,
 			);
 	} finally {
 		connection.closeSync();
