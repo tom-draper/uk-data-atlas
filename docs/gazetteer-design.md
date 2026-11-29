@@ -1,6 +1,7 @@
 # Gazetteer: the website's location registry
 
-Status: **in use** (revised 2026-09-27). The website reads named locations,
+Status: **in use** (revised 2026-09-27; storage paths and the measure counts
+in 9.8 checked on 2026-11-29). The website reads named locations,
 area extents and the constituency/LAD crosswalk from the gazetteer. The other
 location lookups it proposed to absorb have since become precompiled artifacts
 of their own (section 3). This revision records what was built, what the
@@ -61,15 +62,17 @@ API `api-datasets` stage writes its own `gazetteer.core.json` under
 shared dataset package. The data build writes lookup artifacts under
 `data/build/atlas-assets/atlas-lookups/`. The pipeline stage
 `pnpm data:build --only website-lookups` stores their gzip bytes in
-`data/build/atlas.sqlite`; the website serves those rows at
-`/data/atlas-lookups/{id}.json`. Sizes as of 2026-09-27.
+`data/build/website-assets.sqlite` (`website_asset`, kind `lookups`); the
+website serves those rows at `/data/atlas-lookups/{id}.json`. Sizes as of
+2026-09-27, except the gzip sizes of the two lookups, which are from the
+2026-11-29 build.
 
 | Artifact                         | Built by                  | Loaded                                  | Size (raw / gz) |
 | -------------------------------- | ------------------------- | --------------------------------------- | --------------- |
 | `gazetteer.core.json`            | `compile-website-data.ts` | **bundled** (`gazetteer/static.ts`)     | unknown / 53 KB |
-| `constituency-lad-overlaps.json` | `build-atlas-lookups.ts`  | on demand, constituency location filter | 305 KB / 44 KB  |
+| `constituency-lad-overlaps.json` | `build-atlas-lookups.ts`  | on demand, constituency location filter | 305 KB / 42 KB  |
 | `gazetteer.matchindex.json`      | `compile-website-data.ts` | on demand, when the upload panel opens  | 4.5 MB / 923 KB |
-| `boundary-mappings.json`         | `build-atlas-lookups.ts`  | every `/atlas` load; workers on demand  | 1.3 MB / 200 KB |
+| `boundary-mappings.json`         | `build-atlas-lookups.ts`  | every `/atlas` load; workers on demand  | 1.3 MB / 185 KB |
 | `lsoa-lad-mappings-<year>.json`  | `build-atlas-lookups.ts`  | on demand, LSOA location filter         | small           |
 
 **Core contents.** 361 LADs (2025) plus 45 superseded 2016 and 2 2024 LADs that
@@ -391,11 +394,12 @@ Dagenham and Rainham, where Havering's share falls from 66% to 39%.
 
 ### 9.8 Extensive and intensive values (already owned by the API)
 
-Nothing to add here. The API's data catalogue already declares how every
-measure it serves may be combined (`aggregation.kind` in
-`services/api/src/dataCatalog.ts`): of 228 measures, 180 extensive, 31 intensive with
-their weighting denominator, 15 non-aggregatable (medians, ranks, deciles) and
-2 categorical, and its conversion routes refuse anything but extensive. A second
+Nothing to add here. The database already declares how every measure may be
+combined (`measure.aggregation` in `atlas.sqlite`, with the rules in
+`packages/measures/src/aggregationRule.ts`). In the 2026-11-29 build, of 201
+measures, 147 sum, 12 are weighted means, 3 are ratios and 39 do not combine
+(medians, ranks, deciles and the like); `measure_conversion` records which ones
+the converted series may be built from. A second
 classification on the website's `DatasetDefinition` would be a second source
 of truth to drift. `Gazetteer.apportion` has no callers; its comment now says it
 is only valid for measures the API classifies as extensive.
