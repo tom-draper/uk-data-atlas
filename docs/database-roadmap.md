@@ -2,7 +2,7 @@
 
 Improvements to the precompiled database (`data/build/atlas.sqlite` and its
 companions). Collected from a review on 2026-11-05 and refreshed on
-2026-11-19. The aim is a database that can be sold as modules and queried by
+2026-11-19 and 2026-11-29. The aim is a database that can be sold as modules and queried by
 people and agents, with the boundary intelligence and crosswalks as its core
 value.
 
@@ -13,35 +13,42 @@ detail is under [Progress notes](#progress-notes).
 
 ## Measured state
 
-Measured on the local build of 2026-11-19 unless stated.
+Measured on the local build of 2026-11-29 (`data-2026-11-29`) unless stated.
 
-- `atlas.sqlite` is 942 MB, up from 742 MB on 2026-11-05.
-- Largest objects: `postcode` 284 MB, `observation` 214 MB, `area_location`
-  89 MB, `crosswalk_edge_check` 49 MB, `crosswalk_edge` 38 MB plus its two
-  indexes 61 MB, `area_version` 35 MB, `area_hierarchy` 29 MB plus its parent
-  index 18 MB, `crosswalk_weight` 19 MB, `search` 14 MB.
-- 1,643 series are `published` and 1,003 `converted` (on the four standard
-  releases, task 25). No `aggregated` series exist.
-- Crosswalks: 207 with 2.16M edges. 98.7% of edges regroup exactly and weigh
-  1 by rule; 99.96% have a residents weight (2026-11-08).
-- 42 of 96 measures are refused for conversion, each with its reason in
-  `measure_conversion`.
-- Modules build to `data/build/modules/` (1.1 GB in all): per-module SQLite
+- `atlas.sqlite` is 1.44 GB, up from 942 MB on 2026-11-19 and 742 MB on
+  2026-11-05. Growth is accepted for now, with no size budget (task 55).
+- Largest objects: `observation` 452 MB (23.4M rows), `postcode` 287 MB,
+  `area_location` 86 MB, `crosswalk_chain_edge` 74 MB (3.14M rows),
+  `crosswalk_edge_check` 46 MB, `area_period_change` 42 MB (1.45M rows),
+  `crosswalk_edge` 42 MB plus its two indexes 66 MB, `area_version` 34 MB,
+  `area_hierarchy` 31 MB, `series_gap` 30 MB (1.24M rows), `crosswalk_weight`
+  29 MB, `area_change_extent` 24 MB.
+- Observations by method: published 18.3M, converted 5.0M, derived 120k,
+  modelled 33k.
+- Series: 11,777 in all, of which 4,454 `published`, 7,134 `converted`, 183
+  `modelled` and 6 `derived`. No `aggregated` series exist.
+- `series_gap` holds 1.24M rows, and 1.0M of them are `not-carried`. The rest
+  are `better-route` 84k, `unmeasured-split` 76k, `missing-input` 76k,
+  `not-combinable` 4k and `no-weight` 1k.
+- Crosswalks: 254 with 2.43M edges.
+- 12 of 201 measures are refused for conversion, each with its reason in
+  `measure_conversion`. The other rules: 147 `sum`, 32 `carry`, 10 `rebuild`.
+- The file holds 101 tables, 47 indexes and 23 views. A full count of
+  `v_observation_default` (5.59M rows) takes 2.3 s.
+- Modules build to `data/build/modules/` (1.6 GB in all): per-module SQLite
   and Parquet, a DuckDB views file and the `crosswalk-checks` add-on.
-- Observations by module (2026-11-05): population 5.8M (63%), housing 1.1M,
-  deprivation 505k, economy 504k, health 490k, politics 387k, transport 225k,
-  environment 111k, education 28k, crime 14k, infrastructure 4k.
 - SQLite's attach limit is 10 in both the `sqlite3` CLI and `node:sqlite`.
 
 ## Status at a glance
 
-| Status      | Tasks                                                                  |
-| ----------- | ---------------------------------------------------------------------- |
-| Done        | 1, 4, 5, 6, 11, 14, 15, 25, 28, 30, 31, 32, 33, 34, 44, 46, 57, 62     |
-| Mostly done | 2, 3, 10, 16, 19, 20, 21, 22, 23, 47                                   |
-| Partly done | 7, 8, 9, 17, 27, 35, 39, 42, 58                                        |
-| Kept as is  | 12 (measured, keep the wide table), 13 (measured, keep the edges)      |
-| Not started | 18, 24, 26, 28, 29, 31, 32, 36–38, 40, 41, 43, 45, 48–51, 52–56, 59–61 |
+| Status      | Tasks                                                              |
+| ----------- | ------------------------------------------------------------------ |
+| Done        | 1, 4, 5, 6, 11, 14, 15, 25, 28, 30, 31, 32, 33, 34, 44, 46, 57, 62 |
+| Mostly done | 2, 3, 10, 16, 19, 20, 21, 22, 23, 47                               |
+| Partly done | 7, 8, 9, 17, 27, 35, 39, 42, 58                                    |
+| Kept as is  | 12 (measured, keep the wide table), 13 (measured, keep the edges)  |
+| Dropped     | 52 (no CI, by choice)                                              |
+| Not started | 18, 24, 26, 29, 36–38, 40, 41, 43, 45, 48–51, 53–56, 59–61         |
 
 ## Core data quality
 
@@ -166,7 +173,7 @@ queryable.
 | 21  | P1       | Mostly done | Modules point only at core. `core_denominator` copies the denominators modules need.                                                                                             |
 | 22  | P1       | Mostly done | Core lists every module and its datasets (`module`, `module_dataset`, `module_view`).                                                                                            |
 | 23  | P1       | Mostly done | Module compatibility key, checked by the assembler. Left: a full manifest per module (version, sources, licences, row counts, hashes), with `docs/data-organisation.md` task 12. |
-| 24  | P0       |             | Release manifest and changelog with diffs between releases (areas, series, values). Raised from P1: versioned bundles (task 53) need it, and stable IDs (task 2) now allow it.   |
+| 24  | P2       |             | Release manifest and changelog with diffs between releases (areas, series, values). Raised from P1: versioned bundles (task 53) need it, and stable IDs (task 2) now allow it.   |
 
 Suggested modules are listed in `docs/data-organisation.md`, "Modules".
 
@@ -231,27 +238,27 @@ as published data.
 
 ## Added 2026-11-19
 
-| #   | Priority | Task                                                                                                                                                                                                                                                                                                                                       | Why                                                                                                     |
-| --- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| 52  | P0       | Run the full pipeline in CI on a small fixture release (#409). Check the two `buildData.test.ts` tests that failed on main on 2026-11-08 and fix or remove them.                                                                                                                                                                           | About 1,000 commits landed in two weeks with no end-to-end build in CI.                                 |
-| 53  | P0       | Build data off the production server and deploy versioned bundles (#711): atlas, modules, Parquet and the task 24 manifest, published together under one version.                                                                                                                                                                          | Modules exist, but there is no versioned way to ship or roll them back.                                 |
-| 54  | P0       | Shrink the v1 API surface before launch (#714).                                                                                                                                                                                                                                                                                            | Early access is the last cheap time to remove routes.                                                   |
-| 55  | P1       | A size budget: record each table's size per build (`dbstat`) and fail on unexpected growth. Then shrink `area_location` (89 MB) and stop shipping `crosswalk_edge_check` in the serving file once the API can read it from its module.                                                                                                     | `atlas.sqlite` grew from 742 to 942 MB in two weeks.                                                    |
-| 56  | P1       | Close the weight gaps: Northern Ireland small-area counts (NISRA data zones or postcodes), Scottish dwellings, and at least one backtest case with its truth in Scotland and one in Northern Ireland.                                                                                                                                      | Nothing in Northern Ireland can be split, and the error factors are untested outside England and Wales. |
-| 57  | P1       | Done: uncertainty on converted series (#411). Every estimated converted value has `lower` and `upper` from the error model (81,515 values, 116 series, 1.3 MB), served as `bounds` by the release series route. Bounds are wide (median half width 23.69%, median error 0.165%).                                                           | Customers need to know which converted values to trust.                                                 |
-| 58  | P2       | Partly done: population by single year of age, ward to constituency, is backtested and shipped as 27,027 estimated values with bounds. Jobs, emissions, energy use and pupils need no truth, as they convert by exact regrouping. Left: 1,638 ward to authority values on a route that mixes two methods, and 58 Welsh deprivation values. | Each passing backtest unlocks a measure. Population and its age groups are split today.                 |
-| 59  | P1       | Archive downloaded source files (#634), keyed by the release that used them.                                                                                                                                                                                                                                                               | Versioned bundles (task 53) are only reproducible if their inputs are kept.                             |
-| 60  | P1       | Host the MCP server with validate, convert and join tools (#635), after tasks 28 and 31.                                                                                                                                                                                                                                                   | The way agents reach the database.                                                                      |
-| 61  | P2       | Keep this roadmap current: update a task's status in the same PR that changes it.                                                                                                                                                                                                                                                          | This file had fallen two weeks behind main.                                                             |
+| #   | Priority | Task                                                                                                                                                                                                                                                                                                                                                              | Why                                                                                                     |
+| --- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 52  | Dropped  | Dropped 2026-11-29: GitHub Actions is off by choice (too slow, too many minutes). Run `pnpm check`, and a full `pnpm data:build --verify` before publishing, on the local machine.                                                                                                                                                                                | About 1,000 commits landed in two weeks with no end-to-end build in CI.                                 |
+| 53  | P0       | Build data off the production server and publish a corrected build quickly (#711): build locally, copy only the files the servers read to a new versioned directory on the server, switch to it in one step and keep the previous one for an instant switch back. `atlas-release.json` already gives the release id and content hashes to check the copy against. | Modules exist, but there is no versioned way to ship or roll them back.                                 |
+| 54  | P0       | Shrink the v1 API surface before launch (#714).                                                                                                                                                                                                                                                                                                                   | Early access is the last cheap time to remove routes.                                                   |
+| 55  | P3       | Size: shrink `area_location` (86 MB), fold the 1.0M `not-carried` rows of `series_gap` into a rule, store repeated text in `series_gap` and `crosswalk_edge` as codes, and stop shipping `crosswalk_edge_check` in the serving file once the API can read it from its module. No size budget: growth is accepted for now (2026-11-29).                            | `atlas.sqlite` grew from 742 MB to 1.44 GB in three weeks.                                              |
+| 56  | P1       | Close the weight gaps: Northern Ireland small-area counts (NISRA data zones or postcodes), Scottish dwellings, and at least one backtest case with its truth in Scotland and one in Northern Ireland.                                                                                                                                                             | Nothing in Northern Ireland can be split, and the error factors are untested outside England and Wales. |
+| 57  | P1       | Done: uncertainty on converted series (#411). Every estimated converted value has `lower` and `upper` from the error model (81,515 values, 116 series, 1.3 MB), served as `bounds` by the release series route. Bounds are wide (median half width 23.69%, median error 0.165%).                                                                                  | Customers need to know which converted values to trust.                                                 |
+| 58  | P2       | Partly done: population by single year of age, ward to constituency, is backtested and shipped as 27,027 estimated values with bounds. Jobs, emissions, energy use and pupils need no truth, as they convert by exact regrouping. Left: 1,638 ward to authority values on a route that mixes two methods, and 58 Welsh deprivation values.                        | Each passing backtest unlocks a measure. Population and its age groups are split today.                 |
+| 59  | P1       | Archive downloaded source files (#634), keyed by the release that used them. Each `data-YYYY-MM-DD` GitHub release already keeps the raw files of its build as tarballs, and `data-release.json` pins the tag and each tarball's SHA-256. Left: each file's URL, retrieval date and own hash, and keeping a revised publication beside the old one.               | Versioned bundles (task 53) are only reproducible if their inputs are kept.                             |
+| 60  | P1       | Host the MCP server with validate, convert and join tools (#635), after tasks 28 and 31.                                                                                                                                                                                                                                                                          | The way agents reach the database.                                                                      |
+| 61  | P2       | Keep this roadmap current: update a task's status in the same PR that changes it.                                                                                                                                                                                                                                                                                 | This file had fallen two weeks behind main.                                                             |
 
 ## Suggested order
 
 1. Before the next deploy: confirm IDs against the deployed file (task 2).
-2. Make releases safe: tasks 52, 53, 24 and 59.
+2. Make a bad build quick to correct: task 53. Tasks 24 and 59 can follow.
 3. Make the database answerable by agents: tasks 33, 28 and 31, then 60.
 4. Settle the public shape while early access allows change: task 54.
 5. Trust in converted values: tasks 34, 57 and 56, then 41 (which feeds 27 and 42).
-6. Size: task 55.
+6. Size, when it starts to matter: task 55.
 7. Remaining precomputations: tasks 26, 27, 35 and 43.
 8. New derived products: 36 with 37, 45, 38, then the rest of 39–51.
 9. Refactoring alongside: tasks 8–10.
@@ -267,8 +274,9 @@ as published data.
 - **Task 2** (2026-11-08): 15 namespaces, 1.37M keys, 14 MB (3 MB
   compressed), 214 files, one per release for areas, seeded from the
   2026-11-04 build so no existing id changed. Order is stored apart as
-  `inventory_position`, and `area_release` is now `id` and `release`. CI
-  checks the registries against the base branch. See `docs/stable-ids.md`.
+  `inventory_position`, and `area_release` is now `id` and `release`. The CI
+  workflow checks the registries against the base branch (Actions is off by
+  choice, so run `pnpm ids check --base origin/main` locally). See `docs/stable-ids.md`.
 - **Task 3**: `area_release` stores the inventory and registry on one stable id
   with a foreign key to `geography(slug)`. Country, source, validity and edition
   data join by `release_id`. Each release stores the reference year and
