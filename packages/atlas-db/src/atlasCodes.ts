@@ -72,3 +72,33 @@ export const decodeSql = (names: readonly string[], expression: string) =>
 	`CASE ${expression} ${names
 		.map((name, index) => `WHEN ${index + 1} THEN '${name}'`)
 		.join(" ")} END`;
+
+/**
+ * Every coded column, by table, with its vocabulary. Exports that hand rows to
+ * readers without these lists (Parquet) decode them back to names here.
+ */
+export const CODED_COLUMNS: Readonly<
+	Record<string, Readonly<Record<string, readonly string[]>>>
+> = {
+	series_gap: { reason: SERIES_GAP_REASONS },
+	crosswalk_edge: {
+		relation: CROSSWALK_EDGE_RELATIONS,
+		change: CROSSWALK_EDGE_CHANGES,
+	},
+};
+
+/**
+ * `SELECT` of every column of `table` (as `source`, already quoted), with its
+ * coded columns decoded to names, in DuckDB's `* REPLACE` form.
+ */
+export const decodedSelectSql = (table: string, source: string) => {
+	const coded = Object.entries(CODED_COLUMNS[table] ?? {});
+	return coded.length === 0
+		? `SELECT * FROM ${source}`
+		: `SELECT * REPLACE (${coded
+				.map(
+					([column, names]) =>
+						`${decodeSql(names, column)} AS ${column}`,
+				)
+				.join(", ")}) FROM ${source}`;
+};
