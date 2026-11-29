@@ -291,7 +291,7 @@ The database contains these tables:
 | Table      | Column    | Type            | Key and meaning                                                                                                |
 | ---------- | --------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
 | `meta`     | `key`     | `TEXT`          | Primary key. Currently only `schemaVersion`.                                                                   |
-| `meta`     | `value`   | `TEXT NOT NULL` | Database schema version, currently `"3"`.                                                                      |
+| `meta`     | `value`   | `TEXT NOT NULL` | Database schema version, currently `"6"`.                                                                      |
 | `payloads` | `id`      | `TEXT NOT NULL` | Primary key. `terrain-catalogue`, `dataset-manifest`, or `dataset:<output>` for datasets not served from rows. |
 | `payloads` | `payload` | `BLOB NOT NULL` | Brotli-compressed UTF-8 JSON text from its compiled input. It decompresses to the exact bytes and array order. |
 
@@ -365,7 +365,7 @@ API tables or the complete compiled release.
 `docs/sqlite-schema-design.md` (layer 4). Every catalogue dataset is stored
 in them. `UNSTORED_DATASETS` (`packages/catalogue/src/node/statisticsDatasets/`)
 lists any exception with its reason, and is empty. The API reads its observations
-from these same statistics rows. The base database schema version is 3.
+from these same statistics rows. The base database schema version is 6.
 
 `statistics-read-path` derives selectors from the catalogue, statistics
 registry and declared code-year and census-table rules. It records them in
@@ -571,14 +571,14 @@ all historical crosswalk endpoints to exist in `area_version`.
 
 Crosswalks are integer edges between area versions. Every table is `STRICT`.
 
-| Table                  | Key                                                        | Holds                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crosswalk`            | `id` (stable), `slug` unique, `inventory_position` unique  | `from_release_id` and `to_release_id` (`area_release.id`), `method`, `quality`, `purpose`, JSON `weighting`, `basis_id`, `record_count`, `artifact`, `content_hash`, JSON `provenance`, JSON `validation`, and `bytes`.                                                                                                                                           |
-| `crosswalk_edge`       | `(crosswalk_id, from_version_id, to_version_id)`           | One source and target pair. `relation` (best fit: `within`, `straddles`, `indeterminate`) and `change` (official lookups: `unchanged`, `split`, `merged`, `complex`) are null where the crosswalk does not give them. Indexed by `(crosswalk_id, to_version_id)` and `crosswalk_edge_from (from_version_id)`, which finds an area's edges across every crosswalk. |
-| `weight_basis`         | `id`                                                       | `area`, `population`, `postcodes` or `households`, with a label. A new basis is a row.                                                                                                                                                                                                                                                                            |
-| `crosswalk_weight`     | `(crosswalk_id, from_version_id, to_version_id, basis_id)` | One row per edge and basis: `weight` (share of the covered source, summing to 1 per source), `overlap` (square metres, residents, households or postcodes), `source_share` and `target_share`. See "Weights from postcodes".                                                                                                                                      |
-| `crosswalk_edge_check` | as `crosswalk_edge`                                        | Sparse matching diagnostics: `contained_share`, `outside_width_m`, `match`, `widest_difference_m`, `claimed_difference_m`, unweighted `check_source_share` and `check_target_share`, and `overlap_area_m2` on population-weighted crosswalks.                                                                                                                     |
-| `crosswalk_source`     | `(crosswalk_id, from_version_id)`                          | Only sources with `coverage`, or with no targets.                                                                                                                                                                                                                                                                                                                 |
+| Table                  | Key                                                        | Holds                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crosswalk`            | `id` (stable), `slug` unique, `inventory_position` unique  | `from_release_id` and `to_release_id` (`area_release.id`), `method`, `quality`, `purpose`, JSON `weighting`, `basis_id`, `record_count`, `artifact`, `content_hash`, JSON `provenance`, JSON `validation`, and `bytes`.                                                                                                                                                                                       |
+| `crosswalk_edge`       | `(crosswalk_id, from_version_id, to_version_id)`           | One source and target pair. `relation` (best fit: `within`, `straddles`, `indeterminate`) and `change` (official lookups: `unchanged`, `split`, `merged`, `complex`) are stored as integer codes (see below) and are null where the crosswalk does not give them. Indexed by `(crosswalk_id, to_version_id)` and `crosswalk_edge_from (from_version_id)`, which finds an area's edges across every crosswalk. |
+| `weight_basis`         | `id`                                                       | `area`, `population`, `postcodes` or `households`, with a label. A new basis is a row.                                                                                                                                                                                                                                                                                                                        |
+| `crosswalk_weight`     | `(crosswalk_id, from_version_id, to_version_id, basis_id)` | One row per edge and basis: `weight` (share of the covered source, summing to 1 per source), `overlap` (square metres, residents, households or postcodes), `source_share` and `target_share`. See "Weights from postcodes".                                                                                                                                                                                  |
+| `crosswalk_edge_check` | as `crosswalk_edge`                                        | Sparse matching diagnostics: `contained_share`, `outside_width_m`, `match`, `widest_difference_m`, `claimed_difference_m`, unweighted `check_source_share` and `check_target_share`, and `overlap_area_m2` on population-weighted crosswalks.                                                                                                                                                                 |
+| `crosswalk_source`     | `(crosswalk_id, from_version_id)`                          | Only sources with `coverage`, or with no targets.                                                                                                                                                                                                                                                                                                                                                             |
 
 Order is not stored. Records are in source code order and targets in target code
 order; the build refuses input that is not. Source `areaM2` and `population` are
@@ -592,7 +592,8 @@ be told apart from a missing one. Missing weights stay null, distinct from zero.
 details, while the common metadata is read from columns and release tables.
 `bytes` keeps the original JSON byte count for the API cache budget. `v_crosswalk_edge`
 shows each edge with codes, names and its weights, one row per basis (an edge
-without weights appears once, with null weight columns).
+without weights appears once, with null weight columns), with `relation` and
+`change` as names.
 
 `crosswalk.basis_id` is the basis the crosswalk's own artifact declares (`area`
 or `population`), and artifacts rebuild from that basis alone. Other bases on
@@ -739,10 +740,12 @@ households, dwellings and postcodes. The definitions are in
 | `series_conversion`                                                                                                         | Rule, weight basis, exact share, coverage, a note                      |
 | `series_crosswalk`                                                                                                          | The crosswalks of the route, in order, and their direction             |
 | `series_estimate`                                                                                                           | Each estimated value and the share of it a split apportioned           |
-| `series_gap`                                                                                                                | Each area and period with no value, and the reason                     |
+| `series_gap`                                                                                                                | Each area and period with no value, and the reason as a code           |
 | `measure_conversion`                                                                                                        | The rule of every measure (`sum`, `rebuild`, `refuse`) and its reason  |
 | `conversion_skip`                                                                                                           | The published series left out of a standard release, by reason.        |
 | `conversion_backtest`, `conversion_backtest_gap`, `conversion_backtest_worst`, `conversion_error`, `conversion_error_check` | The backtest results                                                   |
+
+`v_series_gap` shows `series_gap` with the reason as a name.
 
 A `rebuild` is a ratio taken again from its converted numerator and denominator,
 or a weighted mean taken again from its converted values and the count the

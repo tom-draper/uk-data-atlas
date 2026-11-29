@@ -7,7 +7,7 @@ caches. See `data/build/README.md` for the tables, keys and build stages.
 ## File identity and provenance
 
 Published atlas and module SQLite files have `application_id` 0x554b4441
-(ASCII UKDA) and `user_version` equal to `meta.schemaVersion` (currently 5).
+(ASCII UKDA) and `user_version` equal to `meta.schemaVersion` (currently 6).
 Bump the schema version when the published SQLite schema changes. Internal
 cache files do not carry this identity. Inspect both header values with
 `sqlite3 atlas.sqlite 'PRAGMA application_id; PRAGMA user_version;'`.
@@ -401,6 +401,15 @@ Every database in `data/build` follows these rules (#713):
   `pipeline/src/storage/buildMetadataWriter.ts`). A table is build metadata
   when it is named `*_metadata` or `*_build`, is a payload table, or is one of
   the routing tables, and the checker flags one in a domain database.
+- A closed vocabulary repeated on a large table is stored as a small integer
+  code with a `CHECK` over the codes, not as text: `series_gap.reason`,
+  `crosswalk_edge.relation` and `crosswalk_edge.change` (schema version 6).
+  The vocabularies are the lists in `packages/atlas-db/src/atlasCodes.ts`,
+  where a name's code is its position plus one, so a list only grows at its
+  end. Writers and readers both use those lists. `v_series_gap` and
+  `v_crosswalk_edge` show the names, the API returns the names, and the
+  Parquet export writes the names, so `duckdb-views.sql` readers see text.
+  A NULL stays NULL.
 
 `pipeline/src/storage/schemaConventions.ts` checks the rules and
 `pipeline/tests/built/schemaConventions.test.ts` runs it on each built file.
