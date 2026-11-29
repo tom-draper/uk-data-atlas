@@ -684,6 +684,25 @@ turned up when the task 3 test was written.
 **P0** stops drift and is cheap. **P1** is the restructure. **P2** improves
 quality and size. **P3** is product polish.
 
+Status on 2026-11-29, checked against the code:
+
+- Tasks 1 to 7 and 9 to 13 are done. Themes and topics live in
+  `packages/datasets/src/declaration/taxonomy.ts` and `DATASET_MODULES` is gone.
+  Every dataset declares a primary topic (`tests/data/datasetTopics.test.ts`);
+  `atlas.sqlite` stores only the derived `dataset.module`, not the topic.
+  Sources sit at `data/source/<theme>/<topic>/<dataset>/` under their ids, and
+  every dataset `meta.json` carries `dataset`. The chart sections come from the
+  themes. The docs topic lists are deleted. `GET /v1/themes` and
+  `GET /v1/modules` exist. `data:dist` and the 15 module builds under
+  `data/build/modules/` exist.
+- Task 8 is mostly done: `lib/datasets/` still holds a few per-dataset files
+  (`brexit.ts`, `generalElection.ts`, `localElection.ts`, `population.ts`) beside
+  the shared card code.
+- Task 14 is half done: each section shows a curated default set (the last four
+  general and local elections, for example), but there is no search or
+  "add card" control yet.
+- Tasks 19 and 20 have not started.
+
 | #   | Priority | Task                                                                                                                                                                                                                                                                         |
 | --- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | P0       | Ratify themes, topics and the classification rules. Replace `DATASET_MODULES` with a theme and topic registry, and point `docs/dataset-declarations.md` here.                                                                                                                |
