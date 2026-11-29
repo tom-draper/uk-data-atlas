@@ -13,7 +13,7 @@ This note sets priority across the project. The other notes keep their detail:
 
 - [services/api/DIRECTION.md](../services/api/DIRECTION.md): API mission,
   pillars, question bank and UX rules.
-- [database-roadmap.md](database-roadmap.md): database tasks 1 to 51. Task
+- [database-roadmap.md](database-roadmap.md): database tasks 1 to 62. Task
   numbers below refer to it.
 - [data-organisation.md](data-organisation.md): themes, topics and layout.
 
@@ -139,7 +139,7 @@ Settled 2026-11-10.
 | Question          | Decision                                                                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Centre of gravity | The conversion engine on `/fix` and place pages. The database is the engine underneath.                                                                                                           |
-| Modules           | No per-module packaging for now.                                                                                                                                                                  |
+| Modules           | No per-module packaging for now. The build has since gained per-module SQLite and Parquet in `data/build/modules/` (1.6 GB), so revisit this.                                                     |
 | Vintages          | Start archiving raw source files with hashes and retrieval dates now. Defer the vintage schema.                                                                                                   |
 | The freeze        | No schema restructuring, API growth or new datasets until Now items 1 and 2 are live. Exceptions: Price Paid, source archiving, and compiling dataset sources directly to statistics rows (#528). |
 | Selling           | Parked. Open versus paid for the derived data is undecided, see [Open questions](#open-questions).                                                                                                |
@@ -168,6 +168,28 @@ In order. Items 1 and 2 lift the freeze when live.
 Also keep deployment in step with the repo. On 2026-11-10 the live site
 appeared behind it: `/fix` and `/llms.txt` returned 404.
 
+Progress by 2026-11-29:
+
+- Item 1: the engineering is in. `/fix` reads `.xlsx`, `.xlsm`, `.ods`, CSV
+  and TSV, takes up to 100,000 rows (`ROW_LIMIT` in `lib/fix/table.ts`),
+  downloads the corrected file in the format it came in, and is in the
+  sitemap. Not yet shown: the 60 second test with a real analyst's file.
+- Item 2: converted series now cover 7,134 series, each estimated value with
+  `lower` and `upper` bounds (database task 57), and series breaks are dated
+  in `measure_break`.
+- Item 4: the About page is still empty and kept out of search. No feedback
+  route yet.
+- Item 5: each pinned `data-YYYY-MM-DD` GitHub release keeps the raw files of
+  its build (`data-release.json`). Per-file URLs, retrieval dates and hashes
+  are not kept yet (database task 59).
+- Item 6: `services/mcp` is a local MCP server with a `convert_code` tool. It
+  is not hosted.
+- Items 3, 7 and 8 have not started.
+
+The freeze has not held: census travel and veterans tables, crosswalks and
+boundary releases were added in the last week of November (177 datasets in
+the 2026-11-29 build). Either restate the freeze or drop it.
+
 ## Next
 
 After the freeze lifts. Unordered within each group.
@@ -190,10 +212,12 @@ After the freeze lifts. Unordered within each group.
 
 ### Database
 
-Keep these two early, because they show in the UI:
+Keep these two early, because they show in the UI. Both are now in the
+database; the UI does not show them yet:
 
-- Conversion error in `lower` and `upper`.
-- Series breaks: dated method or definition changes per measure.
+- Conversion error in `lower` and `upper` (database task 57).
+- Series breaks: dated method or definition changes per measure, in
+  `measure_break` from `packages/measures/src/seriesBreaks.ts`.
 
 Deferred until a surface needs them:
 
@@ -227,7 +251,7 @@ Deferred until a surface needs them:
 
 - Statistical neighbours and postcode sector to areas (tasks 45, 36).
 - Notional election results (task 46). High reputational risk, and no boundary
-  review is imminent.
+  review is imminent. Built anyway: see `docs/notional-elections.md`.
 - A harmonised UK census, H3 and 1 km grid outputs, migration flows, council
   political control. Each is breadth until someone needs it.
 - An in-browser SQL console and Python and R packages. They serve the people
