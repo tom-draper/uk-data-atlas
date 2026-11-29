@@ -6,6 +6,8 @@ The build metadata tables and columns named below (`*_inventory_metadata`, artif
 
 The `named_location*` tables listed below were later renamed again to `place`, `place_member`, `place_assertion`, `place_partial_member` and `place_geometry`, with integer `place_id` and `area_id` columns (`pipeline/src/storage/atlasNamedLocations.ts`).
 
+The renames are complete. The Writer and Readers columns name files as they were at the time; many have since been moved, merged or deleted, so use `codeq search` on a table name to find its current writer and readers.
+
 Status (#713)
 
 | Scope                      | Result                                                                                                                                                                                                                                                               |
