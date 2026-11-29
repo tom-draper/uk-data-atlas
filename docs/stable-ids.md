@@ -142,8 +142,10 @@ pnpm ids seed DATABASE        # start empty registries from a database's ids
 
 `ids check` requires a small registry to have only lines added at its end, and
 every file of a segmented one that is in REF to be there, byte for byte the
-same. `pnpm check` runs it against `HEAD`. CI runs it against the pull
-request's base branch, fetched shallowly.
+same. `pnpm check` runs it against `HEAD`. The CI workflow runs it against the
+pull request's base branch, fetched shallowly, but GitHub Actions is turned off by choice
+for the repository, so run `pnpm ids check --base origin/main` yourself before
+merging.
 
 ## Seeding
 
