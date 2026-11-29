@@ -261,14 +261,16 @@ column of a core or reference table, has no description, or when a description n
 something that does not exist. A new table or column needs its description in the same
 change. `pipeline/tests/built/schemaDocs.test.ts` runs every example against the built file.
 
-The `atlas-sqlite` stage depends on `terrain-catalogue`, `datasets`, `area-inventory`, `crosswalk-inventory`, `named-locations`, and `location-projections` and writes this database
-with the existing `node:sqlite` library. It replaces the whole database through
+The `atlas-sqlite` stage depends on `terrain-catalogue`, `datasets`, `area-inventory`, `crosswalk-inventory`, `named-locations`, and `location-projections` and writes `atlas-base.sqlite`,
+the base of this database, with the existing `node:sqlite` library. It replaces the whole database through
 a temporary file and atomic rename. Every run writes the base tables. The stage cache requires the database file
 to exist even after the catalogue stage takes ownership of its current bytes.
-The later `geography-catalogues` stage stores geography catalogue payloads after
-analysis compilation. It updates a temporary copy and atomically replaces the
-database, retaining the existing tables. Its temporary copy is removed after a
-failure. Run the complete API or website target to include both stages.
+`atlas-sqlite` writes `atlas-base.sqlite`; `assemble-atlas` copies it and adds
+what the later stages produced to make `atlas.sqlite`. The `geography-catalogues`
+stage collects the geography catalogue payloads into
+`data/build/geography-payloads.json` after analysis compilation, and
+`assemble-atlas` stores them. Run the complete API or website target to include
+every stage.
 
 ### Stable ids
 
@@ -957,15 +959,17 @@ compiles it and read by `atlas-sqlite`.
 
 ## Planned
 
-Other API accelerators belong in `atlas-cache.sqlite`.
-`tiles/*.pmtiles` will hold boundaries.
+Other API accelerators belong in `atlas-cache.sqlite`. Boundary tiles are
+already PMTiles: `boundary-tiles` writes them under `data/build/boundaries/`
+(see `deploy/README.md` for how they are served).
 
 ## geography/
 
 Compiler intermediates for boundary releases, geography inventory, relationship
 paths, analysis geographies and analysis validation live here. The
-`geography-catalogues` stage stores their exact JSON bytes in `payloads`, keyed
-by filename without `.json`. The API reads SQLite only. Two evidence document
+`geography-catalogues` stage collects their exact JSON bytes into
+`data/build/geography-payloads.json`, and `assemble-atlas` stores them in
+`payloads`, keyed by filename without `.json`. The API reads SQLite only. Two evidence document
 endpoints also serve these stored bytes, preserving their hashes and ETags.
 
 Run `pnpm data:build --only geography-catalogues` to build this group and its
@@ -979,7 +983,9 @@ stage reads the compiled geometry store and the key for each release to reuse
 unchanged archives. Worker threads budget 2 GiB per release and 4 GiB for
 releases with at least 100,000 areas, with at most one of those large releases
 active. Under `pnpm data:build`, the scheduler assigns the pool's memory and
-counts each worker against `--jobs`. `ATLAS_MAP_RESOURCE_JOBS` requests a worker
+counts each worker against `--jobs`. The stage first runs on an 800 MiB trial
+reservation to check its cached archives, and queues for the full reservation
+only when a release needs rebuilding. `ATLAS_MAP_RESOURCE_JOBS` requests a worker
 count within those slots. Each worker has a 3 GiB old-generation heap limit.
 The override is independent of `ATLAS_PRECOMPILE_JOBS` and does not affect
 cache keys. The website hard-links
