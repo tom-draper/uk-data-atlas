@@ -1,5 +1,6 @@
 export * from "./fileIdentity.ts";
 export * from "./atlasAssets.ts";
+export * from "./atlasCodes.ts";
 export * from "./atlasCache.ts";
 export * from "./atlasLookups.ts";
 export * from "./atlasPages.ts";
