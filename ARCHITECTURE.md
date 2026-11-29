@@ -223,6 +223,13 @@ generate exports with one worker at any budget. An explicit worker count
 can select an unmeasured configuration, which the scheduler runs alone.
 `--jobs 1` runs one stage at a time in plan order.
 
+A stage that is usually a cache hit but needs a lot of memory when it does work
+can declare a smaller `trial` reservation (`map-resource` reserves 800 MiB
+before its full 8 GiB, and `boundary-tiles` 512 MiB). It starts at that cost
+with one CPU slot and checks its own cached results first. If it finds work to
+do, it stops before writing anything and queues again at its full cost, keeping
+the time it has already waited.
+
 Stages start in order of the work still ahead of them. The scheduler excludes
 previous queue time from that estimate. That order ignores memory, so before
 it starts, a parallel build with recorded timings replays them on a virtual
@@ -245,7 +252,7 @@ export stage. Running with `--no-cache` also regenerates its downloads.
 
 ### Why a custom build core
 
-The build is about 4,100 lines of Node in `pipeline/build-data*.mjs`. A standard
+The build is about 4,400 lines of Node in `pipeline/build-data*.mjs`. A standard
 tool was weighed against it and none replaced it, because the stages need
 five things together and no tool supplies them:
 
@@ -264,7 +271,7 @@ five things together and no tool supplies them:
 | Snakemake                   | Mtime triggers; memory resources without backfill; adds Python to dev, CI and the server |
 | DVC                         | Static paths only and no parallel `repro`; `dvc.lock` would record about 7,700 files     |
 | Nx, Turborepo, Wireit, Moon | Keys on declared globs, so any code change reruns every dependant                        |
-| Bazel, Dagster, Airflow     | Sandboxes against in-place outputs, and a rewrite of 54 stages                           |
+| Bazel, Dagster, Airflow     | Sandboxes against in-place outputs, and a rewrite of 55 stages                           |
 
 A tool that did fit would still leave the declarations, input selectors, code
 hashing and audit to write, as a generator plus a wrapper of about the same
@@ -309,9 +316,10 @@ The orchestrator holds every stage to this:
 A new stage declares the files and folders it writes, or the graph does not
 load. `pipeline/tests/` and `tests/scripts/` cover both rules on a fixture
 graph and on the real one. A full data build needs the pinned source release,
-so CI runs only the unit tests that exercise it on a fixture graph. They cover
-the parity checks too, and a pipeline run with `CI` set (a fixture build, once
-CI has one) runs them and fails on a mismatch.
+so `pnpm check` runs only the unit tests that exercise it on a fixture graph.
+They cover the parity checks too, and a pipeline run with `CI` set runs them
+and fails on a mismatch. No fixture build runs end to end: run a full
+`pnpm data:build --verify` locally before publishing data.
 
 A stage's outputs are keyed by its inputs. Its record in `.cache/data-build/`
 is valid while the hash of its command, code, raw inputs and the output digests
@@ -338,7 +346,7 @@ on it.
 A local `pnpm data:build` leaves the checks out and lists them. They run when:
 
 - `pnpm data:build --verify` is given, or `DATA_BUILD_VERIFY=1` is set;
-- `CI` is set (GitHub Actions sets it), so a pipeline run in CI always checks;
+- `CI` is set, as GitHub Actions does, so a pipeline run in CI always checks;
 - `pnpm data:verify` runs, which verifies the published files and then runs
   `pnpm data:build --checks`. That runs only the check stages, against the
   outputs already built, and rebuilds nothing;
@@ -481,7 +489,7 @@ a file only that stage writes, in `data/build/atlas-cache-parts/`:
 | Part                     | Component         | Built by            |
 | ------------------------ | ----------------- | ------------------- |
 | `projections.sqlite`     | `projections`     | `atlas-sqlite`      |
-| `datasets.sqlite`        | `datasets`        | `atlas-sqlite`      |
+| `datasets.sqlite`        | `datasets`        | `dataset-cache`     |
 | `place-index.sqlite`     | `place-index`     | `place-index`       |
 | `area-search.sqlite`     | `area-search`     | `area-search-index` |
 | `postcode-counts.sqlite` | `postcode-counts` | `postcode-counts`   |
@@ -489,8 +497,8 @@ a file only that stage writes, in `data/build/atlas-cache-parts/`:
 A part holds the component's tables, its `payloads` rows, its row of
 `cache_generation` and `meta.cacheVersion`. It is built beside its place and
 renamed, so a reader sees the old part or the new one. Its generation is that of
-the canonical inputs it was built from: `atlas-sqlite` builds from
-`atlas-base.sqlite`, since `atlas.sqlite` does not exist yet, and the other
+the canonical inputs it was built from: `atlas-sqlite` and `dataset-cache` build
+from `atlas-base.sqlite`, since `atlas.sqlite` does not exist yet, and the other
 stages from `atlas.sqlite`. A part is the stage's output, so the stage's
 readers rerun only when its tables change, and a stage that is skipped keeps its
 part.
@@ -509,7 +517,7 @@ in `packages/atlas-db` returns the part when there is one built for the current
 `atlas.sqlite`, else the cache, and `atlasCacheFile` does so for the dataset
 payloads, which readers check row by row. A release holds only the assembled
 cache, so servers read that. `assemble-cache` waits for `atlas-sqlite`,
-`assemble-atlas` and the three late stages, so what reads the assembled cache
+`dataset-cache`, `assemble-atlas` and the three late stages, so what reads the assembled cache
 (`documents`, `verify-dataset-payloads`) depends on it.
 
 `pipeline/build-data-cache.mjs` stores the cache in
@@ -574,7 +582,10 @@ See [data/build/README.md](data/build/README.md) for the database schema.
 | Anything, before a release             | `pnpm check:full`                                       |
 | Whether the outputs still agree        | `pnpm data:verify` (the files, then the parity checks)  |
 
-`pnpm check` is the quick set CI runs. It needs no generated data: unit tests
+`pnpm check` is the quick set CI runs (`.github/workflows/ci.yml`). GitHub
+Actions is turned off for the repository by choice, to save time and Actions
+minutes, so
+nothing runs the workflow: run `pnpm check` before pushing. It needs no generated data: unit tests
 that import a generated dataset get a small sample from `tests/fixtures/datasets`
 instead. Tests that read the real generated data, or the raw data in `data/source/`,
 live in `tests/built/` and run locally only. First follow the build order in
@@ -596,7 +607,8 @@ Migrated SQLite data is covered by the database hash. JSON used only by the
 SQLite writer is a build intermediate, not a release dependency. Projection
 intermediates live under `data/build/location-projections/`. Geography catalogue
 intermediates live under `data/build/geography/`; the `geography-catalogues` stage
-adds them to the database after analysis compilation. Runtime readers and the
+collects them after analysis compilation and `assemble-atlas` adds them to the
+database. Runtime readers and the
 corresponding evidence document endpoints read SQLite. Consumers can keep a
 build id for provenance and use download ETags or export lists for syncing.
 
