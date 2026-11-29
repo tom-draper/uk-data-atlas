@@ -12,7 +12,7 @@ const atlasWithOneWeightTable = () => {
 	const database = new DatabaseSync(":memory:");
 	database.exec(`
 		CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, slug TEXT, method TEXT, purpose TEXT, from_release_id INTEGER, to_release_id INTEGER);
-		CREATE TABLE crosswalk_edge (crosswalk_id INTEGER, from_version_id INTEGER, to_version_id INTEGER, change TEXT, relation TEXT);
+		CREATE TABLE crosswalk_edge (crosswalk_id INTEGER, from_version_id INTEGER, to_version_id INTEGER, change INTEGER, relation INTEGER);
 		CREATE TABLE crosswalk_weight (crosswalk_id INTEGER, from_version_id INTEGER, to_version_id INTEGER, basis_id TEXT, weight REAL, source_share REAL);
 		CREATE TABLE crosswalk_source (crosswalk_id INTEGER, from_version_id INTEGER, coverage REAL);
 		INSERT INTO crosswalk VALUES (1, 'a-to-b', 'population-overlap', NULL, 1, 2);

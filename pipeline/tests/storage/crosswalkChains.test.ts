@@ -35,7 +35,7 @@ const fixture = () => {
 		CREATE TABLE area (id INTEGER PRIMARY KEY, code TEXT);
 		CREATE TABLE area_version (id INTEGER PRIMARY KEY, area_id INTEGER, release_id INTEGER, name TEXT, in_inventory INTEGER NOT NULL DEFAULT 1);
 		CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, slug TEXT, method TEXT, purpose TEXT, from_release_id INTEGER, to_release_id INTEGER);
-		CREATE TABLE crosswalk_edge (crosswalk_id INTEGER, from_version_id INTEGER, to_version_id INTEGER, change TEXT, relation TEXT);
+		CREATE TABLE crosswalk_edge (crosswalk_id INTEGER, from_version_id INTEGER, to_version_id INTEGER, change INTEGER, relation INTEGER);
 		CREATE TABLE crosswalk_weight (crosswalk_id INTEGER, from_version_id INTEGER, to_version_id INTEGER, basis_id TEXT, weight REAL, source_share REAL);
 		CREATE TABLE crosswalk_source (crosswalk_id INTEGER, from_version_id INTEGER, coverage REAL);
 		CREATE TABLE conversion_error (method TEXT, basis_id TEXT, measure_class TEXT, factor REAL);
@@ -62,7 +62,7 @@ const fixture = () => {
 		  (1, 1, 4, NULL, NULL), (1, 1, 5, NULL, NULL), (1, 2, 5, NULL, NULL),
 		  (2, 4, 6, NULL, NULL), (2, 5, 6, NULL, NULL), (2, 5, 7, NULL, NULL),
 		  (1, 13, 5, NULL, NULL), (1, 13, 14, NULL, NULL),
-		  (3, 8, 9, 'unchanged', NULL);
+		  (3, 8, 9, 1, NULL);
 	`);
 	const weigh = database.prepare(
 		"INSERT INTO crosswalk_weight VALUES (?, ?, ?, ?, ?, ?)",

@@ -4,6 +4,9 @@ import type { CrosswalkArtifact } from "./crosswalkTypes.ts";
 import type { CrosswalkInventory } from "./crosswalkInventory.ts";
 import { atlasDatabasePath } from "@uk-data-atlas/atlas-db";
 import {
+	CROSSWALK_EDGE_CHANGES,
+	CROSSWALK_EDGE_RELATIONS,
+	decodeSql,
 	openBuildMetadata,
 	openReadOnlyDatabase,
 } from "@uk-data-atlas/atlas-db";
@@ -49,7 +52,12 @@ const targetColumn = (key: string, basis: string | null) => {
 	return undefined;
 };
 
-const EDGE_COLUMNS = ["relation", "change"];
+/** Edge columns stored as codes, each with the names it stands for. */
+const EDGE_CODES = {
+	relation: CROSSWALK_EDGE_RELATIONS,
+	change: CROSSWALK_EDGE_CHANGES,
+} as const;
+const EDGE_COLUMNS = Object.keys(EDGE_CODES) as Array<keyof typeof EDGE_CODES>;
 const CHECK_COLUMNS = [
 	"contained_share",
 	"outside_width_m",
@@ -225,7 +233,10 @@ export const readSqliteCrosswalk = (
 		for (const target of database
 			.prepare(
 				`SELECT e.from_version_id, a.code, v.name, v.aliases, ${[
-					...EDGE_COLUMNS.map((column) => `e.${column}`),
+					...EDGE_COLUMNS.map(
+						(column) =>
+							`${decodeSql(EDGE_CODES[column], `e.${column}`)} AS ${column}`,
+					),
 					...WEIGHT_COLUMNS.map((column) => `w.${column}`),
 					...CHECK_COLUMNS.map((column) => `k.${column}`),
 				].join(", ")}

@@ -1131,8 +1131,8 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			from_version_id: "Source area (area_version.id).",
 			to_version_id: "Target area (area_version.id).",
 			relation:
-				"For best-fit crosswalks: within (source wholly inside target), straddles (source crosses targets, assigned to the best one) or indeterminate. Null otherwise.",
-			change: "For official lookups between releases: unchanged, split, merged or complex. Null otherwise.",
+				"For best-fit crosswalks, as a code: 1 within (source wholly inside target), 2 straddles (source crosses targets, assigned to the best one) or 3 indeterminate. Null otherwise. v_crosswalk_edge gives the name.",
+			change: "For official lookups between releases, as a code: 1 unchanged, 2 split, 3 merged or 4 complex. Null otherwise. v_crosswalk_edge gives the name.",
 		},
 	},
 	weight_basis: {
@@ -1218,8 +1218,9 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			from_name: "Source area name.",
 			to_code: "Target area code.",
 			to_name: "Target area name.",
-			relation: "As crosswalk_edge.relation.",
-			change: "As crosswalk_edge.change.",
+			relation:
+				"For best-fit crosswalks: within (source wholly inside target), straddles (source crosses targets, assigned to the best one) or indeterminate. Null otherwise.",
+			change: "For official lookups between releases: unchanged, split, merged or complex. Null otherwise.",
 			basis: "Weight basis, if weighted.",
 			weight: "Weight on that basis.",
 			overlap: "Amount in the overlap.",
