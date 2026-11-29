@@ -6,6 +6,13 @@ import type { CrosswalkArtifact } from "@uk-data-atlas/relationships";
 import type { CrosswalkInventory } from "@uk-data-atlas/relationships";
 import type { SqliteTable } from "@uk-data-atlas/artifacts";
 import { readStoredText } from "@uk-data-atlas/artifacts";
+import {
+	CROSSWALK_EDGE_CHANGES,
+	CROSSWALK_EDGE_RELATIONS,
+	codeCheckSql,
+	codeOf,
+	decodeSql,
+} from "@uk-data-atlas/atlas-db";
 import { addAreaVersion } from "./atlasAreas.ts";
 import { IdRegistries } from "../ids/idRegistries.ts";
 import {
@@ -56,7 +63,12 @@ const targetColumn = (key: string, basis: string | null) => {
 	return undefined;
 };
 
-const EDGE_COLUMNS = ["relation", "change"];
+/** Edge columns stored as codes, each with the names it may hold. */
+const EDGE_CODES = {
+	relation: CROSSWALK_EDGE_RELATIONS,
+	change: CROSSWALK_EDGE_CHANGES,
+} as const;
+const EDGE_COLUMNS = Object.keys(EDGE_CODES) as Array<keyof typeof EDGE_CODES>;
 const CHECK_COLUMNS = [
 	"contained_share",
 	"outside_width_m",
@@ -369,8 +381,13 @@ export const crosswalkTables = (
 					const key = [crosswalk, from.id, to.id];
 					addEdge.run(
 						...key,
-						...EDGE_COLUMNS.map(
-							(column) => columns[column] ?? null,
+						...EDGE_COLUMNS.map((column) =>
+							columns[column] === undefined
+								? null
+								: codeOf<string>(
+										EDGE_CODES[column],
+										String(columns[column]),
+									),
 						),
 					);
 					if (basis !== null) {
@@ -506,8 +523,10 @@ export const crosswalkTables = (
 			strict: true,
 			columns: [
 				...edgeKey,
-				"relation TEXT CHECK (relation IN ('within', 'straddles', 'indeterminate'))",
-				"change TEXT CHECK (change IN ('unchanged', 'split', 'merged', 'complex'))",
+				...EDGE_COLUMNS.map(
+					(column) =>
+						`${column} INTEGER CHECK (${codeCheckSql(EDGE_CODES[column], column)})`,
+				),
 			],
 			key: ["crosswalk_id", "from_version_id", "to_version_id"],
 			rows: [],
@@ -567,7 +586,7 @@ export const crosswalkTables = (
 			key: ["crosswalk_id", "from_version_id"],
 			rows: sources,
 			views: {
-				v_crosswalk_edge: `SELECT c.slug AS crosswalk, fa.code AS from_code, fv.name AS from_name, ta.code AS to_code, tv.name AS to_name, e.relation, e.change, w.basis_id AS basis, w.weight, w.overlap, w.source_share, w.target_share
+				v_crosswalk_edge: `SELECT c.slug AS crosswalk, fa.code AS from_code, fv.name AS from_name, ta.code AS to_code, tv.name AS to_name, ${EDGE_COLUMNS.map((column) => `${decodeSql(EDGE_CODES[column], `e.${column}`)} AS ${column}`).join(", ")}, w.basis_id AS basis, w.weight, w.overlap, w.source_share, w.target_share
 FROM crosswalk_edge e
 JOIN crosswalk c ON c.id = e.crosswalk_id
 JOIN area_version fv ON fv.id = e.from_version_id

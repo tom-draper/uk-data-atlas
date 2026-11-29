@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import {
+	CROSSWALK_EDGE_CHANGES,
+	codeOf,
+	decodeSql,
+} from "@uk-data-atlas/atlas-db";
 import { afterAll, test } from "vitest";
 import { selectIdentityCrosswalks } from "../../src/storage/areaChangeEvents";
 
@@ -149,7 +154,7 @@ test("the LSOA 2011 to 2021 events agree with the lookup's change flag", () => {
 		redistributed: "complex",
 	};
 	const rows = all(
-		`SELECT e.id, e.kind, x.change
+		`SELECT e.id, e.kind, ${decodeSql(CROSSWALK_EDGE_CHANGES, "x.change")} AS change
 		FROM crosswalk c
 		JOIN area_release r ON r.id = c.from_release_id
 		JOIN area_change_event e ON e.crosswalk_id = c.id
@@ -165,7 +170,7 @@ test("the LSOA 2011 to 2021 events agree with the lookup's change flag", () => {
 		all(
 			`SELECT x.from_version_id FROM crosswalk c JOIN crosswalk_edge x ON x.crosswalk_id = c.id
 			WHERE c.slug = 'lsoa-2011-12-ew-bgc-v3-to-2021-12-ew-bgc-v5-official-lookup'
-				AND x.change <> 'unchanged'
+				AND x.change <> ${codeOf(CROSSWALK_EDGE_CHANGES, "unchanged")}
 				AND NOT EXISTS (SELECT 1 FROM area_change_event e
 					JOIN area_change_member m ON m.event_id = e.id AND m.side = 'from'
 					WHERE e.crosswalk_id = c.id AND m.area_version_id = x.from_version_id) LIMIT 5`,
