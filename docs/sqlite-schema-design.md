@@ -262,9 +262,10 @@ stored as Brotli blobs and decompressed on read.
   column with `String(value)`, which turns a blob into a list of byte values.
   `unpackText` returns text unchanged, so older databases and fixtures that
   store plain text still read. Hashes and ETags are taken over the
-  decompressed text. Only the build metadata file stores payloads this way. The
-  `payloads` tables of `atlas-cache.sqlite` and the postcode component remain
-  plain text.
+  decompressed text. The `payload` tables of the build metadata files
+  (`atlas-build.sqlite`, `atlas-base-build.sqlite` and
+  `postcode-index-build.sqlite`) store payloads this way. The `payloads` table
+  of `atlas-cache.sqlite` remains plain text.
 - `place_geometry.geometry` is `BLOB NOT NULL`: a GeoJSON geometry
   in WGS84 degrees rounded to five decimal places (about 1.1 m), Brotli
   quality 10. Write it with `packGeometry`, which also returns bounds measured
