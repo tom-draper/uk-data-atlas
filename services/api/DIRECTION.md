@@ -3,12 +3,16 @@
 This is the authoritative statement of what the API is for and what to build
 next. It replaced the commercial roadmap, the three golden paths and the
 phased delivery plan that were in [README.md](README.md); they are in the git
-history. Where the two disagree on priority, this document wins.
-`openapi.yaml` stays the binding description of what is implemented.
+history. Where the two disagree on priority, this document wins, and
+[docs/product-direction.md](../../docs/product-direction.md), which sets
+priority across the whole project, wins over both. `openapi.yaml` stays the
+binding description of what is implemented.
 
 Written 2026-09-29, after putting a set of everyday questions to a local build
 of the API (see [What we tested](#what-we-tested)). Implementation status reviewed
-on 2026-10-20 against the source, tests and a fresh compiled archive.
+on 2026-10-20 against the source, tests and a fresh compiled archive, and the
+[Foundations](#foundations) and [Making it easy to reach](#making-it-easy-to-reach)
+lists on 2026-11-29.
 
 ## Mission
 
@@ -400,18 +404,20 @@ cost:
   tables. The pipeline writes the selectors to `data/build/statistics-read-path.json`.
   The observation tables and their writer still support build validation and
   the independent comparison.
-- **The data build outside the API.** Build code runs in `pipeline/` and
+- **The data build outside the API.** Done. Build code runs in `pipeline/` and
   shared packages. The API reads the deployed SQLite cache without building it,
   and the website reads shared release assets. See [the move plan](../../docs/data-pipeline-move.md).
-- **Heavy joins out of Node.** Consider DuckDB for large tabular and spatial
-  joins in the build, which spills to disk instead of exhausting memory. Keep
-  our own shared-arc tiler and boundary mappings.
+- **Heavy joins out of Node.** Partly built: DuckDB now builds the place and
+  area search indexes, the postcode counts and the modules' Parquet and views
+  (see `docs/duckdb-spike.md`). Keep our own shared-arc tiler and boundary
+  mappings.
 - **Fewer stored download variants.** Implemented: keep PMTiles and
   generate whole-release GeoJSON and GeoParquet from the geometry store on
   request, with published-hash verification and a bounded byte cache.
-- **Route schemas as the source of the contract.** Generate `openapi.yaml`
-  from typed route schemas rather than maintaining both by hand, and group
-  `src/` by domain.
+- **Route schemas as the source of the contract.** Built: `generate:openapi`
+  renders `openapi.yaml` from `openapi.base.yaml` and the generated routes and
+  components in `src/contract/`, `pnpm check` fails when it is stale, and
+  `src/` is grouped by domain.
 
 ### Making it easy to reach
 
