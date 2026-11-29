@@ -111,7 +111,7 @@ measure package (`packages/measures`):
   is one series of a measure (`recorded-crimes`) with dimension members fixed.
   The reviewed configuration and dataset declarations map each catalogue id onto
   that at build time; SQLite stores the mappings. `dimensionCatalogue` (currently
-  `services/api/src/dimensions/dimensionCatalogue.ts`) builds the dimensional
+  `packages/measures/src/dimensionCatalogue.ts`) builds the dimensional
   view: measures, dimensions with members and a total, and the series that
   realise them.
 - **Series selection.** `selectSeries` (`dimensions/seriesSelection.ts`) turns
