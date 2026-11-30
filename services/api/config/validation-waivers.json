@@ -92,8 +92,11 @@
 		},
 		{
 			"check": "records-resolve",
-			"reason": "The publisher's workbook gives Leeds's Garforth & Swillington and Temple Newsam their December 2021 codes, E05013830 and E05013831, among otherwise December 2020 codes. Values stay on the codes the publisher used.",
-			"resources": ["exports/house-price-median-observations"]
+			"reason": "The publisher's house price workbooks give Garforth & Swillington its December 2021 code, E05013830, among otherwise December 2020 codes. The ward changed geometry, so its median and mean prices keep the publisher's code.",
+			"resources": [
+				"exports/house-price-median-observations",
+				"exports/house-price-mean-observations"
+			]
 		},
 		{
 			"check": "containment-verified",

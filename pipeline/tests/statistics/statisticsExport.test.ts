@@ -176,11 +176,13 @@ test("uses reviewed source mappings only when each requested period exists", () 
 	}
 });
 
-test("exports house prices under the publisher's ward code and release", () => {
-	const db = new DatabaseSync(":memory:");
-	const directory = mkdtempSync(join(tmpdir(), "house-price-export-"));
-	try {
-		db.exec(`CREATE TABLE dataset (id INTEGER, slug TEXT);
+test.each(["house-price-median", "house-price-mean"])(
+	"exports %s under the publisher's ward code and release",
+	(measure) => {
+		const db = new DatabaseSync(":memory:");
+		const directory = mkdtempSync(join(tmpdir(), "house-price-export-"));
+		try {
+			db.exec(`CREATE TABLE dataset (id INTEGER, slug TEXT);
 			CREATE TABLE measure (id INTEGER, slug TEXT, unit_id INTEGER);
 			CREATE TABLE unit (id INTEGER, label TEXT);
 			CREATE TABLE series (id INTEGER, dataset_id INTEGER, measure_id INTEGER, release_id INTEGER, key TEXT, method TEXT NOT NULL DEFAULT 'published');
@@ -196,7 +198,7 @@ test("exports house prices under the publisher's ward code and release", () => {
 			CREATE TABLE area_relationship (dataset_id INTEGER, relation TEXT, period_id INTEGER, child_version_id INTEGER, parent_version_id INTEGER);
 			INSERT INTO dataset VALUES (1, 'house-price');
 			INSERT INTO unit VALUES (1, 'gbp');
-			INSERT INTO measure VALUES (1, 'house-price-median', 1);
+			INSERT INTO measure VALUES (1, '${measure}', 1);
 			INSERT INTO area_release VALUES (1, 'ward', '2021-12-uk-bgc'), (2, 'ward', '2020-12-uk-bgc');
 			INSERT INTO area VALUES (1, 'E-new'), (2, 'E-old');
 			INSERT INTO area_version VALUES (1, 1, 1), (2, 2, 2);
@@ -205,35 +207,33 @@ test("exports house prices under the publisher's ward code and release", () => {
 			INSERT INTO status VALUES (1, 'observed');
 			INSERT INTO observation VALUES (1, 1, 1, 150000, NULL, NULL, NULL, 1);
 			INSERT INTO area_relationship VALUES (1, 'published-as', 1, 1, 2);`);
-		const paths = {
-			csv: join(directory, "rows.csv"),
-			parquet: join(directory, "rows.parquet"),
-		};
-		assert.equal(
-			exportStatisticsMeasure(db, "house-price-median", paths),
-			1,
-		);
-		const rows = Papa.parse<Record<string, unknown>>(
-			readFileSync(paths.csv, "utf8"),
-			{
-				header: true,
-				dynamicTyping: (field) =>
-					["value", "lower", "upper"].includes(String(field)),
-				skipEmptyLines: true,
-				transform: (value) => (value === "" ? null : value),
-			},
-		);
-		assert.deepEqual(
-			rows.data,
-			readParquet(readFileSync(paths.parquet)).rows,
-		);
-		assert.equal(rows.data[0]?.area_code, "E-old");
-		assert.equal(rows.data[0]?.release, "2020-12-uk-bgc");
-	} finally {
-		db.close();
-		rmSync(directory, { recursive: true, force: true });
-	}
-});
+			const paths = {
+				csv: join(directory, "rows.csv"),
+				parquet: join(directory, "rows.parquet"),
+			};
+			assert.equal(exportStatisticsMeasure(db, measure, paths), 1);
+			const rows = Papa.parse<Record<string, unknown>>(
+				readFileSync(paths.csv, "utf8"),
+				{
+					header: true,
+					dynamicTyping: (field) =>
+						["value", "lower", "upper"].includes(String(field)),
+					skipEmptyLines: true,
+					transform: (value) => (value === "" ? null : value),
+				},
+			);
+			assert.deepEqual(
+				rows.data,
+				readParquet(readFileSync(paths.parquet)).rows,
+			);
+			assert.equal(rows.data[0]?.area_code, "E-old");
+			assert.equal(rows.data[0]?.release, "2020-12-uk-bgc");
+		} finally {
+			db.close();
+			rmSync(directory, { recursive: true, force: true });
+		}
+	},
+);
 
 test("exports identical sorted canonical rows in CSV and Parquet", async () => {
 	const db = new DatabaseSync(":memory:");

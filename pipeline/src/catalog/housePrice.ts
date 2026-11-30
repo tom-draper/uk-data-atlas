@@ -24,9 +24,10 @@ const LAST_DECEMBER_PERIOD = 2022;
  */
 const housePricePeriods = (
 	rows: CatalogueRows,
+	measure: string,
 ): MeasureObservationArtifact["periods"] => {
 	const source = {
-		series: { measure: "house-price-median" },
+		series: { measure },
 		datasetId: "house-price",
 		geography: "ward",
 		boundaryYear: 2020,
@@ -39,20 +40,22 @@ const housePricePeriods = (
 				.filter((period) => Number(period) <= LAST_DECEMBER_PERIOD),
 		)
 		.filter(({ records }) => records.length > 0);
-	if (periods.length === 0) throw new Error("house-price has no prices");
+	if (periods.length === 0) throw new Error(`${measure} has no prices`);
 	return periods;
 };
 
-/** Ward median house prices, served under the codes they were published against. */
+/** Ward house prices, served under the codes they were published against. */
 export const compileHousePrice = (
 	{ manifestPath, datasets }: CatalogManifest,
 	rows: CatalogueRows,
+	statistic: "median" | "mean",
 ): CompiledMeasure => {
-	const seriesKey = measureSeriesKey({ measure: "house-price-median" });
+	const id = `house-price-${statistic}`;
+	const seriesKey = measureSeriesKey({ measure: id });
 	const housePrice = datasets.find((dataset) => dataset.id === "house-price");
 	if (!housePrice)
 		throw new Error(`${manifestPath} has no house-price dataset`);
-	const housePriceByPeriod = housePricePeriods(rows);
+	const housePriceByPeriod = housePricePeriods(rows, id);
 	const housePriceContent = JSON.stringify({
 		schemaVersion: 1,
 		measureId: seriesKey,
@@ -60,14 +63,20 @@ export const compileHousePrice = (
 		periods: housePriceByPeriod,
 	});
 	const housePriceMeasure: Measure = {
-		id: "house-price-median",
-		label: "Median house price paid",
+		id,
+		label:
+			statistic === "median"
+				? "Median house price paid"
+				: "Mean house price paid",
 		valueKind: "currency",
 		unit: "GBP",
 		aggregation: {
 			kind: "non-aggregatable",
-			statistic: "median",
-			note: "A median of ward medians is not the median of the underlying sales, and no weight recovers it. Combining areas needs the sales themselves, which this source does not publish.",
+			statistic,
+			note:
+				statistic === "mean"
+					? "Combining ward means requires weighting by each ward’s number of sales, which this source does not publish."
+					: "A median of ward medians is not the median of the underlying sales, and no weight recovers it. Combining areas needs the sales themselves, which this source does not publish.",
 			available: false,
 		},
 		sources: [
@@ -90,11 +99,13 @@ export const compileHousePrice = (
 			conversion: false,
 			aggregation: false,
 		},
-		links: { data: "/v1/data/house-price-median" },
+		links: { data: `/v1/data/${id}` },
 		notes: [
 			"Each period is the year ending December of that year. The source is a quarterly rolling series whose last edition ends at March 2023; that partial year is not comparable and is not published here.",
 			"The publisher's ward codes are mostly December 2020 codes. Temple Newsam's later source code is corrected to its geometrically identical December 2020 code and retained as sourceAreaCode; Garforth & Swillington changed geometry, so its later source code remains unresolved rather than being remapped.",
-			"Medians of an even number of sales fall on a half penny in the workbook; values are rounded to the whole pound the publisher displays.",
+			statistic === "median"
+				? "Medians of an even number of sales fall on a half penny in the workbook; values are rounded to the whole pound the publisher displays."
+				: "Mean prices are rounded to the nearest pound.",
 		],
 	};
 	return {

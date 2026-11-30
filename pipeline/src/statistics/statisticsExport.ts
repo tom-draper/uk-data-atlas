@@ -228,7 +228,8 @@ export function readStatisticsExport(
 	const lower = intervalMeasure ? "round(o.value - ino.value, 1)" : "o.lower";
 	const upper = intervalMeasure ? "round(o.value + ino.value, 1)" : "o.upper";
 	const density = measure === "population-density";
-	const housePrice = measure === "house-price-median";
+	const housePrice =
+		measure === "house-price-median" || measure === "house-price-mean";
 	const aggregatePopulation = measure === "population" || density;
 	const landArea = `(SELECT lo.value / 100.0 FROM dataset ld JOIN series ls ON ls.method='published' AND ls.dataset_id=ld.id
 		JOIN measure lm ON lm.id=ls.measure_id JOIN series_member lsm ON lsm.series_id=ls.id

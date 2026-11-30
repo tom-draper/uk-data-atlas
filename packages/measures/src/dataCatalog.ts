@@ -89,7 +89,8 @@ export type MeasureAggregation =
 			 * caller can see why rather than just that.
 			 */
 			kind: "non-aggregatable";
-			statistic: "median" | "rank" | "decile" | "life-expectancy";
+			statistic:
+				"median" | "mean" | "rank" | "decile" | "life-expectancy";
 			note: string;
 			available: false;
 	  };

@@ -577,6 +577,7 @@ const migratedSeries = (): FixtureSeries[] => [
 	jobsSeries(),
 	...densitySeries(),
 	houseSeries(),
+	{ ...houseSeries(), measure: "house-price-mean" },
 	...lifeSeries(),
 	...regionalSeries(),
 	...energySeries(),
@@ -1380,7 +1381,11 @@ test("refuses jobs where a British district is missing from a year", () => {
 test("publishes house prices under the publisher's own codes and years", () => {
 	const sources = writeSources();
 	const result = compileDataCatalog(sources);
-	const periods = result.housePriceObservations.periods;
+	const periods = result.housePriceObservations.find(
+		(artifact) =>
+			artifact.measureId ===
+			measureSeriesKey({ measure: "house-price-median" }),
+	)!.periods;
 
 	// The year ending March 2023 is not a comparable period.
 	assert.deepEqual(

@@ -83,7 +83,7 @@ export const compileDataCatalog = ({
 	observationDatasets: ReadonlyMap<AnyMeasureObservationArtifact, string>;
 	censusObservations: MeasureObservationArtifact[];
 	populationDensityObservations: MeasureObservationArtifact;
-	housePriceObservations: MeasureObservationArtifact;
+	housePriceObservations: MeasureObservationArtifact[];
 	lifeExpectancyObservations: MeasureObservationArtifact[];
 	electionObservations: AnyMeasureObservationArtifact[];
 	censusTables: MeasureTableArtifact[];
@@ -164,7 +164,9 @@ export const compileDataCatalog = ({
 		rows,
 		population.localAuthorityObservations.periods,
 	);
-	const housePrice = compileHousePrice(catalogManifest, rows);
+	const housePrices = (["median", "mean"] as const).map((statistic) =>
+		compileHousePrice(catalogManifest, rows, statistic),
+	);
 	const lifeExpectancy = compileLifeExpectancy(rows);
 	const elections = compileElections(catalogManifest, rows);
 	// Small-area census partitions of a census question already published by
@@ -187,7 +189,7 @@ export const compileDataCatalog = ({
 			population.measure,
 			...elections.measures,
 			density.measure,
-			housePrice.measure,
+			...housePrices.map(({ measure }) => measure),
 			...lifeExpectancy.measures,
 			...regionalGdp.measures,
 			...energyConsumption.measures,
@@ -245,7 +247,12 @@ export const compileDataCatalog = ({
 			[population.constituencyObservations, "population-constituency"],
 			[jobs.artifact, "jobs"],
 			[density.artifact, "population-uk"],
-			[housePrice.artifact, "house-price"],
+			...housePrices.map(
+				({ artifact }): [AnyMeasureObservationArtifact, string] => [
+					artifact,
+					"house-price",
+				],
+			),
 			...regionalGdp.artifacts.map(
 				(artifact): [AnyMeasureObservationArtifact, string] => [
 					artifact,
@@ -287,7 +294,7 @@ export const compileDataCatalog = ({
 		]),
 		lifeExpectancyObservations: lifeExpectancy.artifacts,
 		electionObservations: elections.artifacts,
-		housePriceObservations: housePrice.artifact,
+		housePriceObservations: housePrices.map(({ artifact }) => artifact),
 		populationDensityObservations: density.artifact,
 	};
 };

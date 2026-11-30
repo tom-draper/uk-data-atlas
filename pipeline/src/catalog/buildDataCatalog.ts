@@ -66,7 +66,7 @@ export const buildDataCatalog = (repositoryRoot: string) => {
 		...energyConsumptionObservations,
 		...indicatorObservations,
 		populationDensityObservations,
-		housePriceObservations,
+		...housePriceObservations,
 		...lifeExpectancyObservations,
 		...electionObservations,
 	];
@@ -97,7 +97,7 @@ export const buildDataCatalog = (repositoryRoot: string) => {
 			...energyConsumptionObservations,
 			...indicatorObservations,
 			populationDensityObservations,
-			housePriceObservations,
+			...housePriceObservations,
 			...lifeExpectancyObservations,
 			...electionObservations,
 		].reduce(

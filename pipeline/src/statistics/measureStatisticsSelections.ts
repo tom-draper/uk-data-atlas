@@ -65,16 +65,19 @@ export function measureStatisticsSelections(
 			periods: [String(row.period)],
 		}));
 	}
-	if (measure.id === "house-price-median") {
+	if (
+		measure.id === "house-price-median" ||
+		measure.id === "house-price-mean"
+	) {
 		const rows = database
 			.prepare(
 				`SELECT r.release AS release, p.label AS period FROM dataset d
 			JOIN series s ON s.method='published' AND s.dataset_id=d.id JOIN measure m ON m.id=s.measure_id
 			JOIN area_release r ON r.id=s.release_id JOIN observation o ON o.series_id=s.id
-			JOIN period p ON p.id=o.period_id WHERE d.slug='house-price' AND m.slug='house-price-median'
+			JOIN period p ON p.id=o.period_id WHERE d.slug='house-price' AND m.slug=?
 			AND r.geography='ward' AND p.label <= '2022' GROUP BY r.release,p.label`,
 			)
-			.all();
+			.all(measure.id);
 		if (
 			!measure.sources.every((source) =>
 				source.periods.every((period) =>
@@ -85,7 +88,7 @@ export function measureStatisticsSelections(
 			return undefined;
 		return rows.map((row) => ({
 			dataset: "house-price",
-			measure: "house-price-median",
+			measure: measure.id,
 			members: {},
 			exact: true,
 			geography: "ward",
