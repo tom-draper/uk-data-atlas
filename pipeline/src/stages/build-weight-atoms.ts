@@ -17,6 +17,7 @@ if (isMainThread && isMainModule(import.meta.url)) {
 		resolve(dirname(scriptPath), "../../.."),
 		{
 			rebuild:
+				process.env.DATA_BUILD_NO_CACHE === "1" ||
 				parseScriptArgs({ rebuild: { type: "boolean" } }).values
 					.rebuild === true,
 		},

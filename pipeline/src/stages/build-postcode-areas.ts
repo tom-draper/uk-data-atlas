@@ -15,7 +15,9 @@ if (isMainThread && isMainModule(import.meta.url)) {
 	const { outputPath, artifact } = await buildPostcodeAreas(
 		resolve(dirname(scriptPath), "../../.."),
 		{
-			rebuild: flags.rebuild === true,
+			rebuild:
+				process.env.DATA_BUILD_NO_CACHE === "1" ||
+				flags.rebuild === true,
 			...(flags.workers === undefined
 				? {}
 				: {

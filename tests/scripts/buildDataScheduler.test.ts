@@ -246,7 +246,7 @@ test("a trial run reserves its small cost, and runs again in full only when it h
 		stage("other", [], { memoryMb: 4000 }),
 	];
 	// Each build has its own cache, so no recorded timing reorders it.
-	const replay = async (tilesNeedWork: boolean) => {
+	const replay = async (tilesNeedWork: boolean, argv: string[] = []) => {
 		const root = mkdtempSync(join(tmpdir(), "atlas-build-trial-"));
 		onTestFinished(() => rmSync(root, { recursive: true, force: true }));
 		const cache = () =>
@@ -258,7 +258,7 @@ test("a trial run reserves its small cost, and runs again in full only when it h
 			});
 		const events: string[] = [];
 		const result = await build(stages, {
-			argv: ["--no-cache"],
+			argv,
 			limits: { jobs: 8, memoryMb: 7000 },
 			execute: async (current, { trial = false }) => {
 				const label = `${current.name}${trial ? " trial" : ""}`;
@@ -300,6 +300,14 @@ test("a trial run reserves its small cost, and runs again in full only when it h
 		miss.log.join("\n"),
 	);
 	assert.notEqual(miss.cache().lookup(stages[0], []), null);
+	const cold = await replay(true, ["--no-cache"]);
+	assert.equal(cold.status, 0, cold.errors.join("\n"));
+	assert.deepEqual(cold.events, [
+		"start tiles",
+		"end tiles",
+		"start other",
+		"end other",
+	]);
 	// Exit code 75 outside a trial is an ordinary failure.
 	const plain = await build([stage("plain")], {
 		limits: unlimited,

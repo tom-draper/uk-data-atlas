@@ -118,7 +118,10 @@ export const buildMapResources = async (
 		string,
 		| { key: string; descriptor: MapResourceDescriptor }
 		| { key: string; unavailable: Unavailable }
-	> = existsSync(statePath) ? readJsonSync(statePath) : {};
+	> =
+		process.env.DATA_BUILD_NO_CACHE !== "1" && existsSync(statePath)
+			? readJsonSync(statePath)
+			: {};
 	const state = { ...previous };
 	const saveState = () => {
 		const temporary = join(directory, ".build-state.tmp");

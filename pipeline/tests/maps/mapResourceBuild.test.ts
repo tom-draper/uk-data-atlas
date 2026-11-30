@@ -128,6 +128,12 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 	});
 	json(sourcesPath, sources);
 	buildGeometryStore(root);
+	t.onTestFinished(() => {
+		delete process.env.DATA_BUILD_NO_CACHE;
+	});
+	process.env.DATA_BUILD_NO_CACHE = "1";
+	assert.equal(buildGeometryStore(root).compiled, 2);
+	delete process.env.DATA_BUILD_NO_CACHE;
 	rmSync(join(root, "data/source/areas.geojson"));
 	rmSync(join(root, "data/source/bad.geojson"));
 	const previousJobs = process.env.ATLAS_MAP_RESOURCE_JOBS;
@@ -174,6 +180,12 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 	const state = readFileSync(
 		join(root, "data/build/map-resources/build-state.json"),
 	);
+	process.env.DATA_BUILD_NO_CACHE = "1";
+	const rebuilt = await buildMapResources(root, (line) => logs.push(line));
+	assert.deepEqual(rebuilt.resources, first.resources);
+	assert.deepEqual(rebuilt.unavailable, first.unavailable);
+	assert.equal(logs.length, 2);
+	delete process.env.DATA_BUILD_NO_CACHE;
 	// A trial run of a cached build finishes as the build itself would. Once
 	// the tiles are gone it stops before writing, so the full run can follow.
 	t.onTestFinished(() => {

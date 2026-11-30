@@ -523,11 +523,11 @@ cache, so servers read that. `assemble-cache` waits for `atlas-sqlite`,
 `pipeline/build-data-cache.mjs` stores the cache in
 `.cache/data-build/`. The scoped key format and the content-hash record format
 each invalidate old entries once.
-`--from` and `--no-cache` rerun the stages they select regardless. Stages
-still reuse their own checked results: datasets, boundary tiles, map
-resources, the geometry store and evidence documents rebuild only what their
-inputs or code changed. Only the export stage also regenerates everything
-under `--no-cache`.
+`--from` and `--no-cache` rerun the stages they select regardless. `--from`
+allows the stages to reuse their own checked results. `--no-cache` also bypasses
+that reuse for generated artifacts and starts the stages with their full
+memory reservations. The source stage uses the local raw data when present
+and downloads missing inputs.
 Moving stage commands to the repository root also invalidates cached stages
 once because the command is part of each key. The cache format remains at
 version 4. Each stage record also keeps its latest command and total duration and

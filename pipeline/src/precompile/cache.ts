@@ -285,13 +285,11 @@ export const NO_REUSE: ReuseContext = {
 	sourceRelease: undefined,
 };
 
-/**
- * The manifest an earlier run wrote in `directory`, or an empty one in a fresh
- * checkout.
- */
+/** The previous manifest, when the build allows reuse. */
 const readExistingManifest = async (
 	directory: string,
 ): Promise<ExistingManifest> => {
+	if (process.env.DATA_BUILD_NO_CACHE === "1") return {};
 	try {
 		return await readJson(join(directory, "dataset-manifest.json"));
 	} catch {

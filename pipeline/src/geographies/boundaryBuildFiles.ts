@@ -23,7 +23,10 @@ export const shouldCompile = async (
 	inputPaths: string[],
 	outputPath: string,
 ) => {
-	if (parseScriptArgs({ force: { type: "boolean" } }).values.force === true)
+	if (
+		process.env.DATA_BUILD_NO_CACHE === "1" ||
+		parseScriptArgs({ force: { type: "boolean" } }).values.force === true
+	)
 		return true;
 	try {
 		const [output, ...inputs] = await Promise.all(

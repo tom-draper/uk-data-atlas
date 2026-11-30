@@ -95,10 +95,17 @@ export const buildCrosswalkWeights = async (
 		});
 		const directory = crosswalkWeightsDirectory(root);
 		const placements = join(directory, "placements");
-		const directories = [
-			placements,
-			join(weightAtomsDirectory(root), "placements"),
-		];
+		const weightAtomPlacements = join(
+			weightAtomsDirectory(root),
+			"placements",
+		);
+		const directories = [placements, weightAtomPlacements];
+		// The preceding weight-atoms stage has already rebuilt its placements.
+		const useCache = process.env.DATA_BUILD_NO_CACHE !== "1";
+		const placementDirectories =
+			useCache || options.rebuild
+				? directories
+				: [weightAtomPlacements, placements];
 		const releases = new Map<
 			string,
 			{ geography: string; boundaryRelease: string }
@@ -126,6 +133,9 @@ export const buildCrosswalkWeights = async (
 			directories,
 			{
 				rebuild: options.rebuild,
+				reuseDirectories: useCache
+					? directories
+					: [weightAtomPlacements],
 				onPlaced: ({ geography, boundaryRelease }, seconds) =>
 					buildLog.detail(
 						seconds === undefined
@@ -136,7 +146,7 @@ export const buildCrosswalkWeights = async (
 		);
 		const placementOf = (geography: string, boundaryRelease: string) => {
 			const found = readPlacement(
-				directories,
+				placementDirectories,
 				geography,
 				boundaryRelease,
 				{
