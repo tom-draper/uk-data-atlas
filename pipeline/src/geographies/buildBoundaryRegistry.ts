@@ -18,7 +18,6 @@ import {
 } from "@uk-data-atlas/catalogue";
 import { artifactDirectory } from "@uk-data-atlas/atlas-db";
 import { verifiedBoundaryValidity } from "./verifiedBoundaryValidity.ts";
-import { readJsonSync } from "../lib/json.ts";
 
 type BoundaryMetadata = {
 	id?: unknown;
@@ -201,10 +200,21 @@ export const buildBoundaryRegistry = (repositoryRoot: string) => {
 	return { outputPath, releaseCount: registry.releases.length };
 };
 
-export const readBuildBoundaryRegistry = (root: string): BoundaryRegistry => {
+/**
+ * The registry the boundary-registry stage wrote, with the file's text.
+ * Assembly stores that text as the `boundary-releases` payload, so a stage
+ * that runs before assembly can name the payload its output was built from.
+ */
+export const readBuildBoundaryRegistryFile = (
+	root: string,
+): { registry: BoundaryRegistry; text: string } => {
 	const path = buildArtifactPath(root, "boundary-releases.json");
-	const registry = readJsonSync(path) as BoundaryRegistry;
+	const text = readFileSync(path, "utf8");
+	const registry = JSON.parse(text) as BoundaryRegistry;
 	if (registry.schemaVersion !== 1 || !Array.isArray(registry.releases))
 		throw new Error(`Invalid boundary registry in ${path}`);
-	return registry;
+	return { registry, text };
 };
+
+export const readBuildBoundaryRegistry = (root: string): BoundaryRegistry =>
+	readBuildBoundaryRegistryFile(root).registry;

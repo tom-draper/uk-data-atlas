@@ -13,7 +13,11 @@ export async function buildDuckdbAreaSearchIndex(root: string) {
 		inventory.contentHash,
 	);
 	const tables = areaSearchIndexTables(index);
-	const outputPath = writeCacheTables(root, "area-search", tables);
+	// The stage runs beside assembly, so its generation names the base
+	// database it read, not atlas.sqlite.
+	const outputPath = writeCacheTables(root, "area-search", tables, {
+		canonical: databasePath,
+	});
 	return {
 		outputPath,
 		areas: index.releases.reduce(
