@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadRoadSafety } from "@/lib/data/road-safety/loader";
+import { loadRoadSafety } from "../../pipeline/src/precompile/roadSafetyLoader.ts";
 import { Gazetteer } from "@/lib/data/gazetteer/gazetteer";
 import type { GazetteerCore } from "@uk-data-atlas/datasets";
 import { getPointsInLocation } from "@/lib/helpers/locationPoints";
@@ -59,7 +59,7 @@ describe("loadRoadSafety", () => {
 		);
 
 		const dataset = datasets.roadSafety2025;
-		expect(dataset.points).toBeUndefined();
+		expect(dataset).not.toHaveProperty("points");
 		// Rows without coordinates are dropped, as before.
 		expect(points.roadSafety2025).toHaveLength(5);
 		expect(dataset).toMatchObject({
