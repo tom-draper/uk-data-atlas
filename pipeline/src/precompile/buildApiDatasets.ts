@@ -1,21 +1,19 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadGazetteerCore } from "@uk-data-atlas/datasets";
-import { compileBoundaryAssets } from "./compileBoundaries.ts";
 import { artifactDirectory, buildLog } from "@uk-data-atlas/atlas-db";
 
-/** Build boundary assets and gazetteer core from raw data. */
+/** Build gazetteer core from the shared boundaries and raw lookups. */
 export async function buildDatasets(repositoryRoot: string) {
 	const directory = join(artifactDirectory(repositoryRoot), "source-data");
+	const boundaries = join(repositoryRoot, "data/build/website-boundaries");
+	const source = join(repositoryRoot, "data/source");
 	await mkdir(directory, { recursive: true });
-	await compileBoundaryAssets(directory);
 	const core = await loadGazetteerCore(
 		(path) =>
 			readFile(
 				join(
-					path.startsWith("boundaries/")
-						? directory
-						: join(repositoryRoot, "data/source"),
+					path.startsWith("boundaries/") ? boundaries : source,
 					path,
 				),
 				"utf8",
