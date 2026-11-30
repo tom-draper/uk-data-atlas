@@ -1,9 +1,12 @@
 import type { GeoJsonGeometry } from "./geometryTypes.ts";
 import {
+	boundsIntersect,
 	containPoint,
+	pointContainment,
 	ringsOf,
 	type Coordinate,
 	type GeometryBounds,
+	type PointContainment,
 } from "./geometryPointContainment.ts";
 
 // WGS 84 ellipsoid.
@@ -198,13 +201,7 @@ const segmentTree = (
 	};
 };
 
-/**
- * `distanceToBoundaryM` for many points against one geometry. Visit the
- * nearest bounding rectangles first and skip any that cannot improve the
- * result. Distances to candidate segments use the same tangent-plane
- * arithmetic as the unindexed calculation.
- */
-export const boundaryDistanceFinder = (geometry: GeoJsonGeometry) => {
+const indexBoundary = (geometry: GeoJsonGeometry) => {
 	const segments: BoundarySegment[] = [];
 	for (const ring of ringsOf(geometry))
 		for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -221,7 +218,37 @@ export const boundaryDistanceFinder = (geometry: GeoJsonGeometry) => {
 				],
 			});
 		}
-	const root = segmentTree(segments, 0, segments.length);
+	return { segments, root: segmentTree(segments, 0, segments.length) };
+};
+
+/**
+ * Classify a box only when no boundary segment can reach it. A box touching
+ * any segment envelope, including a hole or a whole island, needs clipping.
+ */
+export const boxContainment = (geometry: GeoJsonGeometry) => {
+	const { segments, root } = indexBoundary(geometry);
+	const contain = pointContainment(geometry, 0.0025);
+	return (bounds: GeometryBounds): PointContainment => {
+		const reaches = (node: SegmentTree): boolean => {
+			if (!boundsIntersect(bounds, node.bounds)) return false;
+			if ("left" in node)
+				return reaches(node.left) || reaches(node.right);
+			for (let at = node.start; at < node.end; at += 1)
+				if (boundsIntersect(bounds, segments[at]!.bounds)) return true;
+			return false;
+		};
+		return reaches(root) ? "boundary" : contain([bounds[0], bounds[1]]);
+	};
+};
+
+/**
+ * `distanceToBoundaryM` for many points against one geometry. Visit the
+ * nearest bounding rectangles first and skip any that cannot improve the
+ * result. Distances to candidate segments use the same tangent-plane
+ * arithmetic as the unindexed calculation.
+ */
+export const boundaryDistanceFinder = (geometry: GeoJsonGeometry) => {
+	const { segments, root } = indexBoundary(geometry);
 	return (point: Coordinate): number => {
 		const scale = metresPerDegree(point[1]);
 		const toPlane = ([longitude, latitude]: Coordinate): Coordinate => [

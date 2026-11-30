@@ -8,6 +8,7 @@ import {
 	type AreaGeometry,
 	areaMultiPolygon,
 	areaBoundsIntersect as boundsIntersect,
+	boxContainment,
 } from "@uk-data-atlas/geography";
 import { labelsFor, round } from "../geographies/areaOverlap.ts";
 import { CLIPPING_VERSION } from "@uk-data-atlas/geography";
@@ -114,6 +115,7 @@ export const measureContainment = (
 		})),
 	);
 	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS);
+	const classify = new Map<string, ReturnType<typeof boxContainment>>();
 	const areas: ContainedArea[] = [];
 	let abandoned: ContainmentMeasurement["abandoned"];
 	let refused = 0;
@@ -130,11 +132,34 @@ export const measureContainment = (
 			const clip = (
 				operation: "intersection" | "difference",
 				parent: string,
-			) => {
+			): ReturnType<BoundedClipper["clip"]> => {
+				let contain = classify.get(parent);
+				if (!contain) {
+					contain = boxContainment({
+						type: "MultiPolygon",
+						coordinates: areaMultiPolygon(
+							parents.geometries.get(parent)!,
+						),
+					});
+					classify.set(parent, contain);
+				}
+				const relation = contain(child.bounds);
+				if (
+					relation === "interior" &&
+					geometry.length === 1 &&
+					geometry[0]!.length === 1
+				)
+					return {
+						status: "clipped",
+						geometry: operation === "intersection" ? geometry : [],
+					};
+				if (relation === "outside" && operation === "intersection")
+					return { status: "clipped", geometry: [] };
 				let result = clipper.clip(
 					operation,
 					geometry,
 					`parent/${parent}`,
+					child.bounds,
 				);
 				for (const precision of RETRY_PRECISIONS) {
 					if (result.status === "clipped") break;
