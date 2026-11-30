@@ -10,6 +10,7 @@ export * from "./buildMetadata.ts";
 export * from "./buildTiming.ts";
 export * from "./dataLayout.ts";
 export * from "./lazyValue.ts";
+export * from "./microdegrees.ts";
 export * from "./publicJson.ts";
 export * from "./publicManifest.ts";
 export * from "./readOnlyDatabase.ts";
