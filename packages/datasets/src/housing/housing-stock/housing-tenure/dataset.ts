@@ -4,7 +4,7 @@ import { HOUSEHOLDS } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { sumMetrics } from "../../../helpers/sumMetrics.ts";
-import { housingTenureStatisticsParts } from "../../../data/housing-tenure/source.ts";
+import { housingTenureStatisticsParts } from "./source.ts";
 
 export const housingTenure = defineDataset<IndicatorDataset<"housing-tenure">>({
 	id: "housing-tenure",

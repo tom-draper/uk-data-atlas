@@ -2,8 +2,8 @@ import type { JobsDataset } from "../../../types/jobs.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure, per100k } from "../../../declaration/measures.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { aggregateJobs } from "../../../data/jobs/aggregate.ts";
-import { jobsStatisticsParts } from "../../../data/jobs/source.ts";
+import { aggregateJobs } from "./aggregate.ts";
+import { jobsStatisticsParts } from "./source.ts";
 
 export const jobs = defineDataset<JobsDataset>({
 	id: "jobs",

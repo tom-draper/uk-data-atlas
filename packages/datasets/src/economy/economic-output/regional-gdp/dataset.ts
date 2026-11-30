@@ -1,13 +1,13 @@
 import type { RegionalGdpDataset } from "../../../types/regionalGdp.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import type { DisplayFormat } from "../../../declaration/display.ts";
-import { aggregateRegionalGdp } from "../../../data/regional-gdp/aggregate.ts";
+import { aggregateRegionalGdp } from "./aggregate.ts";
 import {
 	REGIONAL_GDP_SOURCE,
 	regionalGdpStatisticsParts,
 	regionalGdpDescription,
-} from "../../../data/regional-gdp/source.ts";
-import { regionalGdpStatistics } from "../../../data/regional-gdp/statistics.ts";
+} from "./source.ts";
+import { regionalGdpStatistics } from "./statistics.ts";
 
 const COVERAGE = ["GB-ENG", "GB-WLS", "GB-SCT", "GB-NIR"] as const;
 

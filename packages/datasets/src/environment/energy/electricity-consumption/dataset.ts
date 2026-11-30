@@ -1,10 +1,7 @@
 import type { ElectricityConsumptionDataset } from "../../../types/energyConsumption.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
-import {
-	energyDisplay,
-	energyStatistics,
-} from "../../../data/energy-consumption/declaration.ts";
-import { ELECTRICITY_CONSUMPTION_SOURCE as SOURCE } from "../../../data/energy-consumption/source.ts";
+import { energyDisplay, energyStatistics } from "../declaration.ts";
+import { ELECTRICITY_CONSUMPTION_SOURCE as SOURCE } from "../source.ts";
 
 export const electricityConsumption =
 	defineDataset<ElectricityConsumptionDataset>({

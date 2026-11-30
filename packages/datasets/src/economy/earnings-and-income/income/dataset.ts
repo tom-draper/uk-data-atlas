@@ -1,13 +1,10 @@
 import type { IncomeDataset } from "../../../types/income.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { averagePay } from "../../../data/income/aggregate.ts";
-import {
-	meanPayIndicators,
-	payStatistics,
-} from "../../../data/income/statistics.ts";
-import { paySeries } from "../../../data/income/series.ts";
-import { payStatisticsParts } from "../../../data/income/source.ts";
+import { averagePay } from "./aggregate.ts";
+import { meanPayIndicators, payStatistics } from "./statistics.ts";
+import { paySeries } from "./series.ts";
+import { payStatisticsParts } from "./source.ts";
 
 export const income = defineDataset<IncomeDataset>({
 	id: "income",

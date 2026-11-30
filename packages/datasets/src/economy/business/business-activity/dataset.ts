@@ -3,7 +3,7 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure, per100k } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { averageIndicator } from "../../../data/new-datasets/aggregate.ts";
-import { businessActivityStatisticsPart } from "../../../data/business-activity/source.ts";
+import { businessActivityStatisticsPart } from "./source.ts";
 
 export const businessActivity = defineDataset<
 	IndicatorDataset<"business-activity">

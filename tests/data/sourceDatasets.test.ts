@@ -23,9 +23,13 @@ import { DATASET_SOURCES, SUPPORT_SOURCES } from "./sourceDatasets";
 const known = new Map(DATASETS.map(({ id, topic }) => [id, topic]));
 const folders = DATASET_SOURCES.map(([folder]) => folder);
 
-/** Code that names source folders. Loaders are read whole; the rest by file. */
+/**
+ * Code that names source folders. Loaders are read whole; the rest by file.
+ * Dataset loaders sit in the theme folders, so the package is read whole
+ * except `declaration/`, which holds the source table itself.
+ */
 const READERS = [
-	"packages/datasets/src/data",
+	"packages/datasets/src",
 	"pipeline/src",
 	"pipeline/build-data-inputs.mjs",
 	"pipeline/build-data-api-stages.mjs",
@@ -55,6 +59,7 @@ const MIGRATIONS = [
 const code = READERS.flatMap((reader) =>
 	filesUnder(join(process.cwd(), reader))
 		.filter((file) => !MIGRATIONS.includes(file))
+		.filter((file) => !file.includes("/packages/datasets/src/declaration/"))
 		.map((file) => stripComments(readFileSync(file, "utf8"))),
 ).join("\n");
 

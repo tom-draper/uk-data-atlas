@@ -1,7 +1,7 @@
 import { odsTableRows, type OdsTableOptions } from "../spreadsheet/ods.ts";
 import { parseCsv } from "../../helpers/parseCsv.ts";
 import { parseNullableNum } from "../../helpers/parseNumber.ts";
-import { loadPopulationUk } from "../population/ukLoader.ts";
+import { loadPopulationUk } from "../../population/population-estimates/population/ukLoader.ts";
 import type {
 	IndicatorDataset,
 	IndicatorRecord,

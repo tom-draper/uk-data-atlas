@@ -1,12 +1,8 @@
 import type { PopulationUkDataset } from "../../../types/population.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
-import {
-	AGE,
-	byAge,
-	POPULATION_TREND,
-} from "../../../data/population/statistics.ts";
-import { populationUkStatisticsParts } from "../../../data/population/ukSource.ts";
+import { AGE, byAge, POPULATION_TREND } from "../population/statistics.ts";
+import { populationUkStatisticsParts } from "../population/ukSource.ts";
 
 export const populationUk = defineDataset<PopulationUkDataset>({
 	id: "population-uk",

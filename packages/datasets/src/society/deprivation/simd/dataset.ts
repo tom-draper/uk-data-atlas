@@ -2,13 +2,10 @@ import type { SIMDDataset } from "../../../types/simd.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
 import { summariseSIMD } from "../../../helpers/datasetAggregation/deprivation.ts";
-import {
-	deprivationStatistics,
-	rankDisplay,
-} from "../../../data/deprivation/declaration.ts";
+import { deprivationStatistics, rankDisplay } from "../declaration.ts";
 import { parseCsv } from "../../../helpers/parseCsv.ts";
 import type { DirectRecord } from "../../../declaration/statistics.ts";
-import { publishedSIMDRanks } from "../../../data/simd/source.ts";
+import { publishedSIMDRanks } from "./source.ts";
 
 export const simd = defineDataset<SIMDDataset>({
 	id: "simd",

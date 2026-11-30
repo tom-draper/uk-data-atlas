@@ -6,7 +6,7 @@ import {
 	CLAIMANTS,
 } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
-import { claimantCountHistoryStatisticsParts } from "../../../data/claimant-count-history/source.ts";
+import { claimantCountHistoryStatisticsParts } from "./source.ts";
 
 export const claimantCountHistory = defineDataset<ClaimantCountHistoryDataset>({
 	id: "claimant-count-history",

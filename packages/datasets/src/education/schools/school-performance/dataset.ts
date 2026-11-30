@@ -9,9 +9,9 @@ import {
 	schoolYears,
 	latestCopies,
 	latestCopyRules,
-} from "../../../data/school-performance/statistics.ts";
-import { aggregateSchoolPerformance } from "../../../data/school-performance/aggregate.ts";
-import { schoolPerformanceStatisticsParts } from "../../../data/school-performance/source.ts";
+} from "./statistics.ts";
+import { aggregateSchoolPerformance } from "./aggregate.ts";
+import { schoolPerformanceStatisticsParts } from "./source.ts";
 
 const LA_NULLS = [
 	"avgP8score",

@@ -3,8 +3,8 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { CENSUS_LICENCE } from "../../../data/census/districts.ts";
-import { populationStatisticsParts } from "../../../data/population/source.ts";
-import { AGE, byAge } from "../../../data/population/statistics.ts";
+import { populationStatisticsParts } from "./source.ts";
+import { AGE, byAge } from "./statistics.ts";
 
 export const population = defineDataset<PopulationDataset>({
 	id: "population",

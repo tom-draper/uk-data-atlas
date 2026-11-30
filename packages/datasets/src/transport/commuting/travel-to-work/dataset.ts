@@ -6,8 +6,8 @@ import {
 	census2021,
 	districts2021,
 } from "../../../data/census/districts.ts";
-import { aggregateTravelToWork } from "../../../data/travel-to-work/aggregate.ts";
-import { travelToWorkStatisticsParts } from "../../../data/travel-to-work/source.ts";
+import { aggregateTravelToWork } from "./aggregate.ts";
+import { travelToWorkStatisticsParts } from "./source.ts";
 
 export const travelToWork = defineDataset<TravelToWorkDataset>({
 	id: "travel-to-work",

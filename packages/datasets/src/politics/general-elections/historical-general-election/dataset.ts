@@ -12,12 +12,9 @@ import {
 	type DeclaredDimension,
 	type DeclaredHeader,
 } from "../../../declaration/statistics.ts";
-import { historicalConstituencyCode } from "../../../data/historical-general-election/constituencies.ts";
-import {
-	GENERAL_POLLING_DAYS,
-	pollingDay,
-} from "../../../data/election/pollingDays.ts";
-import { historicalGeneralElectionStatisticsParts } from "../../../data/historical-general-election/source.ts";
+import { historicalConstituencyCode } from "./constituencies.ts";
+import { GENERAL_POLLING_DAYS, pollingDay } from "../../pollingDays.ts";
+import { historicalGeneralElectionStatisticsParts } from "./source.ts";
 
 /** Polling days of the general elections from 1918 to 2019, by election. */
 const HISTORICAL_POLLING_DAYS: Readonly<Record<string, string>> = {

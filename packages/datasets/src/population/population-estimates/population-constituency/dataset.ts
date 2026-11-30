@@ -1,8 +1,8 @@
 import type { PopulationConstituencyDataset } from "../../../types/populationConstituency.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
-import { AGE, byAge } from "../../../data/population/statistics.ts";
-import { populationConstituencyStatisticsParts } from "../../../data/population-constituency/source.ts";
+import { AGE, byAge } from "../population/statistics.ts";
+import { populationConstituencyStatisticsParts } from "./source.ts";
 
 export const populationConstituency =
 	defineDataset<PopulationConstituencyDataset>({

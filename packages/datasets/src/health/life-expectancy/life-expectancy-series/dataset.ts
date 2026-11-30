@@ -5,8 +5,8 @@ import {
 	periods,
 	type DeclaredHeader,
 } from "../../../declaration/statistics.ts";
-import { lifeExpectancySeriesStatisticsParts } from "../../../data/life-expectancy/seriesSource.ts";
-import { LIFE_EXPECTANCY_TRENDS } from "../../../data/life-expectancy/trends.ts";
+import { lifeExpectancySeriesStatisticsParts } from "../life-expectancy/seriesSource.ts";
+import { LIFE_EXPECTANCY_TRENDS } from "../life-expectancy/trends.ts";
 
 export const lifeExpectancySeries = defineDataset<LifeExpectancySeriesDataset>({
 	id: "life-expectancy-series",

@@ -1,12 +1,8 @@
 import type { BrexitLADDataset } from "../../../types/referendum.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import {
-	ANSWER,
-	REFERENDUM,
-	referendumDay,
-} from "../../../data/brexit/referendum.ts";
-import { brexitStatisticsParts } from "../../../data/brexit/source.ts";
+import { ANSWER, REFERENDUM, referendumDay } from "./referendum.ts";
+import { brexitStatisticsParts } from "./source.ts";
 
 export const brexit = defineDataset<BrexitLADDataset>({
 	id: "brexit",

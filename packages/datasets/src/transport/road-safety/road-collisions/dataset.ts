@@ -1,7 +1,7 @@
 import type { RoadCollisionsDataset } from "../../../types/roadCollisions.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
-import { roadCollisionsStatisticsParts } from "../../../data/road-safety/source.ts";
+import { roadCollisionsStatisticsParts } from "./source.ts";
 
 export const roadCollisions = defineDataset<RoadCollisionsDataset>({
 	id: "road-collisions",

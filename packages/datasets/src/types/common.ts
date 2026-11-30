@@ -1,6 +1,6 @@
 // lib/types/common.ts
 
-export type PartyCode = keyof typeof import("../data/election/parties").PARTIES;
+export type PartyCode = keyof typeof import("../politics/parties").PARTIES;
 export type EthnicityCode = string;
 
 export interface PartyVotes {

@@ -10,16 +10,13 @@ import {
 	type DeclaredField,
 	type DeclaredRelease,
 } from "../../../declaration/statistics.ts";
-import { localElectionStatisticsParts } from "../../../data/election/local-election/source.ts";
+import { localElectionStatisticsParts } from "./source.ts";
 import {
 	PARTY,
 	PARTY_REFERENCE,
 	partyInfoCopy,
-} from "../../../data/election/partyStatistics.ts";
-import {
-	LOCAL_POLLING_DAYS,
-	pollingDay,
-} from "../../../data/election/pollingDays.ts";
+} from "../../partyStatistics.ts";
+import { LOCAL_POLLING_DAYS, pollingDay } from "../../pollingDays.ts";
 
 const ward = (year: number): DeclaredRelease => ({ geography: "ward", year });
 const division = (year: number): DeclaredRelease => ({

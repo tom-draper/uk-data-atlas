@@ -179,8 +179,13 @@ dataset id it serves. Sources no dataset reads sit in `_staging/` (see
 
 Task 7 moved the declarations into `packages/datasets/src/<theme>/<topic>/<dataset>/`.
 Every dataset is declared; `docs/dataset-declarations.md` describes the
-declaration and lists what is still described outside it. Loaders and types
-have not moved yet.
+declaration and lists what is still described outside it. Each dataset's
+source parsers and aggregators now sit beside its declaration, and code shared
+by a topic or a theme sits as files at that level (`environment/energy/`,
+`politics/parties.ts`). `src/data/` keeps only code shared across themes:
+boundaries, the catalogue, the gazetteer, census districts, local authority
+reorganisations, spreadsheet readers and the generic loaders. Types have not
+moved yet.
 
 Task 8 moved the custom charts into
 `components/datasets/<theme>/<topic>/<dataset>/`. Code shared by a topic or a

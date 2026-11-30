@@ -1,10 +1,10 @@
-import type { PublicHealthDataset } from "../../../data/public-health/measures.ts";
+import type { PublicHealthDataset } from "./measures.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import type { StatisticsPeriod } from "../../../declaration/vocabulary.ts";
-import { averagePublicHealth } from "../../../data/public-health/aggregate.ts";
-import { publicHealthStatisticsParts } from "../../../data/public-health/source.ts";
+import { averagePublicHealth } from "./aggregate.ts";
+import { publicHealthStatisticsParts } from "./source.ts";
 
 export const publicHealth = defineDataset<PublicHealthDataset>({
 	id: "public-health",
