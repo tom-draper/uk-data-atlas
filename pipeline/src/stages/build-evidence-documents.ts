@@ -87,18 +87,21 @@ const main = () => {
 		}),
 	];
 	const sourceHash = inputsHash(context);
+	const useCache = process.env.DATA_BUILD_NO_CACHE !== "1";
 	// One process builds every measure. The boundary and crosswalk loaders
 	// keep what they read, so each measure after the first is mostly
 	// compilation: a process per measure re-read the same files 229 times and
 	// took several times the CPU for the same documents.
 	for (const measure of context.dataCatalog.measures) {
 		documents.push(
-			cachedEvidenceMeasure(
-				directory,
-				measure.id,
-				sourceHash,
-				compilerHash,
-			) ??
+			(useCache
+				? cachedEvidenceMeasure(
+						directory,
+						measure.id,
+						sourceHash,
+						compilerHash,
+					)
+				: undefined) ??
 				buildEvidenceMeasure(context, measure.id, {
 					measureQuality: (context, id) => {
 						if (!context.measureCompatibilityInventory)

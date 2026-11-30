@@ -107,9 +107,11 @@ export const ensurePlacements = async (
 	directories: readonly string[],
 	{
 		rebuild = false,
+		reuseDirectories = directories,
 		onPlaced,
 	}: {
 		rebuild?: boolean;
+		reuseDirectories?: readonly string[];
 		onPlaced?: (
 			release: { geography: string; boundaryRelease: string },
 			seconds: number | undefined,
@@ -140,7 +142,7 @@ export const ensurePlacements = async (
 		if (
 			!rebuild &&
 			readPlacement(
-				directories,
+				reuseDirectories,
 				release.geography,
 				release.boundaryRelease,
 				expected,

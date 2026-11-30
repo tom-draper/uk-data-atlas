@@ -257,6 +257,7 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 		throw new Error(`Unknown boundary release: ${only}`);
 	const jobs: Array<{ label: string; asset: string }> = [];
 	const entries = new Map<string, BoundaryResource>();
+	const useCache = process.env.DATA_BUILD_NO_CACHE !== "1";
 	for (const { key: label, asset } of releases) {
 		const relativeDirectory = dirname(asset.replace(/^\/data\//, ""));
 		const directory = join(ROOT, "data/build", relativeDirectory);
@@ -280,7 +281,7 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 		];
 		if (source?.sourcePath && existsSync(source.sourcePath))
 			inputs.push(source.sourcePath);
-		if (!(await isStale(inputs, descriptorPath))) {
+		if (useCache && !(await isStale(inputs, descriptorPath))) {
 			const cached = await readJson(descriptorPath);
 			const entry = parseBoundaryResources({
 				...manifest,

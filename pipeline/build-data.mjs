@@ -85,6 +85,7 @@ export async function runBuild({
 				? configured
 				: {
 						...configured,
+						trial: undefined,
 						workerEnvironment: {
 							...configured.workerEnvironment,
 							DATA_BUILD_NO_CACHE: "1",

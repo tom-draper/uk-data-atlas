@@ -357,7 +357,9 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		if (retainPair && pairIds.has(artifact.id))
 			pairs.set(artifact.id, artifact);
 	};
-	for (const adapter of adapters) {
+	const reusableAdapters =
+		process.env.DATA_BUILD_NO_CACHE === "1" ? [] : adapters;
+	for (const adapter of reusableAdapters) {
 		let artifact: CrosswalkArtifact | undefined;
 		if (adapter.method === "clean-containment") {
 			artifact = reusableCleanContainment(
@@ -380,7 +382,7 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		}
 		if (artifact) keep(artifact, true);
 	}
-	for (const adapter of adapters) {
+	for (const adapter of reusableAdapters) {
 		if (adapter.method !== "population-overlap") continue;
 		const artifact = reusablePopulationOverlap(
 			repositoryRoot,

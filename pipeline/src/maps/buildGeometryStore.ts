@@ -82,9 +82,10 @@ export const buildGeometryStore = (
 		].join("\0"),
 	);
 	const statePath = join(directory, "build-state.json");
-	const previous: Record<string, string> = existsSync(statePath)
-		? readJsonSync(statePath)
-		: {};
+	const previous: Record<string, string> =
+		process.env.DATA_BUILD_NO_CACHE !== "1" && existsSync(statePath)
+			? readJsonSync(statePath)
+			: {};
 	const state: Record<string, string> = {};
 	const saveState = () =>
 		writeFileSync(statePath, JSON.stringify(state, null, "\t") + "\n");

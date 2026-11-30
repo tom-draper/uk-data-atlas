@@ -6,6 +6,11 @@ with `pnpm data:build` (see "One data build" in `ARCHITECTURE.md`).
 The stage cache in `.cache/data-build/` records recent stage timings and the latest
 build summary. Run `pnpm data:build --plan` to see available timing estimates and
 which stages can run in parallel. A build where nothing changed runs no stage.
+Use `pnpm data:build --no-cache` to rebuild the compiled data, including
+geometry, map tiles and website dataset assets, with the existing raw inputs.
+The source stage still checks the local release and downloads missing inputs.
+For timings, `.cache/data-build/last-build.json` records elapsed time for the
+whole build and separates each stage's command time from scheduler queue time.
 Stages normally use the content digest of all outputs from each dependency.
 A stage that reads only specific files can list them in `dependencyOutputs`
 in the build graph. Its cache key then uses those files' recorded content
