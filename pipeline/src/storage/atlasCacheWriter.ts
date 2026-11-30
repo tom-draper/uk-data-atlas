@@ -25,13 +25,29 @@ export type CacheStep = {
 	write: (database: DatabaseSync) => void;
 };
 
+/**
+ * Where a part's generation reads its inputs: the database whose metadata
+ * holds them (`atlas.sqlite` by default), and the text of payload documents
+ * that metadata does not hold yet. See `cacheGeneration`.
+ */
+export type CacheInputs = {
+	canonical?: string;
+	payloads?: Readonly<Record<string, string>>;
+};
+
+const generationOf = (
+	root: string,
+	component: CacheComponent,
+	{ canonical, payloads }: CacheInputs,
+) => cacheGeneration(root, component, canonical, payloads);
+
 function applyStep(
 	database: DatabaseSync,
 	root: string,
 	{ component, write }: CacheStep,
-	canonical?: string,
+	inputs: CacheInputs,
 ) {
-	const generation = cacheGeneration(root, component, canonical);
+	const generation = generationOf(root, component, inputs);
 	database.exec(`BEGIN; ${SHARED_TABLES_DDL}`);
 	database
 		.prepare("INSERT OR REPLACE INTO meta VALUES (?, ?)")
@@ -48,9 +64,9 @@ const guardGeneration = (
 	root: string,
 	component: CacheComponent,
 	generation: string,
-	canonical?: string,
+	inputs: CacheInputs,
 ) => {
-	if (cacheGeneration(root, component, canonical) !== generation)
+	if (generationOf(root, component, inputs) !== generation)
 		throw new Error(
 			"Canonical cache inputs changed during compilation. Retry the cache build.",
 		);
@@ -67,7 +83,7 @@ const FAST_WRITES = "PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;";
 export function writeCachePart(
 	root: string,
 	step: CacheStep,
-	{ canonical }: { canonical?: string } = {},
+	inputs: CacheInputs = {},
 ) {
 	const path = atlasCachePartPath(root, step.component);
 	mkdirSync(dirname(path), { recursive: true });
@@ -77,11 +93,11 @@ export function writeCachePart(
 		let generation: string;
 		try {
 			database.exec(FAST_WRITES);
-			generation = applyStep(database, root, step, canonical);
+			generation = applyStep(database, root, step, inputs);
 		} finally {
 			database.close();
 		}
-		guardGeneration(root, step.component, generation, canonical);
+		guardGeneration(root, step.component, generation, inputs);
 		// Readers in this process must not keep the file about to be replaced.
 		closeReadOnlyDatabase(path);
 		renameSync(temporary, path);
@@ -96,11 +112,16 @@ export function writeCacheTables(
 	root: string,
 	component: CacheComponent,
 	tables: Record<string, SqliteTable>,
+	inputs: CacheInputs = {},
 ) {
-	return writeCachePart(root, {
-		component,
-		write: (database) => writeSqliteTables(database, tables),
-	});
+	return writeCachePart(
+		root,
+		{
+			component,
+			write: (database) => writeSqliteTables(database, tables),
+		},
+		inputs,
+	);
 }
 
 /** Tables every part holds, whose rows are merged rather than copied whole. */
