@@ -15,63 +15,11 @@ import {
 } from "@uk-data-atlas/datasets";
 import { localDataPath } from "@uk-data-atlas/datasets";
 import { getProp } from "@uk-data-atlas/datasets";
-
-type MatchIndex = Record<
-	string,
-	Record<
-		number,
-		{
-			codes: string[];
-			names: Record<string, string[]>;
-			parents?: Record<string, string[]>;
-		}
-	>
->;
-
-type CompactMatchIndexLevel = {
-	years: number[];
-	codes: Record<string, number>;
-	names: [name: string, code: string, mask: number][];
-	parents?: Record<string, string[]>;
-};
-
-const compactMatchIndexLevel = (
-	level: MatchIndex[string],
-): CompactMatchIndexLevel => {
-	const years = Object.keys(level)
-		.map(Number)
-		.sort((a, b) => a - b);
-	if (years.length > 31)
-		throw new Error("Too many vintages for a match index mask.");
-
-	const codes: Record<string, number> = {};
-	const names = new Map<string, [string, string, number]>();
-	const parents: Record<string, string[]> = {};
-	years.forEach((year, index) => {
-		for (const [code, codeParents] of Object.entries(
-			level[year].parents ?? {},
-		))
-			for (const parent of codeParents)
-				if (!(parents[code] ??= []).includes(parent))
-					parents[code].push(parent);
-		const bit = 1 << index;
-		for (const code of level[year].codes)
-			codes[code] = (codes[code] ?? 0) | bit;
-		for (const [name, nameCodes] of Object.entries(level[year].names))
-			for (const code of nameCodes) {
-				const key = `${name}\u0000${code}`;
-				const entry = names.get(key);
-				if (entry) entry[2] |= bit;
-				else names.set(key, [name, code, bit]);
-			}
-	});
-	return {
-		years,
-		codes,
-		names: [...names.values()],
-		...(Object.keys(parents).length > 0 && { parents }),
-	};
-};
+import {
+	compactMatchIndexLevel,
+	type CompactMatchIndexLevel,
+	type MatchIndex,
+} from "@uk-data-atlas/datasets";
 
 export type CompactMatchIndex = Record<string, CompactMatchIndexLevel>;
 
