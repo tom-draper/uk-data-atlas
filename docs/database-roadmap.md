@@ -35,7 +35,7 @@ Measured on the local build of 2026-11-29 (`data-2026-11-29`) unless stated.
 - Crosswalks: 254 with 2.43M edges.
 - 12 of 201 measures are refused for conversion, each with its reason in
   `measure_conversion`. The other rules: 147 `sum`, 32 `carry`, 10 `rebuild`.
-- The file holds 101 tables, 47 indexes and 23 views. A full count of
+- The file holds 103 tables, 47 indexes and 24 views. A full count of
   `v_observation_default` (5.59M rows) takes 2.3 s.
 - Modules build to `data/build/modules/` (1.6 GB in all): per-module SQLite
   and Parquet, a DuckDB views file and the `crosswalk-checks` add-on.
