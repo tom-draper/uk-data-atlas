@@ -166,6 +166,11 @@ Rejected: storing each series as a packed array per period. It was about
 and it can't be queried with plain SQL. Parquet gets the same size and stays
 queryable.
 
+Kept on purpose: converted series stay in `atlas.sqlite` (2026-11-30). Moving
+them to an attached module saves 1.8 to 7.5% of the file. It makes
+`/series?on=` 2 to 15% slower, and adds a second file to publish and swap. See
+[converted-series-placement.md](converted-series-placement.md).
+
 ## Modules
 
 | #   | Priority | Status      | Task                                                                                                                                                                             |
@@ -178,6 +183,10 @@ queryable.
 | 24  | P2       |             | Release manifest and changelog with diffs between releases (areas, series, values). Raised from P1: versioned bundles (task 53) need it, and stable IDs (task 2) now allow it.   |
 
 Suggested modules are listed in `docs/data-organisation.md`, "Modules".
+
+Converted series ship in their dataset's module, and stay in the serving
+`atlas.sqlite` rather than an attached module. See
+[converted-series-placement.md](converted-series-placement.md).
 
 ## Precomputations
 
