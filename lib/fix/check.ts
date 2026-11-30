@@ -192,6 +192,7 @@ export async function runCheck(
 		kind,
 		rowOf,
 		emptyRows,
+		sourceLines: table.sourceLines,
 		sentValues: body.values,
 		primary,
 		latest,

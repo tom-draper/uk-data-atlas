@@ -44,6 +44,7 @@ export function sampleInput(): DiagnoseInput {
 		column: "ward_cd",
 		kind: "code",
 		rowOf: inferred.values.map((_, i) => i),
+		sourceLines: inferred.values.map((_, i) => i + 2),
 		emptyRows: [],
 		sentValues: inferred.values.map((value) => value.value),
 		primary,

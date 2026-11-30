@@ -54,7 +54,7 @@ export function matchReportCsv(diagnosis: Diagnosis): string {
 		"detail",
 	];
 	const rows = diagnosis.results.map((result) => [
-		String(result.row + 2),
+		String(diagnosis.sourceLines[result.row]),
 		diagnosis.atlasRelease ?? "",
 		diagnosis.inputSha256 ?? "",
 		diagnosis.release?.geography ?? "",
@@ -66,7 +66,9 @@ export function matchReportCsv(diagnosis: Diagnosis): string {
 		result.area?.code ?? "",
 		result.area?.name ?? "",
 		successorText(result),
-		result.duplicateOf !== undefined ? String(result.duplicateOf + 2) : "",
+		result.duplicateOf !== undefined
+			? String(diagnosis.sourceLines[result.duplicateOf])
+			: "",
 		result.detail ?? "",
 	]);
 	return writeCsv(headers, rows);

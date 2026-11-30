@@ -4,6 +4,8 @@ export interface Sheet {
 	name: string;
 	/** Every row, each cell as text. Trailing blank cells and rows are cut. */
 	rows: string[][];
+	/** One-based worksheet row numbers, even when blank runs are shortened. */
+	sourceLines: number[];
 	/** Rows beyond the read limit that were left out. */
 	extraRows: number;
 	hidden: boolean;

@@ -156,6 +156,7 @@ describe("diagnose", () => {
 	it("counts empty cells and repeats", () => {
 		const input = sampleInput();
 		input.emptyRows = [30];
+		input.sourceLines = [...input.sourceLines, 29, 30, 31, 32];
 		input.primary.values = input.primary.values.map((value, index) =>
 			index === 1 ? { ...value, duplicateOf: 0 } : value,
 		);

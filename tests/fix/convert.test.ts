@@ -57,6 +57,7 @@ describe("countInput", () => {
 	it("leaves out cells that are not counts, and flags repeated areas", () => {
 		const edited = {
 			...table,
+			sourceLines: [...table.sourceLines, 29],
 			rows: table.rows.map((row, i) =>
 				i === 0
 					? [row[0], row[1], "n/a"]

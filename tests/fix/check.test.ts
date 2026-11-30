@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "@/lib/fix/api";
 import { runCheck } from "@/lib/fix/check";
+import { countInput } from "@/lib/fix/convert";
+import { matchReportCsv } from "@/lib/fix/report";
 import { readTable } from "@/lib/fix/table";
 import type { BulkLookup, Crosswalk } from "@/lib/fix/types";
 import { history, inferred, latest, releases } from "./sample";
@@ -56,6 +58,44 @@ beforeEach(() => {
 	vi.mocked(api.crosswalks).mockResolvedValue([crosswalk]);
 	vi.mocked(api.bulkLookups).mockResolvedValue([lookup]);
 	vi.mocked(api.lookupCsv).mockResolvedValue(LOOKUP_CSV);
+});
+
+it("reports original lines for invalid values and duplicate areas", async () => {
+	const [first, second] = latest.values;
+	vi.mocked(api.validateAgainst).mockResolvedValue({
+		...latest,
+		values: [first, second, { ...second, index: 2, duplicateOf: 1 }],
+	});
+	const table = readTable(
+		"Counts by ward\ncode,count\n\nE05013400,bad\nE05013403,10\n\nE05013403,20\n",
+	);
+	const { diagnosis } = await runCheck({
+		table,
+		area: 0,
+		kind: "code",
+		parent: null,
+		release: TO,
+	});
+
+	expect(
+		diagnosis.findings.find((finding) => finding.id === "duplicates"),
+	).toMatchObject({ rows: [{ line: 7, note: "Same as row 5" }] });
+	expect(
+		readTable(matchReportCsv(diagnosis)).rows.map((row) => [
+			row[0],
+			row[12],
+		]),
+	).toEqual([
+		["4", ""],
+		["5", ""],
+		["7", "5"],
+	]);
+	expect(countInput(table, diagnosis, 1)).toMatchObject({
+		leftOut: [{ line: 4, value: "E05013400", reason: "not a count" }],
+		repeats: [
+			{ line: 7, value: "E05013403", reason: "same area as line 5" },
+		],
+	});
 });
 
 describe("runCheck successors", () => {

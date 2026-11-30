@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import {
 	defaultSheet,
@@ -36,7 +37,7 @@ describe("readSpreadsheet, xlsx", () => {
 	it("reads a title above a header on row 4, and finds the header", () => {
 		const sheet = read("analyst-lsoa.xlsx", "xlsx").sheets[0];
 		expect(sheet.name).toBe("Households 2011");
-		const table = tableFromLines(sheet.rows);
+		const table = tableFromLines(sheet);
 		expect(table.headers).toEqual([
 			"LSOA11CD",
 			"LSOA11NM",
@@ -47,11 +48,12 @@ describe("readSpreadsheet, xlsx", () => {
 		]);
 		expect(table.skippedLines).toBeGreaterThan(0);
 		expect(table.rows).toHaveLength(12);
+		expect(table.sourceLines[0]).toBe(5);
 	});
 
 	it("keeps a number stored as text and a number the same, and typos as typed", () => {
 		const table = tableFromLines(
-			read("analyst-lsoa.xlsx", "xlsx").sheets[0].rows,
+			read("analyst-lsoa.xlsx", "xlsx").sheets[0],
 		);
 		expect(table.rows[0].slice(0, 4)).toEqual([
 			"E01000001",
@@ -68,7 +70,7 @@ describe("readSpreadsheet, xlsx", () => {
 
 	it("reads dates as ISO dates, and a formula's cached value", () => {
 		const table = tableFromLines(
-			read("analyst-lsoa.xlsx", "xlsx").sheets[0].rows,
+			read("analyst-lsoa.xlsx", "xlsx").sheets[0],
 		);
 		expect(table.rows[0][4]).toBe("2011-03-27");
 		expect(Number(table.rows[0][5])).toBeCloseTo(0.0757, 3);
@@ -81,7 +83,7 @@ describe("readSpreadsheet, xlsx", () => {
 
 	it("skips blank rows and merged cells above the header (a file from another writer)", () => {
 		const sheet = read("ward-blank-rows.xlsx", "xlsx").sheets[0];
-		const table = tableFromLines(sheet.rows);
+		const table = tableFromLines(sheet);
 		expect(table.headers).toEqual(["ward_cd", "ward_name", "households"]);
 		expect(table.rows[0]).toEqual([
 			"E05013400",
@@ -143,7 +145,7 @@ describe("readSpreadsheet, xlsx", () => {
 describe("readSpreadsheet, ods", () => {
 	it("reads a header on row 3, numbers, percentages and dates", () => {
 		const sheet = read("authorities.ods", "ods").sheets[0];
-		const table = tableFromLines(sheet.rows);
+		const table = tableFromLines(sheet);
 		expect(table.headers).toEqual([
 			"Local authority code",
 			"Local authority",
@@ -165,6 +167,26 @@ describe("readSpreadsheet, ods", () => {
 		const sheet = read("authorities.ods", "ods").sheets[0];
 		expect(sheet.rows.length).toBeLessThan(20);
 		expect(sheet.extraRows).toBe(0);
+	});
+
+	it("keeps worksheet row numbers after a capped run of blank rows", () => {
+		const content = `<office:document-content><office:body><office:spreadsheet>
+			<table:table table:name="Counts">
+				<table:table-row><table:table-cell><text:p>code</text:p></table:table-cell></table:table-row>
+				<table:table-row table:number-rows-repeated="1500"/>
+				<table:table-row><table:table-cell><text:p>E05013408</text:p></table:table-cell></table:table-row>
+			</table:table>
+		</office:spreadsheet></office:body></office:document-content>`;
+		const {
+			sheets: [sheet],
+		} = readSpreadsheet(
+			zipSync({ "content.xml": strToU8(content) }),
+			"ods",
+			2000,
+		);
+		const table = tableFromLines(sheet);
+		expect(table.rows).toEqual([["E05013408"]]);
+		expect(table.sourceLines).toEqual([1502]);
 	});
 
 	it("rejects a workbook read as the wrong format", () => {
@@ -259,7 +281,7 @@ describe("writeSpreadsheet", () => {
 describe("files from other writers survive a read and write", () => {
 	it("gives back what it read from an analyst's workbook", () => {
 		const first = read("analyst-lsoa.xlsx", "xlsx").sheets[0];
-		const table = tableFromLines(first.rows);
+		const table = tableFromLines(first);
 		const file = writeSpreadsheet(
 			"xlsx",
 			first.name,
@@ -267,7 +289,7 @@ describe("files from other writers survive a read and write", () => {
 			table.rows,
 		);
 		const again = readSpreadsheet(file, "xlsx", 1000).sheets[0];
-		expect(tableFromLines(again.rows)).toMatchObject({
+		expect(tableFromLines(again)).toMatchObject({
 			headers: table.headers,
 			rows: table.rows,
 			droppedRows: table.droppedRows,

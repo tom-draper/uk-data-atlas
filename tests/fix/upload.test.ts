@@ -25,11 +25,13 @@ describe("readUpload", () => {
 			headerRow: null,
 			headers: ["area"],
 			rows: [["Brinkworth"], ["Southwick"], ["Purton"]],
+			sourceLines: [1, 3, 4],
 		});
 		expect(withHeader(upload, 1).table).toMatchObject({
 			headerRow: 1,
 			headers: ["Southwick"],
 			rows: [["Purton"]],
+			sourceLines: [4],
 		});
 	});
 

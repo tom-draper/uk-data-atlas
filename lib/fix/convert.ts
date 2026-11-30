@@ -116,7 +116,7 @@ export function countInput(
 	const lineOf = new Map<string, number>();
 	const results = [...diagnosis.results].sort((a, b) => a.row - b.row);
 	for (const result of results) {
-		const line = result.row + 2;
+		const line = table.sourceLines[result.row];
 		const cell = table.rows[result.row]?.[column] ?? "";
 		const matched =
 			(result.status === "valid" || result.status === "matched") &&

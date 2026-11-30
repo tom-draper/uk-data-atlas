@@ -25,7 +25,7 @@ export interface Upload {
 	sheet: number;
 	table: ParsedTable;
 	/** Parsed text kept so the header can be changed without reading the file again. */
-	textRows?: string[][];
+	textRows?: ReturnType<typeof parseTableLines>;
 	/** The workbook, kept so another sheet can be chosen without reading again. */
 	workbook?: Workbook;
 }
@@ -57,13 +57,13 @@ export function withSheet(
 	return {
 		...upload,
 		sheet,
-		table: tableFromLines(chosen.rows, chosen.extraRows, headerRow),
+		table: tableFromLines(chosen, headerRow),
 	};
 }
 
 export function withHeader(upload: Upload, headerRow: number | null): Upload {
 	return upload.textRows
-		? { ...upload, table: tableFromLines(upload.textRows, 0, headerRow) }
+		? { ...upload, table: tableFromLines(upload.textRows, headerRow) }
 		: withSheet(upload, upload.sheet, headerRow);
 }
 
@@ -77,7 +77,7 @@ function workbookUpload(name: string, workbook: Workbook): Upload {
 			empty: !hasCells(sheet),
 		})),
 		sheet: 0,
-		table: tableFromLines([]),
+		table: tableFromLines({ rows: [], sourceLines: [] }),
 		workbook,
 	};
 	return withSheet(upload, defaultSheet(workbook));

@@ -157,6 +157,8 @@ export interface Diagnosis {
 	total: number;
 	findings: Finding[];
 	results: RowResult[];
+	/** Source line numbers indexed by table row. */
+	sourceLines: readonly number[];
 	atlasRelease?: string;
 	inputSha256?: string;
 }
@@ -168,6 +170,7 @@ export interface DiagnoseInput {
 	rowOf: number[];
 	/** Table row indexes whose area cell is empty. */
 	emptyRows: number[];
+	sourceLines: readonly number[];
 	primary: PrimaryValidation;
 	/** The same values checked against the latest release, if that is another release. */
 	latest: ExactValidation | null;
@@ -198,9 +201,6 @@ export function listWords(words: string[]): string {
 	if (words.length <= 1) return words.join("");
 	return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
-
-/** The file line of a table row: the header is line 1. */
-const lineOf = (row: number) => row + 2;
 
 export function diagnose(input: DiagnoseInput): Diagnosis {
 	const { primary, latest, releases, kind } = input;
@@ -250,7 +250,7 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 		results.filter((result) => result.status === status);
 	const affected = (rows: RowResult[], note?: (row: RowResult) => string) =>
 		rows.map((result) => ({
-			line: lineOf(result.row),
+			line: input.sourceLines[result.row],
 			value: result.value,
 			note: note?.(result),
 		}));
@@ -440,7 +440,7 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 			title: `${plural(duplicates.length, "row")} repeat${duplicates.length === 1 ? "s" : ""} an earlier ${noun}`,
 			rows: affected(
 				duplicates,
-				(row) => `Same as row ${lineOf(row.duplicateOf ?? 0)}`,
+				(row) => `Same as row ${input.sourceLines[row.duplicateOf!]}`,
 			),
 		});
 	}
@@ -490,6 +490,7 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 		total: primary.values.length,
 		findings,
 		results,
+		sourceLines: input.sourceLines,
 		atlasRelease: primary.atlasRelease,
 		inputSha256: primary.inputSha256,
 	};

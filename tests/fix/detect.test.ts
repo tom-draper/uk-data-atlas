@@ -16,12 +16,25 @@ describe("readTable", () => {
 		const table = readTable("E05013408\nE05013471\n");
 		expect(table.headers).toEqual(["area"]);
 		expect(table.rows).toEqual([["E05013408"], ["E05013471"]]);
+		expect(table.sourceLines).toEqual([1, 2]);
 	});
 
 	it("reads tab-separated text pasted from a spreadsheet", () => {
-		const table = readTable("ward\tvalue\nE05013408\t12\n");
+		const table = readTable("\nward\tvalue\n\nE05013408\t12\n");
 		expect(table.headers).toEqual(["ward", "value"]);
 		expect(table.rows[0]).toEqual(["E05013408", "12"]);
+		expect(table.sourceLines).toEqual([4]);
+	});
+
+	it("keeps physical line numbers for CSV records with quoted line breaks", () => {
+		const table = readTable(
+			'\uFEFF\r\ncode,note\r\n\r\nE05013408,"one\r\ntwo"\r\nE05013471,three',
+		);
+		expect(table.rows).toEqual([
+			["E05013408", "one\r\ntwo"],
+			["E05013471", "three"],
+		]);
+		expect(table.sourceLines).toEqual([4, 6]);
 	});
 
 	it("skips a title above the header", () => {

@@ -33,6 +33,7 @@ function readTables(xml: string, maxRows: number): Sheet[] {
 	let tableDepth = 0;
 	let row: string[] = [];
 	let rowRepeat = 1;
+	let sourceLine = 1;
 	let cell: {
 		attributes: Record<string, string>;
 		paragraphs: string[];
@@ -80,10 +81,12 @@ function readTables(xml: string, maxRows: number): Sheet[] {
 							attributes["table:name"] ??
 							`Sheet ${sheets.length + 1}`,
 						rows: [],
+						sourceLines: [],
 						extraRows: 0,
 						hidden: false,
 					};
 					sheets.push(sheet);
+					sourceLine = 1;
 				}
 			} else if (tableDepth !== 1 || !sheet) {
 				// Inside a nested table.
@@ -140,9 +143,12 @@ function readTables(xml: string, maxRows: number): Sheet[] {
 				const blank = trimmed.length === 0;
 				const count = Math.min(rowRepeat, blank ? MAX_REPEAT : 100_000);
 				for (let i = 0; i < count; i++) {
-					if (sheet.rows.length < maxRows) sheet.rows.push(trimmed);
-					else if (!blank) sheet.extraRows++;
+					if (sheet.rows.length < maxRows) {
+						sheet.rows.push(trimmed);
+						sheet.sourceLines.push(sourceLine + i);
+					} else if (!blank) sheet.extraRows++;
 				}
+				sourceLine += rowRepeat;
 			}
 		},
 		text(text) {
@@ -150,7 +156,8 @@ function readTables(xml: string, maxRows: number): Sheet[] {
 				cell.paragraphs[paragraph] += text;
 		},
 	});
-	for (const each of sheets) each.rows = trimRows(each.rows);
+	for (const each of sheets)
+		each.sourceLines.length = trimRows(each.rows).length;
 	return sheets;
 }
 

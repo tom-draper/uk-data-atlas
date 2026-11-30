@@ -195,8 +195,9 @@ function readSheet(
 	dateStyles: Set<number>,
 	date1904: boolean,
 	maxRows: number,
-): { rows: string[][]; extraRows: number } {
+): Pick<Sheet, "rows" | "sourceLines" | "extraRows"> {
 	const rows: string[][] = [];
+	const sourceLines: number[] = [];
 	let extraRows = 0;
 	let row: string[] = [];
 	let rowIndex = -1;
@@ -304,11 +305,17 @@ function readSheet(
 							break;
 						}
 						// Rows a sheet skips are blank rows in the table.
-						while (rows.length < rowIndex && rows.length < maxRows)
+						while (
+							rows.length < rowIndex &&
+							rows.length < maxRows
+						) {
 							rows.push([]);
+							sourceLines.push(rows.length);
+						}
 						rows.push(
 							trimRow(Array.from(row, (cell) => cell ?? "")),
 						);
+						sourceLines.push(rowIndex + 1);
 						break;
 					}
 				}
@@ -320,7 +327,8 @@ function readSheet(
 		},
 		{ localNames: true },
 	);
-	return { rows: trimRows(rows), extraRows };
+	sourceLines.length = trimRows(rows).length;
+	return { rows, sourceLines, extraRows };
 }
 
 /** Reads every sheet of an .xlsx file, each cell as the text a person would copy. */
@@ -344,14 +352,14 @@ export function readXlsx(bytes: Uint8Array, maxRows: number): Workbook {
 	const dateStyles = readDateStyles(parts.get("xl/styles.xml") ?? "");
 
 	const sheets: Sheet[] = refs.map((ref) => {
-		const { rows, extraRows } = readSheet(
+		const data = readSheet(
 			parts.get(ref.path) ?? "",
 			strings,
 			dateStyles,
 			date1904,
 			maxRows,
 		);
-		return { name: ref.name, rows, extraRows, hidden: ref.hidden };
+		return { name: ref.name, ...data, hidden: ref.hidden };
 	});
 	return { format: "xlsx", sheets };
 }

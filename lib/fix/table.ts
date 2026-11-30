@@ -11,6 +11,8 @@ export const ROW_LIMIT = 100_000;
 export interface Table {
 	headers: string[];
 	rows: string[][];
+	/** One-based source line or worksheet row for each data row. */
+	sourceLines: number[];
 	/** Data rows beyond the limit that were left out. */
 	droppedRows: number;
 	/** Lines above the header, such as a title or notes, that were skipped. */
@@ -23,16 +25,45 @@ export interface ParsedTable extends Table {
 	headerOptions: string[][];
 }
 
+interface TableLines {
+	rows: string[][];
+	sourceLines: readonly number[];
+	extraRows?: number;
+}
+
 const looksLikeCode = (value: string) => /^[A-Za-z]\d{4,}$/.test(value.trim());
 
 /**
  * Reads CSV, or tab-separated text pasted from a spreadsheet, keeping every
  * cell exactly as written so a download gives the same values back.
  */
-export function parseTableLines(text: string): string[][] {
-	return Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), {
+export function parseTableLines(text: string): TableLines {
+	const input = text.replace(/^\uFEFF/, "");
+	// Detect the delimiter without letting blank records skew the guess.
+	const { delimiter } = Papa.parse<string[]>(input, {
 		skipEmptyLines: "greedy",
-	}).data;
+		preview: 1,
+	}).meta;
+	const rows: string[][] = [];
+	const sourceLines: number[] = [];
+	const lineBreak = /\r\n|\r|\n/g;
+	let nextBreak = lineBreak.exec(input);
+	let line = 1;
+	Papa.parse<string[]>(input, {
+		delimiter,
+		step: ({ data, meta }) => {
+			if (data.some((cell) => cell.trim())) {
+				rows.push(data);
+				sourceLines.push(line);
+			}
+			// Count physical line breaks, including those inside quoted cells.
+			while (nextBreak && nextBreak.index < meta.cursor) {
+				line++;
+				nextBreak = lineBreak.exec(input);
+			}
+		},
+	});
+	return { rows, sourceLines };
 }
 
 export function readTable(text: string): Table {
@@ -45,17 +76,24 @@ export function readTable(text: string): Table {
  * so its first value is not lost. `extraRows` is rows already left out.
  */
 export function tableFromLines(
-	all: string[][],
-	extraRows = 0,
+	{ rows: all, sourceLines, extraRows = 0 }: TableLines,
 	headerOverride?: number | null,
 ): ParsedTable {
-	const lines = all.filter((row) => row.some((cell) => cell.trim()));
+	const lines: string[][] = [];
+	const lineNumbers: number[] = [];
+	all.forEach((row, index) => {
+		if (row.some((cell) => cell.trim())) {
+			lines.push(row);
+			lineNumbers.push(sourceLines[index]);
+		}
+	});
 	if (lines.length === 0)
 		return {
 			headerRow: null,
 			headerOptions: [],
 			headers: [],
 			rows: [],
+			sourceLines: [],
 			droppedRows: extraRows,
 			skippedLines: 0,
 		};
@@ -67,7 +105,8 @@ export function tableFromLines(
 		if (header.length === 1 && looksLikeCode(header[0])) headerRow = null;
 	}
 	const headers = headerRow === null ? [] : lines[headerRow];
-	const body = headerRow === null ? lines : lines.slice(headerRow + 1);
+	const start = headerRow === null ? 0 : headerRow + 1;
+	const body = lines.slice(start);
 
 	// A loop, not Math.max(...), which fails on very long tables.
 	let width = headers.length;
@@ -95,6 +134,7 @@ export function tableFromLines(
 		headerOptions: lines.slice(0, 20),
 		headers: named,
 		rows,
+		sourceLines: lineNumbers.slice(start, start + kept),
 		droppedRows: body.length - kept + extraRows,
 		skippedLines: headerRow ?? 0,
 	};
