@@ -9,6 +9,7 @@ import {
 	loadPostcodeDistricts,
 	normaliseDistrict,
 } from "@/lib/places/postcodes";
+import { decodeParam } from "@/lib/helpers/routeParams";
 import { pageMetadata } from "@/lib/site";
 
 type Params = Promise<{ district: string }>;
@@ -19,7 +20,7 @@ export function generateStaticParams() {
 }
 
 async function resolveDistrict(params: Params) {
-	const id = decodeURIComponent((await params).district);
+	const id = decodeParam((await params).district);
 	const data = await loadPostcodeDistricts();
 	const canonical = normaliseDistrict(id);
 	const entry = data?.districts[canonical];
