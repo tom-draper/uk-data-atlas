@@ -2,6 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { sourceDir } from "@uk-data-atlas/datasets";
 import type { DatabaseSync } from "node:sqlite";
+import {
+	fromMicrodegrees,
+	microdegreesSql,
+	toMicrodegrees,
+} from "@uk-data-atlas/atlas-db";
 import GeometryFactory from "jsts/org/locationtech/jts/geom/GeometryFactory.js";
 import GeoJSONReader from "jsts/org/locationtech/jts/io/GeoJSONReader.js";
 import InteriorPointArea from "jsts/org/locationtech/jts/algorithm/InteriorPointArea.js";
@@ -28,19 +33,57 @@ export function areaLocation(geometry: GeoJsonGeometry) {
 			return undefined;
 		if (containPoint([point.x, point.y], geometry) !== "interior")
 			return undefined;
-		// Outward rounding retains every coordinate in the source envelope.
-		const scale = 1_000_000;
 		return {
 			longitude: point.x as number,
 			latitude: point.y as number,
-			minLongitude: Math.floor(bounds[0] * scale) / scale,
-			minLatitude: Math.floor(bounds[1] * scale) / scale,
-			maxLongitude: Math.ceil(bounds[2] * scale) / scale,
-			maxLatitude: Math.ceil(bounds[3] * scale) / scale,
+			minLongitude: bounds[0],
+			minLatitude: bounds[1],
+			maxLongitude: bounds[2],
+			maxLatitude: bounds[3],
 		};
 	} catch {
 		return undefined;
 	}
+}
+
+/** An area's place as `area_location` stores it, in whole microdegrees. */
+export type StoredAreaLocation = {
+	/** Undefined when rounding moves the interior point out of the area. */
+	longitude: number | undefined;
+	latitude: number | undefined;
+	minLongitude: number;
+	minLatitude: number;
+	maxLongitude: number;
+	maxLatitude: number;
+};
+
+/**
+ * `areaLocation` in microdegrees: the point to the nearest, and the bounds
+ * rounded outward so they keep every coordinate of the geometry. Rounding
+ * moves the point by at most half a microdegree, so it is checked again: a
+ * point that no longer lies strictly inside is dropped, and the bounds kept
+ * so a published centroid can still be used.
+ */
+export function storedAreaLocation(
+	geometry: GeoJsonGeometry,
+): StoredAreaLocation | undefined {
+	const location = areaLocation(geometry);
+	if (!location) return undefined;
+	const longitude = toMicrodegrees(location.longitude);
+	const latitude = toMicrodegrees(location.latitude);
+	const inside =
+		containPoint(
+			[fromMicrodegrees(longitude), fromMicrodegrees(latitude)],
+			geometry,
+		) === "interior";
+	return {
+		longitude: inside ? longitude : undefined,
+		latitude: inside ? latitude : undefined,
+		minLongitude: toMicrodegrees(location.minLongitude, Math.floor),
+		minLatitude: toMicrodegrees(location.minLatitude, Math.floor),
+		maxLongitude: toMicrodegrees(location.maxLongitude, Math.ceil),
+		maxLatitude: toMicrodegrees(location.maxLatitude, Math.ceil),
+	};
 }
 
 /** Published ONS centroids for the matching 2021 England and Wales release. */
@@ -74,11 +117,9 @@ export function readPublishedCentroids(root: string) {
 	return points;
 }
 
-type AreaLocation = NonNullable<ReturnType<typeof areaLocation>>;
-
 /** One area's place, or why it has none. */
 export type AreaLocationResult =
-	"no-geometry" | "no-interior-point" | AreaLocation;
+	"no-geometry" | "no-interior-point" | StoredAreaLocation;
 
 type GeometryLookup = Pick<ReturnType<typeof createAreaGeometryCache>, "get">;
 
@@ -94,7 +135,7 @@ export function locateArea(
 		? cache.get(geography, release, code)
 		: undefined;
 	if (!geometry) return "no-geometry";
-	return areaLocation(geometry) ?? "no-interior-point";
+	return storedAreaLocation(geometry) ?? "no-interior-point";
 }
 
 /** What a worker is given: consecutive areas of one release. */
@@ -108,6 +149,16 @@ export type AreaLocationPool = Pick<
 	SyncWorkerPool<AreaLocationJob, AreaLocationResult[]>,
 	"submit" | "take" | "size"
 >;
+
+/** The coordinate columns of v_area_location, in degrees. */
+const AREA_LOCATION_COORDINATES = [
+	"longitude",
+	"latitude",
+	"min_longitude",
+	"min_latitude",
+	"max_longitude",
+	"max_latitude",
+] as const;
 
 /** Areas per job, small enough to keep every worker busy at the end. */
 const JOB_AREAS = 2000;
@@ -126,14 +177,22 @@ export function writeAreaLocations(
 	/** Replaces the workers this would start, for a test. */
 	pool?: AreaLocationPool,
 ) {
+	// Whole microdegrees take 4 bytes a coordinate, not a REAL's 8;
+	// v_area_location shows them as degrees.
+	const columns = AREA_LOCATION_COORDINATES.map(
+		(column) => `${column}_microdegrees`,
+	);
+	const all = (test: string) =>
+		columns.map((column) => `${column} ${test}`).join(" AND ");
 	database.exec(`CREATE TABLE area_location (
 		area_version_id INTEGER PRIMARY KEY REFERENCES area_version(id),
-		longitude REAL, latitude REAL, min_longitude REAL, min_latitude REAL, max_longitude REAL, max_latitude REAL,
+		${columns.map((column) => `${column} INTEGER`).join(", ")},
 		method TEXT CHECK (method IN ('polygon-interior-point', 'ons-population-weighted-2021')),
 		gap TEXT CHECK (gap IN ('no-geometry', 'no-interior-point')),
-		CHECK ((gap IS NULL AND method IS NOT NULL AND longitude IS NOT NULL AND latitude IS NOT NULL AND min_longitude IS NOT NULL AND min_latitude IS NOT NULL AND max_longitude IS NOT NULL AND max_latitude IS NOT NULL AND longitude BETWEEN min_longitude AND max_longitude AND latitude BETWEEN min_latitude AND max_latitude) OR
-		(gap IS NOT NULL AND method IS NULL AND longitude IS NULL AND latitude IS NULL AND min_longitude IS NULL AND min_latitude IS NULL AND max_longitude IS NULL AND max_latitude IS NULL))
-	) STRICT`);
+		CHECK ((gap IS NULL AND method IS NOT NULL AND ${all("IS NOT NULL")} AND longitude_microdegrees BETWEEN min_longitude_microdegrees AND max_longitude_microdegrees AND latitude_microdegrees BETWEEN min_latitude_microdegrees AND max_latitude_microdegrees) OR
+		(gap IS NOT NULL AND method IS NULL AND ${all("IS NULL")}))
+	) STRICT;
+	CREATE VIEW v_area_location AS SELECT area_version_id, ${AREA_LOCATION_COORDINATES.map((column) => `${microdegreesSql(`${column}_microdegrees`)} AS ${column}`).join(", ")}, method, gap FROM area_location`);
 	const insert = database.prepare(
 		"INSERT INTO area_location VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
 	);
@@ -146,45 +205,39 @@ export function writeAreaLocations(
 		geography: string;
 		release: string;
 	};
+	const gap = (row: Version, reason: "no-geometry" | "no-interior-point") =>
+		insert.run(row.id, null, null, null, null, null, null, null, reason);
 	const write = (row: Version, location: AreaLocationResult) => {
-		if (typeof location === "string")
-			insert.run(
-				row.id,
-				null,
-				null,
-				null,
-				null,
-				null,
-				null,
-				null,
-				location,
-			);
-		else {
-			const published =
-				row.geography === "outputArea" &&
-				row.release === "2021-12-ew-bgc-v2"
-					? centroids.get(row.code)
-					: undefined;
-			const usable =
-				published &&
-				published[0] >= location.minLongitude &&
-				published[0] <= location.maxLongitude &&
-				published[1] >= location.minLatitude &&
-				published[1] <= location.maxLatitude;
-			insert.run(
-				row.id,
-				usable ? published[0] : location.longitude,
-				usable ? published[1] : location.latitude,
-				location.minLongitude,
-				location.minLatitude,
-				location.maxLongitude,
-				location.maxLatitude,
-				usable
-					? "ons-population-weighted-2021"
-					: "polygon-interior-point",
-				null,
-			);
-		}
+		if (typeof location === "string") return gap(row, location);
+		const published =
+			row.geography === "outputArea" &&
+			row.release === "2021-12-ew-bgc-v2"
+				? centroids.get(row.code)
+				: undefined;
+		const usable =
+			published &&
+			published[0] >= fromMicrodegrees(location.minLongitude) &&
+			published[0] <= fromMicrodegrees(location.maxLongitude) &&
+			published[1] >= fromMicrodegrees(location.minLatitude) &&
+			published[1] <= fromMicrodegrees(location.maxLatitude);
+		const point = usable
+			? [toMicrodegrees(published[0]), toMicrodegrees(published[1])]
+			: location.longitude !== undefined &&
+				  location.latitude !== undefined
+				? [location.longitude, location.latitude]
+				: undefined;
+		if (!point) return gap(row, "no-interior-point");
+		insert.run(
+			row.id,
+			point[0]!,
+			point[1]!,
+			location.minLongitude,
+			location.minLatitude,
+			location.maxLongitude,
+			location.maxLatitude,
+			usable ? "ons-population-weighted-2021" : "polygon-interior-point",
+			null,
+		);
 	};
 	const rows = function* (): Generator<Version> {
 		for (const row of versions.iterate())

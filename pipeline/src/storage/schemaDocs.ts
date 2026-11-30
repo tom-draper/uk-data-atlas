@@ -50,7 +50,7 @@ export const schemaGuide: readonly GuideTopic[] = [
 	},
 	{
 		topic: "start-here",
-		body: "atlas.sqlite holds UK statistics and the geography they are published on. Areas (councils, wards, constituencies, LSOAs and others) are in area and area_version, statistics are in observation, and crosswalks say how areas in one boundary release map onto another. Read schema_table for what each table is for, schema_column for every column, and schema_example for worked questions with tested SQL. Tables with audience 'core' are enough for most questions. The v_ views join the core tables into readable rows: v_coverage for what exists and how complete it is, v_observation_default for one safe value per quantity, area and period, v_observation for every statistic, v_series for what a dataset holds, v_area_version for areas, v_area_current for each area's latest name, v_crosswalk_edge and v_crosswalk_weight for crosswalks, v_crosswalk_chain_edge for old code to current code in one join, v_area_change for areas that were renamed, recoded, redrawn, split, merged, ended or created, v_area_change_extent for how much of each area's land and residents changed between releases, v_area_period_change for the change in a measure between two periods on fixed boundaries and how much of the change as published is a boundary move or a method break, v_contest and v_candidacy for elections, v_source_terms and v_election_terms for licences, v_series_attribution for every source, publisher and licence a series depends on (converted and modelled series included) and v_series_terms for whether a series is commercial-safe or ShareAlike with the attribution text to print. search is a full-text index over measures, datasets, dimension members, areas and places: SELECT kind, key, label FROM search WHERE search MATCH 'household*' ORDER BY rank.",
+		body: "atlas.sqlite holds UK statistics and the geography they are published on. Areas (councils, wards, constituencies, LSOAs and others) are in area and area_version, statistics are in observation, and crosswalks say how areas in one boundary release map onto another. Read schema_table for what each table is for, schema_column for every column, and schema_example for worked questions with tested SQL. Tables with audience 'core' are enough for most questions. The v_ views join the core tables into readable rows: v_coverage for what exists and how complete it is, v_observation_default for one safe value per quantity, area and period, v_observation for every statistic, v_series for what a dataset holds, v_area_version for areas, v_area_location for each area's point and bounding box in degrees, v_area_current for each area's latest name, v_crosswalk_edge and v_crosswalk_weight for crosswalks, v_crosswalk_chain_edge for old code to current code in one join, v_area_change for areas that were renamed, recoded, redrawn, split, merged, ended or created, v_area_change_extent for how much of each area's land and residents changed between releases, v_area_period_change for the change in a measure between two periods on fixed boundaries and how much of the change as published is a boundary move or a method break, v_contest and v_candidacy for elections, v_source_terms and v_election_terms for licences, v_series_attribution for every source, publisher and licence a series depends on (converted and modelled series included) and v_series_terms for whether a series is commercial-safe or ShareAlike with the attribution text to print. search is a full-text index over measures, datasets, dimension members, areas and places: SELECT kind, key, label FROM search WHERE search MATCH 'household*' ORDER BY rank.",
 	},
 	{
 		topic: "areas-and-releases",
@@ -109,21 +109,39 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	area_location: {
 		audience: "core",
 		description:
-			"A representative point and bounding box for each area version, or a reason geometry is unavailable. Matching 2021 England and Wales output areas use published ONS population-weighted centroids when inside the bounding box; others use polygon interior points.",
+			"A representative point and bounding box for each area version, or a reason geometry is unavailable, in whole microdegrees (millionths of a degree, about 0.1 metre); v_area_location shows them in degrees. Matching 2021 England and Wales output areas use published ONS population-weighted centroids when inside the bounding box; others use polygon interior points.",
 		columns: {
 			area_version_id: "Area version (area_version.id).",
-			longitude: "Representative point longitude in WGS84 degrees.",
-			latitude: "Representative point latitude in WGS84 degrees.",
-			min_longitude:
-				"Western bound in WGS84 degrees, rounded outward to six decimal places.",
-			min_latitude:
-				"Southern bound in WGS84 degrees, rounded outward to six decimal places.",
-			max_longitude:
-				"Eastern bound in WGS84 degrees, rounded outward to six decimal places.",
-			max_latitude:
-				"Northern bound in WGS84 degrees, rounded outward to six decimal places.",
+			longitude_microdegrees:
+				"Representative point WGS84 longitude in microdegrees, rounded to the nearest.",
+			latitude_microdegrees:
+				"Representative point WGS84 latitude in microdegrees, rounded to the nearest.",
+			min_longitude_microdegrees:
+				"Western bound in WGS84 microdegrees, rounded outward.",
+			min_latitude_microdegrees:
+				"Southern bound in WGS84 microdegrees, rounded outward.",
+			max_longitude_microdegrees:
+				"Eastern bound in WGS84 microdegrees, rounded outward.",
+			max_latitude_microdegrees:
+				"Northern bound in WGS84 microdegrees, rounded outward.",
 			method: "ons-population-weighted-2021: published ONS 2021 England and Wales output-area centroid; polygon-interior-point: a scanline point strictly inside the polygon, not population weighted.",
 			gap: "no-geometry or no-interior-point when no location could be calculated; otherwise null.",
+		},
+	},
+	v_area_location: {
+		audience: "core",
+		description:
+			"View: area_location with its coordinates in WGS84 degrees (six decimal places). The easiest way to read an area's point and bounding box.",
+		columns: {
+			area_version_id: "As area_location.area_version_id.",
+			longitude: "Representative point longitude in degrees.",
+			latitude: "Representative point latitude in degrees.",
+			min_longitude: "Western bound in degrees.",
+			min_latitude: "Southern bound in degrees.",
+			max_longitude: "Eastern bound in degrees.",
+			max_latitude: "Northern bound in degrees.",
+			method: "As area_location.method.",
+			gap: "As area_location.gap.",
 		},
 	},
 	geography: {
@@ -2082,7 +2100,7 @@ export const schemaExamples: readonly SchemaExample[] = [
 	{
 		id: "area-location",
 		question: "Where is Manchester and what bounds does its area cover?",
-		sql: "SELECT v.geography, v.release, l.latitude, l.longitude, l.min_longitude, l.min_latitude, l.max_longitude, l.max_latitude, l.method, l.gap FROM v_area_version v JOIN area_location l ON l.area_version_id = v.area_version_id WHERE v.code = 'E08000003' ORDER BY v.geography, v.release",
+		sql: "SELECT v.geography, v.release, l.latitude, l.longitude, l.min_longitude, l.min_latitude, l.max_longitude, l.max_latitude, l.method, l.gap FROM v_area_version v JOIN v_area_location l ON l.area_version_id = v.area_version_id WHERE v.code = 'E08000003' ORDER BY v.geography, v.release",
 		expect: "A point and bounding box or an explicit gap for each Manchester area version.",
 	},
 	{

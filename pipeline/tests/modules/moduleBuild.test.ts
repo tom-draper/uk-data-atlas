@@ -165,7 +165,7 @@ test("core holds the foundation tables, the catalogue and the denominators", asy
 		assert.equal(
 			count(
 				core,
-				"SELECT count(*) AS n FROM area_location WHERE longitude = -1.5",
+				"SELECT count(*) AS n FROM area_location WHERE longitude_microdegrees = -1500000",
 			),
 			1,
 		);
