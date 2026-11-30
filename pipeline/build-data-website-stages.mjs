@@ -11,16 +11,6 @@ const chartRegistryFiles = [
 
 export const websiteStages = [
 	stage(
-		"boundaries",
-		["sources"],
-		["pipeline/src/stages/compile-boundaries.ts"],
-		{
-			rawInputs: websiteBoundaryInputs,
-			writes: ["data/build/website-boundaries"],
-			outputs: ["data/build/website-boundaries"],
-		},
-	),
-	stage(
 		"boundary-tiles",
 		["boundaries"],
 		[

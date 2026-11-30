@@ -156,6 +156,7 @@ const apiOrder = [
 	"geometry-store",
 	"weight-atoms",
 	"crosswalk-inventory",
+	"boundaries",
 	"api-datasets",
 	"named-locations",
 	"location-projections",
@@ -197,7 +198,6 @@ test("default build executes both products in dependency order", async (context)
 	const build = fixture(context);
 	const expected = [
 		...apiOrder,
-		"boundaries",
 		"boundary-tiles",
 		"website-tiles",
 		"website-lookups",
@@ -207,7 +207,7 @@ test("default build executes both products in dependency order", async (context)
 	assert.deepEqual(stages(build.run([])), await expectedStages(expected));
 	assert.equal(
 		build.commands().length,
-		(await expectedStages(apiOrder)).length + 6,
+		(await expectedStages(apiOrder)).length + 5,
 	);
 });
 

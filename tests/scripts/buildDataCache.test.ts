@@ -896,8 +896,8 @@ test("dataset updates leave boundary tiles and postcodes cached", async () => {
 		return ran;
 	};
 	assert.deepEqual(await run(), [
-		"postcode-index",
 		"boundaries",
+		"postcode-index",
 		"boundary-tiles",
 		"website-tiles",
 	]);
@@ -918,14 +918,12 @@ test("dataset updates leave boundary tiles and postcodes cached", async () => {
 
 test("area, geometry and atlas stages track raw sources for their consumers", async () => {
 	const { root, write } = fixture();
+	const gazetteerLookup = `data/source/${sourceDir("lookups", "local-authority-to-region/2025-04-en/LAD25_RGN25_EN_LU_v2.geojson")}`;
 	write(
 		"data/source/boundaries/ward/current/meta.json",
 		JSON.stringify({ files: [] }),
 	);
-	write(
-		`data/source/${sourceDir("lookups", "local-authority-to-region/2025-04-en/LAD25_RGN25_EN_LU_v2.geojson")}`,
-		"lookup",
-	);
+	write(gazetteerLookup, "lookup");
 	write(
 		`data/source/${sourceDir("census-2021-ts001", "census2021-ts001-lsoa.csv")}`,
 		"census",
@@ -937,6 +935,7 @@ test("area, geometry and atlas stages track raw sources for their consumers", as
 				"geometry-store",
 				"map-resource",
 				"atlas-sqlite",
+				"boundaries",
 				"api-datasets",
 			].includes(entry.name),
 		)
@@ -951,6 +950,11 @@ test("area, geometry and atlas stages track raw sources for their consumers", as
 		stages
 			.find(({ name }) => name === "map-resource")
 			?.dependencies.includes("geometry-store"),
+	);
+	assert.ok(
+		stages
+			.find(({ name }) => name === "api-datasets")
+			?.dependencies.includes("boundaries"),
 	);
 	let current = cache();
 	for (const entry of stages) {
@@ -970,10 +974,7 @@ test("area, geometry and atlas stages track raw sources for their consumers", as
 		"updated census",
 	);
 	assert.deepEqual(stale(), ["atlas-sqlite"]);
-	write(
-		`data/source/${sourceDir("lookups", "local-authority-to-region/2025-04-en/LAD25_RGN25_EN_LU_v2.geojson")}`,
-		"updated lookup",
-	);
+	write(gazetteerLookup, "updated lookup");
 	assert.deepEqual(stale(), ["atlas-sqlite", "api-datasets"]);
 	write(
 		"data/source/boundaries/ward/current/meta.json",
@@ -981,6 +982,7 @@ test("area, geometry and atlas stages track raw sources for their consumers", as
 	);
 	assert.deepEqual(stale(), [
 		"atlas-sqlite",
+		"boundaries",
 		"api-datasets",
 		"area-inventory",
 		"geometry-store",

@@ -330,11 +330,6 @@ const gazetteerLookupInputs = PLACE_LOOKUPS.map(({ lookup, file }) =>
 	sourceDir("lookups", lookup, file),
 );
 
-const apiDatasetInputs = (root) => [
-	...websiteBoundaryInputs(root),
-	...gazetteerLookupInputs,
-];
-
 const websiteFallbackBoundaryInputs = Object.values(BOUNDARY_CATALOG).flatMap(
 	({ vintages }) =>
 		Object.values(vintages).flatMap((asset) => {
@@ -525,7 +520,7 @@ export {
 	geometryStoreInputs,
 	websiteBoundaryInputs,
 	boundaryOffsetInputs,
-	apiDatasetInputs,
+	gazetteerLookupInputs,
 	censusSmallAreaInputs,
 	crosswalkWeightInputs,
 	postcodeInputs,

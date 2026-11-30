@@ -7,7 +7,5 @@ if (isMainModule(import.meta.url)) {
 	const result = await buildDatasets(
 		resolve(import.meta.dirname, "../../.."),
 	);
-	buildLog.info(
-		`Wrote boundary assets and gazetteer core to ${repoPath(result.directory)}`,
-	);
+	buildLog.info(`Wrote gazetteer core to ${repoPath(result.directory)}`);
 }

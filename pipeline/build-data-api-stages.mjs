@@ -11,7 +11,8 @@ import {
 	geometrySourceRegistryInputs,
 	geometryStoreInputs,
 	boundaryOffsetInputs,
-	apiDatasetInputs,
+	gazetteerLookupInputs,
+	websiteBoundaryInputs,
 	censusSmallAreaInputs,
 	crosswalkWeightInputs,
 	postcodeInputs,
@@ -167,16 +168,27 @@ export const apiStages = [
 		["pipeline/src/stages/verify-dataset-payloads.ts"],
 	),
 	stage(
-		"api-datasets",
+		"boundaries",
 		["sources"],
+		["pipeline/src/stages/compile-boundaries.ts"],
+		{
+			rawInputs: websiteBoundaryInputs,
+			writes: ["data/build/website-boundaries"],
+			outputs: ["data/build/website-boundaries"],
+		},
+	),
+	stage(
+		"api-datasets",
+		["boundaries"],
 		[
 			"--max-old-space-size=3072",
 			"pipeline/src/stages/build-api-datasets.ts",
 		],
 		{
 			memoryMb: 1216,
-			rawInputs: apiDatasetInputs,
+			rawInputs: gazetteerLookupInputs,
 			writes: [`${artifacts}/source-data`],
+			requiredOutputs: [`${artifacts}/source-data/gazetteer.core.json`],
 		},
 	),
 	stage(

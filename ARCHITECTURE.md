@@ -95,10 +95,12 @@ website reads for each dataset is generated from those rows, checked against
 the compiled dataset by value, and cached in `data/build/atlas-cache.sqlite`.
 The API catalogue
 compiler and atlas pages read it directly through the server-only reader in
-`packages/catalogue/src/node/atlasPayloads.ts`. The `api-datasets` stage only builds
-gazetteer core and boundary assets under `data/build/artifacts/source-data/`.
-Named locations consume that gazetteer. The Next.js server also reads SQLite
-and passes dataset URLs containing their payload SHA-256 to the browser. Its
+`packages/catalogue/src/node/atlasPayloads.ts`. The `boundaries` stage compiles
+boundary assets under `data/build/website-boundaries/` for the website and the
+API build. The `api-datasets` stage reads those assets to build gazetteer core
+under `data/build/artifacts/source-data/` for named locations. The Next.js
+server also reads SQLite and passes dataset URLs containing their payload
+SHA-256 to the browser. Its
 `/data/catalogue/<sha256>/<output>.json` route serves exact JSON with one-year
 immutable caching and negotiated gzip compression. Neither product fetches
 catalogue datasets from the other product.
