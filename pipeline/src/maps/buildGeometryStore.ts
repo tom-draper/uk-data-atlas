@@ -12,6 +12,7 @@ import { join } from "node:path";
 import {
 	AreaGeometryCache,
 	compiledGeometryFile,
+	type GeometrySourceLookup,
 } from "@uk-data-atlas/geometry";
 import { releaseKey } from "@uk-data-atlas/geography";
 import { readGeometrySourceLookup } from "@uk-data-atlas/geometry";
@@ -29,6 +30,7 @@ import {
 } from "@uk-data-atlas/atlas-db";
 import { hashFile } from "../lib/fileHashCache.ts";
 import { readJsonSync } from "../lib/json.ts";
+import { SyncWorkerPool, workerCount } from "../lib/syncWorkerPool.ts";
 
 /**
  * Compile every registered boundary release into the geometry store the
@@ -44,6 +46,7 @@ import { readJsonSync } from "../lib/json.ts";
 /** The code a compiled release depends on: a change to any rebuilds them all. */
 const COMPILER_SOURCES = [
 	"pipeline/src/maps/buildGeometryStore.ts",
+	"pipeline/src/maps/geometryStoreWorker.ts",
 	"pipeline/src/maps/compileGeometryValidity.ts",
 	"packages/geometry/src/areaGeometry.ts",
 	"packages/geometry/src/geoJsonProperties.ts",
@@ -65,6 +68,36 @@ const COMPILER_SOURCES = [
 	"packages/geometry/src/shapefile/shapefile.ts",
 	"packages/geography/src/geometrySubstitutions.ts",
 ];
+
+export type GeometryStoreJob = {
+	geography: string;
+	boundaryRelease: string;
+	partialPath: string;
+};
+
+export const createGeometryStoreCompiler = (
+	root: string,
+	sources: GeometrySourceLookup,
+) => {
+	const cache = new AreaGeometryCache(
+		root,
+		sources,
+		1,
+		undefined,
+		undefined,
+		roundKeepingValidity,
+	);
+	return ({ geography, boundaryRelease, partialPath }: GeometryStoreJob) => {
+		const started = performance.now();
+		const body = encodeGeometryStore(
+			sources.get(releaseKey(geography, boundaryRelease))!,
+			cache.compile(geography, boundaryRelease),
+			compileGeometryValidity,
+		);
+		writeFileSync(partialPath, body);
+		return { bytes: body.length, elapsed: performance.now() - started };
+	};
+};
 
 export const buildGeometryStore = (
 	root: string,
@@ -102,17 +135,13 @@ export const buildGeometryStore = (
 			)
 			.join("\0"),
 	);
-	const cache = new AreaGeometryCache(
-		root,
-		sources,
-		1,
-		undefined,
-		undefined,
-		roundKeepingValidity,
-	);
-
 	const written = new Set<string>();
-	let compiled = 0;
+	const pending: Array<{
+		identity: string;
+		key: string;
+		geometry: GeometryStoreJob;
+		path: string;
+	}> = [];
 	const attributeHash = (input: string | undefined) => {
 		if (!input || !/\.shp$/i.test(input)) return undefined;
 		const path = join(
@@ -153,26 +182,56 @@ export const buildGeometryStore = (
 			state[identity] = key;
 			continue;
 		}
-		const started = performance.now();
-		const body = encodeGeometryStore(
-			source,
-			cache.compile(geography, boundaryRelease),
-			compileGeometryValidity,
-		);
-		// Written beside and moved into place, so a server reading the store
-		// never sees half a file.
-		writeFileSync(join(directory, `${file}.partial`), body);
-		renameSync(join(directory, `${file}.partial`), join(directory, file));
-		state[identity] = key;
-		saveState();
-		compiled += 1;
-		log(
-			`${identity}: ${formatBytes(body.length)} in ${formatDuration(performance.now() - started)}`,
-		);
+		const path = join(directory, file);
+		pending.push({
+			identity,
+			key,
+			geometry: {
+				geography,
+				boundaryRelease,
+				partialPath: `${path}.partial`,
+			},
+			path,
+		});
+	}
+	const compile = createGeometryStoreCompiler(root, sources);
+	const memoryMb = Number(process.env.ATLAS_GEOMETRY_STORE_MEMORY_MB ?? 4096);
+	const workers = Math.min(
+		pending.length,
+		memoryMb >= 4096 ? 2 : 1,
+		workerCount("ATLAS_GEOMETRY_STORE_JOBS", 1),
+	);
+	const pool =
+		workers > 1
+			? new SyncWorkerPool<GeometryStoreJob, ReturnType<typeof compile>>(
+					new URL("./geometryStoreWorker.ts", import.meta.url),
+					workers,
+					{ root },
+				)
+			: undefined;
+	try {
+		const tickets = pending.map(({ geometry }) => pool?.submit(geometry));
+		for (const [
+			index,
+			{ identity, key, geometry, path },
+		] of pending.entries()) {
+			const ticket = tickets[index];
+			const { bytes, elapsed } =
+				ticket === undefined ? compile(geometry) : pool!.take(ticket);
+			// The server never sees a partial geometry file.
+			renameSync(geometry.partialPath, path);
+			state[identity] = key;
+			saveState();
+			log(
+				`${identity}: ${formatBytes(bytes)} in ${formatDuration(elapsed)}`,
+			);
+		}
+	} finally {
+		pool?.close();
 	}
 	for (const name of readdirSync(directory))
 		if (name !== "build-state.json" && !written.has(name))
 			rmSync(join(directory, name));
 	saveState();
-	return { directory, releases: sources.size, compiled };
+	return { directory, releases: sources.size, compiled: pending.length };
 };

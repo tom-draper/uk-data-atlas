@@ -237,7 +237,16 @@ export const apiStages = [
 		],
 		{
 			memoryMb: 4096,
+			compact: {
+				memoryMb: 4096,
+				variable: "ATLAS_GEOMETRY_STORE_JOBS",
+				workers: 1,
+				normalWorkers: 2,
+				memoryVariable: "ATLAS_GEOMETRY_STORE_MEMORY_MB",
+				normalBudgetMb: 4096,
+			},
 			rawInputs: geometryStoreInputs,
+			codeInputs: ["pipeline/src/maps/geometryStoreWorker.ts"],
 			outputs: [`${artifacts}/geometry-store`],
 			requiredOutputs: [`${artifacts}/geometry-store/build-state.json`],
 		},
