@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
-	buildAreaBankFromIndex,
 	compactMatchIndexLevel,
-	detectCoordinateColumns,
 	parseMatchIndexLevel,
+} from "@uk-data-atlas/datasets";
+import {
+	buildAreaBankFromIndex,
+	detectCoordinateColumns,
 } from "@/lib/data/areaBank";
 
 describe("detectCoordinateColumns", () => {

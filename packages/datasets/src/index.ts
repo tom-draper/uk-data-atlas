@@ -114,6 +114,7 @@ export * from "./data/gazetteer/geometry.ts";
 export * from "./data/gazetteer/loader.ts";
 export * from "./data/gazetteer/places.ts";
 export * from "./data/gazetteer/types.ts";
+export * from "./data/gazetteer/matchIndex.ts";
 export * from "./data/general-health/source.ts";
 export * from "./data/historical-general-election/constituencies.ts";
 export * from "./data/historical-general-election/source.ts";

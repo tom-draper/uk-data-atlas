@@ -2,11 +2,8 @@
 import { useMemo } from "react";
 import { withCDN } from "../helpers/cdn";
 import { useJsonDataLoader } from "./useJsonDataLoader";
-import {
-	buildAreaBankFromIndex,
-	parseMatchIndexLevel,
-	type AreaBank,
-} from "../data/areaBank";
+import { parseMatchIndexLevel } from "@uk-data-atlas/datasets";
+import { buildAreaBankFromIndex, type AreaBank } from "../data/areaBank";
 
 // Lazily loads the precomputed match-index shard (about 1 MB gz, every geography
 // the catalogue serves) and derives the AreaBank used for upload-column
