@@ -5,8 +5,8 @@ Decision record for roadmap tasks 17 and 19 in
 full local build at schema version 8 (`atlas.sqlite` 1,397,444,608 bytes). No
 data was moved.
 
-**Recommendation: keep converted series in `atlas.sqlite` on purpose
-(option a).** Splitting them out saves 2 to 8% of the serving file. It slows
+**Decision (approved 2026-11-30): keep converted series in `atlas.sqlite` on
+purpose (option a).** Splitting them out saves 2 to 8% of the serving file. It slows
 the one endpoint that reads them, and needs a second file that has to be
 published, hashed and swapped in step with the first. That works against the
 priority, which is republishing a corrected build quickly. Revisit this when
