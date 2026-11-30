@@ -1,4 +1,4 @@
-import type { SqlReader } from "@uk-data-atlas/atlas-db";
+import type { SqlReader, SQLOutputValue } from "@uk-data-atlas/atlas-db";
 import { unpackText } from "@uk-data-atlas/atlas-db";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import { postcodeDistrictWhere } from "./atlasPostcodeShard.ts";
@@ -11,7 +11,6 @@ import {
 	type PostcodeAreaColumn,
 } from "@uk-data-atlas/geography";
 import type { PostcodeIndexArtifact } from "@uk-data-atlas/geography";
-import type { SQLOutputValue } from "node:sqlite";
 
 /** The `meta` key and value that mark the postcode area table layout. */
 export const POSTCODE_AREA_LAYOUT_KEY = "postcodeAreaLayout";
