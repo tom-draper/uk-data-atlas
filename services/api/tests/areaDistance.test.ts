@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
 	boundaryDistanceWithinM,
+	boxContainment,
 	distanceToBoundaryM,
 	distanceToBoundsM,
 	distanceToGeometryM,
@@ -20,6 +21,24 @@ const square = {
 		],
 	],
 };
+
+test("classifies boxes only when they avoid every ring", () => {
+	const hole = [
+		[0.004, 0.004],
+		[0.006, 0.004],
+		[0.006, 0.006],
+		[0.004, 0.006],
+		[0.004, 0.004],
+	];
+	const classify = boxContainment({
+		...square,
+		coordinates: [...square.coordinates, hole],
+	});
+	assert.equal(classify([0.001, 0.001, 0.002, 0.002]), "interior");
+	assert.equal(classify([0.0045, 0.0045, 0.0055, 0.0055]), "outside");
+	assert.equal(classify([0.002, 0.002, 0.008, 0.008]), "boundary");
+	assert.equal(classify([0.008, 0.008, 0.01, 0.01]), "boundary");
+});
 
 test("scales degrees to ground metres by latitude", () => {
 	const equator = metresPerDegree(0);

@@ -9,6 +9,8 @@ import {
 	type AreaGeometry,
 	areaMultiPolygon,
 	areaBoundsIntersect as boundsIntersect,
+	boundsOf,
+	boxContainment,
 	roundedMultiPolygon,
 } from "@uk-data-atlas/geography";
 import { labelsFor, round } from "../geographies/areaOverlap.ts";
@@ -18,7 +20,6 @@ import { multiPolygonAreaM2 } from "@uk-data-atlas/geometry/tiles";
 import {
 	BoundedClipper,
 	BOUNDED_CLIPPING_VERSION,
-	type ClipOperand,
 } from "@uk-data-atlas/geometry";
 import { csvFields } from "@uk-data-atlas/artifacts";
 import type { PopulationOverlapCrosswalkAdapter } from "@uk-data-atlas/relationships";
@@ -37,23 +38,6 @@ const RETRY_PRECISION = 1e8;
 // A block clips in well under a millisecond; one that runs this long has hit
 // polygon-clipping's non-terminating case.
 const CLIP_TIMEOUT_MS = 30_000;
-
-const boundsOf = (geometry: MultiPolygon): AreaGeometry["bounds"] => {
-	const bounds: AreaGeometry["bounds"] = [
-		Infinity,
-		Infinity,
-		-Infinity,
-		-Infinity,
-	];
-	for (const [outer] of geometry)
-		for (const [x, y] of outer!) {
-			bounds[0] = Math.min(bounds[0], x);
-			bounds[1] = Math.min(bounds[1], y);
-			bounds[2] = Math.max(bounds[2], x);
-			bounds[3] = Math.max(bounds[3], y);
-		}
-	return bounds;
-};
 
 const readPopulation = (
 	repositoryRoot: string,
@@ -196,26 +180,40 @@ export const compilePopulationOverlapCrosswalk = (
 		})),
 	);
 	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS);
-	for (const code of sourceCodes)
-		clipper.register(
-			`source/${code}`,
-			areaMultiPolygon(sources.geometries.get(code)!),
+	const containsBox = new Map<string, ReturnType<typeof boxContainment>>();
+	const register = (key: string, area: AreaGeometry) => {
+		const coordinates = areaMultiPolygon(area);
+		clipper.register(key, coordinates);
+		containsBox.set(
+			key,
+			boxContainment({ type: "MultiPolygon", coordinates }),
 		);
+	};
+	for (const code of sourceCodes)
+		register(`source/${code}`, sources.geometries.get(code)!);
 	for (const code of new Set(
 		[...keptTargets.values()].flatMap((kept) => [...kept.keys()]),
 	))
-		clipper.register(
-			`target/${code}`,
-			areaMultiPolygon(targets.geometries.get(code)!),
-		);
+		register(`target/${code}`, targets.geometries.get(code)!);
 
 	// A failed clip is retried at a millimetre's precision; a registered
 	// operand is rounded by clipping the rounded block against it.
 	const intersectionAreaM2 = (
 		block: MultiPolygon,
-		other: ClipOperand,
+		areaM2: number,
+		bounds: AreaGeometry["bounds"],
+		other: string,
 	): { geometry: MultiPolygon; areaM2: number } | { reason: string } => {
-		const first = clipper.clip("intersection", block, other);
+		const containment = containsBox.get(other)!(bounds);
+		// The clipper still has to merge overlapping pieces of a multipart block.
+		if (
+			containment === "interior" &&
+			block.length === 1 &&
+			block[0]!.length === 1
+		)
+			return { geometry: block, areaM2 };
+		if (containment === "outside") return { geometry: [], areaM2: 0 };
+		const first = clipper.clip("intersection", block, other, bounds);
 		const clipped =
 			first.status === "clipped"
 				? first
@@ -260,6 +258,8 @@ export const compilePopulationOverlapCrosswalk = (
 				if (!boundsIntersect(block.bounds, source.bounds)) continue;
 				const inSource = intersectionAreaM2(
 					blockGeometry,
+					block.areaM2,
+					block.bounds,
 					`source/${sourceCode}`,
 				);
 				if ("reason" in inSource) {
@@ -276,6 +276,8 @@ export const compilePopulationOverlapCrosswalk = (
 					if (!boundsIntersect(pieceBounds, target.bounds)) continue;
 					const inPair = intersectionAreaM2(
 						inSource.geometry,
+						inSource.areaM2,
+						pieceBounds,
 						`target/${targetCode}`,
 					);
 					if ("reason" in inPair) {

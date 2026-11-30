@@ -8,6 +8,7 @@ import {
 	type MessagePort,
 } from "node:worker_threads";
 import type { MultiPolygon } from "polygon-clipping";
+import type { GeometryBounds } from "@uk-data-atlas/geography";
 
 /** Included in artifact provenance so results from older protocols are rebuilt. */
 export const BOUNDED_CLIPPING_VERSION = 2;
@@ -24,17 +25,51 @@ const { workerData } = require("node:worker_threads");
 const polygonClipping = require(workerData.clipping);
 const signal = new Int32Array(workerData.signal);
 const registered = new Map();
-const resolve = (geometry) =>
-	typeof geometry === "string" ? registered.get(geometry) : geometry;
-workerData.port.on("message", ({ register, requestId, operation, first, second }) => {
+const boundsOf = (polygon) => {
+	const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+	for (const ring of polygon)
+		for (const [x, y] of ring) {
+			bounds[0] = Math.min(bounds[0], x);
+			bounds[1] = Math.min(bounds[1], y);
+			bounds[2] = Math.max(bounds[2], x);
+			bounds[3] = Math.max(bounds[3], y);
+		}
+	return bounds;
+};
+const resolve = (operand, bounds) => {
+	if (typeof operand !== "string") return operand;
+	const entry = registered.get(operand);
+	const { geometry } = entry;
+	if (!bounds || geometry.length < 2) return geometry;
+	const envelopes = entry.envelopes ??= geometry.map(boundsOf);
+	const nearby = geometry.filter((_, index) => {
+		const box = envelopes[index];
+		return box[0] <= bounds[2] && box[2] >= bounds[0] &&
+			box[1] <= bounds[3] && box[3] >= bounds[1];
+	});
+	return nearby.length === geometry.length ? geometry : nearby;
+};
+const clip = (operation, first, second, bounds) => {
+	const left = resolve(first);
+	const right = resolve(second, bounds);
+	try {
+		return polygonClipping[operation](left, right);
+	} catch (error) {
+		const full = resolve(second);
+		if (right === full) throw error;
+		return polygonClipping[operation](left, full);
+	}
+};
+workerData.port.on("message", ({ register, requestId, operation, first, second, bounds }) => {
 	if (register) {
-		registered.set(register.id, register.geometry);
+		const { id, geometry } = register;
+		registered.set(id, { geometry });
 		return;
 	}
 	let result;
 	try {
 		result = {
-			geometry: polygonClipping[operation](resolve(first), resolve(second)),
+			geometry: clip(operation, first, second, bounds),
 		};
 	} catch (error) {
 		result = { error: error instanceof Error ? error.message : String(error) };
@@ -99,6 +134,8 @@ export class BoundedClipper {
 		operation: ClippingOperation,
 		first: ClipOperand,
 		second: ClipOperand,
+		/** For intersection and difference, the envelope of the entire first operand. */
+		firstBounds?: GeometryBounds,
 	): BoundedClip {
 		for (const operand of [first, second])
 			if (typeof operand === "string" && !this.registered.has(operand))
@@ -109,7 +146,13 @@ export class BoundedClipper {
 		if (!this.worker) this.start();
 		const requestId = ++this.nextRequestId;
 		const deadline = performance.now() + this.timeoutMs;
-		this.port!.postMessage({ requestId, operation, first, second });
+		this.port!.postMessage({
+			requestId,
+			operation,
+			first,
+			second,
+			bounds: operation === "xor" ? undefined : firstBounds,
+		});
 		for (;;) {
 			// A notification is only a hint: the preceding request can notify
 			// after its response was already read. Reset before checking the
