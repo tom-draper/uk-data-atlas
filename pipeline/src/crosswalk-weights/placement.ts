@@ -82,6 +82,7 @@ export const placeAtoms = (
 		else cells.set(key, [at]);
 	}
 	const area = new Int32Array(count).fill(NONE);
+	const interior = new Uint8Array(count);
 	const boundsOf = new Map<number, Bounds>();
 	// Atoms in several areas: each area and whether the atom is inside it.
 	const several = new Map<number, Array<[number, boolean]>>();
@@ -103,22 +104,25 @@ export const placeAtoms = (
 					if (!pointInBounds(point, bounds)) continue;
 					const containment = containPoint(point, geometry);
 					if (containment === "outside") continue;
-					const entry: [number, boolean] = [
-						codeAt,
-						containment === "interior",
-					];
-					if (area[at] === NONE) {
+					const previous = area[at]!;
+					const isInterior = containment === "interior";
+					if (previous === NONE) {
 						area[at] = codeAt;
-						several.set(at, [entry]);
-					} else {
-						several.get(at)!.push(entry);
-						area[at] = SEVERAL;
+						interior[at] = Number(isInterior);
+						continue;
 					}
+					const entry: [number, boolean] = [codeAt, isInterior];
+					if (previous === SEVERAL) several.get(at)!.push(entry);
+					else
+						several.set(at, [
+							[previous, interior[at] === 1],
+							entry,
+						]);
+					area[at] = SEVERAL;
 				}
 			}
 	});
 	for (const [at, entries] of several) {
-		if (entries.length === 1) continue;
 		if (!entries.every(([, interior]) => interior)) continue;
 		const innermost = entries.reduce((best, entry) =>
 			boundsArea(boundsOf.get(entry[0])!) <

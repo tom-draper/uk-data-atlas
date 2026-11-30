@@ -66,10 +66,9 @@ export const placePoints = (
 		if (members) members.push(at);
 		else cells.set(key, [at]);
 	}
-	const found: Array<
-		| Array<[number, Exclude<PointContainment, "outside">, number]>
-		| undefined
-	> = new Array(count);
+	const area = new Int32Array(count).fill(NONE);
+	const distanceCm = new Int32Array(count);
+	const several: ReleasePlacements["several"] = new Map();
 	sorted.forEach((code, codeAt) => {
 		const geometry = geometryOf(code);
 		if (!geometry) return;
@@ -89,45 +88,43 @@ export const placePoints = (
 					if (!pointInBounds(point, bounds)) continue;
 					const containment = containPoint(point, geometry);
 					if (containment === "outside") continue;
-					const entry: [
-						number,
-						Exclude<PointContainment, "outside">,
-						number,
-					] = [
+					const distance = toCentimetres(
+						(nearestEdgeM ??= boundaryDistanceFinder(geometry))(
+							point,
+						),
+					);
+					const previous = area[at]!;
+					if (previous === NONE && containment === "interior") {
+						area[at] = codeAt;
+						distanceCm[at] = distance;
+						continue;
+					}
+					const entry: [number, typeof containment, number] = [
 						codeAt,
 						containment,
-						toCentimetres(
-							(nearestEdgeM ??= boundaryDistanceFinder(geometry))(
-								point,
-							),
-						),
+						distance,
 					];
-					const existing = found[at];
-					if (existing) existing.push(entry);
-					else found[at] = [entry];
+					if (previous === SEVERAL) {
+						several.get(at)!.push(entry);
+						continue;
+					}
+					several.set(
+						at,
+						previous === NONE
+							? [entry]
+							: [[previous, "interior", distanceCm[at]!], entry],
+					);
+					area[at] = SEVERAL;
+					distanceCm[at] = 0;
 				}
 			}
 	});
-	const area = new Int32Array(count).fill(NONE);
-	const distanceCm = new Int32Array(count);
-	const several = new Map<
-		number,
-		Array<[number, Exclude<PointContainment, "outside">, number]>
-	>();
-	found.forEach((entries, at) => {
-		if (!entries) return;
-		if (entries.length === 1 && entries[0]![1] === "interior") {
-			area[at] = entries[0]![0];
-			distanceCm[at] = entries[0]![2];
-			return;
-		}
-		area[at] = SEVERAL;
-		several.set(
-			at,
-			entries.sort((left, right) => left[0] - right[0]),
-		);
-	});
-	return { codes: sorted, area, distanceCm, several };
+	return {
+		codes: sorted,
+		area,
+		distanceCm,
+		several: new Map([...several].sort(([left], [right]) => left - right)),
+	};
 };
 
 /** One release's placements for the postcodes at `start` to `end`. */
