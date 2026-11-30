@@ -13,6 +13,7 @@ import {
 } from "@/lib/places/load";
 import { isAreaCode } from "@uk-data-atlas/catalogue/place-profile";
 import { areaSummary } from "@/lib/places/summary";
+import { decodeParam } from "@/lib/helpers/routeParams";
 import { pageMetadata, titleCase } from "@/lib/site";
 import { placeTrends, trendSentence } from "@/lib/places/trends";
 
@@ -38,7 +39,7 @@ export async function generateStaticParams() {
 }
 
 async function resolvePlace(params: Params) {
-	const id = decodeURIComponent((await params).place);
+	const id = decodeParam((await params).place);
 	if (!(await placeEntry(id))) {
 		// Codes are written in capitals; a slug is written in lower case.
 		const canonical = isAreaCode(id.toUpperCase())
