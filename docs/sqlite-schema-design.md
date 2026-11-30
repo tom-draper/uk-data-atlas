@@ -418,6 +418,11 @@ Every database in `data/build` follows these rules (#713):
   each step (schema version 7). `v_series_gap` expands them to one row per
   area beside the other reasons in `series_gap`, which never holds
   `not-carried`. The sets are core's, shared by every module.
+- A value another table holds under its key is read through a join, not
+  copied. `area_period_change` stores the series of each end of a change, and
+  `v_area_period_change` reads the two values from `observation` by its key
+  (schema version 8). The joins are `LEFT`, so the planner never starts a
+  read from `observation`, even in a file without `ANALYZE` statistics.
 
 `pipeline/src/storage/schemaConventions.ts` checks the rules and
 `pipeline/tests/built/schemaConventions.test.ts` runs it on each built file.
