@@ -27,7 +27,7 @@ import {
 interface BrexitHanrettyEstimatesChartProps {
 	activeDataset: Dataset | null;
 	availableDatasets: Record<string, BrexitConstituencyDataset>;
-	aggregatedData: Record<number, AggregatedBrexitData> | null;
+	aggregatedData: Record<number, AggregatedBrexitData | null> | null;
 	selectedArea: SelectedArea | null;
 	codeMapper?: ConstituencyResolver;
 	year: number;
@@ -40,29 +40,26 @@ const REMAIN_COLOR = "#1e3cb4"; // rgb(30, 60, 180) — matches bar fill
 
 export function resolveBrexitHanrettyStats(
 	dataset: BrexitConstituencyDataset,
-	aggregatedData: Record<number, AggregatedBrexitData> | null,
+	aggregatedData: Record<number, AggregatedBrexitData | null> | null,
 	selectedArea: SelectedArea | null,
 	codeMapper?: ConstituencyResolver,
 ) {
-	if (
-		selectedArea === null &&
-		aggregatedData &&
-		aggregatedData[dataset.year]
-	) {
-		const agg = aggregatedData[dataset.year];
-		return { pctLeave: agg.pctLeave, pctRemain: agg.pctRemain };
+	if (selectedArea === null) {
+		const aggregate = aggregatedData?.[dataset.year];
+		// For estimates, totalVotes counts constituencies with data.
+		return aggregate && aggregate.totalVotes > 0
+			? { pctLeave: aggregate.pctLeave, pctRemain: aggregate.pctRemain }
+			: null;
 	}
-	if (selectedArea) {
-		const area = selectedAreaConstituencyRecord(
-			dataset.data,
-			selectedArea,
-			codeMapper,
-			dataset.boundaryYear,
-		);
-		if (area)
-			return { pctLeave: area.pctLeave, pctRemain: 100 - area.pctLeave };
-	}
-	return null;
+	const area = selectedAreaConstituencyRecord(
+		dataset.data,
+		selectedArea,
+		codeMapper,
+		dataset.boundaryYear,
+	);
+	return area
+		? { pctLeave: area.pctLeave, pctRemain: 100 - area.pctLeave }
+		: null;
 }
 
 export default function BrexitHanrettyEstimatesChart({
