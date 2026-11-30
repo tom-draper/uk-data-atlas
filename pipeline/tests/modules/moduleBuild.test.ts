@@ -66,7 +66,8 @@ test("a module file holds only the rows of its datasets", async (t) => {
 				series_source: 3,
 				series_source_licence: 1,
 				series_notice: 1,
-				series_gap: 1,
+				series_gap: 0,
+				series_not_carried: 1,
 				series_input: 1,
 				conversion_skip: 1,
 				series_published_counterpart: 1,
@@ -100,6 +101,7 @@ test("a module file holds only the rows of its datasets", async (t) => {
 				series_source: 4,
 				series_source_licence: 1,
 				series_gap: 1,
+				series_not_carried: 1,
 				area_relationship: 1,
 				election: 2,
 				contest: 3,
@@ -578,6 +580,7 @@ test("an add-on and its parent split the licensed rows, none shared or lost", as
 			"series_coverage",
 			"series_estimate",
 			"series_gap",
+			"series_not_carried",
 		]);
 		for (const [table, rows] of [
 			["election", 1],
@@ -587,6 +590,7 @@ test("an add-on and its parent split the licensed rows, none shared or lost", as
 			["area_period_change", 1],
 			["series_coverage", 2],
 			["series_gap", 1],
+			["series_not_carried", 1],
 			["area_relationship", 1],
 		] as const)
 			assert.equal(
@@ -602,6 +606,7 @@ test("an add-on and its parent split the licensed rows, none shared or lost", as
 			["observation", " WHERE series_id IN (6, 7, 8, 9)"],
 			["series_coverage", " WHERE series_id IN (6, 7, 8, 9)"],
 			["series_gap", " WHERE series_id = 7"],
+			["series_not_carried", " WHERE series_id = 7"],
 			["series_estimate", " WHERE series_id = 7"],
 			["area_period_change", " WHERE from_series_id = 7"],
 			["area_relationship", " WHERE dataset_id = 5"],
