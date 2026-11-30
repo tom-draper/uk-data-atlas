@@ -6,6 +6,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -434,6 +435,40 @@ test("one part can be written for a canonical database that is not atlas.sqlite"
 	} finally {
 		part.close();
 	}
+});
+
+test("a part written before atlas.sqlite exists is current once assembly adds the payloads it read", () => {
+	const { root } = fixture();
+	const canonical = join(root, "data/build/atlas.sqlite");
+	const canonicalBuild = join(root, "data/build/atlas-build.sqlite");
+	const assembled = [readFileSync(canonical), readFileSync(canonicalBuild)];
+	// A fresh build: the base has the inventories but not the payloads that
+	// assembly adds, and atlas.sqlite is not written yet.
+	rmSync(canonical);
+	rmSync(canonicalBuild);
+	const base = join(root, "data/build/atlas-base.sqlite");
+	new DatabaseSync(base).close();
+	writeBuildMetadata(base, {
+		...inventories("areas-1", "locations-1"),
+		payload: payloadTable([]),
+	});
+	const write = (payloads?: Record<string, string>) =>
+		writeCacheTables(
+			root,
+			"place-index",
+			{ place_names: { columns: ["name TEXT"], rows: [["Leeds"]] } },
+			{ canonical: base, payloads },
+		);
+	write({ "boundary-releases": "releases-1" });
+	writeFileSync(canonical, assembled[0]!);
+	writeFileSync(canonicalBuild, assembled[1]!);
+	checkCachePart(root, "place-index");
+	// Without the payload it read, the part names inputs atlas.sqlite lacks.
+	write();
+	assert.throws(
+		() => checkCachePart(root, "place-index"),
+		/no current place-index/,
+	);
 });
 
 test("a stamp is written in one step and replaced whole", () => {

@@ -54,14 +54,17 @@ export const atlasCachePartPath = (root: string, component: CacheComponent) =>
 
 /**
  * The semantic generation of the canonical inputs used by one compiler. Always
- * reads the file as it is now, so a writer can tell whether it changed. The
- * base build reads `atlas-base.sqlite`, which holds its inputs before
- * `atlas.sqlite` exists.
+ * reads the file as it is now, so a writer can tell whether it changed. A
+ * stage that runs before assembly reads `atlas-base.sqlite`, which holds its
+ * inputs before `atlas.sqlite` exists. `payloads` gives the text of payload
+ * documents that only assembly adds to the metadata, as the stage read them,
+ * so its generation is the one `atlas.sqlite` will have.
  */
 export function cacheGeneration(
 	root: string,
 	component: CacheComponent,
 	canonicalPath = join(root, "data/build/atlas.sqlite"),
+	payloads: Readonly<Record<string, string>> = {},
 ): string {
 	const build = openBuildMetadata(canonicalPath, { fresh: true });
 	try {
@@ -71,12 +74,13 @@ export function cacheGeneration(
 					.prepare(dependency.slice(6))
 					.all()
 					.map((row) => Object.values(row));
-			if (dependency.startsWith("payload:"))
+			if (dependency.startsWith("payload:")) {
+				const id = dependency.slice(8);
+				if (Object.hasOwn(payloads, id)) return payloads[id];
 				return (
-					readBuildPayload(canonicalPath, dependency.slice(8), {
-						fresh: true,
-					}) ?? null
+					readBuildPayload(canonicalPath, id, { fresh: true }) ?? null
 				);
+			}
 			throw new Error(`Unknown cache dependency ${dependency}`);
 		});
 		return createHash("sha256")
