@@ -305,6 +305,8 @@ export type DisplayBars = {
 	digits: number;
 	/** Where the measures are published, where that is not the dataset's own boundary. */
 	release?: DisplayRelease;
+	/** A different release for a particular edition, keyed by edition id. */
+	releases?: Record<string, DisplayRelease>;
 };
 
 /**

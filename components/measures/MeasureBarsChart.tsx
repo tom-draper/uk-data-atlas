@@ -48,8 +48,11 @@ export default function MeasureBarsChart({
 		if (followedId) setRemembered(followedId);
 	}, [followedId]);
 
-	const geography = bars?.request.geography;
-	const boundaryYear = bars?.request.boundaryYear;
+	const request =
+		(selectedId ? bars?.requests?.[selectedId] : undefined) ??
+		bars?.request;
+	const geography = request?.geography;
+	const boundaryYear = request?.boundaryYear;
 	const scope = useMemo(
 		() =>
 			geography && boundaryYear !== undefined
@@ -59,19 +62,19 @@ export default function MeasureBarsChart({
 	);
 	const dataset = selectedId ? datasets?.[selectedId] : undefined;
 	const measure = selectedId ? bars?.measures[selectedId] : undefined;
-	if (!bars || !dataset || !measure) return null;
+	if (!bars || !dataset || !measure || !request) return null;
 
 	const area =
 		areaForMeasure(
 			selectedArea,
-			bars.request.geography,
-			bars.request.boundaryYear,
+			request.geography,
+			request.boundaryYear,
 			codeMapper as (CodeYearResolver & LadResolver) | undefined,
 		) ?? null;
 
 	return (
 		<MeasureBarsCard
-			request={{ ...bars.request, measure }}
+			request={{ ...request, measure }}
 			scope={scope}
 			area={area}
 			dimension={bars.dimension}

@@ -265,12 +265,7 @@ export const compileDataCatalog = ({
 					"unemployment",
 				],
 			),
-			...lifeExpectancy.artifacts.map(
-				(artifact): [AnyMeasureObservationArtifact, string] => [
-					artifact,
-					"life-expectancy-series",
-				],
-			),
+			...lifeExpectancy.observationDatasets,
 			...yearly.flatMap(({ datasetId, artifacts }) =>
 				artifacts.map(
 					(artifact): [AnyMeasureObservationArtifact, string] => [

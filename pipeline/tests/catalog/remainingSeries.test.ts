@@ -4,24 +4,36 @@ import { compileLifeExpectancy } from "../../src/catalog/lifeExpectancy.ts";
 import { compileElections } from "../../src/catalog/elections.ts";
 import type { CatalogManifest } from "../../src/catalog/manifest.ts";
 import { sha256 } from "../../src/catalog/values.ts";
-import { fixtureRows } from "./rowFixtures.ts";
+import { fixtureRows, type FixtureSeries } from "./rowFixtures.ts";
 
 test("life expectancy observations use canonical series keys and carry their intervals", () => {
 	const rows = fixtureRows(
-		(["male", "female"] as const).map((sex) => ({
-			dataset: "life-expectancy-series",
-			measure: "life-expectancy",
-			geography: "localAuthority",
-			release: "2025-uk-bgc",
-			members: { sex },
-			periods: {
-				"2020-2022": {
-					E06000001: { value: 80, lower: 79, upper: 81 },
+		(["male", "female"] as const).flatMap((sex): FixtureSeries[] => [
+			{
+				dataset: "life-expectancy-series",
+				measure: "life-expectancy",
+				geography: "localAuthority",
+				release: "2025-uk-bgc",
+				members: { sex },
+				periods: {
+					"2020-2022": {
+						E06000001: { value: 80, lower: 79, upper: 81 },
+					},
 				},
 			},
-		})),
+			{
+				dataset: "life-expectancy",
+				measure: "healthy-life-expectancy",
+				geography: "localAuthority",
+				release: "2023-uk-bgc",
+				members: { sex },
+				periods: { "2022-2024": { E06000001: 60 } },
+			},
+		]),
 	);
-	const artifacts = [...compileLifeExpectancy(rows).artifacts];
+	const artifacts = compileLifeExpectancy(rows).artifacts.filter(
+		(artifact) => artifact.sourceGeography.boundaryYear === 2025,
+	);
 	const expected = new Set(
 		["male", "female"].map((sex) =>
 			measureSeriesKey({

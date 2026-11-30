@@ -266,7 +266,7 @@ const lifeSeries = (): FixtureSeries[] => {
 		}) as const;
 	const early = period(2, 75.97, 80.08);
 	const late = period(0, 75.97, 80.08);
-	return (["male", "female"] as const).map((sex) => ({
+	const lifeExpectancy = (["male", "female"] as const).map((sex) => ({
 		dataset: "life-expectancy-series",
 		measure: "life-expectancy",
 		geography: "localAuthority",
@@ -274,6 +274,15 @@ const lifeSeries = (): FixtureSeries[] => {
 		members: { sex },
 		periods: { "2001-2003": early[sex], "2020-2022": late[sex] },
 	}));
+	const healthyLifeExpectancy = (["male", "female"] as const).map((sex) => ({
+		dataset: "life-expectancy",
+		measure: "healthy-life-expectancy",
+		geography: "localAuthority",
+		release: "2023-uk-bgc",
+		members: { sex },
+		periods: { "2022-2024": { E06000001: sex === "male" ? 58 : 60 } },
+	}));
+	return [...lifeExpectancy, ...healthyLifeExpectancy];
 };
 
 /** Two ITL areas per tier over two years, the same areas in both. */
@@ -964,6 +973,7 @@ const writeSources = (
 				dataset("wimd", 1, 1, 2011),
 				dataset("simd", 1, 1, 2011),
 				dataset("life-expectancy-series", 4, 2, 2025),
+				dataset("life-expectancy", 2, 1, 2023),
 				dataset("population-constituency", 4, 2, 2024),
 				dataset("general-election", 4, 2, 2019),
 				dataset("local-election", 7, 2, 2019),
@@ -978,7 +988,7 @@ const writeSources = (
 test("publishes source-exact ward and UK local-authority population partitions", () => {
 	const sources = writeSources();
 	const result = compileDataCatalog(sources);
-	assert.equal(result.catalog.datasets.length, 41);
+	assert.equal(result.catalog.datasets.length, 42);
 	assert.deepEqual(result.catalog.measures[0]?.sources, [
 		{
 			datasetId: "population",
@@ -1553,6 +1563,36 @@ test("publishes the life expectancy series with each published interval", () => 
 		),
 		false,
 	);
+});
+
+test("publishes healthy life expectancy for both sexes on the 2023 release", () => {
+	const { catalog, lifeExpectancyObservations, observationDatasets } =
+		compileDataCatalog(writeSources());
+	for (const [sex, value] of [
+		["male", 58],
+		["female", 60],
+	] as const) {
+		const series = {
+			measure: "healthy-life-expectancy",
+			dimensions: { sex },
+		};
+		const measure = catalog.measures.find(
+			(candidate) => candidate.id === `healthy-life-expectancy-${sex}`,
+		);
+		const artifact = lifeExpectancyObservations.find(
+			(candidate) => candidate.measureId === measureSeriesKey(series),
+		)!;
+		assert.deepEqual(measure?.series, series);
+		assert.equal(measure?.sources[0]?.datasetId, "life-expectancy");
+		assert.deepEqual(measure?.sources[0]?.periods, ["2022-2024"]);
+		assert.deepEqual(artifact.sourceGeography, {
+			type: "localAuthority",
+			boundaryYear: 2023,
+		});
+		assert.equal(observationDatasets.get(artifact), "life-expectancy");
+		assert.equal(artifact.periods[0]?.records[0]?.value, value);
+		assert.equal(measure?.uncertainty, undefined);
+	}
 });
 
 test("serves April 2023 authorities without the districts they replaced", () => {

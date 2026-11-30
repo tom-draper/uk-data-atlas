@@ -327,21 +327,32 @@ const deprivationFor = (
 const barsFor = (
 	declaration: Displayed,
 	bars: NonNullable<DatasetDisplay["bars"]>,
-): BarsCardConfig => ({
-	request: {
+): BarsCardConfig => {
+	const request = {
 		datasetId: bars.release?.datasetId ?? declaration.id,
 		geography: bars.release?.geography ?? declaration.boundary.type,
 		boundaryYear: bars.release?.boundaryYear ?? declaration.boundary.year,
-	},
-	measures: bars.measures,
-	...(bars.views ? { views: bars.views } : {}),
-	dimension: bars.dimension,
-	bars: bars.bars,
-	combine: bars.combine,
-	ramp: bars.ramp,
-	digits: bars.digits,
-	heading: bars.heading,
-});
+	};
+	return {
+		request,
+		...(bars.releases && {
+			requests: Object.fromEntries(
+				Object.entries(bars.releases).map(([id, release]) => [
+					id,
+					{ ...request, ...release },
+				]),
+			),
+		}),
+		measures: bars.measures,
+		...(bars.views ? { views: bars.views } : {}),
+		dimension: bars.dimension,
+		bars: bars.bars,
+		combine: bars.combine,
+		ramp: bars.ramp,
+		digits: bars.digits,
+		heading: bars.heading,
+	};
+};
 
 /** The initial of each nation's area codes. */
 const NATION_INITIALS: Readonly<Record<string, string>> = {

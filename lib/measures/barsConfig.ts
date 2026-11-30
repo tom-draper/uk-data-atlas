@@ -10,6 +10,8 @@ export interface BarsCardConfig {
 		geography: string;
 		boundaryYear: number;
 	};
+	/** Release overrides by dataset id. */
+	requests?: Readonly<Record<string, BarsCardConfig["request"]>>;
 	/**
 	 * The measure to read for each id of the dataset a chart can show, as one
 	 * chart may switch between several, such as life expectancy and healthy

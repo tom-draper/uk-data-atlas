@@ -26,6 +26,11 @@ describe("the life expectancy card", () => {
 			geography: "localAuthority",
 			boundaryYear: 2025,
 		});
+		expect(chart.bars?.requests?.hle).toEqual({
+			datasetId: "life-expectancy",
+			geography: "localAuthority",
+			boundaryYear: 2023,
+		});
 		expect(chart.bars?.dimension).toBe("sex");
 		expect(chart.bars?.bars.map((bar) => bar.code)).toEqual([
 			"male",
