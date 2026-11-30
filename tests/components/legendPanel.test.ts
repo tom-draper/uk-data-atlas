@@ -133,6 +133,8 @@ describe("income legend", () => {
 		});
 		expect(html).toContain('role="group" aria-label="Pay statistic"');
 		expect(html).toContain('role="group" aria-label="Pay period"');
+		// The colour range and the two pay controls each have a glass panel.
+		expect(html.match(/<filter id="glass-distortion-/g)).toHaveLength(3);
 		const pressed = [...html.matchAll(/aria-pressed="true"[^>]*>([^<]+)/g)];
 		expect(pressed.map(([, label]) => label)).toEqual([statistic, period]);
 		expect(html.match(/aria-pressed="false"/g)).toHaveLength(2);
