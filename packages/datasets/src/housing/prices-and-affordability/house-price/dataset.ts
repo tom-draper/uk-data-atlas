@@ -134,10 +134,6 @@ export const housePrice = defineDataset<HousePriceDataset>({
 		component: "@/components/measures/MeasureSeriesChart",
 		series: {
 			heading: "House Price",
-			headings: {
-				median: "Median House Price",
-				mean: "Mean House Price",
-			},
 			period: "1995-2023",
 			source: "Office for National Statistics. Final ward-level median and mean house-price data for England and Wales, year ending March 2023. ons.gov.uk",
 			accent: "#6366f1",

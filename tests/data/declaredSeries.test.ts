@@ -70,16 +70,20 @@ const seriesOf = (type: string, measure: string) =>
 		},
 	} as MapOptions);
 
-it("reads median house prices only on the published ward release", () => {
-	const series = seriesOf("house-price", "median");
-	expect(series?.request).toEqual({
-		measure: "house-price-median",
-		datasetId: "house-price",
-		geography: "ward",
-		boundaryYear: 2020,
-	});
-	expect(series?.earlier).toBeUndefined();
-});
+it.each(["median", "mean"])(
+	"reads %s house prices on the published ward release",
+	(statistic) => {
+		const series = seriesOf("house-price", statistic);
+		expect(series?.heading).toBe("House Price");
+		expect(series?.request).toEqual({
+			measure: `house-price-${statistic}`,
+			datasetId: "house-price",
+			geography: "ward",
+			boundaryYear: 2020,
+		});
+		expect(series?.earlier).toBeUndefined();
+	},
+);
 
 describe("the claimant count history card", () => {
 	it("reads the monthly history, not the single month the map shows", () => {
