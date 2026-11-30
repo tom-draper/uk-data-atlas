@@ -293,7 +293,7 @@ The database contains these tables:
 | Table      | Column    | Type            | Key and meaning                                                                                                |
 | ---------- | --------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
 | `meta`     | `key`     | `TEXT`          | Primary key. Currently only `schemaVersion`.                                                                   |
-| `meta`     | `value`   | `TEXT NOT NULL` | Database schema version, currently `"6"`.                                                                      |
+| `meta`     | `value`   | `TEXT NOT NULL` | Database schema version, currently `"7"`.                                                                      |
 | `payloads` | `id`      | `TEXT NOT NULL` | Primary key. `terrain-catalogue`, `dataset-manifest`, or `dataset:<output>` for datasets not served from rows. |
 | `payloads` | `payload` | `BLOB NOT NULL` | Brotli-compressed UTF-8 JSON text from its compiled input. It decompresses to the exact bytes and array order. |
 
@@ -367,7 +367,7 @@ API tables or the complete compiled release.
 `docs/sqlite-schema-design.md` (layer 4). Every catalogue dataset is stored
 in them. `UNSTORED_DATASETS` (`packages/catalogue/src/node/statisticsDatasets/`)
 lists any exception with its reason, and is empty. The API reads its observations
-from these same statistics rows. The base database schema version is 6.
+from these same statistics rows. The base database schema version is 7.
 
 `statistics-read-path` derives selectors from the catalogue, statistics
 registry and declared code-year and census-table rules. It records them in
@@ -743,11 +743,17 @@ households, dwellings and postcodes. The definitions are in
 | `series_crosswalk`                                                                                                          | The crosswalks of the route, in order, and their direction             |
 | `series_estimate`                                                                                                           | Each estimated value and the share of it a split apportioned           |
 | `series_gap`                                                                                                                | Each area and period with no value, and the reason as a code           |
+| `series_not_carried`                                                                                                        | Each series, period and step that dropped source areas, and their set  |
+| `not_carried_set`                                                                                                           | The source areas of each set, shared by every series naming it         |
 | `measure_conversion`                                                                                                        | The rule of every measure (`sum`, `rebuild`, `refuse`) and its reason  |
 | `conversion_skip`                                                                                                           | The published series left out of a standard release, by reason.        |
 | `conversion_backtest`, `conversion_backtest_gap`, `conversion_backtest_worst`, `conversion_error`, `conversion_error_check` | The backtest results                                                   |
 
-`v_series_gap` shows `series_gap` with the reason as a name.
+`v_series_gap` shows every gap, one row per area and period, with the reason
+as a name. It reads `series_gap`, and lists each area of the set a
+`series_not_carried` row names as `not-carried`. A step of a route drops the
+same source areas for every series that takes it, so the sets are stored once
+(schema version 7), not one row per series, area and period.
 
 A `rebuild` is a ratio taken again from its converted numerator and denominator,
 or a weighted mean taken again from its converted values and the count the

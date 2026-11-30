@@ -411,6 +411,13 @@ Every database in `data/build` follows these rules (#713):
   `v_crosswalk_edge` show the names, the API returns the names, and the
   Parquet export writes the names, so `duckdb-views.sql` readers see text.
   A NULL stays NULL.
+- A set of rows that many parents repeat is stored once and named by id. The
+  source areas a conversion step drops (`not-carried`) are the same for every
+  series that takes the step, so `not_carried_set` holds each set once and
+  `series_not_carried` names the set each series dropped in each period at
+  each step (schema version 7). `v_series_gap` expands them to one row per
+  area beside the other reasons in `series_gap`, which never holds
+  `not-carried`. The sets are core's, shared by every module.
 
 `pipeline/src/storage/schemaConventions.ts` checks the rules and
 `pipeline/tests/built/schemaConventions.test.ts` runs it on each built file.
