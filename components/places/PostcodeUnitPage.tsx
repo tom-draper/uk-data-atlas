@@ -70,7 +70,7 @@ function rankedNeighbourhood(
 	return undefined;
 }
 
-/** "WA3 5DW is in Warrington 003B…", its neighbourhood's rank and decile. */
+/** "SW1A 1DW is in Westminster 018C…", its neighbourhood's rank and decile. */
 export function neighbourhoodSummary(
 	postcode: string,
 	neighbourhood: NonNullable<ReturnType<typeof rankedNeighbourhood>>,

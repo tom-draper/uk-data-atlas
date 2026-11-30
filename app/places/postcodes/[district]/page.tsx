@@ -24,7 +24,7 @@ async function resolveDistrict(params: Params) {
 	const data = await loadPostcodeDistricts();
 	const canonical = normaliseDistrict(id);
 	const entry = data?.districts[canonical];
-	// A whole postcode typed into the address, "/places/postcodes/WA35DW".
+	// A whole postcode typed into the address, "/places/postcodes/SW1A1DW".
 	const unit = entry ? undefined : compactUnit(canonical);
 	if (unit) permanentRedirect(postcodeHref(unit));
 	if (!data || !entry) notFound();

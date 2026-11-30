@@ -20,17 +20,17 @@ import {
 
 const UNIT = /^[A-Z]{1,2}[0-9][0-9A-Z]?[0-9][A-Z]{2}$/;
 
-/** "WA35DW" as "WA3 5DW". */
+/** "SW1A1DW" as "SW1A 1DW". */
 export const displayPostcode = (compact: string) =>
 	`${compact.slice(0, -3)} ${compact.slice(-3)}`;
 
-/** A postcode as typed, "wa3 5dw", as the directory keys it, or undefined. */
+/** A postcode as typed, "sw1a 1dw", as the directory keys it, or undefined. */
 export function compactUnit(input: string) {
 	const compact = input.replace(/\s+/g, "").toUpperCase();
 	return UNIT.test(compact) ? compact : undefined;
 }
 
-/** A postcode's page, "WA3 5DW" at /places/postcodes/WA3/5DW. */
+/** A postcode's page, "SW1A 1DW" at /places/postcodes/SW1A/1DW. */
 export function postcodeHref(postcode: string) {
 	const compact = postcode.replace(/\s+/g, "");
 	return `/places/postcodes/${compact.slice(0, -3)}/${compact.slice(-3)}`;
@@ -48,10 +48,10 @@ export type DistrictRow = {
 };
 
 export type PostcodeUnit = {
-	/** As written, "WA3 5DW". */
+	/** As written, "SW1A 1DW". */
 	postcode: string;
 	district: string;
-	/** As written, "WA3 5". */
+	/** As written, "SW1A 1". */
 	sector: string;
 	/** Month introduced, as YYYYMM. */
 	introduced: number;

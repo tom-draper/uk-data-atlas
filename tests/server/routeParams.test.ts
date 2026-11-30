@@ -3,7 +3,7 @@ import { decodeParam } from "@/lib/helpers/routeParams";
 
 describe("decodeParam", () => {
 	it("decodes escapes left in a segment", () => {
-		expect(decodeParam("WA3%205DW")).toBe("WA3 5DW");
+		expect(decodeParam("SW1A%201DW")).toBe("SW1A 1DW");
 		expect(decodeParam("E08000025")).toBe("E08000025");
 	});
 
