@@ -117,7 +117,13 @@ export function DeprivationChart({
 	setActiveViz,
 }: {
 	index: DeprivationIndex;
-	dataset: { id: string; type: Dataset["type"]; year: number };
+	dataset: {
+		id: string;
+		type: Dataset["type"];
+		year: number;
+		boundaryType: string;
+		boundaryYear: number;
+	};
 	activeDataset: Dataset | null;
 	view: DeprivationView | null;
 	/** Earlier editions for the same area, listed beneath and never compared. */
@@ -136,6 +142,7 @@ export function DeprivationChart({
 
 	return (
 		<DecileChart
+			boundaries={dataset}
 			title={index.attribution}
 			heading={`Deprivation (${index.label}) [${dataset.year}]`}
 			region={index.region}

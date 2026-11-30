@@ -66,6 +66,7 @@ export function MeasureBarsCard({
 
 	return (
 		<ChartCard
+			boundaries={request}
 			coverage={coverage}
 			heading={heading}
 			estimateNote={estimateNote?.(view !== null)}

@@ -120,6 +120,7 @@ export default function BrexitElectoralChart({
 				: null;
 	return (
 		<ChartCard
+			boundaries={dataset}
 			coverage={formatDatasetCoverage(dataset) ?? "United Kingdom"}
 			heading={`Brexit [${dataset?.year ?? year}]`}
 			estimateNote={

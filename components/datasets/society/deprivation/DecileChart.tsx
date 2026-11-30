@@ -30,6 +30,7 @@ interface DecileChartProps {
 	title: string;
 	heading: string;
 	region: string;
+	boundaries: { boundaryType: string; boundaryYear: number };
 	hasData: boolean;
 	value: string | number;
 	unit: string;
@@ -49,6 +50,7 @@ export default function DecileChart({
 	title,
 	heading,
 	region,
+	boundaries,
 	hasData,
 	value,
 	unit,
@@ -67,6 +69,7 @@ export default function DecileChart({
 
 	return (
 		<ChartCard
+			boundaries={boundaries}
 			heading={heading}
 			coverage={region}
 			accent={showData ? color : null}

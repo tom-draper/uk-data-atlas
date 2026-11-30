@@ -128,6 +128,7 @@ export function CustomDatasetCard({
 
 	return (
 		<ChartCard
+			boundaries={customDataset}
 			heading={`${customDataset.dataColumn} [${customDataset.boundaryYear}]`}
 			accent={displayValue ? valueColor : null}
 			isActive={isActive}

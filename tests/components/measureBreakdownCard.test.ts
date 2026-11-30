@@ -115,6 +115,12 @@ describe("breakdown card outside the dataset's nations", () => {
 		expect(html).not.toContain("not published");
 	});
 
+	it("puts coverage and the measure's boundary release on the same tooltip line", () => {
+		expect(renderChart("E08000025")).toContain(
+			'title="Census 2021\nEngland &amp; Wales · 2023 local authority boundaries"',
+		);
+	});
+
 	it.each([
 		["Glasgow", "Scotland"],
 		["Central Belt", "Scotland"],

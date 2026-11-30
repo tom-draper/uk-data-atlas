@@ -245,6 +245,7 @@ export default function PopulationDensityChart({
 
 	return (
 		<ChartCard
+			boundaries={nation ? nation.target : dataset}
 			coverage={
 				nation
 					? formatNationCoverage(

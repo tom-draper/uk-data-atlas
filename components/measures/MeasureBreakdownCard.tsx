@@ -96,6 +96,7 @@ export function MeasureBreakdownCard({
 
 	return (
 		<ChartCard
+			boundaries={request}
 			coverage={coverage}
 			heading={heading}
 			estimateNote={estimateNote?.(view !== null)}

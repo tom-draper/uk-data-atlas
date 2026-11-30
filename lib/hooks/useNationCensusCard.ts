@@ -26,6 +26,8 @@ export type NationCardState = {
 	stats: ValueCardStats | null;
 	/** The census the figures come from, such as `2022`. */
 	period: string | null;
+	/** The geography of the published figures. */
+	boundaries?: { geography: "dataZone"; boundaryYear: number };
 	/** Where the figures come from, or why there are none. */
 	source: string;
 	/** A short line under the value, naming the nation's census. */
@@ -144,6 +146,10 @@ export function useNationCensusCard(
 		status: "ready",
 		stats,
 		period: census.period,
+		boundaries: {
+			geography: "dataZone",
+			boundaryYear: target.boundaryYear,
+		},
 		source: `${guide.title}, ${where}. ${guide.summary}`,
 		note: `${nation}, Census ${census.period}`,
 	};

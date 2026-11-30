@@ -62,6 +62,7 @@ export default function LocalElectionResultChart({
 
 	return (
 		<ChartCard
+			boundaries={data.dataset}
 			coverage={formatDatasetCoverage(data.dataset)}
 			heading={`${data.year} Local Elections`}
 			headerEnd={

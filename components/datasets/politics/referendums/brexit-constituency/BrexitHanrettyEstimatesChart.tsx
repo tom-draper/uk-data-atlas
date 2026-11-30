@@ -103,6 +103,7 @@ export default function BrexitHanrettyEstimatesChart({
 				: null;
 	return (
 		<ChartCard
+			boundaries={dataset}
 			coverage={formatDatasetCoverage(dataset)}
 			heading={`Hanretty Estimates [${dataset?.year ?? year}]`}
 			estimateNote={

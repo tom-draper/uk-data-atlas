@@ -101,6 +101,7 @@ export default function GeneralElectionResultChart({
 	const accentColor = winnerColor ?? "#6366f1";
 	return (
 		<ChartCard
+			boundaries={data.dataset}
 			coverage={formatDatasetCoverage(data.dataset) ?? "United Kingdom"}
 			heading={`${data.year} General Election`}
 			estimateNote={

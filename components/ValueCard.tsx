@@ -127,6 +127,7 @@ export default function ValueCard({
 
 	return (
 		<ChartCard
+			boundaries={nation ? nation.boundaries : dataset}
 			coverage={
 				nation
 					? `Here: ${nation.nation}. Elsewhere: ${formatDatasetCoverage(dataset) ?? card.coverage ?? "England & Wales"}, counted in ${card.period ?? dataset.year}.`

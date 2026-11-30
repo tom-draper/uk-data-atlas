@@ -29,6 +29,8 @@ type DeprivationDataset = {
 	id: string;
 	type: ActiveViz["datasetType"];
 	year: number;
+	boundaryType: string;
+	boundaryYear: number;
 	data: { [code: string]: Record };
 	[summaryField: string]: unknown;
 };
@@ -147,6 +149,7 @@ function DomainScoreCard({
 			: (resolved?.summary.domainScores?.[measure.id] ?? null);
 	return (
 		<ChartCard
+			boundaries={dataset}
 			coverage={deprivation.region}
 			heading={`${measure.label} [${dataset.year}]`}
 			accent="#f59e0b"

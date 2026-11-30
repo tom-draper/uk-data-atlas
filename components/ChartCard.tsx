@@ -16,6 +16,7 @@ import {
 	useCardAccent,
 } from "@/lib/hooks/useCardAccent";
 import { toChartTitleCase } from "@/lib/helpers/titleCase";
+import { geographyNoun } from "@/lib/places/labels";
 import {
 	useObserveCard,
 	usePrefetchCard,
@@ -40,6 +41,11 @@ interface ChartCardProps {
 	activeStyle?: CSSProperties;
 	title?: string;
 	coverage?: string;
+	boundaries?: {
+		boundaryType?: string;
+		geography?: string;
+		boundaryYear?: number;
+	} | null;
 	minHeightClassName?: string;
 }
 
@@ -89,6 +95,7 @@ export function ChartCard({
 	activeStyle,
 	title,
 	coverage,
+	boundaries,
 	minHeightClassName = "min-h-20",
 }: ChartCardProps) {
 	const isDark = useIsDark();
@@ -129,6 +136,12 @@ export function ChartCard({
 	};
 	const displayHeading =
 		typeof heading === "string" ? toChartTitleCase(heading) : heading;
+	const geography = boundaries?.geography ?? boundaries?.boundaryType;
+	const boundaryLabel =
+		geography && boundaries?.boundaryYear
+			? `${boundaries.boundaryYear} ${geographyNoun(geography)} boundaries`
+			: undefined;
+	const coverageLine = [coverage, boundaryLabel].filter(Boolean).join(" · ");
 
 	return (
 		<button
@@ -145,7 +158,9 @@ export function ChartCard({
 			}}
 			className={cardClass(isActive, isDark, minHeightClassName)}
 			data-active={isActive}
-			title={[title, coverage].filter(Boolean).join("\n") || undefined}
+			title={
+				[title, coverageLine].filter(Boolean).join("\n") || undefined
+			}
 			onMouseEnter={handleMouseEnter}
 			onMouseLeave={handleMouseLeave}
 		>

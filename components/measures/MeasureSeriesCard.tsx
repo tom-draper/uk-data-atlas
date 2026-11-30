@@ -192,6 +192,7 @@ export function MeasureSeriesCard({
 
 	return (
 		<ChartCard
+			boundaries={request}
 			heading={heading}
 			accent={view ? accent : null}
 			isActive={isActive}

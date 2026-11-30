@@ -24,6 +24,8 @@ interface BreakdownDataset<K extends string> {
 	id: string;
 	type: ActiveViz["datasetType"];
 	year: number;
+	boundaryType: string;
+	boundaryYear: number;
 	data: Record<string, { breakdown: Breakdown<K> }>;
 }
 
@@ -109,6 +111,7 @@ export function BreakdownChart<K extends string>({
 
 	return (
 		<ChartCard
+			boundaries={dataset}
 			coverage={config.coverage}
 			heading={`${config.heading} [${dataset.year}]`}
 			estimateNote={
