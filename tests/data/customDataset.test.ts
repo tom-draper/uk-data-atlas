@@ -85,33 +85,85 @@ describe("custom import materialisation", () => {
 		});
 	});
 
-	it("creates a point dataset with its value range", () => {
+	it("imports only complete, finite decimal values in a choropleth", () => {
+		const document = createCsvImportDocument(
+			"rates.csv",
+			[
+				["Code", "Rate"],
+				["E06000001", "12oops"],
+				["E06000002", "Infinity"],
+				["E06000003", "1e999"],
+				["E06000004", "0xff"],
+				["E06000005", " "],
+				["E06000006", "  -1.25e2 "],
+				["E06000007", "0"],
+			],
+			0,
+		);
+		const plan = {
+			kind: "choropleth",
+			codeColumn: "Code",
+			valueColumn: "Rate",
+			boundaryType: "localAuthority",
+			boundaryYear: 2024,
+		} as const;
+		const { dataset, report } = materialiseCustomImport(
+			"rates",
+			document,
+			plan,
+		);
+
+		expect(dataset?.data).toEqual({ E06000006: -125, E06000007: 0 });
+		expect(validateCustomImport(document, plan)).toEqual(report);
+		expect(report).toMatchObject({
+			acceptedRows: 2,
+			rejectedRows: 5,
+			issues: [{ code: "invalid-row", count: 5, rows: [2, 3, 4, 5, 6] }],
+		});
+	});
+
+	it("skips invalid point rows and calculates the range from accepted values", () => {
 		const document = createCsvImportDocument(
 			"points.csv",
 			[
 				["Latitude", "Longitude", "Value"],
-				["51.5", "-0.1", "10"],
-				["invalid", "-0.2", "20"],
-				["52", "-0.3", "30"],
+				["+90", "-180", "10"],
+				["90.1", "0", "100"],
+				["0", "-180.1", "100"],
+				["51.5N", "-.2", "100"],
+				["51.5", "-0.1", "20oops"],
+				["51.5", "-0.1", "Infinity"],
+				["-90", "180", ".3e2"],
 			],
 			0,
 		);
-		const { dataset } = materialiseCustomImport("dataset-2", document, {
+		const plan = {
 			kind: "points",
 			latitudeColumn: "Latitude",
 			longitudeColumn: "Longitude",
 			valueColumn: "Value",
-		});
+		} as const;
+		const { dataset, report } = materialiseCustomImport(
+			"dataset-2",
+			document,
+			plan,
+		);
 
 		expect(dataset).toMatchObject({
 			id: "dataset-2",
 			kind: "points",
 			points: [
-				{ lat: 51.5, lng: -0.1, value: 10 },
-				{ lat: 52, lng: -0.3, value: 30 },
+				{ lat: 90, lng: -180, value: 10 },
+				{ lat: -90, lng: 180, value: 30 },
 			],
 			valueMin: 10,
 			valueMax: 30,
+		});
+		expect(validateCustomImport(document, plan)).toEqual(report);
+		expect(report).toMatchObject({
+			acceptedRows: 2,
+			rejectedRows: 5,
+			issues: [{ code: "invalid-row", count: 5, rows: [3, 4, 5, 6, 7] }],
 		});
 	});
 

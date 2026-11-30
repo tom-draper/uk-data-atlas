@@ -177,17 +177,27 @@ const ambiguousNamesIssue = (
 			}
 		: undefined;
 
-/** Resolve choropleth rows once so the report and map use the same values. */
+const DECIMAL_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+const parseImportNumber = (cell: string | undefined): number | null => {
+	const text = cell?.trim();
+	if (!text || !DECIMAL_NUMBER.test(text)) return null;
+	const value = Number(text);
+	return Number.isFinite(value) ? value : null;
+};
+
+/** Resolve rows once so the report and map use the same values. */
 function inspectCustomImport(
 	document: CustomImportDocument,
 	plan: CustomImportPlan,
 ) {
 	const { indexes, issues } = columnIndexes(document, plan);
 	const areaValues = new Map<string, number>();
+	const points: CustomPoint[] = [];
 	if (issues.length > 0) {
 		return {
-			indexes,
 			areaValues,
+			points,
 			report: { valid: false, acceptedRows: 0, rejectedRows: 0, issues },
 		};
 	}
@@ -201,10 +211,14 @@ function inspectCustomImport(
 		.slice(document.headerRow + 1)
 		.entries()) {
 		const rowNumber = document.headerRow + index + 2;
-		const value = Number.parseFloat(row[indexes.value]!);
+		const value = parseImportNumber(row[indexes.value]);
+		if (value === null) {
+			invalidRows.push(rowNumber);
+			continue;
+		}
 		if (plan.kind === "choropleth") {
 			const raw = row[indexes.code]?.trim();
-			if (!raw || Number.isNaN(value)) {
+			if (!raw) {
 				invalidRows.push(rowNumber);
 				continue;
 			}
@@ -221,16 +235,18 @@ function inspectCustomImport(
 			}
 			areaValues.set(area.code, value);
 		} else {
-			const latitude = Number.parseFloat(row[indexes.latitude]!);
-			const longitude = Number.parseFloat(row[indexes.longitude]!);
+			const lat = parseImportNumber(row[indexes.latitude]);
+			const lng = parseImportNumber(row[indexes.longitude]);
 			if (
-				Number.isNaN(latitude) ||
-				Number.isNaN(longitude) ||
-				Number.isNaN(value)
+				lat === null ||
+				lng === null ||
+				Math.abs(lat) > 90 ||
+				Math.abs(lng) > 180
 			) {
 				invalidRows.push(rowNumber);
 				continue;
 			}
+			points.push({ lat, lng, value });
 		}
 		acceptedRows++;
 	}
@@ -247,8 +263,8 @@ function inspectCustomImport(
 			count: duplicateRows.length,
 		});
 	return {
-		indexes,
 		areaValues,
+		points,
 		report: {
 			valid: true,
 			acceptedRows,
@@ -275,20 +291,13 @@ export function materialiseCustomImport(
 	document: CustomImportDocument,
 	plan: CustomImportPlan,
 ): MaterialisedCustomImport {
-	const { indexes, areaValues, report } = inspectCustomImport(document, plan);
+	const { areaValues, points, report } = inspectCustomImport(document, plan);
 	if (!report.valid) return { dataset: null, report };
 
 	if (plan.kind === "points") {
-		const points: CustomPoint[] = [];
 		let valueMin = Infinity;
 		let valueMax = -Infinity;
-		for (const row of document.rows.slice(document.headerRow + 1)) {
-			const lat = Number.parseFloat(row[indexes.latitude]!);
-			const lng = Number.parseFloat(row[indexes.longitude]!);
-			const value = Number.parseFloat(row[indexes.value]!);
-			if (Number.isNaN(lat) || Number.isNaN(lng) || Number.isNaN(value))
-				continue;
-			points.push({ lat, lng, value });
+		for (const { value } of points) {
 			valueMin = Math.min(valueMin, value);
 			valueMax = Math.max(valueMax, value);
 		}
