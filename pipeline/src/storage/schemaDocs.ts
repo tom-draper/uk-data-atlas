@@ -1493,7 +1493,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	area_period_change: {
 		audience: "core",
 		description:
-			"The change in a quantity for an area between two periods, on the boundaries of the area's release. One row for each quantity, area and pair of periods where the default value (the rule of v_observation_default: the best-ranked series with an observation row) is a number at both ends. The pairs are each period with the next one and, where there are more than two, the first with the latest. The quantities are those of the standard release of each standard geography (local authorities, wards, constituencies, LSOAs), where every period is on the same boundaries and converted where it was not published on them, and of every release of the other geographies, whose values are on the boundaries they were published on. Ranks, categories, indices, interval half-widths and measures that are already a change are left out (NOT_COMPARED_OVER_TIME in packages/measures/src/seriesBreaks.ts). Read it through v_area_period_change.",
+			"The change in a quantity for an area between two periods, on the boundaries of the area's release. One row for each quantity, area and pair of periods where the default value (the rule of v_observation_default: the best-ranked series with an observation row) is a number at both ends. The pairs are each period with the next one and, where there are more than two, the first with the latest. The quantities are those of the standard release of each standard geography (local authorities, wards, constituencies, LSOAs), where every period is on the same boundaries and converted where it was not published on them, and of every release of the other geographies, whose values are on the boundaries they were published on. Ranks, categories, indices, interval half-widths and measures that are already a change are left out (NOT_COMPARED_OVER_TIME in packages/measures/src/seriesBreaks.ts). The values are not stored: each end's is the observation row of its series, area version and period. Read it through v_area_period_change, which joins them.",
 		columns: {
 			quantity_id: "The quantity (quantity.id).",
 			area_version_id:
@@ -1501,10 +1501,9 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			from_period_id: "The earlier period (period.id).",
 			to_period_id: "The later period (period.id).",
 			from_series_id:
-				"The series the earlier value is from: the best-ranked one with an observation row for the area and period (series.id).",
-			to_series_id: "The series the later value is from (series.id).",
-			from_value: "The earlier value, as v_observation_default gives it.",
-			to_value: "The later value, as v_observation_default gives it.",
+				"The series the earlier value is from: the best-ranked one with an observation row for the area and period (series.id). The value is that row's observation.value.",
+			to_series_id:
+				"The series the later value is from (series.id). The value is that row's observation.value.",
 			adjacent:
 				"1 where no period with a value lies between the two, 0 for the first-to-latest pair.",
 		},
@@ -1571,8 +1570,10 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			from_period: "The earlier period's label.",
 			to_period: "The later period's label.",
 			span: "'adjacent': the period and the next one with a value. 'first-latest': the first and the latest.",
-			from_value: "The earlier value on these boundaries.",
-			to_value: "The later value on these boundaries.",
+			from_value:
+				"The earlier value on these boundaries: observation.value for from_series_id, the area and from_period.",
+			to_value:
+				"The later value on these boundaries: observation.value for to_series_id, the area and to_period.",
 			change: "to_value minus from_value: the change on fixed boundaries.",
 			percent_change:
 				"change as a percentage of from_value's size. Null where from_value is 0, or where the measure is itself a percentage (change is then in percentage points).",
