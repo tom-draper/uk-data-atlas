@@ -81,6 +81,24 @@ test("measures the nearest edge exactly as distanceToBoundaryM does", () => {
 	}
 });
 
+test("retains boundary and interior matches in a multipolygon with many parts", () => {
+	const islands = Array.from(
+		{ length: 33 },
+		(_, at) => square(2, 51 + at / 10, 2.05, 51.1 + at / 10).coordinates,
+	);
+	const geometry: GeoJsonGeometry = {
+		type: "MultiPolygon",
+		coordinates: [
+			...islands,
+			square(0, 50, 1, 51).coordinates,
+			square(0.5, 50, 1.5, 51).coordinates,
+		],
+	};
+	assert.equal(containPoint([2.025, 51.1], geometry), "boundary");
+	assert.equal(containPoint([1, 50.5], geometry), "interior");
+	assert.equal(containPoint([1.75, 50.5], geometry), "outside");
+});
+
 test("places each point in the areas a live containment test finds", () => {
 	const points: Array<[number, number]> = [
 		[-0.8, 50.2], // west

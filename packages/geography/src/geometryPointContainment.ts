@@ -84,7 +84,11 @@ type PreparedRing = {
 };
 type PreparedPolygon = { rings: PreparedRing[] };
 type PreparedGeometry =
-	| { type: "Polygon" | "MultiPolygon"; polygons: PreparedPolygon[] }
+	| {
+			type: "Polygon" | "MultiPolygon";
+			polygons: PreparedPolygon[];
+			polygonBands?: Map<number, PreparedPolygon[]>;
+	  }
 	| { type: "GeometryCollection"; geometries: PreparedGeometry[] }
 	| { type: "Other" };
 
@@ -93,6 +97,9 @@ type PreparedGeometry =
 const preparedGeometries = new Map<GeoJsonGeometry, PreparedGeometry>();
 const MAX_PREPARED_GEOMETRIES = 96;
 const RING_LATITUDE_BUCKET_DEGREES = 0.025;
+const POLYGON_BAND_DEGREES = 0.1;
+const polygonBand = (latitude: number) =>
+	Math.floor(latitude / POLYGON_BAND_DEGREES);
 
 const prepareRing = (
 	value: unknown,
@@ -151,6 +158,22 @@ const preparePolygon = (
 	return rings.length ? { rings } : undefined;
 };
 
+/** Narrow the candidates for coastlines with many disconnected polygons. */
+const indexPolygonBands = (polygons: PreparedPolygon[]) => {
+	const bands = new Map<number, PreparedPolygon[]>();
+	for (const polygon of polygons) {
+		const [, south, , north] = polygon.rings[0]!.bounds;
+		const first = polygonBand(south - EPSILON);
+		const last = polygonBand(north + EPSILON);
+		for (let band = first; band <= last; band += 1) {
+			const candidates = bands.get(band);
+			if (candidates) candidates.push(polygon);
+			else bands.set(band, [polygon]);
+		}
+	}
+	return bands;
+};
+
 const prepareUncached = (
 	geometry: GeoJsonGeometry,
 	bucketDegrees = RING_LATITUDE_BUCKET_DEGREES,
@@ -166,7 +189,13 @@ const prepareUncached = (
 					return result ? [result] : [];
 				})
 			: [];
-		return { type: "MultiPolygon", polygons };
+		return {
+			type: "MultiPolygon",
+			polygons,
+			...(polygons.length > 32
+				? { polygonBands: indexPolygonBands(polygons) }
+				: {}),
+		};
 	}
 	if (geometry.type === "GeometryCollection")
 		return {
@@ -225,12 +254,12 @@ const pointInPolygon = (
 	point: Coordinate,
 	polygon: PreparedPolygon,
 ): PointContainment => {
-	const [outerRing, ...holes] = polygon.rings;
+	const outerRing = polygon.rings[0];
 	if (!outerRing) return "outside";
 	const outer = pointInRing(point, outerRing);
 	if (outer === "outside") return "outside";
-	for (const hole of holes) {
-		const containment = pointInRing(point, hole);
+	for (let at = 1; at < polygon.rings.length; at += 1) {
+		const containment = pointInRing(point, polygon.rings[at]!);
 		if (containment === "boundary") return "boundary";
 		if (containment === "interior") return "outside";
 	}
@@ -254,11 +283,17 @@ const containPreparedPoint = (
 	prepared: PreparedGeometry,
 ): PointContainment => {
 	if (prepared.type === "Polygon" || prepared.type === "MultiPolygon") {
-		return prepared.polygons.reduce(
-			(status, polygon) =>
-				strongest(status, pointInPolygon(point, polygon)),
-			"outside" as PointContainment,
-		);
+		const candidates = prepared.polygonBands
+			? prepared.polygonBands.get(polygonBand(point[1]))
+			: prepared.polygons;
+		if (!candidates) return "outside";
+		let status: PointContainment = "outside";
+		for (const polygon of candidates) {
+			const containment = pointInPolygon(point, polygon);
+			if (containment === "interior") return containment;
+			if (containment === "boundary") status = containment;
+		}
+		return status;
 	}
 	if (prepared.type === "GeometryCollection") {
 		return prepared.geometries.reduce(
