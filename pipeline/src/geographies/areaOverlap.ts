@@ -152,14 +152,13 @@ export const compileAreaOverlapCrosswalk = (
 			// Source or target releases can split one logical area across
 			// adjacent features. Re-union the small, local intersections so the
 			// sliver check still evaluates the complete source/target overlap.
-			const [firstIntersection, ...remainingIntersections] =
-				intersectionPieces;
-			const intersection = firstIntersection
-				? polygonClipping.union(
-						firstIntersection,
-						...remainingIntersections,
-					)
-				: [];
+			const intersection =
+				intersectionPieces.length > 1
+					? polygonClipping.union(
+							intersectionPieces[0]!,
+							...intersectionPieces.slice(1),
+						)
+					: intersectionPieces;
 			const overlapAreaM2 = multiPolygonAreaM2(intersection);
 			if (overlapAreaM2 <= 0) continue;
 			intersectingPairCount += 1;

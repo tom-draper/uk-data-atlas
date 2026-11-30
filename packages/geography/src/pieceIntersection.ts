@@ -90,8 +90,18 @@ export const intersectWithin = (
 		Math.min(left.bounds[2], right.bounds[2]) + CLIP_MARGIN_DEGREES,
 		Math.min(left.bounds[3], right.bounds[3]) + CLIP_MARGIN_DEGREES,
 	];
-	const leftClipped = clipToBounds(left.geometry, box);
-	const rightClipped = clipToBounds(right.geometry, box);
+	// Clipping a piece wholly inside the box would only copy its rings.
+	const clip = ({ bounds, geometry }: typeof left) =>
+		bounds[0] >= box[0] &&
+		bounds[1] >= box[1] &&
+		bounds[2] <= box[2] &&
+		bounds[3] <= box[3] &&
+		geometry.length > 0 &&
+		geometry.every((ring) => ring.length >= 3)
+			? geometry
+			: clipToBounds(geometry, box);
+	const leftClipped = clip(left);
+	const rightClipped = clip(right);
 	return leftClipped && rightClipped
 		? polygonClipping.intersection(leftClipped, rightClipped)
 		: [];
