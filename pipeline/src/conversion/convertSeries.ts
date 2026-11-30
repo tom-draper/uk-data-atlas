@@ -117,6 +117,11 @@ export type SeriesGap = {
 	area: number;
 	period: number;
 	reason: SeriesGapReason;
+	/**
+	 * Where the reason is `not-carried`, the step of the route (0 is the first)
+	 * that has no edge for the area.
+	 */
+	step?: number;
 };
 
 export type InputRole = "value" | "numerator" | "denominator" | "weight";
@@ -384,11 +389,13 @@ const collectGaps = (
 			seen.add(area);
 			gaps.push({ area, period, reason });
 		}
-	for (const area of converted.uncarried.flat())
-		if (!seen.has(area)) {
-			seen.add(area);
-			gaps.push({ area, period, reason: "not-carried" });
-		}
+	converted.uncarried.forEach((areas, step) => {
+		for (const area of areas)
+			if (!seen.has(area)) {
+				seen.add(area);
+				gaps.push({ area, period, reason: "not-carried", step });
+			}
+	});
 	return seen;
 };
 
@@ -696,12 +703,15 @@ function* convertSources(
 					});
 				for (const [area, reason] of rebuilt.gaps)
 					gaps.push({ area, period: period.id, reason });
-				for (const area of rebuilt.uncarried)
-					gaps.push({
-						area,
-						period: period.id,
-						reason: "not-carried",
-					});
+				rebuilt.uncarried.forEach((areas, step) => {
+					for (const area of areas)
+						gaps.push({
+							area,
+							period: period.id,
+							reason: "not-carried",
+							step,
+						});
+				});
 			}
 			yield {
 				...base,

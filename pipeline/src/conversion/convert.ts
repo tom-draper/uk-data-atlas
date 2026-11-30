@@ -184,8 +184,11 @@ export type MeanGapReason =
 export type ConvertedMeans = {
 	values: Map<number, number>;
 	gaps: Map<number, MeanGapReason>;
-	/** Source areas holding a mean or a weight that no step carried anywhere. */
-	uncarried: Set<number>;
+	/**
+	 * Areas holding a mean or a weight that no step carried anywhere, by the
+	 * step that dropped them, each area once.
+	 */
+	uncarried: number[][];
 };
 
 /**
@@ -214,7 +217,17 @@ export const convertWeightedMeans = (
 	);
 	const values = new Map<number, number>();
 	const gaps = new Map<number, MeanGapReason>(tops.gaps);
-	const uncarried = new Set(tops.uncarried.flat());
+	const dropped = new Set<number>();
+	const uncarried: number[][] = steps.map(() => []);
+	const drop = (byStep: readonly number[][]) =>
+		byStep.forEach((areas, step) => {
+			for (const area of areas)
+				if (!dropped.has(area)) {
+					dropped.add(area);
+					uncarried[step]!.push(area);
+				}
+		});
+	drop(tops.uncarried);
 	for (const [area, top] of tops.values) {
 		const bottom = bottoms.values.get(area)!;
 		if (!isRegrouped(top) || !isRegrouped(bottom))
@@ -225,7 +238,7 @@ export const convertWeightedMeans = (
 	// Whatever an area holding one half alone reaches is left without a value.
 	for (const half of [means, weights]) {
 		const reached = convertThroughSteps(steps, startValues(half));
-		for (const area of reached.uncarried.flat()) uncarried.add(area);
+		drop(reached.uncarried);
 		for (const [area, reason] of reached.gaps)
 			if (!values.has(area) && !gaps.has(area)) gaps.set(area, reason);
 		for (const area of reached.values.keys())
