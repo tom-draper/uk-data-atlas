@@ -19,8 +19,8 @@ import { ensureRateTables } from "./countRates.ts";
  *   periods where the default value (`v_observation_default`'s rule: the
  *   best-ranked series with an observation row) is a number at both ends.
  *   The pairs are each period with the next one, and the first with the
- *   latest. Only the values and the series they came from are stored; the
- *   view works out the rest.
+ *   latest. Only the series each end's value came from is stored: the view
+ *   reads the values from `observation` by its key and works out the rest.
  * - The quantities are those of the latest release of each standard geography
  *   (`STANDARD_RELEASES`), where every period is on the same boundaries,
  *   converted where it was not published on them, and those of every release
@@ -51,8 +51,6 @@ CREATE TABLE area_period_change (
 	to_period_id INTEGER NOT NULL REFERENCES period(id),
 	from_series_id INTEGER NOT NULL REFERENCES series(id),
 	to_series_id INTEGER NOT NULL REFERENCES series(id),
-	from_value REAL NOT NULL,
-	to_value REAL NOT NULL,
 	adjacent INTEGER NOT NULL CHECK (adjacent IN (0, 1)),
 	CHECK (from_period_id <> to_period_id),
 	PRIMARY KEY (quantity_id, area_version_id, from_period_id, to_period_id)
@@ -125,7 +123,7 @@ const publishedVersion = (side: "f" | "t") => `CASE ${side}s.method
  * value, or the sum of the published parts when every part has one.
  */
 const publishedValue = (side: "f" | "t") => `CASE ${side}s.method
-    WHEN 'published' THEN c.${side === "f" ? "from" : "to"}_value
+    WHEN 'published' THEN ${side}v.value
     WHEN 'converted' THEN (SELECT CASE WHEN k.published_series_id IS NOT NULL
         THEN (SELECT po.value FROM observation po WHERE po.series_id = k.published_series_id
           AND po.area_version_id = pv.id AND po.period_id = ${periodOf(side)})
@@ -171,7 +169,10 @@ const spanShare = (column: string) =>
  * release, and `boundary_effect` (`published_change - change`) how much of it
  * the boundary moves account for. `percent_change` is null when the start is
  * zero or the measure is itself a percentage (`change` is then in percentage
- * points).
+ * points). Each end's value is read from `observation` by its key; every
+ * stored end has a row there. The joins are LEFT so the planner never starts
+ * from `observation`: in a file without ANALYZE statistics (an assembled
+ * module build) an inner join made it scan a quantity's whole change list.
  */
 export const AREA_PERIOD_CHANGE_VIEW = `
 SELECT m.slug AS measure, q.key AS quantity, r.geography, r.release,
@@ -215,7 +216,7 @@ SELECT m.slug AS measure, q.key AS quantity, r.geography, r.release,
   x.from_series_id, x.to_series_id,
   x.from_published_version_id, x.to_published_version_id
 FROM (
-  SELECT c.*, q.measure_id, v.area_id,
+  SELECT c.*, fv.value AS from_value, tv.value AS to_value, q.measure_id, v.area_id,
     fs.dataset_id AS from_dataset_id, ts.dataset_id AS to_dataset_id,
     ${endAccuracy("f")} AS from_accuracy,
     ${endAccuracy("t")} AS to_accuracy,
@@ -226,6 +227,10 @@ FROM (
     ${publishedValue("t")} AS to_published_value,
     ${fromParts("f")} AS from_parts, ${fromParts("t")} AS to_parts
   FROM area_period_change c
+  LEFT JOIN observation fv ON fv.series_id = c.from_series_id
+    AND fv.area_version_id = c.area_version_id AND fv.period_id = c.from_period_id
+  LEFT JOIN observation tv ON tv.series_id = c.to_series_id
+    AND tv.area_version_id = c.area_version_id AND tv.period_id = c.to_period_id
   JOIN quantity q ON q.id = c.quantity_id
   JOIN area_version v ON v.id = c.area_version_id
   JOIN series fs ON fs.id = c.from_series_id
@@ -343,7 +348,7 @@ WHERE q.release_id IN (${releases.join(", ") || "NULL"})
 	// A better-ranked NULL still wins, so the probe must include it.
 	database.exec(`
 CREATE TEMP TABLE compared_value AS
-SELECT sp.quantity_id, o.area_version_id, o.period_id, o.series_id, o.value,
+SELECT sp.quantity_id, o.area_version_id, o.period_id, o.series_id,
   row_number() OVER w AS n, count(*) OVER (PARTITION BY sp.quantity_id, o.area_version_id) AS total
 FROM temp.compared_quantity cq
 JOIN series_preference sp ON sp.quantity_id = cq.id
@@ -358,7 +363,7 @@ WINDOW w AS (PARTITION BY sp.quantity_id, o.area_version_id ORDER BY p.start_dat
 	database.exec(`
 INSERT INTO area_period_change
 SELECT a.quantity_id, a.area_version_id, a.period_id, b.period_id,
-  a.series_id, b.series_id, a.value, b.value, b.n = a.n + 1
+  a.series_id, b.series_id, b.n = a.n + 1
 FROM temp.compared_value a
 JOIN temp.compared_value b ON b.quantity_id = a.quantity_id
   AND b.area_version_id = a.area_version_id
