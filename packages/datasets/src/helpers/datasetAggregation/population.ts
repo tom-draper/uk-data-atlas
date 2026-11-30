@@ -1,14 +1,11 @@
 import type {
 	AgeGroups,
-	Features,
 	PopulationAgeSexRecord,
 	PopulationStats,
-	PropertyKeys,
-} from "../../types/index.ts";
-import { getFeatureProp } from "../../types/index.ts";
-import { calculateTotal } from "@uk-data-atlas/datasets";
-import { featureAreaSqKm } from "../../data/boundaries/derived.ts";
-import { calculateAgeGroups } from "../ageDistribution.ts";
+} from "../../types/population.ts";
+import { type Features, getFeatureProp } from "../../types/geometry.ts";
+import { featureAreaSqKm } from "../boundaryDerived.ts";
+import { calculateAgeGroups, calculateTotal } from "../population.ts";
 
 // Pre-computed decay weights for age 90+ distribution
 const AGE_90_WEIGHTS = (() => {
@@ -43,7 +40,7 @@ export interface PopulationTotals {
 /** Sums population counts and land area over the boundaries carrying data. */
 export function accumulatePopulation(
 	features: Features,
-	codeProperty: PropertyKeys,
+	codeProperty: string,
 	data: Record<string, PopulationAgeSexRecord>,
 ): PopulationTotals {
 	// Pre-allocate objects
@@ -196,7 +193,7 @@ export function buildPopulationStats(aggregated: PopulationTotals) {
 /** Aggregates population records over the active boundaries. */
 export function aggregatePopulation(
 	features: Features,
-	codeProperty: PropertyKeys,
+	codeProperty: string,
 	data: Record<string, PopulationAgeSexRecord>,
 ) {
 	return buildPopulationStats(

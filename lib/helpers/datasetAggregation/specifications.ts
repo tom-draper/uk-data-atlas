@@ -1,7 +1,7 @@
 import type { BoundaryAggregationSpec } from "./ports";
 import { collectBoundaryRecords } from "./numeric";
 import { aggregateIndicator, averageIndicator } from "./indicator";
-import { aggregatePopulation } from "./population";
+import { aggregatePopulation } from "@uk-data-atlas/datasets";
 import { aggregateCustomDataset } from "./economics";
 import {} from "@uk-data-atlas/datasets";
 import {

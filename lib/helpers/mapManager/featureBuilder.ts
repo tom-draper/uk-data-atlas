@@ -15,7 +15,7 @@ import {
 	BrexitConstituencyDataset,
 } from "@uk-data-atlas/datasets";
 import type { CategoryDatasetId, MapOptions } from "@lib/types/mapOptions";
-import { featureAreaSqKm } from "@/lib/data/boundaries/derived";
+import { featureAreaSqKm } from "@uk-data-atlas/datasets";
 import { getColorForBrexitLeave } from "../colorScale/datasetColors";
 import { getColor } from "../colorScale/themes";
 import { CustomPoint } from "@/lib/types/custom";

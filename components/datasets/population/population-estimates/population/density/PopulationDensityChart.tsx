@@ -18,7 +18,7 @@ import { useIsDark } from "@/lib/context/ThemeContext";
 import { formatCount } from "@/lib/helpers/formatCount";
 import { getProp } from "@uk-data-atlas/datasets";
 import { BOUNDARY_CATALOG } from "@/lib/data/boundaries/catalog";
-import { featureAreaSqKm } from "@/lib/data/boundaries/derived";
+import { featureAreaSqKm } from "@uk-data-atlas/datasets";
 import {
 	formatNationCoverage,
 	useNationPopulation,

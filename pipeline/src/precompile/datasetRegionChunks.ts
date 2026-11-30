@@ -14,7 +14,7 @@ import {
 	codeKeyedFieldsFor,
 	type DatasetPayloadLayout,
 } from "@uk-data-atlas/datasets";
-import { aggregatePopulation } from "../datasetAggregation/population.ts";
+import { aggregatePopulation } from "@uk-data-atlas/datasets";
 import { readBaseDatasetInput } from "../catalog/baseDatasetInput.ts";
 const REGION_CHUNK_KEYS = [
 	"E12000001",
