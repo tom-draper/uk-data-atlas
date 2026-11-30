@@ -268,12 +268,11 @@ const seriesFor = (
 	const geography = series.release?.geography ?? declaration.boundary.type;
 	const boundaryYear =
 		series.release?.boundaryYear ?? declaration.boundary.year;
-	const earlier = earlierReleases(
-		declaration,
-		datasetId,
-		geography,
-		boundaryYear,
-	);
+	// Map statistics can have aliases on releases the measure does not publish.
+	const earlier =
+		series.release?.boundaryYear === undefined
+			? earlierReleases(declaration, datasetId, geography, boundaryYear)
+			: [];
 	return {
 		request: {
 			measure,

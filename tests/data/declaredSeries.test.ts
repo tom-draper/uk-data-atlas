@@ -29,9 +29,15 @@ describe("a declared history card", () => {
 			measure: "unemployment-rate",
 			datasetId: "unemployment",
 			geography: "localAuthority",
-			boundaryYear: 2024,
+			boundaryYear: 2019,
 		});
-		expect(count?.request.measure).toBe("unemployed-people");
+		expect(count?.request).toEqual({
+			measure: "unemployed-people",
+			datasetId: "unemployment",
+			geography: "localAuthority",
+			boundaryYear: 2019,
+		});
+		expect(rate?.earlier).toBeUndefined();
 	});
 
 	it("names the counts a rate combines areas by, and none for a count", () => {
@@ -63,6 +69,17 @@ const seriesOf = (type: string, measure: string) =>
 			measure,
 		},
 	} as MapOptions);
+
+it("reads median house prices only on the published ward release", () => {
+	const series = seriesOf("house-price", "median");
+	expect(series?.request).toEqual({
+		measure: "house-price-median",
+		datasetId: "house-price",
+		geography: "ward",
+		boundaryYear: 2020,
+	});
+	expect(series?.earlier).toBeUndefined();
+});
 
 describe("the claimant count history card", () => {
 	it("reads the monthly history, not the single month the map shows", () => {

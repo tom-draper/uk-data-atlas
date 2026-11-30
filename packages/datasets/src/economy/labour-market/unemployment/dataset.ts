@@ -186,6 +186,8 @@ export const unemployment = defineDataset<UnemploymentDataset>({
 				count: "unemployed-people",
 			},
 			countOf: { "unemployment-rate": "unemployed-people" },
+			// April 2019 authorities hold all 26 published periods.
+			release: { boundaryYear: 2019 },
 		},
 		// The series ended in 2021, so the map reads that year.
 		measures: [
