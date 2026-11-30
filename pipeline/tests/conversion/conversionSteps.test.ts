@@ -298,5 +298,5 @@ test("a weighted mean is rebuilt over its weights and never from half a pair", (
 			[16, "no-denominator"],
 		],
 	);
-	assert.deepEqual([...rebuilt.uncarried], [9]);
+	assert.deepEqual(rebuilt.uncarried, [[9]]);
 });
