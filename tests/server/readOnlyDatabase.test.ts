@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	ATLAS_APPLICATION_ID,
+	ATLAS_SCHEMA_VERSION,
 	closeAllReadOnlyDatabases,
 	closeReadOnlyDatabase,
 	configureReadOnlyDatabases,
@@ -18,18 +20,22 @@ let directory: string;
 let path: string;
 let clock: number;
 
-const write = (target: string, value: string) => {
+const write = (target: string, value: string, schemaVersion?: number) => {
 	const database = new DatabaseSync(target);
 	database.exec(
 		`CREATE TABLE item (id INTEGER PRIMARY KEY, value TEXT); INSERT INTO item VALUES (1, '${value}')`,
 	);
+	if (schemaVersion !== undefined)
+		database.exec(
+			`PRAGMA application_id = ${ATLAS_APPLICATION_ID}; PRAGMA user_version = ${schemaVersion}`,
+		);
 	database.close();
 };
 
 /** Replace the file the way the pipeline does, by renaming a temporary file. */
-const replace = (value: string) => {
+const replace = (value: string, schemaVersion?: number) => {
 	const temporary = `${path}.tmp`;
-	write(temporary, value);
+	write(temporary, value, schemaVersion);
 	renameSync(temporary, path);
 };
 
@@ -92,6 +98,29 @@ describe("shared read-only connections", () => {
 			database.prepare("INSERT INTO item VALUES (2, 'x')").run(),
 		).toThrow();
 		database.release();
+	});
+
+	it.each([0, ATLAS_SCHEMA_VERSION - 1, ATLAS_SCHEMA_VERSION + 1])(
+		"rejects an atlas stamped with schema version %i",
+		(schemaVersion) => {
+			replace("incompatible", schemaVersion);
+			expect(() => read()).toThrow(
+				`has schema version ${schemaVersion}, expected ${ATLAS_SCHEMA_VERSION}`,
+			);
+			expect(readOnlyDatabaseStats().open).toBe(0);
+		},
+	);
+
+	it("rechecks the schema when a compatible atlas is replaced", () => {
+		replace("current", ATLAS_SCHEMA_VERSION);
+		expect(read()).toBe("current");
+
+		replace("old", ATLAS_SCHEMA_VERSION - 1);
+		clock += 1000;
+		expect(() => read()).toThrow("Incompatible atlas database");
+
+		replace("restored", ATLAS_SCHEMA_VERSION);
+		expect(read()).toBe("restored");
 	});
 
 	it("caches prepared statements by SQL", () => {

@@ -1,4 +1,4 @@
-import { ATLAS_APPLICATION_ID } from "./fileIdentity.ts";
+import { ATLAS_APPLICATION_ID, ATLAS_SCHEMA_VERSION } from "./fileIdentity.ts";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
@@ -262,6 +262,14 @@ function open(state: Registry, path: string): Entry {
 			throw new Error(
 				`Not an atlas database: ${path} has application_id ${applicationId}`,
 			);
+		// Auxiliary SQLite files are unstamped and have independent layouts.
+		if (applicationId === ATLAS_APPLICATION_ID) {
+			const schemaVersion = pragmaValue(database, "user_version");
+			if (schemaVersion !== ATLAS_SCHEMA_VERSION)
+				throw new Error(
+					`Incompatible atlas database: ${path} has schema version ${schemaVersion}, expected ${ATLAS_SCHEMA_VERSION}. Run pnpm data:build to rebuild it.`,
+				);
+		}
 		pragmas = applyPragmas(database, connectionPragmas());
 	} catch (error) {
 		database.close();
