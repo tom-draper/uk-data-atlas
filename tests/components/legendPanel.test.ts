@@ -110,3 +110,31 @@ describe("waste legend", () => {
 		expect(html).toContain("100.0% recycled");
 	});
 });
+
+describe("income legend", () => {
+	const income: Extract<Dataset, { type: "income" }> = {
+		id: "income2025",
+		type: "income",
+		year: 2025,
+		boundaryType: "localAuthority",
+		boundaryYear: 2025,
+		data: {},
+	};
+
+	it.each([
+		["annualMedian", "Median", "Annual"],
+		["annualMean", "Mean", "Annual"],
+		["hourlyMedian", "Median", "Hourly"],
+		["hourlyMean", "Mean", "Hourly"],
+	])("shows independent selections for %s", (measure, statistic, period) => {
+		const html = renderLegend(income, {
+			...DEFAULT_MAP_OPTIONS,
+			income: { ...DEFAULT_MAP_OPTIONS.income, measure },
+		});
+		expect(html).toContain('role="group" aria-label="Pay statistic"');
+		expect(html).toContain('role="group" aria-label="Pay period"');
+		const pressed = [...html.matchAll(/aria-pressed="true"[^>]*>([^<]+)/g)];
+		expect(pressed.map(([, label]) => label)).toEqual([statistic, period]);
+		expect(html.match(/aria-pressed="false"/g)).toHaveLength(2);
+	});
+});
