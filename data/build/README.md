@@ -293,7 +293,7 @@ The database contains these tables:
 | Table      | Column    | Type            | Key and meaning                                                                                                |
 | ---------- | --------- | --------------- | -------------------------------------------------------------------------------------------------------------- |
 | `meta`     | `key`     | `TEXT`          | Primary key. Currently only `schemaVersion`.                                                                   |
-| `meta`     | `value`   | `TEXT NOT NULL` | Database schema version, currently `"8"`.                                                                      |
+| `meta`     | `value`   | `TEXT NOT NULL` | Database schema version, currently `"9"`.                                                                      |
 | `payloads` | `id`      | `TEXT NOT NULL` | Primary key. `terrain-catalogue`, `dataset-manifest`, or `dataset:<output>` for datasets not served from rows. |
 | `payloads` | `payload` | `BLOB NOT NULL` | Brotli-compressed UTF-8 JSON text from its compiled input. It decompresses to the exact bytes and array order. |
 
@@ -367,7 +367,7 @@ API tables or the complete compiled release.
 `docs/sqlite-schema-design.md` (layer 4). Every catalogue dataset is stored
 in them. `UNSTORED_DATASETS` (`packages/catalogue/src/node/statisticsDatasets/`)
 lists any exception with its reason, and is empty. The API reads its observations
-from these same statistics rows. The base database schema version is 8.
+from these same statistics rows. The base database schema version is 9.
 
 `statistics-read-path` derives selectors from the catalogue, statistics
 registry and declared code-year and census-table rules. It records them in
@@ -758,6 +758,11 @@ same source areas for every series that takes it, so the sets are stored once
 `area_period_change` stores the series each end of a change was read from,
 not the two values: `v_area_period_change` reads them from `observation` by
 its key (schema version 8), so the values are held once.
+
+`area_location` stores each area's point and bounding box as whole
+microdegrees in `INTEGER` columns named `*_microdegrees` (schema version 9).
+A microdegree is about 0.11 m. `v_area_location` shows them as degrees under
+the old column names. That takes the table from 89.8 MB to 61.7 MB.
 
 A `rebuild` is a ratio taken again from its converted numerator and denominator,
 or a weighted mean taken again from its converted values and the count the

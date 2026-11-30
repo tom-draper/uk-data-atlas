@@ -423,6 +423,12 @@ Every database in `data/build` follows these rules (#713):
   `v_area_period_change` reads the two values from `observation` by its key
   (schema version 8). The joins are `LEFT`, so the planner never starts a
   read from `observation`, even in a file without `ANALYZE` statistics.
+- Coordinates are whole microdegrees in an `INTEGER` column named with a
+  `_microdegrees` suffix, as in `area_location` (schema version 9), and a
+  view shows degrees. SQLite stores a UK coordinate in 4
+  bytes this way, not a `REAL`'s 8. `@uk-data-atlas/atlas-db` has the one
+  encoder and decoder (`toMicrodegrees`, `fromMicrodegrees`,
+  `microdegreesSql`).
 
 `pipeline/src/storage/schemaConventions.ts` checks the rules and
 `pipeline/tests/built/schemaConventions.test.ts` runs it on each built file.
@@ -470,9 +476,12 @@ Some references stay undeclared on purpose:
 `area_location` is a core table with one row per area version. Its WGS84
 longitude and latitude use the published ONS population-weighted centroid for
 the 2021 England and Wales output area release where it lies within the bounds.
-Otherwise they use a polygon interior point; `method` identifies the source. The bounding box uses WGS84
-longitude and latitude rounded outward to six decimal places. `gap` explains
-why a row has no coordinates. See [the coverage audit](area-geometry-coverage.md)
+Otherwise they use a polygon interior point; `method` identifies the source.
+Coordinates are stored as whole microdegrees (degrees × 10⁶, about 0.11 m) in
+`INTEGER` columns with a `_microdegrees` suffix: the point to the nearest
+microdegree, and the bounding box rounded outward. `v_area_location` shows
+them as degrees under the names `longitude`, `latitude`, `min_longitude` and
+so on (schema version 9). `gap` explains why a row has no coordinates. See [the coverage audit](area-geometry-coverage.md)
 for the observed gaps and example queries.
 
 `area_hierarchy` stores direct child and parent area-version assignments from

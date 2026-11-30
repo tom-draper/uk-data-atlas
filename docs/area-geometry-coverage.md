@@ -36,13 +36,14 @@ The 2021 England and Wales output areas instead use published ONS
 population-weighted centroids where they lie within the bounds, recorded as
 `ons-population-weighted-2021`. In the investigated snapshot, five published
 points were outside their stored geometry bounds and use interior points.
-Bounds are rounded outward to six decimal places. Rows without a usable
-polygon or interior point carry `gap` and null coordinates. Query the file's
-own gap rows for its actual coverage:
+Coordinates are stored as whole microdegrees, the point to the nearest and
+the bounds rounded outward; `v_area_location` shows them in degrees. Rows
+without a usable polygon or interior point carry `gap` and null coordinates.
+Query the file's own gap rows for its actual coverage:
 
 ```sql
 SELECT v.geography, v.release, l.gap, count(*) AS areas
-FROM area_location l JOIN v_area_version v ON v.area_version_id = l.area_version_id
+FROM v_area_location l JOIN v_area_version v ON v.area_version_id = l.area_version_id
 WHERE l.gap IS NOT NULL
 GROUP BY v.geography, v.release, l.gap;
 ```
@@ -50,7 +51,7 @@ GROUP BY v.geography, v.release, l.gap;
 ```sql
 SELECT v.geography, v.release, v.code, l.latitude, l.longitude,
        l.min_longitude, l.min_latitude, l.max_longitude, l.max_latitude, l.method
-FROM v_area_version v JOIN area_location l ON l.area_version_id = v.area_version_id
+FROM v_area_version v JOIN v_area_location l ON l.area_version_id = v.area_version_id
 WHERE v.code = 'E08000003';
 ```
 
