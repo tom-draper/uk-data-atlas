@@ -3,9 +3,9 @@ import {
 	accumulatePopulation,
 	aggregatePopulation,
 	buildPopulationStats,
+	polygonAreaSqKm,
 	type PopulationTotals,
-} from "@/lib/helpers/datasetAggregation/population";
-import { polygonAreaSqKm } from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets";
 import { CODE_KEY, SQUARE, features } from "./fixtures";
 
 const ward = (

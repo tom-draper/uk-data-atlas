@@ -649,7 +649,7 @@ interface BaseFeature {
 	 * than its geometry. Every chart aggregates over its vintage by code
 	 * alone, so most vintages are held that way; only the one being drawn
 	 * carries coordinates. Read area and extent through the helpers in
-	 * `lib/data/boundaries/derived.ts`, which use the compiled values.
+	 * `helpers/boundaryDerived.ts`, which use the compiled values.
 	 */
 	geometry: BoundaryGeometry | null;
 }

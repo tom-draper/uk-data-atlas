@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { featureAreaSqKm, featureExtent } from "@/lib/data/boundaries/derived";
+import { featureAreaSqKm, featureExtent } from "@uk-data-atlas/datasets";
 import { polygonAreaSqKm } from "@uk-data-atlas/datasets";
 import type { Feature } from "@/lib/types";
 

@@ -1,4 +1,4 @@
-import { featureAreaSqKm } from "@/lib/data/boundaries/derived";
+import { featureAreaSqKm } from "@uk-data-atlas/datasets";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
 import { calculateTotal } from "@uk-data-atlas/datasets";
 import { detectWardCodeForYear } from "@/lib/helpers/mapManager/propertyDetector";

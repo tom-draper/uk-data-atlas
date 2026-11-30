@@ -2,13 +2,13 @@
  * The two values the application derives from boundary coordinates: area, for
  * population density, and extent, for fitting the map to an area.
  *
- * `scripts/compile-boundaries.mts` computes both from the finished topology
+ * `pipeline/src/precompile/compileBoundaries.ts` computes both from the finished topology
  * and serves them in the release's properties sidecar, so a vintage held as
  * properties alone can still answer for them. Each helper falls back to the
  * geometry, which keeps an uploaded file — compiled by nobody — working.
  */
-import type { Feature } from "../../types/index.ts";
-import { polygonAreaSqKm } from "@uk-data-atlas/datasets";
+import type { Feature } from "../types/geometry.ts";
+import { polygonAreaSqKm } from "./population.ts";
 
 type Extent = [number, number, number, number];
 

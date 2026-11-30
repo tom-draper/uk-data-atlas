@@ -1,4 +1,4 @@
-import { calculateAgeGroups } from "@/lib/helpers/ageDistribution";
+import { calculateAgeGroups } from "@uk-data-atlas/datasets";
 
 describe("calculateAgeGroups", () => {
 	it("bins ages correctly into groups", () => {

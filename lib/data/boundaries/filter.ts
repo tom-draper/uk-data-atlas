@@ -1,7 +1,7 @@
 import type { BoundaryGeojson } from "@lib/types";
 import { gazetteer } from "@lib/data/gazetteer/static";
 import type { Crosswalk } from "@uk-data-atlas/datasets";
-import { featureExtent } from "./derived";
+import { featureExtent } from "@uk-data-atlas/datasets";
 import { BOUNDARY_CATALOG, type BoundaryType } from "./catalog";
 import { boundaryCapabilityFor } from "@uk-data-atlas/datasets";
 import { getProp, countryPrefixForBoundaryCode } from "@uk-data-atlas/datasets";
