@@ -5,6 +5,7 @@ import Navigation from "@/components/Navigation";
 import { Sheet } from "@/components/docs/Page";
 import { PostcodePlacePage } from "@/components/places/PostcodePlacePage";
 import { PostcodeUnitPage } from "@/components/places/PostcodeUnitPage";
+import { decodeParam } from "@/lib/helpers/routeParams";
 import { loadPlaceIndex } from "@/lib/places/load";
 import {
 	compactUnit,
@@ -36,8 +37,8 @@ const lookup = cache(lookupPostcodeUnit);
 
 async function resolve(params: Params) {
 	const { district: rawDistrict, inward: rawInward } = await params;
-	const district = normaliseDistrict(decodeURIComponent(rawDistrict));
-	const inward = normaliseDistrict(decodeURIComponent(rawInward));
+	const district = normaliseDistrict(decodeParam(rawDistrict));
+	const inward = normaliseDistrict(decodeParam(rawInward));
 	const canonical = district === rawDistrict && inward === rawInward;
 	const [districts, sectors] = await Promise.all([
 		loadPostcodeDistricts(),
