@@ -10,7 +10,7 @@ import {
 } from "@uk-data-atlas/geometry";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geometry";
 import {
-	containPoint,
+	pointContainment,
 	geometryBounds,
 	pointInBounds,
 	type Coordinate,
@@ -95,6 +95,7 @@ export const placeAtoms = (
 		const east = cellOf(bounds[2] + BOUNDS_SLACK_DEGREES, 180);
 		const south = cellOf(bounds[1] - BOUNDS_SLACK_DEGREES, 90);
 		const north = cellOf(bounds[3] + BOUNDS_SLACK_DEGREES, 90);
+		const containsPoint = pointContainment(geometry, 0.0025);
 		for (let x = west; x <= east; x += 1)
 			for (let y = south; y <= north; y += 1) {
 				const members = cells.get(x * 100_000 + y);
@@ -102,7 +103,7 @@ export const placeAtoms = (
 				for (const at of members) {
 					const point: Coordinate = [longitudes[at]!, latitudes[at]!];
 					if (!pointInBounds(point, bounds)) continue;
-					const containment = containPoint(point, geometry);
+					const containment = containsPoint(point);
 					if (containment === "outside") continue;
 					const previous = area[at]!;
 					const isInterior = containment === "interior";
