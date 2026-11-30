@@ -4,7 +4,11 @@ import {
 	type MeasureValuesContext,
 } from "@uk-data-atlas/measures";
 import { readMeasureValuesContext } from "@uk-data-atlas/measures";
-import { atlasDatabasePath, databaseGeneration } from "@uk-data-atlas/atlas-db";
+import {
+	atlasDatabasePath,
+	databaseGeneration,
+	memoByGeneration,
+} from "@uk-data-atlas/atlas-db";
 import { measureValuesUrl } from "./request";
 import type {
 	MeasureValuesErrorBody,
@@ -124,11 +128,12 @@ let service: MeasureValuesService | undefined;
 export const defaultMeasureValuesService = (): MeasureValuesService => {
 	if (service) return service;
 	const root = process.cwd();
-	let loaded: MeasureValuesContext | undefined;
+	const database = atlasDatabasePath(root);
 	service = createMeasureValuesService({
-		// A failed load is tried again on the next request.
-		context: () => (loaded ??= readMeasureValuesContext(root)),
-		generation: () => databaseGeneration(atlasDatabasePath(root)),
+		context: memoByGeneration([database], () =>
+			readMeasureValuesContext(root),
+		),
+		generation: () => databaseGeneration(database),
 	});
 	return service;
 };
