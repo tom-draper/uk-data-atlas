@@ -1,4 +1,11 @@
-import { SOURCE_FIELDS } from "@uk-data-atlas/relationships/crosswalk-source-fields";
+import {
+	CHECK_COLUMNS,
+	EDGE_CODES,
+	EDGE_COLUMNS,
+	SOURCE_FIELDS,
+	targetColumn,
+	WEIGHT_COLUMNS,
+} from "@uk-data-atlas/relationships/crosswalk-columns";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -6,13 +13,7 @@ import type { CrosswalkArtifact } from "@uk-data-atlas/relationships";
 import type { CrosswalkInventory } from "@uk-data-atlas/relationships";
 import type { SqliteTable } from "@uk-data-atlas/artifacts";
 import { readStoredText } from "@uk-data-atlas/artifacts";
-import {
-	CROSSWALK_EDGE_CHANGES,
-	CROSSWALK_EDGE_RELATIONS,
-	codeCheckSql,
-	codeOf,
-	decodeSql,
-} from "@uk-data-atlas/atlas-db";
+import { codeCheckSql, codeOf, decodeSql } from "@uk-data-atlas/atlas-db";
 import { addAreaVersion } from "./atlasAreas.ts";
 import { IdRegistries } from "../ids/idRegistries.ts";
 import {
@@ -34,52 +35,6 @@ import { readJsonSync } from "../lib/json.ts";
  */
 
 type Endpoint = Record<string, unknown> & { code: string; labels: string[] };
-
-/** Source fields beyond `code` and `labels`, and the column holding each. */
-/** Target fields with the same place whatever the crosswalk's weighting. */
-const EDGE_FIELDS: Record<string, string> = {
-	relation: "relation",
-	change: "change",
-	containedShare: "contained_share",
-	outsideWidthM: "outside_width_m",
-	match: "match",
-	widestDifferenceM: "widest_difference_m",
-	claimedDifferenceM: "claimed_difference_m",
-};
-
-/** Where a target field is stored, given the crosswalk's weight basis. */
-const targetColumn = (key: string, basis: string | null) => {
-	if (key in EDGE_FIELDS) return EDGE_FIELDS[key]!;
-	if (basis !== null) {
-		if (key === "weight") return "weight";
-		if (key === "sourceShare") return "source_share";
-		if (key === "targetShare") return "target_share";
-		if (key === (basis === "area" ? "overlapAreaM2" : "population"))
-			return "overlap";
-	}
-	if (key === "sourceShare") return "check_source_share";
-	if (key === "targetShare") return "check_target_share";
-	if (key === "overlapAreaM2") return "overlap_area_m2";
-	return undefined;
-};
-
-/** Edge columns stored as codes, each with the names it may hold. */
-const EDGE_CODES = {
-	relation: CROSSWALK_EDGE_RELATIONS,
-	change: CROSSWALK_EDGE_CHANGES,
-} as const;
-const EDGE_COLUMNS = Object.keys(EDGE_CODES) as Array<keyof typeof EDGE_CODES>;
-const CHECK_COLUMNS = [
-	"contained_share",
-	"outside_width_m",
-	"match",
-	"widest_difference_m",
-	"claimed_difference_m",
-	"check_source_share",
-	"check_target_share",
-	"overlap_area_m2",
-];
-const WEIGHT_COLUMNS = ["weight", "overlap", "source_share", "target_share"];
 
 /** Bases a crosswalk artifact can declare as its own. */
 const WEIGHT_BASES: Record<string, string> = {

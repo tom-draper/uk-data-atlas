@@ -8,7 +8,7 @@
 	"sideEffects": false,
 	"exports": {
 		".": "./src/index.ts",
-		"./crosswalk-source-fields": "./src/crosswalkSourceFields.ts"
+		"./crosswalk-columns": "./src/crosswalkColumns.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit -p tsconfig.json"
