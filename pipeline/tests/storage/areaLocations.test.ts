@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { areaLocation } from "../../src/storage/areaLocations.ts";
+import {
+	areaLocation,
+	storedAreaLocation,
+} from "../../src/storage/areaLocations.ts";
 import { containPoint } from "@uk-data-atlas/geography";
+import { fromMicrodegrees } from "@uk-data-atlas/atlas-db";
 
 test("the point lies inside a polygon with a hole and the bounds round outwards", () => {
 	const geometry = {
@@ -28,8 +32,93 @@ test("the point lies inside a polygon with a hole and the bounds round outwards"
 		containPoint([location.longitude, location.latitude], geometry),
 		"interior",
 	);
-	assert.equal(location.minLongitude, -1.123457);
+	assert.equal(location.minLongitude, -1.1234567);
 	assert.deepEqual(areaLocation(geometry), location);
+	const stored = storedAreaLocation(geometry)!;
+	assert.equal(stored.minLongitude, -1123457);
+	assert.equal(stored.maxLatitude, 52000000);
+	assert.equal(
+		containPoint(
+			[
+				fromMicrodegrees(stored.longitude!),
+				fromMicrodegrees(stored.latitude!),
+			],
+			geometry,
+		),
+		"interior",
+	);
+	assert.ok(
+		Math.abs(fromMicrodegrees(stored.longitude!) - location.longitude) <=
+			0.5e-6,
+	);
+});
+
+// Half a microdegree tall, so no whole microdegree lies inside.
+const sliver = {
+	type: "Polygon",
+	coordinates: [
+		[
+			[0, 51.0000001],
+			[1, 51.0000001],
+			[1, 51.0000006],
+			[0, 51.0000006],
+			[0, 51.0000001],
+		],
+	],
+};
+
+test("a point that rounding would move outside its sliver is dropped, and its bounds kept", () => {
+	assert.ok(areaLocation(sliver));
+	const stored = storedAreaLocation(sliver)!;
+	assert.equal(stored.longitude, undefined);
+	assert.equal(stored.latitude, undefined);
+	assert.equal(stored.minLatitude, 51000000);
+	assert.equal(stored.maxLatitude, 51000001);
+});
+
+test("a sliver with no stored interior point still takes its published centroid", async () => {
+	const { DatabaseSync } = await import("node:sqlite");
+	const { writeAreaLocations } =
+		await import("../../src/storage/areaLocations.ts");
+	const db = new DatabaseSync(":memory:");
+	db.exec(`CREATE TABLE area(id INTEGER PRIMARY KEY, code TEXT);
+		CREATE TABLE area_release(id INTEGER PRIMARY KEY, geography TEXT, release TEXT);
+		CREATE TABLE area_version(id INTEGER PRIMARY KEY, area_id INTEGER, release_id INTEGER);
+		INSERT INTO area VALUES (1,'a'),(2,'b');
+		INSERT INTO area_release VALUES (1,'outputArea','2021-12-ew-bgc-v2');
+		INSERT INTO area_version VALUES (1,1,1),(2,2,1);`);
+	writeAreaLocations(
+		db,
+		"",
+		{ get: () => sliver },
+		new Map([["outputArea/2021-12-ew-bgc-v2", {} as never]]),
+		new Map([["a", [0.5, 51.0000003]]]),
+	);
+	const rows = db
+		.prepare(
+			"SELECT longitude_microdegrees, latitude_microdegrees, min_latitude_microdegrees, method, gap FROM area_location ORDER BY area_version_id",
+		)
+		.all();
+	assert.deepEqual(
+		rows.map((row) => ({ ...row })),
+		[
+			{
+				longitude_microdegrees: 500000,
+				latitude_microdegrees: 51000000,
+				min_latitude_microdegrees: 51000000,
+				method: "ons-population-weighted-2021",
+				gap: null,
+			},
+			{
+				longitude_microdegrees: null,
+				latitude_microdegrees: null,
+				min_latitude_microdegrees: null,
+				method: null,
+				gap: "no-interior-point",
+			},
+		],
+	);
+	db.close();
 });
 
 test("empty and degenerate polygons do not invent a point", () => {
@@ -84,7 +173,19 @@ test("the writer records geometry gaps and produces deterministic rows", async (
 			.prepare("SELECT * FROM area_location ORDER BY area_version_id")
 			.all();
 		assert.equal(rows[0]!.method, "polygon-interior-point");
+		assert.equal(rows[0]!.min_longitude_microdegrees, 0);
+		assert.equal(rows[0]!.max_latitude_microdegrees, 52000000);
 		assert.equal(rows[1]!.gap, "no-geometry");
+		assert.deepEqual(
+			{
+				...db
+					.prepare(
+						"SELECT min_longitude, max_latitude, gap FROM v_area_location ORDER BY area_version_id",
+					)
+					.get(),
+			},
+			{ min_longitude: 0, max_latitude: 52, gap: null },
+		);
 		db.close();
 		return rows;
 	};
@@ -129,10 +230,11 @@ test("published centroids apply only to their release and within its bounds", as
 	);
 	const rows = db
 		.prepare(
-			"SELECT method, longitude FROM area_location ORDER BY area_version_id",
+			"SELECT l.method, l.longitude_microdegrees, v.longitude FROM area_location l JOIN v_area_location v USING (area_version_id) ORDER BY area_version_id",
 		)
 		.all();
 	assert.equal(rows[0]!.method, "ons-population-weighted-2021");
+	assert.equal(rows[0]!.longitude_microdegrees, 200000);
 	assert.equal(rows[0]!.longitude, 0.2);
 	assert.equal(rows[1]!.method, "polygon-interior-point");
 	assert.equal(rows[2]!.method, "polygon-interior-point");
