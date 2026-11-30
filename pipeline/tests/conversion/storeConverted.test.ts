@@ -45,7 +45,7 @@ INSERT INTO series_member VALUES (1, 8, 9);
 INSERT INTO observation VALUES (1, 100, 2, 40, 1, NULL, NULL, NULL);
 INSERT INTO crosswalk VALUES (7, 'ward-to-constituency');
 INSERT INTO weight_basis VALUES ('population');
-INSERT INTO area_version VALUES (100), (200), (201), (202);
+INSERT INTO area_version VALUES (100), (101), (150), (200), (201), (202);
 INSERT INTO period VALUES (2);
 INSERT INTO measure VALUES (4);
 `;
@@ -128,6 +128,97 @@ const registries = () => {
 		} as unknown as IdRegistries,
 	};
 };
+
+test("not-carried areas are stored once per step as shared sets, and the view lists each area", () => {
+	const dropped = (step: number, ...areas: number[]) =>
+		areas.map((area) => ({
+			area,
+			period: 2,
+			reason: "not-carried" as const,
+			step,
+		}));
+	const database = atlasWith(
+		converted({ gaps: [...dropped(0, 101, 100), ...dropped(1, 150)] }),
+		converted({
+			key: "population/ward~converted:constituency:2028",
+			releaseId: 7,
+			gaps: [
+				...dropped(0, 100, 101),
+				{ area: 202, period: 2, reason: "missing-input" },
+			],
+		}),
+	);
+	copyConvertedSeries(database, registries().ids);
+	const all = (sql: string) =>
+		database
+			.prepare(sql)
+			.all()
+			.map((row) => ({ ...row }));
+	// Both series dropped areas 100 and 101 at the first step: one set.
+	assert.deepEqual(all("SELECT * FROM not_carried_set ORDER BY 1, 2"), [
+		{ set_id: 1, area_version_id: 100 },
+		{ set_id: 1, area_version_id: 101 },
+		{ set_id: 2, area_version_id: 150 },
+	]);
+	assert.deepEqual(all("SELECT * FROM series_not_carried ORDER BY 1, 3"), [
+		{ series_id: 50, period_id: 2, set_id: 1 },
+		{ series_id: 50, period_id: 2, set_id: 2 },
+		{ series_id: 51, period_id: 2, set_id: 1 },
+	]);
+	assert.deepEqual(all("SELECT * FROM series_gap"), [
+		{ series_id: 51, area_version_id: 202, period_id: 2, reason: 4 },
+	]);
+	assert.deepEqual(all("SELECT * FROM v_series_gap ORDER BY 1, 2"), [
+		{
+			series_id: 50,
+			area_version_id: 100,
+			period_id: 2,
+			reason: "not-carried",
+		},
+		{
+			series_id: 50,
+			area_version_id: 101,
+			period_id: 2,
+			reason: "not-carried",
+		},
+		{
+			series_id: 50,
+			area_version_id: 150,
+			period_id: 2,
+			reason: "not-carried",
+		},
+		{
+			series_id: 51,
+			area_version_id: 100,
+			period_id: 2,
+			reason: "not-carried",
+		},
+		{
+			series_id: 51,
+			area_version_id: 101,
+			period_id: 2,
+			reason: "not-carried",
+		},
+		{
+			series_id: 51,
+			area_version_id: 202,
+			period_id: 2,
+			reason: "missing-input",
+		},
+	]);
+});
+
+test("a not-carried gap must say which step dropped it", () => {
+	assert.throws(
+		() =>
+			atlasWith(
+				converted({
+					gaps: [{ area: 100, period: 2, reason: "not-carried" }],
+				}),
+			),
+		/does not say which step dropped it/,
+	);
+});
 
 test("a copied series is marked converted, names its inputs, and holds no observed value", () => {
 	const database = atlasWith(converted());

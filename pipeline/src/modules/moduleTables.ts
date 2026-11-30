@@ -97,6 +97,12 @@ export const DATASET_TABLES: readonly ModuleTable[] = [
 		table: "series_gap",
 		where: "series_id IN (SELECT id FROM temp.owned_series)",
 	},
+	// The sets it names are core's `not_carried_set`, which series of several
+	// modules share.
+	{
+		table: "series_not_carried",
+		where: "series_id IN (SELECT id FROM temp.owned_series)",
+	},
 	{
 		table: "series_model",
 		where: "series_id IN (SELECT id FROM temp.owned_series)",
@@ -128,7 +134,7 @@ export const DATASET_TABLES: readonly ModuleTable[] = [
  * dataset stays in (`politics-sharealike`). `where` selects the rows under
  * the split's licence, from the temp tables `markLicensed` fills: the
  * elections polled in the split's date range, their contests
- * and candidacies, and the observations, coverage rows, gaps, period
+ * and candidacies, and the observations, coverage rows, gaps (both tables), period
  * changes (either end licensed) and area relationships of the split's datasets in those elections' periods. A period is labelled with the
  * election date, which is how the period-keyed rows are told apart. The
  * observations of a modelled series whose model is under the split's licence
@@ -167,6 +173,10 @@ export const LICENSED_ROW_TABLES: readonly ModuleTable[] = [
 	},
 	{
 		table: "series_gap",
+		where: "(series_id IN (SELECT id FROM temp.licensed_series) AND period_id IN (SELECT id FROM temp.licensed_period)) OR series_id IN (SELECT id FROM temp.licensed_modelled)",
+	},
+	{
+		table: "series_not_carried",
 		where: "(series_id IN (SELECT id FROM temp.licensed_series) AND period_id IN (SELECT id FROM temp.licensed_period)) OR series_id IN (SELECT id FROM temp.licensed_modelled)",
 	},
 	{

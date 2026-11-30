@@ -66,7 +66,7 @@ export const schemaGuide: readonly GuideTopic[] = [
 	},
 	{
 		topic: "published-and-converted",
-		body: "series.method is 'published' for figures as the publisher released them, or 'converted' for figures the atlas moved onto a newer boundary release through a crosswalk. A converted series names its inputs in series_input, its route in series_crosswalk, and its rule, weight basis and quality in series_conversion: exact_share is the share of its values that came from regrouping whole areas (1 = no estimation), and coverage is the share of target areas that received a value. Converted values have status 'derived' (exact regrouping) or 'estimated' (split by a weight, with lower and upper bounds). v_series_gap says why a converted area or period has no value (series_gap stores the reason as a code). A question about one area on one boundary release should usually use one method; when both exist, prefer published, and say when a figure is converted. A 'modelled' series is an estimate the atlas made from several sources, named by its model in series_model: model says what it is, the share-alike licence it carries (licence_id), and model_input what it read. The notional 2019 general election on the 2024 constituencies is modelled, with key suffix ~notional-open or ~notional-sharealike; a seat made of whole 2019 seats has 'derived' values, any other 'estimated' values with bounds. Each model also has notional valid-votes and majority on 2019's period, and party-vote-share-change (2024 share less notional 2019 share, in points, Reform against the Brexit Party) on 2024's; swing is half the difference of two parties' changes. Say when a figure is modelled, and do not mix the two notional models. A 'derived' series is a rate the atlas rebuilt from two counts on the same boundaries, as the sum of the numerator over the sum of the denominator, never an average of rates: series_input and derived_from_id name the numerator series, and rate_input holds both counts of every value, the denominator's year (an earlier year when the numerator's is not held, flagged by earlier_year) and the accuracy of each. A rate the publisher released on the same boundaries is preferred to a derived one, and a derived one to a converted one.",
+		body: "series.method is 'published' for figures as the publisher released them, or 'converted' for figures the atlas moved onto a newer boundary release through a crosswalk. A converted series names its inputs in series_input, its route in series_crosswalk, and its rule, weight basis and quality in series_conversion: exact_share is the share of its values that came from regrouping whole areas (1 = no estimation), and coverage is the share of target areas that received a value. Converted values have status 'derived' (exact regrouping) or 'estimated' (split by a weight, with lower and upper bounds). v_series_gap says why a converted area or period has no value (series_gap stores the reason as a code, and series_not_carried the source areas no crosswalk carried, as shared sets). A question about one area on one boundary release should usually use one method; when both exist, prefer published, and say when a figure is converted. A 'modelled' series is an estimate the atlas made from several sources, named by its model in series_model: model says what it is, the share-alike licence it carries (licence_id), and model_input what it read. The notional 2019 general election on the 2024 constituencies is modelled, with key suffix ~notional-open or ~notional-sharealike; a seat made of whole 2019 seats has 'derived' values, any other 'estimated' values with bounds. Each model also has notional valid-votes and majority on 2019's period, and party-vote-share-change (2024 share less notional 2019 share, in points, Reform against the Brexit Party) on 2024's; swing is half the difference of two parties' changes. Say when a figure is modelled, and do not mix the two notional models. A 'derived' series is a rate the atlas rebuilt from two counts on the same boundaries, as the sum of the numerator over the sum of the denominator, never an average of rates: series_input and derived_from_id name the numerator series, and rate_input holds both counts of every value, the denominator's year (an earlier year when the numerator's is not held, flagged by earlier_year) and the accuracy of each. A rate the publisher released on the same boundaries is preferred to a derived one, and a derived one to a converted one.",
 	},
 	{
 		topic: "periods-and-status",
@@ -525,7 +525,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	series_coverage: {
 		audience: "core",
 		description:
-			"How complete each series is in each period, so a reader can tell whether a measure is there before reading observations. One row for each (series, period) that has observations, about 9,000 rows in all, built at assembly from observation. Read it through v_coverage. The nation of an area is not stored for every area, so it is the ONS code prefix (E, W, S or N), else the one nation of a release that boundary_release_country says covers only one, else the ITL code letter (TLC to TLK England, TLL Wales, TLM Scotland, TLN Northern Ireland), else ?. Known missing values of a converted series are in series_gap and its quality in series_conversion.",
+			"How complete each series is in each period, so a reader can tell whether a measure is there before reading observations. One row for each (series, period) that has observations, about 9,000 rows in all, built at assembly from observation. Read it through v_coverage. The nation of an area is not stored for every area, so it is the ONS code prefix (E, W, S or N), else the one nation of a release that boundary_release_country says covers only one, else the ITL code letter (TLC to TLK England, TLL Wales, TLM Scotland, TLN Northern Ireland), else ?. Known missing values of a converted series are in v_series_gap and its quality in series_conversion.",
 		columns: {
 			series_id: "The series (series.id).",
 			period_id: "The period (period.id).",
@@ -921,21 +921,41 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	series_gap: {
 		audience: "reference",
 		description:
-			"Each area and period of a converted series that has no value, and why.",
+			"Each area of its own release and period of a converted series that has no value, and why. Source areas no crosswalk carried (not-carried) are in series_not_carried instead; v_series_gap shows both.",
 		columns: {
 			series_id: "The converted series (series.id).",
 			area_version_id: "The area with no value (area_version.id).",
 			period_id: "The period (period.id).",
-			reason: "Why, as a code: 1 not-carried, 2 unmeasured-split, 3 better-route, 4 missing-input, 5 not-combinable, 6 no-weight, 7 best-fit-straddler, 8 ambiguous-membership, 9 weights-do-not-sum, 10 no-denominator. v_series_gap gives the name.",
+			reason: "Why, as a code: 2 unmeasured-split, 3 better-route, 4 missing-input, 5 not-combinable, 6 no-weight, 7 best-fit-straddler, 8 ambiguous-membership, 9 weights-do-not-sum, 10 no-denominator. Code 1, not-carried, is never stored here. v_series_gap gives the name.",
+		},
+	},
+	series_not_carried: {
+		audience: "reference",
+		description:
+			"The source areas whose values a converted series did not carry in a period, because no crosswalk on its route reaches them. A step of a route drops the same areas for every series that takes it, so each row names a shared set in not_carried_set: one row for each series, period and step that dropped areas. Read it through v_series_gap, which lists the areas.",
+		columns: {
+			series_id: "The converted series (series.id).",
+			period_id: "The period (period.id).",
+			set_id: "The areas dropped (not_carried_set.set_id).",
+		},
+	},
+	not_carried_set: {
+		audience: "reference",
+		description:
+			"Sets of source areas that a step of a conversion route drops, shared by every series_not_carried row that names them. Built from the converted series, so a set's id is only stable within one build.",
+		columns: {
+			set_id: "The set.",
+			area_version_id: "A source area in the set (area_version.id).",
 		},
 	},
 	v_series_gap: {
 		audience: "reference",
 		description:
-			"series_gap with each reason as its name rather than its stored code.",
+			"Every gap of a converted series, one row per area and period, with its reason as a name: the rows of series_gap, and each area of the not_carried_set that series_not_carried names, as not-carried.",
 		columns: {
 			series_id: "As series_gap.series_id.",
-			area_version_id: "As series_gap.area_version_id.",
+			area_version_id:
+				"As series_gap.area_version_id, or for not-carried the source area (not_carried_set.area_version_id).",
 			period_id: "As series_gap.period_id.",
 			reason: "missing-input (a source area had no observed value), no-weight (the crosswalk has no weight on the basis), unmeasured-split (the value would be split in a way the backtest has not measured for this measure), not-carried (no crosswalk on the route reaches this area), no-denominator (a rebuilt ratio's denominator is not above zero), better-route (a better source holds this area and period for the same measure and members, so this series' own value was dropped), not-combinable (a carried measure, and the area is not the whole of one source area), best-fit-straddler (best fit gives a source area one target and part of it lies in another), ambiguous-membership (a membership lookup lists several targets, each as the whole area) or weights-do-not-sum (a source area's crosswalk weights do not sum to 1).",
 		},

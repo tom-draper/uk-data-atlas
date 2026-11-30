@@ -23,6 +23,9 @@ import { BACKTEST_SCHEMA, BACKTEST_TABLES } from "./storeBacktest.ts";
 /** A gap's reason is stored as its code in `SERIES_GAP_REASONS`. */
 const GAP_REASON_CHECK = codeCheckSql(SERIES_GAP_REASONS, "reason");
 
+/** `not-carried` gaps are stored as shared sets of areas, not in the gap table. */
+const NOT_CARRIED = codeOf(SERIES_GAP_REASONS, "not-carried");
+
 /** The references are left out of the component, which holds no table to refer to. */
 const measureConversion = (measure = "", basis = "") => `
 CREATE TABLE measure_conversion (
@@ -73,8 +76,14 @@ CREATE TABLE converted_observation (
 	PRIMARY KEY (n, area_version_id, period_id)) WITHOUT ROWID, STRICT;
 CREATE TABLE converted_gap (
 	n INTEGER NOT NULL, area_version_id INTEGER NOT NULL, period_id INTEGER NOT NULL,
-	reason INTEGER NOT NULL CHECK (${GAP_REASON_CHECK}),
+	reason INTEGER NOT NULL CHECK (${GAP_REASON_CHECK} AND reason <> ${NOT_CARRIED}),
 	PRIMARY KEY (n, area_version_id, period_id)) WITHOUT ROWID, STRICT;
+CREATE TABLE converted_not_carried (
+	n INTEGER NOT NULL, period_id INTEGER NOT NULL, area_set_id INTEGER NOT NULL,
+	PRIMARY KEY (n, period_id, area_set_id)) WITHOUT ROWID, STRICT;
+CREATE TABLE converted_area_set (
+	area_set_id INTEGER NOT NULL, area_version_id INTEGER NOT NULL,
+	PRIMARY KEY (area_set_id, area_version_id)) WITHOUT ROWID, STRICT;
 ${measureConversion()}
 ${conversionSkip()}
 ${BACKTEST_SCHEMA}
@@ -96,10 +105,13 @@ ${BACKTEST_SCHEMA}
  * - `series_estimate`: each estimated value's share that took a split or a
  *   pruned pair, so `1 - estimated_share` of it was regrouped exactly. A
  *   regrouped value has no row. This is where per-value uncertainty belongs.
- * - `series_gap`: the areas it has no value for, and why, as the reason's
- *   code in `SERIES_GAP_REASONS` (`v_series_gap` shows it). The area is one of
- *   the series' own release, except where the reason is `not-carried`, when
- *   it is the source area whose value no crosswalk carried.
+ * - `series_gap`: the areas of the series' own release it has no value for,
+ *   and why, as the reason's code in `SERIES_GAP_REASONS`.
+ * - `series_not_carried` and `not_carried_set`: the source areas whose value
+ *   no crosswalk carried (the reason `not-carried`). Each step of a route
+ *   drops the same areas for every series that takes it, so a series names
+ *   the set each step dropped in each period, and series share the sets.
+ *   `v_series_gap` shows both kinds of gap, one row per area, by reason name.
  * - `measure_conversion`: the rule of every measure, with the reason a
  *   refused one is refused.
  * - `conversion_skip`: the published series left out of a standard release,
@@ -135,10 +147,21 @@ CREATE TABLE series_gap (
 	series_id INTEGER NOT NULL REFERENCES series(id),
 	area_version_id INTEGER NOT NULL REFERENCES area_version(id),
 	period_id INTEGER NOT NULL REFERENCES period(id),
-	reason INTEGER NOT NULL CHECK (${GAP_REASON_CHECK}),
+	reason INTEGER NOT NULL CHECK (${GAP_REASON_CHECK} AND reason <> ${NOT_CARRIED}),
 	PRIMARY KEY (series_id, area_version_id, period_id)) WITHOUT ROWID, STRICT;
+CREATE TABLE not_carried_set (
+	set_id INTEGER NOT NULL,
+	area_version_id INTEGER NOT NULL REFERENCES area_version(id),
+	PRIMARY KEY (set_id, area_version_id)) WITHOUT ROWID, STRICT;
+CREATE TABLE series_not_carried (
+	series_id INTEGER NOT NULL REFERENCES series(id),
+	period_id INTEGER NOT NULL REFERENCES period(id),
+	set_id INTEGER NOT NULL,
+	PRIMARY KEY (series_id, period_id, set_id)) WITHOUT ROWID, STRICT;
 CREATE VIEW v_series_gap AS SELECT series_id, area_version_id, period_id,
-	${decodeSql(SERIES_GAP_REASONS, "reason")} AS reason FROM series_gap;
+	${decodeSql(SERIES_GAP_REASONS, "reason")} AS reason FROM series_gap
+UNION ALL SELECT n.series_id, s.area_version_id, n.period_id, 'not-carried'
+	FROM series_not_carried n JOIN not_carried_set s ON s.set_id = n.set_id;
 ${measureConversion(" REFERENCES measure(id)", " REFERENCES weight_basis(id)")}
 ${conversionSkip(" REFERENCES area_release(id)", " REFERENCES dataset(id)", " REFERENCES measure(id)")}
 ${BACKTEST_SCHEMA}
@@ -222,6 +245,26 @@ export const openConvertedWriter = (path: string) => {
 		"INSERT INTO converted_observation VALUES (?,?,?,?,?,?,?,?)",
 	);
 	const gap = database.prepare("INSERT INTO converted_gap VALUES (?,?,?,?)");
+	const notCarried = database.prepare(
+		"INSERT INTO converted_not_carried VALUES (?,?,?)",
+	);
+	const setArea = database.prepare(
+		"INSERT INTO converted_area_set VALUES (?,?)",
+	);
+	// A set's id is fixed by its areas, so every series dropping the same
+	// areas names one set.
+	const sets = new Map<string, number>();
+	const setOf = (areas: number[]) => {
+		areas.sort((a, b) => a - b);
+		const key = areas.join(",");
+		let id = sets.get(key);
+		if (id === undefined) {
+			id = sets.size + 1;
+			sets.set(key, id);
+			for (const area of areas) setArea.run(id, area);
+		}
+		return id;
+	};
 	let n = 0;
 	return {
 		database,
@@ -264,13 +307,34 @@ export const openConvertedWriter = (path: string) => {
 					o.upper,
 					estimatedShareOf(o),
 				);
-			for (const g of converted.gaps)
-				gap.run(
-					n,
-					g.area,
-					g.period,
-					codeOf(SERIES_GAP_REASONS, g.reason),
-				);
+			const dropped = new Map<
+				string,
+				{ period: number; areas: number[] }
+			>();
+			for (const g of converted.gaps) {
+				if (g.reason !== "not-carried") {
+					gap.run(
+						n,
+						g.area,
+						g.period,
+						codeOf(SERIES_GAP_REASONS, g.reason),
+					);
+					continue;
+				}
+				if (g.step === undefined)
+					throw new Error(
+						`A not-carried gap of ${converted.key} does not say which step dropped it`,
+					);
+				const key = `${g.period}:${g.step}`;
+				const entry = dropped.get(key) ?? {
+					period: g.period,
+					areas: [],
+				};
+				entry.areas.push(g.area);
+				dropped.set(key, entry);
+			}
+			for (const { period, areas } of dropped.values())
+				notCarried.run(n, period, setOf(areas));
 		},
 		finish() {
 			database.exec("COMMIT");
@@ -362,6 +426,9 @@ export const copyConvertedSeries = (
 	const insertGaps = database.prepare(
 		"INSERT INTO series_gap SELECT ?, area_version_id, period_id, reason FROM converted_component.converted_gap WHERE n = ?",
 	);
+	const insertNotCarried = database.prepare(
+		"INSERT INTO series_not_carried SELECT ?, period_id, area_set_id FROM converted_component.converted_not_carried WHERE n = ?",
+	);
 	let series = 0;
 	let observations = 0;
 	for (const row of database
@@ -400,8 +467,12 @@ export const copyConvertedSeries = (
 		observations += Number(insertObservations.run(id, row.n).changes);
 		insertEstimates.run(id, row.n);
 		insertGaps.run(id, row.n);
+		insertNotCarried.run(id, row.n);
 		series += 1;
 	}
+	database.exec(
+		"INSERT INTO not_carried_set SELECT area_set_id, area_version_id FROM converted_component.converted_area_set",
+	);
 	for (const table of [
 		"measure_conversion",
 		"conversion_skip",
