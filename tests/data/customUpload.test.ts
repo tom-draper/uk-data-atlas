@@ -326,6 +326,21 @@ describe("importWarnings", () => {
 		]);
 	});
 
+	it("warns before upload when rows resolve to the same area", () => {
+		const duplicate = {
+			...draft,
+			csvData: [draft.csvData[0], ["Abbey", "10"], ["abbey", "20"]],
+		};
+		expect(importWarnings(duplicate, false, wardNames)).toMatchObject([
+			{
+				code: "duplicate-area",
+				count: 1,
+				rows: [3],
+				message: expect.stringContaining("first valid row"),
+			},
+		]);
+	});
+
 	it("settles shared names with the local authority column", () => {
 		const withParents: AreaMatch = {
 			...wardNames,

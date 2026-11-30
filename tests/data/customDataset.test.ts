@@ -47,6 +47,44 @@ describe("custom import materialisation", () => {
 		});
 	});
 
+	it("keeps the first valid value for each resolved area and reports later rows", () => {
+		const document = createCsvImportDocument(
+			"rates.csv",
+			[
+				["Area", "Rate"],
+				["E06000001", "invalid"],
+				["E06000001", "10"],
+				[" E06000001 ", "20"],
+				["Hartlepool", "30"],
+				["E06000002", "40"],
+			],
+			0,
+		);
+		const { dataset, report } = materialiseCustomImport(
+			"dataset",
+			document,
+			{
+				kind: "choropleth",
+				codeColumn: "Area",
+				valueColumn: "Rate",
+				boundaryType: "localAuthority",
+				boundaryYear: 2024,
+				nameToCodes: new Map([["hartlepool", ["E06000001"]]]),
+			},
+		);
+
+		expect(dataset?.data).toEqual({ E06000001: 10, E06000002: 40 });
+		expect(report).toMatchObject({
+			valid: true,
+			acceptedRows: 2,
+			rejectedRows: 3,
+			issues: [
+				{ code: "invalid-row", count: 1, rows: [2] },
+				{ code: "duplicate-area", count: 2, rows: [4, 5] },
+			],
+		});
+	});
+
 	it("creates a point dataset with its value range", () => {
 		const document = createCsvImportDocument(
 			"points.csv",

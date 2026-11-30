@@ -52,7 +52,8 @@ export interface CustomImport {
 
 export interface CustomImportIssue {
 	severity: "error" | "warning";
-	code: "missing-column" | "invalid-row" | "ambiguous-name";
+	code:
+		"missing-column" | "invalid-row" | "ambiguous-name" | "duplicate-area";
 	message: string;
 	/** A bounded sample of one-based spreadsheet row numbers. */
 	rows?: number[];
@@ -176,40 +177,49 @@ const ambiguousNamesIssue = (
 			}
 		: undefined;
 
-/**
- * Validates column bindings and reports the rows that materialisation would
- * skip. Invalid values are warnings because the existing upload experience
- * intentionally accepts a useful partial dataset.
- */
-export function validateCustomImport(
+/** Resolve choropleth rows once so the report and map use the same values. */
+function inspectCustomImport(
 	document: CustomImportDocument,
 	plan: CustomImportPlan,
-): CustomImportReport {
+) {
 	const { indexes, issues } = columnIndexes(document, plan);
+	const areaValues = new Map<string, number>();
 	if (issues.length > 0) {
-		return { valid: false, acceptedRows: 0, rejectedRows: 0, issues };
+		return {
+			indexes,
+			areaValues,
+			report: { valid: false, acceptedRows: 0, rejectedRows: 0, issues },
+		};
 	}
 
 	let acceptedRows = 0;
 	const invalidRows: number[] = [];
 	const ambiguousRows: number[] = [];
+	const duplicateRows: number[] = [];
 	const ambiguousNames = new Map<string, string>();
 	for (const [index, row] of document.rows
 		.slice(document.headerRow + 1)
 		.entries()) {
+		const rowNumber = document.headerRow + index + 2;
 		const value = Number.parseFloat(row[indexes.value]!);
 		if (plan.kind === "choropleth") {
 			const raw = row[indexes.code]?.trim();
 			if (!raw || Number.isNaN(value)) {
-				invalidRows.push(document.headerRow + index + 2);
+				invalidRows.push(rowNumber);
 				continue;
 			}
-			if ("ambiguous" in rowArea(plan, raw, row[indexes.parent])) {
-				ambiguousRows.push(document.headerRow + index + 2);
+			const area = rowArea(plan, raw, row[indexes.parent]);
+			if ("ambiguous" in area) {
+				ambiguousRows.push(rowNumber);
 				if (!ambiguousNames.has(raw.toLowerCase()))
 					ambiguousNames.set(raw.toLowerCase(), raw);
 				continue;
 			}
+			if (areaValues.has(area.code)) {
+				duplicateRows.push(rowNumber);
+				continue;
+			}
+			areaValues.set(area.code, value);
 		} else {
 			const latitude = Number.parseFloat(row[indexes.latitude]!);
 			const longitude = Number.parseFloat(row[indexes.longitude]!);
@@ -218,7 +228,7 @@ export function validateCustomImport(
 				Number.isNaN(longitude) ||
 				Number.isNaN(value)
 			) {
-				invalidRows.push(document.headerRow + index + 2);
+				invalidRows.push(rowNumber);
 				continue;
 			}
 		}
@@ -228,12 +238,35 @@ export function validateCustomImport(
 		invalidRowsIssue(invalidRows),
 		ambiguousNamesIssue(ambiguousRows, [...ambiguousNames.values()]),
 	].filter((issue): issue is CustomImportIssue => issue !== undefined);
+	if (duplicateRows.length > 0)
+		warnings.push({
+			severity: "warning",
+			code: "duplicate-area",
+			message: `Skipped ${duplicateRows.length} duplicate area row${duplicateRows.length === 1 ? "" : "s"}. The first valid row for each area is used.`,
+			rows: duplicateRows.slice(0, 10),
+			count: duplicateRows.length,
+		});
 	return {
-		valid: true,
-		acceptedRows,
-		rejectedRows: invalidRows.length + ambiguousRows.length,
-		issues: warnings,
+		indexes,
+		areaValues,
+		report: {
+			valid: true,
+			acceptedRows,
+			rejectedRows:
+				invalidRows.length +
+				ambiguousRows.length +
+				duplicateRows.length,
+			issues: warnings,
+		},
 	};
+}
+
+/** Validate column bindings and report the rows that materialisation skips. */
+export function validateCustomImport(
+	document: CustomImportDocument,
+	plan: CustomImportPlan,
+): CustomImportReport {
+	return inspectCustomImport(document, plan).report;
 }
 
 /** Turns a validated document and plan into the compact dataset map renderers use. */
@@ -242,16 +275,14 @@ export function materialiseCustomImport(
 	document: CustomImportDocument,
 	plan: CustomImportPlan,
 ): MaterialisedCustomImport {
-	const report = validateCustomImport(document, plan);
+	const { indexes, areaValues, report } = inspectCustomImport(document, plan);
 	if (!report.valid) return { dataset: null, report };
 
-	const { indexes } = columnIndexes(document, plan);
-	const rows = document.rows.slice(document.headerRow + 1);
 	if (plan.kind === "points") {
 		const points: CustomPoint[] = [];
 		let valueMin = Infinity;
 		let valueMax = -Infinity;
-		for (const row of rows) {
+		for (const row of document.rows.slice(document.headerRow + 1)) {
 			const lat = Number.parseFloat(row[indexes.latitude]!);
 			const lng = Number.parseFloat(row[indexes.longitude]!);
 			const value = Number.parseFloat(row[indexes.value]!);
@@ -280,14 +311,6 @@ export function materialiseCustomImport(
 		};
 	}
 
-	const data: Record<string, number> = {};
-	for (const row of rows) {
-		const raw = row[indexes.code]?.trim();
-		const value = Number.parseFloat(row[indexes.value]!);
-		if (!raw || Number.isNaN(value)) continue;
-		const area = rowArea(plan, raw, row[indexes.parent]);
-		if ("code" in area) data[area.code] = value;
-	}
 	return {
 		dataset: {
 			id,
@@ -298,7 +321,7 @@ export function materialiseCustomImport(
 			boundaryType: plan.boundaryType,
 			boundaryYear: plan.boundaryYear,
 			dataColumn: plan.valueColumn,
-			data,
+			data: Object.fromEntries(areaValues),
 		},
 		report,
 	};
