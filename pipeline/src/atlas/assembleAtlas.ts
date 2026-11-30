@@ -137,7 +137,7 @@ export function assembleAtlas(
 					.prepare("ATTACH DATABASE ? AS notional_component")
 					.run(notionalPath(root));
 			database.exec(
-				"PRAGMA cache_size = -65536; PRAGMA mmap_size = 2147483648; PRAGMA foreign_keys = OFF; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; BEGIN",
+				"PRAGMA cache_size = -65536; PRAGMA mmap_size = 2147483648; PRAGMA foreign_keys = ON; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; BEGIN",
 			);
 			const insertStored = build.prepare(
 				"INSERT OR REPLACE INTO payload (id, payload) VALUES (?, ?)",
@@ -156,18 +156,7 @@ export function assembleAtlas(
 			const postcode = readBuildPayload(components[1], "postcode-index");
 			if (postcode === undefined)
 				throw new Error("Missing postcode index payload");
-			const schema = database
-				.prepare(
-					"SELECT sql FROM postcode_component.sqlite_schema WHERE type = 'table' AND name = 'postcode'",
-				)
-				.get();
-			if (!schema?.sql) throw new Error("Missing postcode index table");
-			database.exec(String(schema.sql));
-			database.exec(
-				"INSERT INTO main.postcode SELECT * FROM postcode_component.postcode",
-			);
 			insertPayload("postcode-index", postcode);
-			database.exec("COMMIT; PRAGMA foreign_keys = ON; BEGIN");
 			writePostcodeAreas(
 				database,
 				build,
