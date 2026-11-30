@@ -130,6 +130,7 @@ misses the age groups by far more. A class with no factor is not split.
 | `series_crosswalk`                                                                                                          | The crosswalks of the route, in order, and their direction.                     |
 | `series_estimate`                                                                                                           | Each estimated value and the share of it a split apportioned.                   |
 | `series_gap`                                                                                                                | Each area and period with no value, and why.                                    |
+| `series_not_carried`, `not_carried_set`                                                                                     | The source areas a step dropped (`not-carried`), as sets series share.          |
 | `measure_conversion`                                                                                                        | The rule of every measure, and the reason for a refusal.                        |
 | `conversion_skip`                                                                                                           | The published series left out of a standard release, by reason.                 |
 | `conversion_backtest`, `conversion_backtest_gap`, `conversion_backtest_worst`, `conversion_error`, `conversion_error_check` | The backtest results below.                                                     |
