@@ -9,7 +9,7 @@ import {
 	boundaryDistanceFinder,
 	distanceToBoundaryM,
 } from "@uk-data-atlas/geography";
-import { containPoint } from "@uk-data-atlas/geography";
+import { containPoint, pointContainment } from "@uk-data-atlas/geography";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geometry";
 import {
 	NONE,
@@ -97,6 +97,13 @@ test("retains boundary and interior matches in a multipolygon with many parts", 
 	assert.equal(containPoint([2.025, 51.1], geometry), "boundary");
 	assert.equal(containPoint([1, 50.5], geometry), "interior");
 	assert.equal(containPoint([1.75, 50.5], geometry), "outside");
+});
+
+test("keeps boundary tolerance across a latitude band seam", () => {
+	const geometry = square(0, 50.0025, 1, 51);
+	const point: [number, number] = [0.5, 50.0025 - 1e-13];
+	assert.equal(containPoint(point, geometry), "boundary");
+	assert.equal(pointContainment(geometry, 0.0025)(point), "boundary");
 });
 
 test("places each point in the areas a live containment test finds", () => {

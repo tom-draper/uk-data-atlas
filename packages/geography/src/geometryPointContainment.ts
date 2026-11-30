@@ -125,11 +125,13 @@ const prepareRing = (
 		previous = index++
 	) {
 		const minBucket = Math.floor(
-			Math.min(coordinates[previous]![1], coordinates[index]![1]) /
+			(Math.min(coordinates[previous]![1], coordinates[index]![1]) -
+				EPSILON) /
 				bucketDegrees,
 		);
 		const maxBucket = Math.floor(
-			Math.max(coordinates[previous]![1], coordinates[index]![1]) /
+			(Math.max(coordinates[previous]![1], coordinates[index]![1]) +
+				EPSILON) /
 				bucketDegrees,
 		);
 		for (let bucket = minBucket; bucket <= maxBucket; bucket++) {
