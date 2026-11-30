@@ -2,19 +2,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	AreaGeometryCache,
-	type GeometrySourceLookup,
-} from "@uk-data-atlas/geometry";
-import { containPoint, ringsOf } from "@uk-data-atlas/geography";
-import {
-	boundaryDistanceWithinM,
-	distanceToBoundaryM,
-} from "@uk-data-atlas/geography";
-import type { CrosswalkArea } from "./crosswalkTypes.ts";
-import {
 	geometrySubstitution,
 	reversedGridOffset,
+	type GeoJsonGeometry,
+	type GeometrySourceLookup,
 } from "@uk-data-atlas/geometry";
-import { releaseKey } from "@uk-data-atlas/geography";
+import {
+	boundaryDistanceFinder,
+	pointContainment,
+	releaseKey,
+	ringsOf,
+} from "@uk-data-atlas/geography";
+import type { CrosswalkArea } from "./crosswalkTypes.ts";
 import { sha256 } from "@uk-data-atlas/artifacts";
 
 import type {
@@ -102,19 +101,6 @@ export const geometryContainmentInputs = (
  */
 export const CONTAINMENT_TOLERANCE_M = 100;
 
-const outsideDistanceM = (
-	point: [number, number],
-	geometry: Parameters<typeof distanceToBoundaryM>[1],
-) => {
-	for (const radius of [
-		200, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000,
-	]) {
-		const distance = boundaryDistanceWithinM(point, geometry, radius);
-		if (distance !== undefined) return distance;
-	}
-	return distanceToBoundaryM(point, geometry);
-};
-
 /**
  * Independently check a publisher's clean-containment lookup against the two
  * released geometries. This is a validation gate, never a way to infer a new
@@ -157,6 +143,13 @@ export const validateGeometryContainment = (
 	const cache =
 		geometryCache ??
 		new AreaGeometryCache(repositoryRoot, geometrySources, 2);
+	const prepared = new WeakMap<
+		GeoJsonGeometry,
+		{
+			contains: ReturnType<typeof pointContainment>;
+			distance?: ReturnType<typeof boundaryDistanceFinder>;
+		}
+	>();
 	let testedVertexCount = 0;
 	let boundaryVertexCount = 0;
 	let toleratedVertexCount = 0;
@@ -183,12 +176,19 @@ export const validateGeometryContainment = (
 				`${crosswalkId}: geometry is missing for ${!child ? `${from.geography}/${from.boundaryRelease}/${record.source.code}` : `${to.geography}/${to.boundaryRelease}/${target.code}`}.`,
 			);
 		}
+		let parentIndex = prepared.get(parent);
+		if (!parentIndex) {
+			parentIndex = { contains: pointContainment(parent, 0.0025) };
+			prepared.set(parent, parentIndex);
+		}
 		for (const ring of ringsOf(child)) {
 			for (const vertex of ring) {
 				testedVertexCount += 1;
-				const containment = containPoint(vertex, parent);
+				const containment = parentIndex.contains(vertex);
 				if (containment === "outside") {
-					const outsideM = outsideDistanceM(vertex, parent);
+					const distance = (parentIndex.distance ??=
+						boundaryDistanceFinder(parent));
+					const outsideM = distance(vertex);
 					widestOutsideM = Math.max(widestOutsideM, outsideM);
 					if (outsideM <= CONTAINMENT_TOLERANCE_M) {
 						toleratedVertexCount += 1;
