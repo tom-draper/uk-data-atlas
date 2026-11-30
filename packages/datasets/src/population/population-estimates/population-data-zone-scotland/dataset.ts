@@ -6,7 +6,7 @@ import { yearParts } from "../../../declaration/yearParts.ts";
 import {
 	DATA_ZONE_2022_COUNT,
 	populationDataZoneScotlandStatisticsParts,
-} from "../../../data/population-small-area/source.ts";
+} from "../smallAreaSource.ts";
 
 export const populationDataZoneScotland = defineDataset<
 	IndicatorDataset<"population-data-zone-scotland">

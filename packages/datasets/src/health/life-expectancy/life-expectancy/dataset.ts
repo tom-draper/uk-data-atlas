@@ -8,8 +8,8 @@ import {
 import { periods } from "../../../declaration/statistics.ts";
 import { APRIL_2023_LAD_MERGERS } from "../../../data/localAuthority/reorganisations.ts";
 import { aggregateLifeExpectancy } from "./aggregate.ts";
-import { lifeExpectancyStatisticsParts } from "../../../data/life-expectancy/source.ts";
-import { LIFE_EXPECTANCY_TRENDS } from "../../../data/life-expectancy/trends.ts";
+import { lifeExpectancyStatisticsParts } from "./source.ts";
+import { LIFE_EXPECTANCY_TRENDS } from "./trends.ts";
 
 const HEALTHY_LIFE_EXPECTANCY = measure(
 	"healthy-life-expectancy",

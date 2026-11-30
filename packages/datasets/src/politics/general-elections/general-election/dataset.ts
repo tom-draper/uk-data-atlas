@@ -10,16 +10,13 @@ import {
 } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { calculateTurnout } from "../../../helpers/turnout.ts";
-import { generalElectionStatisticsParts } from "../../../data/election/general-election/source.ts";
+import { generalElectionStatisticsParts } from "./source.ts";
 import {
 	PARTY,
 	PARTY_REFERENCE,
 	partyInfoCopy,
-} from "../../../data/election/partyStatistics.ts";
-import {
-	GENERAL_POLLING_DAYS,
-	pollingDay,
-} from "../../../data/election/pollingDays.ts";
+} from "../../partyStatistics.ts";
+import { GENERAL_POLLING_DAYS, pollingDay } from "../../pollingDays.ts";
 
 const MAJORITY = measure(
 	"majority",

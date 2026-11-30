@@ -2,16 +2,13 @@ import type { WIMDDataset } from "../../../types/wimd.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
 import { summariseWIMD } from "../../../helpers/datasetAggregation/deprivation.ts";
-import {
-	deprivationStatistics,
-	rankDisplay,
-} from "../../../data/deprivation/declaration.ts";
+import { deprivationStatistics, rankDisplay } from "../declaration.ts";
 import {
 	publishedWIMDRanks,
 	welshLSOAPopulations,
 	LOCAL_AUTHORITY_CODES,
 	pick,
-} from "../../../data/wimd/source.ts";
+} from "./source.ts";
 import { findHeaderLine, parseCsv } from "../../../helpers/parseCsv.ts";
 import { parseNum } from "../../../helpers/parseNumber.ts";
 import type { DirectRecord } from "../../../declaration/statistics.ts";

@@ -6,8 +6,8 @@ import {
 	census2021,
 	districts2021,
 } from "../../../data/census/districts.ts";
-import { aggregateQualifications } from "../../../data/qualification/aggregate.ts";
-import { qualificationStatisticsParts } from "../../../data/qualification/source.ts";
+import { aggregateQualifications } from "./aggregate.ts";
+import { qualificationStatisticsParts } from "./source.ts";
 
 export const qualification = defineDataset<QualificationDataset>({
 	id: "qualification",

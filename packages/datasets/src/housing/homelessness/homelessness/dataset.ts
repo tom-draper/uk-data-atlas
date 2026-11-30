@@ -2,8 +2,8 @@ import type { HomelessnessDataset } from "../../../types/homelessness.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
-import { aggregateHomelessness } from "../../../data/homelessness/aggregate.ts";
-import { homelessnessStatisticsParts } from "../../../data/homelessness/source.ts";
+import { aggregateHomelessness } from "./aggregate.ts";
+import { homelessnessStatisticsParts } from "./source.ts";
 
 export const homelessness = defineDataset<HomelessnessDataset>({
 	id: "homelessness",

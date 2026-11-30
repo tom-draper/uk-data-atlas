@@ -4,10 +4,7 @@ import { HOUSEHOLDS, measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { aggregateFuelPoverty } from "./aggregate.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import {
-	FUEL_POVERTY_SOURCE,
-	TABLE_OPTIONS,
-} from "../../../data/fuel-poverty/source.ts";
+import { FUEL_POVERTY_SOURCE, TABLE_OPTIONS } from "./source.ts";
 import type { DirectRecord } from "../../../declaration/statistics.ts";
 
 export const fuelPoverty = defineDataset<FuelPovertyDataset>({

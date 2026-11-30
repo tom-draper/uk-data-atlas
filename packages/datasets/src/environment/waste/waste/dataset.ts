@@ -7,8 +7,8 @@ import type {
 import { measure, per100k } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { wasteStatisticsPart } from "../../../data/waste/source.ts";
-import { aggregateWaste } from "../../../data/waste/aggregate.ts";
+import { wasteStatisticsPart } from "./source.ts";
+import { aggregateWaste } from "./aggregate.ts";
 
 const TONNES = { kind: "count", locale: "en-GB" } as const;
 

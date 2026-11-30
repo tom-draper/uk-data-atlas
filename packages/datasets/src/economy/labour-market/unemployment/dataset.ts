@@ -3,11 +3,8 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { type Json, periods } from "../../../declaration/statistics.ts";
 import { APRIL_2023_LAD_MERGERS } from "../../../data/localAuthority/reorganisations.ts";
-import { aggregateUnemployment } from "../../../data/unemployment/aggregate.ts";
-import {
-	unemploymentPeriod,
-	unemploymentStatisticsPart,
-} from "../../../data/unemployment/source.ts";
+import { aggregateUnemployment } from "./aggregate.ts";
+import { unemploymentPeriod, unemploymentStatisticsPart } from "./source.ts";
 
 /** The most districts any 2023 unitary was formed from. */
 const MOST_PREDECESSORS = Math.max(

@@ -10,7 +10,7 @@ import type {
 import {
 	DEPRIVATION_CHART_COMPONENT,
 	deprivationStatistics,
-} from "../../../data/deprivation/declaration.ts";
+} from "../declaration.ts";
 import { parseCsv } from "../../../helpers/parseCsv.ts";
 import { parseNum, parseNumInt } from "../../../helpers/parseNumber.ts";
 import { sourceDir } from "../../../declaration/sources.ts";

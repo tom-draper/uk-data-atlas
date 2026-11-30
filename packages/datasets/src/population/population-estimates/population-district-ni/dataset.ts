@@ -1,12 +1,8 @@
 import type { PopulationNationDataset } from "../../../types/population.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
-import { populationDistrictNiStatisticsParts } from "../../../data/population/nationSource.ts";
-import {
-	AGE,
-	byAge,
-	POPULATION_TREND,
-} from "../../../data/population/statistics.ts";
+import { populationDistrictNiStatisticsParts } from "../population/nationSource.ts";
+import { AGE, byAge, POPULATION_TREND } from "../population/statistics.ts";
 
 export const populationDistrictNi = defineDataset<
 	PopulationNationDataset<"population-district-ni">

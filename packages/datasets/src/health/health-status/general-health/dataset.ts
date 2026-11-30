@@ -4,7 +4,7 @@ import { USUAL_RESIDENTS } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { sumMetrics } from "../../../helpers/sumMetrics.ts";
-import { generalHealthStatisticsParts } from "../../../data/general-health/source.ts";
+import { generalHealthStatisticsParts } from "./source.ts";
 
 export const generalHealth = defineDataset<IndicatorDataset<"general-health">>({
 	id: "general-health",

@@ -3,8 +3,8 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { aggregateChildPoverty } from "../../../data/child-poverty/aggregate.ts";
-import { childPovertyStatisticsParts } from "../../../data/child-poverty/source.ts";
+import { aggregateChildPoverty } from "./aggregate.ts";
+import { childPovertyStatisticsParts } from "./source.ts";
 
 export const childPoverty = defineDataset<ChildPovertyDataset>({
 	id: "child-poverty",

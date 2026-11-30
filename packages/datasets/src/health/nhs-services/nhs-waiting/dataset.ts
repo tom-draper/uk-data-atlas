@@ -5,9 +5,9 @@ import {
 	periods,
 	type DeclaredHeader,
 } from "../../../declaration/statistics.ts";
-import { aggregateNHSWaiting } from "../../../data/nhs-waiting/aggregate.ts";
-import { ICB_ODS_TO_GSS } from "../../../data/nhs-waiting/icbToGss.ts";
-import { LAD_TO_ICB } from "../../../data/nhs-waiting/ladToIcb.ts";
+import { aggregateNHSWaiting } from "./aggregate.ts";
+import { ICB_ODS_TO_GSS } from "./icbToGss.ts";
+import { LAD_TO_ICB } from "./ladToIcb.ts";
 import { parseNumOrZero } from "../../../helpers/parseNumber.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
 

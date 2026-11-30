@@ -1,12 +1,8 @@
 import type { BrexitConstituencyDataset } from "../../../types/referendum.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import {
-	ANSWER,
-	REFERENDUM,
-	referendumDay,
-} from "../../../data/brexit/referendum.ts";
-import { brexitConstituencyStatisticsParts } from "../../../data/brexit-constituency/source.ts";
+import { ANSWER, REFERENDUM, referendumDay } from "../brexit/referendum.ts";
+import { brexitConstituencyStatisticsParts } from "./source.ts";
 
 export const brexitConstituency = defineDataset<BrexitConstituencyDataset>({
 	id: "brexit-constituency",

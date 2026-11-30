@@ -1,15 +1,8 @@
 import type { NIMDMDataset } from "../../../types/nimdm.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { summariseNIMDM } from "../../../helpers/datasetAggregation/deprivation.ts";
-import {
-	deprivationStatistics,
-	rankDisplay,
-} from "../../../data/deprivation/declaration.ts";
-import {
-	LGD_CODES,
-	pick,
-	pickBySubstring,
-} from "../../../data/nimdm/source.ts";
+import { deprivationStatistics, rankDisplay } from "../declaration.ts";
+import { LGD_CODES, pick, pickBySubstring } from "./source.ts";
 import { parseCsv } from "../../../helpers/parseCsv.ts";
 import { parseNumInt } from "../../../helpers/parseNumber.ts";
 import { sourceDir } from "../../../declaration/sources.ts";

@@ -3,7 +3,7 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { housePriceStatisticsParts } from "../../../data/house-price/source.ts";
+import { housePriceStatisticsParts } from "./source.ts";
 import { aggregateHousePrices } from "./aggregate.ts";
 
 export const housePrice = defineDataset<HousePriceDataset>({

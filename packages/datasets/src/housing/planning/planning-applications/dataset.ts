@@ -10,7 +10,7 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { sumPlanningRecords } from "../../../data/planning-applications/aggregate.ts";
+import { sumPlanningRecords } from "./aggregate.ts";
 
 export const planningApplications = defineDataset<
 	IndicatorDataset<"planning-applications">

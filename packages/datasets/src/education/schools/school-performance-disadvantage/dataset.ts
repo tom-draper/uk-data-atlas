@@ -12,9 +12,9 @@ import {
 	latestCopyRules,
 	schoolYear,
 	schoolYears,
-} from "../../../data/school-performance/statistics.ts";
-import { aggregateSchoolPerformanceGap } from "../../../data/school-performance-disadvantage/aggregate.ts";
-import { schoolPerformanceDisadvantageStatisticsParts } from "../../../data/school-performance-disadvantage/source.ts";
+} from "../school-performance/statistics.ts";
+import { aggregateSchoolPerformanceGap } from "./aggregate.ts";
+import { schoolPerformanceDisadvantageStatisticsParts } from "./source.ts";
 
 const DISADVANTAGE: DeclaredDimension = {
 	slug: "disadvantage",

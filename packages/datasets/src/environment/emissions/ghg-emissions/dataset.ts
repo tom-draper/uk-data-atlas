@@ -2,8 +2,8 @@ import type { GhgEmissionsDataset } from "../../../types/ghgEmissions.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { aggregateGhgEmissions } from "../../../data/ghg-emissions/aggregate.ts";
-import { ghgEmissionsStatisticsParts } from "../../../data/ghg-emissions/source.ts";
+import { aggregateGhgEmissions } from "./aggregate.ts";
+import { ghgEmissionsStatisticsParts } from "./source.ts";
 
 export const ghgEmissions = defineDataset<GhgEmissionsDataset>({
 	id: "ghg-emissions",

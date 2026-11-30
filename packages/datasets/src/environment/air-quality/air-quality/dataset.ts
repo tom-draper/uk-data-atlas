@@ -2,8 +2,8 @@ import type { AirQualityDataset } from "../../../types/airQuality.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { aggregateAirQuality } from "../../../data/air-quality/aggregate.ts";
-import { airQualityStatisticsParts } from "../../../data/air-quality/source.ts";
+import { aggregateAirQuality } from "./aggregate.ts";
+import { airQualityStatisticsParts } from "./source.ts";
 
 const concentration = (name: string) =>
 	({ kind: "decimal", digits: 0, suffix: ` µg/m³ ${name}` }) as const;

@@ -8,7 +8,7 @@ import {
 	census2021,
 	districts2021,
 } from "../../../data/census/districts.ts";
-import { ethnicityStatisticsParts } from "../../../data/ethnicity/source.ts";
+import { ethnicityStatisticsParts } from "./source.ts";
 import { ETHNICITY_COLORS } from "./colors.ts";
 
 /** The census's ethnic groups, each with the categories it holds, in table order. */

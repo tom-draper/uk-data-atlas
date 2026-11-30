@@ -7,7 +7,7 @@ import {
 } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { aggregateClaimantCount } from "./aggregate.ts";
-import { claimantCountStatisticsPart } from "../../../data/claimant-count/source.ts";
+import { claimantCountStatisticsPart } from "./source.ts";
 
 export const claimantCount = defineDataset<ClaimantCountDataset>({
 	id: "claimant-count",

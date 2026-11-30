@@ -6,7 +6,7 @@ import { yearParts } from "../../../declaration/yearParts.ts";
 import {
 	LSOA_2021_COUNT,
 	populationLsoaStatisticsParts,
-} from "../../../data/population-small-area/source.ts";
+} from "../smallAreaSource.ts";
 
 export const populationLsoa = defineDataset<
 	IndicatorDataset<"population-lsoa">
