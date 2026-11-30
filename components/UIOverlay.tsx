@@ -30,14 +30,10 @@ function ChartPanelLoading() {
 		<ChartPanelShell>
 			{() => (
 				<div
-					className="space-y-2.5 flex-1 px-2.5 overflow-hidden"
+					className="flex-1"
 					role="status"
 					aria-label="Loading data panel"
-				>
-					<div className="chart-shimmer h-16" />
-					<div className="chart-shimmer h-16" />
-					<div className="chart-shimmer h-16" />
-				</div>
+				/>
 			)}
 		</ChartPanelShell>
 	);
