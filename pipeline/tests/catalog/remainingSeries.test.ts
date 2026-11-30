@@ -25,14 +25,16 @@ test("life expectancy observations use canonical series keys and carry their int
 				dataset: "life-expectancy",
 				measure: "healthy-life-expectancy",
 				geography: "localAuthority",
-				release: "2023-uk-bgc",
+				release: "2025-uk-bgc",
 				members: { sex },
 				periods: { "2022-2024": { E06000001: 60 } },
 			},
 		]),
 	);
-	const artifacts = compileLifeExpectancy(rows).artifacts.filter(
-		(artifact) => artifact.sourceGeography.boundaryYear === 2025,
+	const { artifacts, observationDatasets } = compileLifeExpectancy(rows);
+	const regular = artifacts.filter(
+		(artifact) =>
+			observationDatasets.get(artifact) === "life-expectancy-series",
 	);
 	const expected = new Set(
 		["male", "female"].map((sex) =>
@@ -42,8 +44,9 @@ test("life expectancy observations use canonical series keys and carry their int
 			}),
 		),
 	);
-	for (const { contentHash, ...artifact } of artifacts) {
+	for (const { contentHash, ...artifact } of regular) {
 		expect(expected.delete(artifact.measureId)).toBe(true);
+		expect(artifact.sourceGeography.boundaryYear).toBe(2025);
 		expect(contentHash).toBe(sha256(JSON.stringify(artifact)));
 		expect(artifact.periods[0]?.records[0]?.confidenceInterval).toEqual({
 			lower: 79,

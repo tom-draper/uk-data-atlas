@@ -49,7 +49,7 @@ const part = (
 		year: 2024,
 		type: "life-expectancy",
 		boundaryType: "localAuthority",
-		boundaryYear: 2023,
+		boundaryYear: 2025,
 		dataPeriod: "2022–2024",
 		label,
 		coverageCountries: COUNTRIES,
@@ -60,7 +60,7 @@ const part = (
 export const lifeExpectancy = defineDataset<LifeExpectancyDataset>({
 	id: "life-expectancy",
 	topic: "life-expectancy",
-	boundary: { type: "localAuthority", year: 2024 },
+	boundary: { type: "localAuthority", year: 2025 },
 	guide: {
 		title: "Life Expectancy",
 		about: "How long a baby born today could expect to live, and how many of those years in good health, if current death rates held. Figures are averaged over three years for each local area, and are one of the clearest measures of health inequality between places.",
@@ -176,7 +176,7 @@ export const lifeExpectancy = defineDataset<LifeExpectancyDataset>({
 				boundaryYear: 2025,
 			},
 			releases: {
-				hle: { datasetId: "life-expectancy", boundaryYear: 2023 },
+				hle: { datasetId: "life-expectancy", boundaryYear: 2025 },
 			},
 		},
 		measures: [

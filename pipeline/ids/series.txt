@@ -11895,3 +11895,11 @@ local-election/party-votes/countyElectoralDivision:2017-05-en-names/party=ld~con
 local-election/party-votes/countyElectoralDivision:2017-05-en-names/party=green~converted:localAuthority:2026-05-uk-bgc
 local-election/party-votes/countyElectoralDivision:2017-05-en-names/party=ukip~converted:localAuthority:2026-05-uk-bgc
 local-election/turnout/countyElectoralDivision:2017-05-en-names~converted:localAuthority:2026-05-uk-bgc
+life-expectancy/life-expectancy/localAuthority:2025-05-uk-bgc-v2/sex=male
+life-expectancy/life-expectancy/localAuthority:2025-05-uk-bgc-v2/sex=female
+life-expectancy/healthy-life-expectancy/localAuthority:2025-05-uk-bgc-v2/sex=male
+life-expectancy/healthy-life-expectancy/localAuthority:2025-05-uk-bgc-v2/sex=female
+life-expectancy/healthy-life-expectancy/localAuthority:2025-05-uk-bgc-v2/sex=male~converted:localAuthority:2026-05-uk-bgc
+life-expectancy/healthy-life-expectancy/localAuthority:2025-05-uk-bgc-v2/sex=female~converted:localAuthority:2026-05-uk-bgc
+life-expectancy/life-expectancy/localAuthority:2025-05-uk-bgc-v2/sex=male~converted:localAuthority:2026-05-uk-bgc
+life-expectancy/life-expectancy/localAuthority:2025-05-uk-bgc-v2/sex=female~converted:localAuthority:2026-05-uk-bgc

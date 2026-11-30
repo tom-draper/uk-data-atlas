@@ -23,7 +23,7 @@ export const compileLifeExpectancy = (rows: CatalogueRows) => {
 		{
 			measure: "healthy-life-expectancy",
 			datasetId: "life-expectancy",
-			boundaryYear: 2023,
+			boundaryYear: 2025,
 		},
 	];
 	const seriesSources = sources.flatMap((source) =>
@@ -97,7 +97,7 @@ export const compileLifeExpectancy = (rows: CatalogueRows) => {
 				notes: [
 					"Each estimate refers to a three-year period.",
 					healthy
-						? "Uses 2023 local authority boundaries. Estimates for the authorities formed in April 2023 are based on the mean of their predecessors' estimates."
+						? "Uses 2025 local authority boundaries. Estimates for the authorities formed in April 2023 are based on the mean of their predecessors' estimates."
 						: "On the publisher's May 2025 local-authority codes, to which ONS restates the whole series across all four nations. The English counties the workbook also lists overlap their districts and are not served.",
 				],
 			};

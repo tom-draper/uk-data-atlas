@@ -278,7 +278,7 @@ const lifeSeries = (): FixtureSeries[] => {
 		dataset: "life-expectancy",
 		measure: "healthy-life-expectancy",
 		geography: "localAuthority",
-		release: "2023-uk-bgc",
+		release: "2025-uk-bgc",
 		members: { sex },
 		periods: { "2022-2024": { E06000001: sex === "male" ? 58 : 60 } },
 	}));
@@ -973,7 +973,7 @@ const writeSources = (
 				dataset("wimd", 1, 1, 2011),
 				dataset("simd", 1, 1, 2011),
 				dataset("life-expectancy-series", 4, 2, 2025),
-				dataset("life-expectancy", 2, 1, 2023),
+				dataset("life-expectancy", 2, 1, 2025),
 				dataset("population-constituency", 4, 2, 2024),
 				dataset("general-election", 4, 2, 2019),
 				dataset("local-election", 7, 2, 2019),
@@ -1565,7 +1565,7 @@ test("publishes the life expectancy series with each published interval", () => 
 	);
 });
 
-test("publishes healthy life expectancy for both sexes on the 2023 release", () => {
+test("publishes healthy life expectancy for both sexes on the 2025 release", () => {
 	const { catalog, lifeExpectancyObservations, observationDatasets } =
 		compileDataCatalog(writeSources());
 	for (const [sex, value] of [
@@ -1587,7 +1587,7 @@ test("publishes healthy life expectancy for both sexes on the 2023 release", () 
 		assert.deepEqual(measure?.sources[0]?.periods, ["2022-2024"]);
 		assert.deepEqual(artifact.sourceGeography, {
 			type: "localAuthority",
-			boundaryYear: 2023,
+			boundaryYear: 2025,
 		});
 		assert.equal(observationDatasets.get(artifact), "life-expectancy");
 		assert.equal(artifact.periods[0]?.records[0]?.value, value);
