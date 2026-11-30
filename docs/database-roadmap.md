@@ -19,7 +19,7 @@ Measured on the local build of 2026-11-29 (`data-2026-11-29`) unless stated.
   2026-11-05. Growth is accepted for now, with no size budget (task 55).
 - Largest objects: `observation` 452 MB (23.4M rows), `postcode` 287 MB,
   `area_location` 86 MB, `crosswalk_chain_edge` 74 MB (3.14M rows),
-  `crosswalk_edge_check` 46 MB, `area_period_change` 42 MB (1.45M rows),
+  `crosswalk_edge_check` 46 MB, `area_period_change` 31 MB (1.45M rows, its values read from `observation`),
   `crosswalk_edge` 42 MB plus its two indexes 66 MB, `area_version` 34 MB,
   `area_hierarchy` 31 MB, `crosswalk_weight` 29 MB, `area_change_extent` 24
   MB. Gaps take 3.8 MB: `series_gap` 3.6 MB (241k rows), with the not-carried
