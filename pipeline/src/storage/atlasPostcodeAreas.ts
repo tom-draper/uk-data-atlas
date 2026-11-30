@@ -1,5 +1,5 @@
 import { unpackText } from "@uk-data-atlas/atlas-db";
-import { type DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { type DatabaseSync, type SQLOutputValue } from "node:sqlite";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import { addAreaVersion } from "./atlasAreas.ts";
 import type { IdRegistries } from "../ids/idRegistries.ts";
@@ -86,12 +86,11 @@ export function writePostcodeAreas(
 		DROP TABLE IF EXISTS postcode_area_codes;
 		DROP TABLE IF EXISTS postcode_area_match;
 		DROP TABLE IF EXISTS postcode_area_release;
-		DROP TABLE IF EXISTS postcode_next;
 		DROP TABLE IF EXISTS postcode_area_set;
 		CREATE TABLE postcode_area_release (position INTEGER PRIMARY KEY, geography TEXT NOT NULL, boundary_release TEXT NOT NULL, area_column TEXT NOT NULL UNIQUE, distance_column TEXT NOT NULL UNIQUE, distance_fallback INTEGER REFERENCES postcode_area_release(position)) STRICT;
 		CREATE TABLE postcode_area_match (district TEXT NOT NULL, release_position INTEGER NOT NULL REFERENCES postcode_area_release(position), postcode_position INTEGER NOT NULL, position INTEGER NOT NULL, area_id INTEGER NOT NULL REFERENCES area_version(id), containment TEXT NOT NULL, distance_cm INTEGER NOT NULL, PRIMARY KEY(district, release_position, postcode_position, position)) STRICT, WITHOUT ROWID;
 		CREATE TABLE postcode_area_set (id INTEGER PRIMARY KEY${columns.map((c) => `, ${quote(c.area)} INTEGER REFERENCES area_version(id)`).join("")}) STRICT;
-		CREATE TABLE postcode_next (postcode TEXT PRIMARY KEY, easting INTEGER, northing INTEGER, latitude_microdegrees INTEGER, longitude_microdegrees INTEGER, quality TEXT NOT NULL, country TEXT NOT NULL, introduced INTEGER NOT NULL, terminated INTEGER NOT NULL, large_user TEXT NOT NULL, area_set_id INTEGER NOT NULL REFERENCES postcode_area_set(id)${columns.map((c, i) => `, ${quote(c.distance)} INTEGER${fallbacks[i] === null ? " NOT NULL" : ""}`).join("")}) STRICT, WITHOUT ROWID;`);
+		CREATE TABLE postcode (postcode TEXT PRIMARY KEY, easting INTEGER, northing INTEGER, latitude_microdegrees INTEGER, longitude_microdegrees INTEGER, quality TEXT NOT NULL, country TEXT NOT NULL, introduced INTEGER NOT NULL, terminated INTEGER NOT NULL, large_user TEXT NOT NULL, area_set_id INTEGER NOT NULL REFERENCES postcode_area_set(id)${columns.map((c, i) => `, ${quote(c.distance)} INTEGER${fallbacks[i] === null ? " NOT NULL" : ""}`).join("")}) STRICT, WITHOUT ROWID;`);
 	database.exec(
 		"CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT, WITHOUT ROWID",
 	);
@@ -140,19 +139,21 @@ export function writePostcodeAreas(
 		`INSERT INTO postcode_area_set VALUES (${marks(columns.length + 1)})`,
 	);
 	const addPostcode = database.prepare(
-		`INSERT INTO postcode_next VALUES (${marks(postcodeFields.length + 3 + columns.length)})`,
+		`INSERT INTO postcode VALUES (${marks(postcodeFields.length + 3 + columns.length)})`,
 	);
 	// Each distinct combination of areas is stored once, numbered in
 	// first-seen postcode order. A map is cheaper than a unique index
 	// over every area column, which SQLite would not enforce for nulls.
 	const setIds = new Map<string, number>();
+	// Read the attached index directly and write the published table once.
 	const readPostcodes = database.prepare(
-		`SELECT ${postcodeFields.join(",")} FROM postcode WHERE ${postcodeDistrictWhere} ORDER BY postcode`,
+		`SELECT ${postcodeFields.join(",")} FROM postcode_component.postcode WHERE ${postcodeDistrictWhere} ORDER BY postcode`,
 	);
+	readPostcodes.setReturnArrays(true);
 	const readDistrict = preparePostcodeAreaDistrictReader(
 		database,
 		artifact,
-		"postcode_next",
+		"postcode",
 	);
 	for (const entry of artifact.shards) {
 		const text = readShard(entry.path);
@@ -172,7 +173,7 @@ export function writePostcodeAreas(
 			entry.district,
 			`${entry.district}\x7f`,
 			entry.district.length + 3,
-		);
+		) as unknown as SQLOutputValue[][];
 		if (
 			rows.length !== postcodeEntry.postcodes ||
 			Object.keys(shard.releases).length !== columns.length
@@ -210,10 +211,10 @@ export function writePostcodeAreas(
 		});
 		const areas = new Array<number | null>(columns.length);
 		const distances = new Array<number | null>(columns.length);
-		for (const [position, row] of rows.entries()) {
-			const values: SQLInputValue[] = postcodeFields.map(
-				(field) => row[field]!,
-			);
+		for (const [
+			position,
+			[postcode, easting, northing, ...fields],
+		] of rows.entries()) {
 			for (
 				let releasePosition = 0;
 				releasePosition < releaseValues.length;
@@ -269,10 +270,10 @@ export function writePostcodeAreas(
 				addSet.run(setId, ...areas);
 			}
 			const point =
-				row.easting !== null && row.northing !== null
+				easting !== null && northing !== null
 					? parseLookupCoordinate("EPSG:27700", {
-							easting: String(row.easting),
-							northing: String(row.northing),
+							easting: String(easting),
+							northing: String(northing),
 						})
 					: null;
 			if (point === undefined)
@@ -283,10 +284,12 @@ export function writePostcodeAreas(
 			const longitude = point ? Math.round(point.lng * 1e6) : null;
 			coordinateValues.push(latitude, longitude);
 			addPostcode.run(
-				...values.slice(0, 3),
+				postcode!,
+				easting!,
+				northing!,
 				latitude,
 				longitude,
-				...values.slice(3),
+				...fields,
 				setId,
 				...distances,
 			);
@@ -298,7 +301,6 @@ export function writePostcodeAreas(
 			sha256(JSON.stringify(coordinateValues)),
 		);
 	}
-	database.exec(`DROP TABLE postcode; ALTER TABLE postcode_next RENAME TO postcode;
-		CREATE VIEW postcode_decoded AS SELECT ${postcodeFields.map((field) => `p.${field}`).join(", ")}, p.latitude_microdegrees / 1000000.0 AS latitude, p.longitude_microdegrees / 1000000.0 AS longitude${columns.map((c, i) => `, s.${quote(c.area)}, ${distanceExpression(columns, fallbacks, i)} AS ${quote(c.distance)}`).join("")}${columns.map((c, i) => `, a${i}.code AS ${quote(c.area.replace(/_area_id$/, "_code"))}`).join("")} FROM postcode p JOIN postcode_area_set s ON s.id = p.area_set_id ${columns.map((c, i) => `LEFT JOIN area_version v${i} ON v${i}.id = s.${quote(c.area)} LEFT JOIN area a${i} ON a${i}.id = v${i}.area_id`).join(" ")};
+	database.exec(`CREATE VIEW postcode_decoded AS SELECT ${postcodeFields.map((field) => `p.${field}`).join(", ")}, p.latitude_microdegrees / 1000000.0 AS latitude, p.longitude_microdegrees / 1000000.0 AS longitude${columns.map((c, i) => `, s.${quote(c.area)}, ${distanceExpression(columns, fallbacks, i)} AS ${quote(c.distance)}`).join("")}${columns.map((c, i) => `, a${i}.code AS ${quote(c.area.replace(/_area_id$/, "_code"))}`).join("")} FROM postcode p JOIN postcode_area_set s ON s.id = p.area_set_id ${columns.map((c, i) => `LEFT JOIN area_version v${i} ON v${i}.id = s.${quote(c.area)} LEFT JOIN area a${i} ON a${i}.id = v${i}.area_id`).join(" ")};
 		CREATE VIEW postcode_area_match_decoded AS SELECT m.*, r.geography, r.boundary_release, a.code, v.name FROM postcode_area_match m JOIN postcode_area_release r ON r.position = m.release_position JOIN area_version v ON v.id = m.area_id JOIN area a ON a.id = v.area_id;`);
 }
