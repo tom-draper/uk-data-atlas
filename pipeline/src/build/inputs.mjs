@@ -5,12 +5,12 @@ import {
 	SOURCES,
 	sourceDir,
 	sourceInput,
-} from "../packages/datasets/src/declaration/sources.ts";
-import { PLACE_LOOKUPS } from "../packages/datasets/src/data/gazetteer/places.ts";
+} from "../../../packages/datasets/src/declaration/sources.ts";
+import { PLACE_LOOKUPS } from "../../../packages/datasets/src/data/gazetteer/places.ts";
 import {
 	BOUNDARY_CATALOG,
 	propertiesAsset,
-} from "../packages/datasets/src/data/boundaries/catalog.ts";
+} from "../../../packages/datasets/src/data/boundaries/catalog.ts";
 
 const sheetInputs = new Set([
 	"xlsxSheet",

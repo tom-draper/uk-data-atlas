@@ -10,9 +10,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { createStageCache } from "@/pipeline/build-data-cache.mjs";
+import { createStageCache } from "@/pipeline/src/build/cache.mjs";
 import { planBuild, runBuild } from "@/pipeline/build-data.mjs";
-import { buildDataStages } from "@/pipeline/build-data-graph.mjs";
+import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
 import {
 	blockersOf,
 	configureStageMemory,
@@ -24,7 +24,7 @@ import {
 	searchPriorityOrder,
 	simulateSchedule,
 	stageMemoryMb,
-} from "@/pipeline/build-data-scheduler.mjs";
+} from "@/pipeline/src/build/scheduler.mjs";
 
 type Stage = {
 	name: string;

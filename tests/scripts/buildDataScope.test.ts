@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { createStageCache, stageScope } from "@/pipeline/build-data-cache.mjs";
+import { createStageCache, stageScope } from "@/pipeline/src/build/cache.mjs";
 
 type Stage = {
 	name: string;

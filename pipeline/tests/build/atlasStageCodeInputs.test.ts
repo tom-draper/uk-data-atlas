@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
-import { stageCodeFiles } from "../../build-data-code.mjs";
-import { buildDataStages } from "../../build-data-graph.mjs";
+import { stageCodeFiles } from "../../src/build/code.mjs";
+import { buildDataStages } from "../../src/build/graph.mjs";
 
 const root = resolve(import.meta.dirname, "../../..");
 

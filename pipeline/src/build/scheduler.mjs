@@ -1,5 +1,5 @@
 import { availableParallelism, totalmem } from "node:os";
-import { stageScope } from "./build-data-cache.mjs";
+import { stageScope } from "./cache.mjs";
 
 /** What a stage costs when its command sets no `--max-old-space-size`. */
 export const DEFAULT_STAGE_MEMORY_MB = 1024;

@@ -31,8 +31,6 @@ const folders = DATASET_SOURCES.map(([folder]) => folder);
 const READERS = [
 	"packages/datasets/src",
 	"pipeline/src",
-	"pipeline/build-data-inputs.mjs",
-	"pipeline/build-data-api-stages.mjs",
 	"scripts",
 	"lib/data",
 ];

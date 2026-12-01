@@ -1,8 +1,5 @@
-import { stage } from "./build-data-stage.mjs";
-import {
-	websiteBoundaryInputs,
-	websiteDatasetInputs,
-} from "./build-data-inputs.mjs";
+import { stage } from "./stage.mjs";
+import { websiteBoundaryInputs, websiteDatasetInputs } from "./inputs.mjs";
 
 const chartRegistryFiles = [
 	"lib/datasets/generated.ts",

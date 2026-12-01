@@ -1,9 +1,9 @@
-import { planWaves } from "./build-data-scheduler.mjs";
+import { planWaves } from "./scheduler.mjs";
 import {
 	formatBytes,
 	formatCount,
 	formatDuration,
-} from "../packages/atlas-db/src/buildTiming.ts";
+} from "../../../packages/atlas-db/src/buildTiming.ts";
 
 export const plural = (count, noun) =>
 	`${formatCount(count)} ${noun}${count === 1 ? "" : "s"}`;

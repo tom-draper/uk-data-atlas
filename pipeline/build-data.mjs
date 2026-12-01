@@ -1,32 +1,28 @@
 import { isMainModule } from "./src/lib/entrypoint.ts";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseBuildArgs } from "./build-data-args.mjs";
+import { parseBuildArgs } from "./src/build/args.mjs";
 import {
 	createBuildReport,
 	logBuildHeader,
 	logPlanForecast,
 	logRunProblems,
-} from "./build-data-report.mjs";
-import {
-	planBuild,
-	resolveChecks,
-	selectStages,
-} from "./build-data-select.mjs";
-import { createRunState, createStageRunner } from "./build-data-stage-run.mjs";
+} from "./src/build/report.mjs";
+import { planBuild, resolveChecks, selectStages } from "./src/build/select.mjs";
+import { createRunState, createStageRunner } from "./src/build/stage-run.mjs";
 import {
 	createDigestTracker,
 	findCurrentStages,
-} from "./build-data-digests.mjs";
-import { createStageCache } from "./build-data-cache.mjs";
-import { buildDataStages } from "./build-data-graph.mjs";
+} from "./src/build/digests.mjs";
+import { createStageCache } from "./src/build/cache.mjs";
+import { buildDataStages } from "./src/build/graph.mjs";
 import {
 	configureStageMemory,
 	priorityOrder,
 	resolveLimits,
 	runSchedule,
 	searchPriorityOrder,
-} from "./build-data-scheduler.mjs";
+} from "./src/build/scheduler.mjs";
 import {
 	buildLog,
 	formatDuration,
@@ -34,7 +30,7 @@ import {
 import { TRIAL_ENVIRONMENT } from "./src/lib/trialRun.ts";
 
 export { planBuild, resolveChecks };
-export { formatAssetTree } from "./build-data-report.mjs";
+export { formatAssetTree } from "./src/build/report.mjs";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -241,7 +237,7 @@ async function scheduleOrder({
 }
 
 const relayScript = fileURLToPath(
-	new URL("./build-data-relay.mjs", import.meta.url),
+	new URL("./src/build/relay.mjs", import.meta.url),
 );
 
 /**

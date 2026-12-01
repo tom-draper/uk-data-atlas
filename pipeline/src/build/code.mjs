@@ -3,7 +3,7 @@ import { builtinModules, createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 
 const require = createRequire(
-	new URL("../services/api/package.json", import.meta.url),
+	new URL("../../../services/api/package.json", import.meta.url),
 );
 const { buildSync } = require("esbuild");
 

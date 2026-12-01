@@ -9,10 +9,10 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { createStageCache } from "@/pipeline/build-data-cache.mjs";
+import { createStageCache } from "@/pipeline/src/build/cache.mjs";
 import { runBuild } from "@/pipeline/build-data.mjs";
-import { buildDataStages } from "@/pipeline/build-data-graph.mjs";
-import { runSchedule } from "@/pipeline/build-data-scheduler.mjs";
+import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
+import { runSchedule } from "@/pipeline/src/build/scheduler.mjs";
 
 type Stage = {
 	name: string;
@@ -215,9 +215,9 @@ test("recording queue timings leaves every stage cache key alone", async () => {
 
 test("no stage depends on the scheduler files, so scheduling changes cannot change its key", () => {
 	const scheduling = [
-		"build-data-scheduler",
-		"build-data-stage-run",
-		"build-data-report",
+		"pipeline/src/build/scheduler.mjs",
+		"pipeline/src/build/stage-run.mjs",
+		"pipeline/src/build/report.mjs",
 	];
 	for (const entry of buildDataStages as Array<
 		Stage & { codeInputs?: string[] }

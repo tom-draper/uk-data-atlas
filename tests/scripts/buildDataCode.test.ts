@@ -1,4 +1,4 @@
-import { buildDataStages } from "@/pipeline/build-data-graph.mjs";
+import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import {
@@ -12,11 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { onTestFinished, test } from "vitest";
-import {
-	stageCodeFiles,
-	stageCodeInputs,
-} from "@/pipeline/build-data-code.mjs";
-import { createStageCache } from "@/pipeline/build-data-cache.mjs";
+import { stageCodeFiles, stageCodeInputs } from "@/pipeline/src/build/code.mjs";
+import { createStageCache } from "@/pipeline/src/build/cache.mjs";
 import { runBuild } from "@/pipeline/build-data.mjs";
 
 function fixture() {
@@ -134,7 +131,7 @@ test("package versions, runner edits and lockfile changes affect only relevant k
 	);
 	assert.deepEqual(await run(), ["alpha", "beta", "report"]);
 	write("pnpm-lock.yaml", "unrelated package changed");
-	write("pipeline/build-data-cache.mjs", "runner changed");
+	write("pipeline/src/build/cache.mjs", "runner changed");
 	assert.deepEqual(await run(), []);
 	write(
 		"node_modules/example/package.json",

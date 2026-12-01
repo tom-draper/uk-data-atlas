@@ -1,4 +1,4 @@
-import { STAMP_DIRECTORY } from "./src/storage/stageStamp.ts";
+import { STAMP_DIRECTORY } from "../storage/stageStamp.ts";
 
 // What a stage's code includes beyond the files its entry point imports. A
 // stage that declares `codeInputs` replaces this list, so one that does not

@@ -1,13 +1,10 @@
-import {
-	DEFAULT_STAGE_WEIGHT_MS,
-	NEEDS_FULL_RUN,
-} from "./build-data-scheduler.mjs";
-import { TRIAL_EXIT_CODE } from "./src/lib/trialRun.ts";
-import { plural } from "./build-data-report.mjs";
+import { DEFAULT_STAGE_WEIGHT_MS, NEEDS_FULL_RUN } from "./scheduler.mjs";
+import { TRIAL_EXIT_CODE } from "../lib/trialRun.ts";
+import { plural } from "./report.mjs";
 import {
 	formatCount,
 	formatDuration,
-} from "../packages/atlas-db/src/buildTiming.ts";
+} from "../../../packages/atlas-db/src/buildTiming.ts";
 
 /** What the stages did this build, read once they have been settled and run. */
 export function createRunState() {

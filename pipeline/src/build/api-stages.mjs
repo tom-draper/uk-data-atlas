@@ -1,5 +1,5 @@
-import { sourcesMatchRelease } from "../scripts/data-release.mjs";
-import { stage, checkStage } from "./build-data-stage.mjs";
+import { sourcesMatchRelease } from "../../../scripts/data-release.mjs";
+import { stage, checkStage } from "./stage.mjs";
 import {
 	countyShapeInputs,
 	datasetInputs,
@@ -16,7 +16,7 @@ import {
 	censusSmallAreaInputs,
 	crosswalkWeightInputs,
 	postcodeInputs,
-} from "./build-data-inputs.mjs";
+} from "./inputs.mjs";
 
 // Checked-in files the registry stages generate. Other stages import them.
 const catalogueRegistry = "packages/datasets/src/data/catalog";
