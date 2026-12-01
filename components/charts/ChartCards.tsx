@@ -38,6 +38,31 @@ export function hasVisibleChart(
 	return getVisibleChartDefinitions(theme, visibility).length > 0;
 }
 
+type AvailableDatasets = Datasets[keyof Datasets];
+
+/**
+ * A type's datasets with the active one swapped in where the boundary scale
+ * has moved it onto other boundaries, so a card reads the hovered area from
+ * the records the map draws. Aggregates keep reading the published records.
+ */
+export function withActiveBoundaries(
+	available: AvailableDatasets,
+	activeDataset: Dataset | null,
+): AvailableDatasets {
+	if (!available || !activeDataset) return available;
+	const entries = Object.entries(available) as [string, Dataset][];
+	const match = entries.find(
+		([, dataset]) =>
+			dataset?.type === activeDataset.type &&
+			dataset.id === activeDataset.id,
+	);
+	const boundaryOf = (dataset: Dataset) =>
+		"boundaryType" in dataset ? dataset.boundaryType : undefined;
+	if (!match || boundaryOf(match[1]) === boundaryOf(activeDataset))
+		return available;
+	return { ...available, [match[0]]: activeDataset } as AvailableDatasets;
+}
+
 export function getVisibleChartDefinitions(
 	theme: DatasetTheme,
 	visibility: Record<ChartKey, boolean>,
@@ -101,7 +126,10 @@ export default function ChartCards({
 		const Chart = presentation.component;
 		const props: ChartComponentProps = {
 			activeDataset,
-			availableDatasets: datasets[definition.type],
+			availableDatasets: withActiveBoundaries(
+				datasets[definition.type],
+				activeDataset,
+			),
 			aggregatedData: aggregatedData[definition.type + chart.key],
 			year: chart.year,
 			datasetId: chart.datasetId,
