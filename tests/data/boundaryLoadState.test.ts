@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	boundaryCoverageToLoad,
 	completedBoundaryTypes,
 	mergeBoundaryGroups,
 } from "@/lib/data/boundaries/loadState";
@@ -40,5 +41,22 @@ describe("boundary load state", () => {
 		expect(result.ward[2025]?.features[0]?.properties).toMatchObject({
 			WD24CD: "B",
 		});
+	});
+
+	it("loads whole releases once, and nothing more after", () => {
+		expect(boundaryCoverageToLoad(undefined, null)).toBe("all");
+		expect(boundaryCoverageToLoad(["E12000002"], null)).toBe("all");
+		expect(boundaryCoverageToLoad("all", ["Wales"])).toBeNull();
+	});
+
+	it("adds a location's regions to those already held", () => {
+		expect(boundaryCoverageToLoad(undefined, ["Wales"])).toEqual(["Wales"]);
+		expect(boundaryCoverageToLoad(["Wales"], ["E12000002"])).toEqual([
+			"E12000002",
+			"Wales",
+		]);
+		expect(
+			boundaryCoverageToLoad(["E12000002", "Wales"], ["Wales"]),
+		).toBeNull();
 	});
 });
