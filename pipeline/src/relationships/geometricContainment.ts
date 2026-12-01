@@ -37,8 +37,9 @@ import { validateEndpoint } from "@uk-data-atlas/relationships";
 const RETRY_PRECISIONS = [1e8, 1e6];
 
 // A pair clips in well under a second; one that runs this long has hit
-// polygon-clipping's non-terminating case.
-const CLIP_TIMEOUT_MS = 30_000;
+// polygon-clipping's non-terminating case. Each one costs the full wait
+// before its retry.
+const CLIP_TIMEOUT_MS = 10_000;
 
 export type ContainedArea = {
 	code: string;
