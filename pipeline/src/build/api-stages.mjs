@@ -715,10 +715,7 @@ export const apiStages = [
 	stage(
 		"map-resource",
 		["boundary-registry", "area-inventory", "geometry-store"],
-		[
-			"--max-old-space-size=3072",
-			"pipeline/src/stages/build-map-resource.ts",
-		],
+		["pipeline/src/stages/build-map-resource.ts"],
 		{
 			memoryMb: 8192,
 			// A cached build plans in 420 MB and reuses every release.

@@ -57,6 +57,8 @@ export async function runMapResourceJobs(
 	const results: Result[] = new Array(jobs.length);
 	const active = new Map<Worker, number>();
 	const remaining = new Set(jobs.map((_, i) => i));
+	// Leave room for buffers and other native allocations outside the heap.
+	const workerHeapMb = budget <= 4 * GIB ? 2048 : 3072;
 	let activeLarge = false;
 	let activeMemory = 0;
 	let completed = 0;
@@ -90,7 +92,9 @@ export async function runMapResourceJobs(
 					// each job with a fresh isolate and release it before
 					// admitting another job into the same memory budget.
 					const worker = new Worker(workerUrl, {
-						resourceLimits: { maxOldGenerationSizeMb: 3072 },
+						resourceLimits: {
+							maxOldGenerationSizeMb: workerHeapMb,
+						},
 					});
 					active.set(worker, index);
 					activeMemory += (jobs[index]!.large ? 4 : 2) * GIB;
