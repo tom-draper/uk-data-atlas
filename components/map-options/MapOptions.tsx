@@ -1,10 +1,10 @@
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
-import GlassOverlays from "./GlassOverlays";
-import { AppearanceControls } from "./map-options/AppearanceControls";
-import { ThemeSelector } from "./map-options/ThemeSelector";
-import type { MapOptionsChangeHandler } from "./map-options/types";
-import { useMapOptionsControls } from "./map-options/useMapOptionsControls";
+import GlassOverlays from "../panels/GlassOverlays";
+import { AppearanceControls } from "./AppearanceControls";
+import { ThemeSelector } from "./ThemeSelector";
+import type { MapOptionsChangeHandler } from "./types";
+import { useMapOptionsControls } from "./useMapOptionsControls";
 import type { MapOptions as MapOptionsState } from "@/lib/types/mapOptions";
 
 interface MapOptionsProps {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMapSession } from "@/lib/map/useMapSession";
-import MapView from "@components/MapView";
-import UIOverlay from "@components/UIOverlay";
+import MapView from "@components/atlas/MapView";
+import UIOverlay from "@components/ui-overlay/UIOverlay";
 import type { ActiveViz, Datasets } from "@lib/types";
 import type { CustomDataset } from "@/lib/types/custom";
 import type { NetworkDataset } from "@/lib/types/network";

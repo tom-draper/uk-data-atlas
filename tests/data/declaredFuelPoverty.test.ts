@@ -45,7 +45,9 @@ describe("fuel poverty declaration", () => {
 			(candidate) => candidate.type === "fuel-poverty",
 		);
 		expect(definition?.chart.key).toBe("society-fuel-poverty");
-		expect(definition?.chart.componentPath).toBe("@/components/ValueCard");
+		expect(definition?.chart.componentPath).toBe(
+			"@/components/charts/ValueCard",
+		);
 		expect(definition?.chart.card?.fromLsoas).toBeTypeOf("function");
 		expect(definition?.map?.valueFor).toBeTypeOf("function");
 		expect(definition?.coverageCountries).toEqual(["GB-ENG"]);

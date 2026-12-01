@@ -1,16 +1,16 @@
 "use client";
 
 import { formatDatasetCoverage } from "@/lib/datasets/coverage";
-import { ChartCard } from "@/components/ChartCard";
-import { ChartCardValueBar } from "@/components/ChartCardValueBar";
-import { ChartDataPlaceholder } from "@/components/ChartDataPlaceholder";
-import { MetricPill } from "@/components/MetricPill";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { ChartCardValueBar } from "@/components/charts/ChartCardValueBar";
+import { ChartDataPlaceholder } from "@/components/charts/ChartDataPlaceholder";
+import { MetricPill } from "@/components/charts/MetricPill";
 import { IncomeCardBackground } from "@/components/datasets/economy/earnings-and-income/income/IncomeCardBackground";
 import {
 	isLocalAuthorityEstimate,
 	LOCAL_AUTHORITY_ESTIMATE_NOTE,
-} from "@/components/LocalAuthorityEstimateIndicator";
-import type { ChartComponentProps } from "@/components/chartComponentTypes";
+} from "@/components/charts/LocalAuthorityEstimateIndicator";
+import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import type { ValueCardConfig } from "@/lib/datasets/valueCard";

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
-import Navigation from "@/components/Navigation";
+import Navigation from "@/components/navigation/Navigation";
 import { Sheet } from "@/components/docs/Page";
 import { PostcodePlacePage } from "@/components/places/PostcodePlacePage";
 import { PostcodeUnitPage } from "@/components/places/PostcodeUnitPage";

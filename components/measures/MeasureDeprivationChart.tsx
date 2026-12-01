@@ -1,8 +1,8 @@
 "use client";
 
-import type { ChartComponentProps } from "@/components/chartComponentTypes";
-import { ChartCard } from "@/components/ChartCard";
-import { ChartCardValueBar } from "@/components/ChartCardValueBar";
+import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { ChartCardValueBar } from "@/components/charts/ChartCardValueBar";
 import {
 	DeprivationChart,
 	type DeprivationView,

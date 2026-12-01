@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Navigation from "@/components/Navigation";
+import Navigation from "@/components/navigation/Navigation";
 import SunlitBackdrop from "@/components/docs/SunlitBackdrop";
 import { Eyebrow, Sheet } from "@/components/docs/Page";
 import { TextLink } from "@/components/docs/Prose";

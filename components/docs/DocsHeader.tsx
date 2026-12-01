@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { glassPane } from "@/lib/docs/theme";
-import GlassOverlays from "../GlassOverlays";
+import GlassOverlays from "../panels/GlassOverlays";
 
 export default function DocsHeader() {
 	const pathname = usePathname();

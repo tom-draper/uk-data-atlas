@@ -3,7 +3,7 @@
 import { RangeControl } from "@/components/controls/RangeControl";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
-import GlassOverlays from "../GlassOverlays";
+import GlassOverlays from "../panels/GlassOverlays";
 
 export function PercentageRangePanel({
 	range,

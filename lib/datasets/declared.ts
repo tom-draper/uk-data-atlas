@@ -42,7 +42,7 @@ const displayed = DATASET_DECLARATIONS.filter(
 );
 
 /** The component every declared card is drawn by. */
-export const DECLARED_CHART_COMPONENT = "@/components/ValueCard";
+export const DECLARED_CHART_COMPONENT = "@/components/charts/ValueCard";
 
 /** A declared card's key: its theme, then its id, such as `economy-claimant-count`. */
 export const declaredChartKey = (declaration: Displayed) =>

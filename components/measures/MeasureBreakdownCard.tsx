@@ -1,10 +1,10 @@
 "use client";
 
-import { ChartCard } from "@/components/ChartCard";
+import { ChartCard } from "@/components/charts/ChartCard";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
+} from "@/components/charts/ChartLoadingPlaceholder";
 import { BreakdownBars } from "@/components/measures/BreakdownBars";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import {

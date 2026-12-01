@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import Navigation from "@/components/Navigation";
+import Navigation from "@/components/navigation/Navigation";
 import { Sheet } from "@/components/docs/Page";
 import { AreaPlacePage } from "@/components/places/AreaPlacePage";
 import { NamedPlacePage } from "@/components/places/NamedPlacePage";

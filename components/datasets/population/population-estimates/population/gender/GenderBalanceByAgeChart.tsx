@@ -15,7 +15,7 @@ import {
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
+} from "@/components/charts/ChartLoadingPlaceholder";
 import { formatCount } from "@/lib/utils/formatCount";
 
 export interface GenderBalanceByAgeChartProps {

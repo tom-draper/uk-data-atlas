@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ChartComponentProps } from "@/components/chartComponentTypes";
+import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import {
 	isLocalAuthorityEstimate,
 	LOCAL_AUTHORITY_ESTIMATE_NOTE,
-} from "@/components/LocalAuthorityEstimateIndicator";
+} from "@/components/charts/LocalAuthorityEstimateIndicator";
 import { MeasureBarsCard } from "@/components/measures/MeasureBarsCard";
 import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import { areaForMeasure } from "@/lib/measures/area";

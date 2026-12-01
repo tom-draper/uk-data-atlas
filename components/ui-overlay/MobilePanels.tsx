@@ -1,8 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import TitlePane from "@components/TitlePane";
-import PanelHeader from "@components/PanelHeader";
-import GlassOverlays from "@components/GlassOverlays";
+import TitlePane from "@components/panels/TitlePane";
+import PanelHeader from "@components/panels/PanelHeader";
+import GlassOverlays from "@components/panels/GlassOverlays";
 import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
 
 interface MobilePanelsProps {

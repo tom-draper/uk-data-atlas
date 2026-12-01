@@ -11,8 +11,8 @@ import type { WardDataResolver } from "@/lib/data/boundaries/codeMapper";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
-import { ChartCard } from "@/components/ChartCard";
+} from "@/components/charts/ChartLoadingPlaceholder";
+import { ChartCard } from "@/components/charts/ChartCard";
 import { useIsDark } from "@/lib/context/ThemeContext";
 
 export function CustomDatasetCard({

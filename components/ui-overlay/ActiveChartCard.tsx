@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import ChartCards from "@components/ChartCards";
-import { ChartLoadingProvider } from "@components/ChartLoadingPlaceholder";
+import ChartCards from "@components/charts/ChartCards";
+import { ChartLoadingProvider } from "@components/charts/ChartLoadingPlaceholder";
 import TransportCards from "@components/transport/TransportCards";
 import { CustomDatasetCard } from "@components/custom/CustomDatasetCard";
 import { CHART_DATASET_DEFINITIONS } from "@/lib/datasets";

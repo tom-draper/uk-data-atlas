@@ -2,7 +2,7 @@ import { readAtlasDatasetUrls } from "@uk-data-atlas/catalogue/node";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import AtlasClient from "@/components/AtlasClient";
+import AtlasClient from "@/components/atlas/AtlasClient";
 import LoadingDisplay from "@/components/displays/LoadingDisplay";
 import {
 	atlasMapCovers,

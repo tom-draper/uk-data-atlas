@@ -11,12 +11,12 @@ import {
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
-import { ChartCard } from "@/components/ChartCard";
+} from "@/components/charts/ChartLoadingPlaceholder";
+import { ChartCard } from "@/components/charts/ChartCard";
 import {
 	isLocalAuthorityEstimate,
 	LOCAL_AUTHORITY_ESTIMATE_NOTE,
-} from "@/components/LocalAuthorityEstimateIndicator";
+} from "@/components/charts/LocalAuthorityEstimateIndicator";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import {
 	selectedAreaLadRecord,

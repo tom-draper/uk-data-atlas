@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import type { ChartComponentProps } from "@/components/chartComponentTypes";
+import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import {
 	isLocalAuthorityEstimate,
 	LOCAL_AUTHORITY_ESTIMATE_NOTE,
-} from "@/components/LocalAuthorityEstimateIndicator";
+} from "@/components/charts/LocalAuthorityEstimateIndicator";
 import { MeasureBreakdownCard } from "@/components/measures/MeasureBreakdownCard";
 import {
 	formatDatasetCoverage,

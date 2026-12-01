@@ -5,7 +5,7 @@ import AgeGroupBar from "./AgeGroupBar";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
+} from "@/components/charts/ChartLoadingPlaceholder";
 import { formatCount } from "@/lib/utils/formatCount";
 
 interface AgeDistributionChartProps {

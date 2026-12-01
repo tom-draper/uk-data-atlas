@@ -9,7 +9,7 @@ import {
 } from "@/lib/types";
 import AgeDistributionChart from "./AgeDistributionChart";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
-import { ChartCard } from "@/components/ChartCard";
+import { ChartCard } from "@/components/charts/ChartCard";
 import {
 	getAreaCachedValue,
 	getLadCachedValue,

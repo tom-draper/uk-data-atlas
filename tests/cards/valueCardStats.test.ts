@@ -421,7 +421,9 @@ describe("value card registrations", () => {
 	it("gives every chart rendered by the shared card a declaration", () => {
 		const charts = CHART_DATASET_DEFINITIONS.flatMap((definition) =>
 			getChartDefinitions(definition),
-		).filter((chart) => chart.componentPath === "@/components/ValueCard");
+		).filter(
+			(chart) => chart.componentPath === "@/components/charts/ValueCard",
+		);
 
 		expect(charts.length).toBeGreaterThan(0);
 		for (const chart of charts) expect(chart.card, chart.key).toBeDefined();
