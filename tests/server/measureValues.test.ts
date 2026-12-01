@@ -12,7 +12,7 @@ import {
 	type MeasureValuesRequest,
 } from "@uk-data-atlas/measures";
 import { closeAllReadOnlyDatabases } from "@uk-data-atlas/atlas-db";
-import { createMeasureFixture } from "../helpers/measureFixture";
+import { createMeasureFixture } from "../measures/fixture";
 import {
 	dimensionCatalogue,
 	identityDimensions,
