@@ -9,7 +9,65 @@ systemd, Nginx and Certbot.
 | ukdataatlas.com, www.ukdataatlas.com | 127.0.0.1:3000 (Next.js) |
 | api.ukdataatlas.com                  | 127.0.0.1:3001 (API)     |
 
-## Build
+## Deploy a prebuilt release
+
+Build from the intended Git revision in a Linux environment matching production.
+The build produces the Next.js application, the API bundle and their compiled
+data. Keep the raw inputs and intermediate data on the machine doing the build.
+
+```sh
+pnpm install --frozen-lockfile
+umask 022
+pnpm data:build
+pnpm --dir services/api build
+pnpm build
+```
+
+On the server, prepare a separate staging checkout at the same revision and
+run `pnpm install --frozen-lockfile` there. From the local checkout, upload
+the runtime files to staging. Select `web` or `api` when deploying a single
+service. The default is `both`.
+
+```sh
+./deploy/upload-runtime.sh /path/to/built-checkout \
+  operator@203.0.113.10 /srv/uk-data-atlas-staging both
+```
+
+The uploader uses your SSH agent or asks for a password through SSH if the
+server allows password login. For a specific key or a custom port, set
+`IdentityFile` or `Port` under an alias in `~/.ssh/config` and use the alias in
+place of `operator@203.0.113.10`. Re-run the same command to resume after an
+interrupted transfer.
+
+For repeat deployments with a fresh staging checkout, you can also use
+`node deploy/runtime-files.mjs both` as the file list for a manual rsync with
+`--link-dest=/srv/uk-data-atlas`. This allows rsync to reuse matching files
+when the live and staging directories share a filesystem.
+
+The transfer includes the built applications and their runtime data. The
+website serves its compiled public data from `public/`. Next.js starts with
+`next start` and the API starts with `node services/api/dist/serve.mjs`.
+Use alternate ports to smoke-test staging while production is serving.
+
+For the Nginx export, publish the PMTiles that the website build already placed
+under `public/data/boundaries/`. Run this from the staged checkout before
+switching the website over. `--link-dest` reuses the staged files as hard links
+when the checkout and export share a filesystem. The export retains older hash
+URLs for clients that loaded earlier manifests.
+
+```sh
+install -d -m 0755 /var/www/uk-data-atlas/boundaries
+rsync -a --include='*/' --include='*.pmtiles' --exclude='*' \
+  --link-dest="$PWD/public/data/boundaries" \
+  public/data/boundaries/ /var/www/uk-data-atlas/boundaries/
+```
+
+Switch the services to the staged release after the smoke tests pass. Keep the
+previous release available for rollback. For this deployment, PMTiles in
+`public/data/boundaries/` provide the Nginx export and the private
+`data/build/boundaries/` directory can stay on the build machine.
+
+## Build on the server
 
 Create the service account, clone the repository into `/srv/uk-data-atlas`,
 and install Node and pnpm before installing the units. Build as an operator
@@ -198,8 +256,8 @@ for operation-level diagnostics.
 
 ## Updates and operation
 
-Build the intended revision, then refresh the Nginx archive links and restart
-the affected service:
+For in-place builds, build the intended revision, then refresh the Nginx
+archive links and restart the affected service:
 
 ```sh
 node scripts/link-boundary-tiles.mts /var/www/uk-data-atlas
@@ -304,25 +362,15 @@ pages and lookups, which are in `data/build/website-assets.sqlite`.
 
 ### What the servers read
 
-About 4 GB of the roughly 10 GB under `data/build/` is read at run time. The
-rest is build intermediates, such as `modules/`, `datasets/`, `atlas-base.sqlite`,
-`crosswalk-weights/`, `weight-atoms/`, `converted-series/` and
-`website-boundaries/`, kept so the next build reruns only what changed.
-
-| Runtime file or folder               | Read by                          |
-| ------------------------------------ | -------------------------------- |
-| `atlas.sqlite`, `atlas-build.sqlite` | API and website                  |
-| `atlas-cache.sqlite`                 | API                              |
-| `atlas-assets/`                      | API                              |
-| `map-resources/`                     | API                              |
-| `artifacts/geometry-store/`          | API                              |
-| `website-assets.sqlite`              | Website                          |
-| `boundaries/`                        | Nginx, through the linked export |
+The prebuilt deployment transfers about 4 GiB from `data/build/`. The transfer
+list in `deploy/runtime-files.mjs` includes the shared SQLite databases and data
+catalogue, the website assets database, and the files used by the API's
+catalogue, map, geometry, export and evidence routes. Keep intermediates such
+as `modules/`, `datasets/`, `atlas-base.sqlite`, `crosswalk-weights/`,
+`weight-atoms/`, `converted-series/` and `website-boundaries/` on the build
+machine so the next data build can reuse them.
 
 `data/build/artifacts/atlas-release.json` pins hashes for `atlas.sqlite`,
 `atlas-build.sqlite`, `atlas-assets/`, `map-resources/` and nine catalogue files
 under `artifacts/`. It does not cover `atlas-cache.sqlite`,
-`website-assets.sqlite`, `boundaries/` or `artifacts/geometry-store/`. Building
-locally and copying only these files to the server, so that a corrected build
-can be published without an hours-long server build, is task 53 in
-`docs/database-roadmap.md`.
+`website-assets.sqlite`, `boundaries/` or `artifacts/geometry-store/`.
