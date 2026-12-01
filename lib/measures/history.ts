@@ -97,9 +97,25 @@ export function joinPeriods(
 	};
 }
 
-/** Every period of a measure's source, for every area, read once per page. */
+/**
+ * The most areas a history names in its request. Every period of a ward
+ * measure for every ward is megabytes, so a history for a location's areas
+ * asks for those alone; past this many the codes would make a URL longer
+ * than servers accept, and the whole is read instead.
+ */
+export const MAX_HISTORY_AREAS = 800;
+
+/** The areas a history for `areas` names in its request, or undefined to read every area. */
+export const historyAreas = (
+	areas: readonly string[] | undefined,
+): readonly string[] | undefined =>
+	areas?.length && areas.length <= MAX_HISTORY_AREAS
+		? [...new Set(areas)].sort()
+		: undefined;
+
+/** Every period of a measure's source, for `request.areas` or every area, read once per page. */
 export async function loadMeasureHistory(
-	request: Omit<MeasureValuesRequest, "areas" | "periods" | "parents">,
+	request: Omit<MeasureValuesRequest, "periods" | "parents">,
 ): Promise<MeasureValuesPayload> {
 	const latest = await loadMeasureValues({
 		...request,
