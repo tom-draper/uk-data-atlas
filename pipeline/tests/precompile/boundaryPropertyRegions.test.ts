@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { boundaryPropertyRegionPath } from "@uk-data-atlas/datasets";
+import {
+	ladForFeature,
+	splitPropertiesByRegion,
+} from "../../src/precompile/boundaryPropertyRegions.ts";
+
+describe("boundary property regions", () => {
+	it("serves a release's regions beside its path, keeping a host and version", () => {
+		expect(
+			boundaryPropertyRegionPath(
+				"/data/boundaries/ward/2024-05-uk-bgc/properties.json",
+				"Northern Ireland",
+			),
+		).toBe(
+			"/data/boundary-regions/ward/2024-05-uk-bgc/Northern Ireland.json",
+		);
+		expect(
+			boundaryPropertyRegionPath(
+				"https://cdn.example/data/boundaries/lsoa/2021/properties.json?v=abc",
+				"unplaced",
+			),
+		).toBe(
+			"https://cdn.example/data/boundary-regions/lsoa/2021/unplaced.json?v=abc",
+		);
+	});
+
+	it("places a ward by its own parent code before the ward lookup", () => {
+		const relations = { wardToLad: { E05000001: "E06000002" } };
+		expect(
+			ladForFeature(
+				"ward",
+				{ WD24CD: "E05000001", LAD24CD: "E06000001" },
+				relations,
+			),
+		).toBe("E06000001");
+		expect(ladForFeature("ward", { WD24CD: "E05000001" }, relations)).toBe(
+			"E06000002",
+		);
+		expect(ladForFeature("ward", { WD24CD: "E05999999" }, relations)).toBe(
+			undefined,
+		);
+	});
+
+	it("places an LSOA only through the year's lookup", () => {
+		const lsoaToLad = { E01000001: "E09000001" };
+		expect(
+			ladForFeature("lsoa", { LSOA21CD: "E01000001" }, { lsoaToLad }),
+		).toBe("E09000001");
+		expect(ladForFeature("lsoa", { LSOA21CD: "E01000001" }, {})).toBe(
+			undefined,
+		);
+	});
+
+	it("splits every feature into exactly one region, in file order", () => {
+		const features = [
+			{ code: "a", region: "E12000002" },
+			{ code: "b", region: "Wales" },
+			{ code: "c", region: null },
+			{ code: "d", region: "E12000002" },
+			{ code: "e", region: "not a region" },
+		];
+		const regions = splitPropertiesByRegion(
+			{ release: "2024", features },
+			(feature) => feature.region as string | null,
+		);
+
+		expect(regions.size).toBe(13);
+		expect(regions.get("E12000002")).toEqual({
+			release: "2024",
+			features: [features[0], features[3]],
+		});
+		expect(regions.get("Wales")!.features).toEqual([features[1]]);
+		expect(regions.get("unplaced")!.features).toEqual([
+			features[2],
+			features[4],
+		]);
+		expect(regions.get("Scotland")).toEqual({
+			release: "2024",
+			features: [],
+		});
+	});
+});

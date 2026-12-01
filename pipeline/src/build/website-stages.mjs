@@ -93,6 +93,18 @@ export const websiteStages = [
 			],
 		},
 	),
+	// The ward and LSOA properties split by region, placed through the
+	// gazetteer the dataset stage writes and the ward and LSOA lookups.
+	stage(
+		"website-boundary-regions",
+		["website-tiles", "website-lookups", "website-datasets"],
+		["--import", "tsx", "pipeline/src/stages/compile-boundary-regions.ts"],
+		{
+			writes: ["public/data/boundary-regions"],
+			outputs: ["public/data/boundary-regions"],
+			rawInputs: [],
+		},
+	),
 	stage(
 		"website-registry",
 		["website-datasets"],
