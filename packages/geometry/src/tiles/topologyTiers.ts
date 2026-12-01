@@ -132,13 +132,17 @@ export const compileTiers = (
 		isGeometryTier,
 	),
 ): Map<GeometryTier, TierGeometry> => {
+	const compileTier = tierCompiler(topology);
+	return new Map(tiers.map((tier) => [tier, compileTier(tier)]));
+};
+
+/** Reuse the vertex importance calculation across separately compiled tiers. */
+export const tierCompiler = (topology: Topology) => {
 	const maxThresholdM2 = Math.max(...Object.values(GEOMETRY_TIERS)) ** 2;
 	const importance = topology.arcs.map((arc, index) =>
 		vertexImportance(arc, topology.closed[index]!, maxThresholdM2),
 	);
-	return new Map(
-		tiers.map((tier) => [tier, compileTier(topology, tier, importance)]),
-	);
+	return (tier: GeometryTier) => compileTier(topology, tier, importance);
 };
 
 /**
