@@ -265,7 +265,9 @@ If a build fails, restart it to reuse completed checkpoints.
 Compilation defaults to at most two workers, limited by CPU count and available
 memory. The budget reserves 2 GiB for the parent plus 6 GiB per worker. Each child
 has a 4 GiB V8 heap limit. These are scheduling budgets, not hard RSS limits.
-Machines below the parallel budget use the serial compiler.
+Below the full worker budget, `data:build` can run two best-fit crosswalks at a
+time when the scheduler has two job slots and at least 4 GiB for the stage.
+The remaining crosswalks compile serially in this mode.
 
 Set `CROSSWALK_WORKERS=1` to force serial compilation. Request more workers only
 when the machine has enough available memory and CPUs:
