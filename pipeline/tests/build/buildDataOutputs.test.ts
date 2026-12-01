@@ -14,8 +14,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { createStageCache } from "@/pipeline/src/build/cache.mjs";
-import { runBuild } from "@/pipeline/build-data.mjs";
+import { createStageCache } from "../../src/build/cache.mjs";
+import { runBuild } from "../../build-data.mjs";
 
 type Stage = {
 	name: string;

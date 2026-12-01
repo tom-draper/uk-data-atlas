@@ -1,4 +1,4 @@
-import { sourceDir } from "../../packages/datasets/src/declaration/sources.ts";
+import { sourceDir } from "../../../packages/datasets/src/declaration/sources.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
@@ -14,9 +14,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { onTestFinished, test, vi } from "vitest";
-import { createStageCache } from "@/pipeline/src/build/cache.mjs";
-import { runBuild } from "@/pipeline/build-data.mjs";
-import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
+import { createStageCache } from "../../src/build/cache.mjs";
+import { runBuild } from "../../build-data.mjs";
+import { buildDataStages } from "../../src/build/graph.mjs";
 
 const sha256 = (path: string) =>
 	createHash("sha256").update(readFileSync(path)).digest("hex");

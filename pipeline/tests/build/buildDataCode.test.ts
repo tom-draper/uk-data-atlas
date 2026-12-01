@@ -1,4 +1,5 @@
-import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
+import { fileURLToPath } from "node:url";
+import { buildDataStages } from "../../src/build/graph.mjs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import {
@@ -10,11 +11,11 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { stageCodeFiles, stageCodeInputs } from "@/pipeline/src/build/code.mjs";
-import { createStageCache } from "@/pipeline/src/build/cache.mjs";
-import { runBuild } from "@/pipeline/build-data.mjs";
+import { stageCodeFiles, stageCodeInputs } from "../../src/build/code.mjs";
+import { createStageCache } from "../../src/build/cache.mjs";
+import { runBuild } from "../../build-data.mjs";
 
 function fixture() {
 	const root = mkdtempSync(join(tmpdir(), "atlas-stage-code-"));
@@ -305,7 +306,7 @@ test("atlas assembly depends on each declared component output", async () => {
 });
 
 test("production builders resolve without UI code and include declared workers and compiler sources", async () => {
-	const root = resolve(".");
+	const root = fileURLToPath(new URL("../../../", import.meta.url));
 	const files = execFileSync(
 		"git",
 		["ls-files", "--cached", "--others", "--exclude-standard"],
