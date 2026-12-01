@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import ControlPanel from "@components/panels/ControlPanel";
 import LegendPanel from "@components/legend/LegendPanel";
+import type { BoundaryScale } from "@/lib/conversion/useBoundaryScale";
 import LocationPanel from "@components/panels/LocationPanel";
 import MapOptionsPane from "@components/map-options/MapOptions";
 import { ChartPanelShell } from "@components/charts/ChartPanelShell";
@@ -92,6 +93,7 @@ interface UIOverlayProps {
 	onZoomIn: () => void;
 	onZoomOut: () => void;
 	onExport: () => void;
+	boundaryScale?: BoundaryScale | null;
 }
 
 export default function UIOverlay({
@@ -115,6 +117,7 @@ export default function UIOverlay({
 	onZoomIn,
 	onZoomOut,
 	onExport,
+	boundaryScale,
 }: UIOverlayProps) {
 	const isDesktopLayout = useIsDesktopLayout();
 	const panelContextValue = { selectedArea, selectedLocation };
@@ -165,6 +168,7 @@ export default function UIOverlay({
 			boundaryData={boundaryData}
 			location={selectedLocation}
 			datasets={datasets}
+			boundaryScale={boundaryScale}
 		/>
 	);
 

@@ -16,6 +16,8 @@ import { useIsDark } from "@/lib/context/ThemeContext";
 import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
 import GlassOverlays from "../panels/GlassOverlays";
 import LegendContent from "./LegendContent";
+import BoundaryScale from "./BoundaryScale";
+import type { BoundaryScale as Scale } from "@/lib/conversion/useBoundaryScale";
 import {
 	partyLegendItems,
 	useCategoryLegendItems,
@@ -40,6 +42,7 @@ interface LegendPanelProps {
 	boundaryData: BoundaryData;
 	location: string | null;
 	datasets: Datasets;
+	boundaryScale?: Scale | null;
 }
 
 export default function LegendPanel({
@@ -52,6 +55,7 @@ export default function LegendPanel({
 	boundaryData,
 	location,
 	datasets,
+	boundaryScale,
 }: LegendPanelProps) {
 	const controls = useLegendControls(
 		activeDataset,
@@ -227,6 +231,12 @@ export default function LegendPanel({
 					onRangeInput={controls.handleCategoryRangeInput}
 					onRangeChangeEnd={controls.handleCategoryRangeChangeEnd}
 				/>
+			)}
+
+			{boundaryScale && (
+				<div className="mt-auto">
+					<BoundaryScale scale={boundaryScale} />
+				</div>
 			)}
 		</div>
 	);
