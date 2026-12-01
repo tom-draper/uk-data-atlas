@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { findCycle, sourceFiles, specifiers } from "../helpers/sourceImports";
 
@@ -99,6 +99,30 @@ describe("package layers", () => {
 				? []
 				: [`${where}: ${target} is not declared in ${name}`];
 		});
+		expect(problems).toEqual([]);
+	});
+
+	// A file inside a folder that has an index imports the file it needs,
+	// not that index, which would import the file back and form a cycle.
+	it.each(names)("%s imports no index above its own files", (name) => {
+		const problems = sourceFiles(join(PACKAGES, name, "src")).flatMap(
+			(file) =>
+				specifiers(readFileSync(file, "utf8")).flatMap((specifier) => {
+					if (!specifier.startsWith(".")) return [];
+					const target = resolve(dirname(file), specifier);
+					const folder =
+						existsSync(target) && statSync(target).isDirectory()
+							? target
+							: /^index(\.ts)?$/.test(basename(target))
+								? dirname(target)
+								: undefined;
+					if (folder === undefined || target === file) return [];
+					const inside = !relative(folder, file).startsWith("..");
+					return inside && file !== join(folder, "index.ts")
+						? [`${relative(process.cwd(), file)}: ${specifier}`]
+						: [];
+				}),
+		);
 		expect(problems).toEqual([]);
 	});
 
