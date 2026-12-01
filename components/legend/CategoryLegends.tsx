@@ -1,7 +1,7 @@
 "use client";
 
 import type { CategoryDatasetId, MapOptions } from "@/lib/types/mapOptions";
-import { renderCategoryLegend } from "../legendUtils";
+import { renderCategoryLegend } from "./legendUtils";
 import type { CategoryDisplayData, PartyDisplayData } from "./types";
 
 interface CategoryLegendProps {

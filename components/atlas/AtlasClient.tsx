@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import MapInterface from "@components/MapInterface";
+import MapInterface from "@components/atlas/MapInterface";
 import LoadingDisplay from "@/components/displays/LoadingDisplay";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ErrorBoundary } from "@/components/displays/ErrorBoundary";
 import { useDatasets } from "@/lib/datasets/useDatasets";
 import { useRoadSafetyData } from "@/lib/data/useRoadSafetyData";
 import type { CustomDataset } from "@/lib/types/custom";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isConstituencyEstimate } from "@/components/ConstituencyEstimateIndicator";
+import { isConstituencyEstimate } from "@/components/charts/ConstituencyEstimateIndicator";
 import type { SelectedArea } from "@/lib/types";
 
 const ward: SelectedArea = {

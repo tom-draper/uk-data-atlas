@@ -1,5 +1,5 @@
 "use client";
-import packageJson from "../package.json";
+import packageJson from "../../package.json";
 import Link from "next/link";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { panelTheme } from "@/lib/ui/panelTheme";

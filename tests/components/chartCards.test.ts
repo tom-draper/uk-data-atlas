@@ -1,7 +1,7 @@
 import {
 	getVisibleChartDefinitions,
 	hasVisibleChart,
-} from "@/components/ChartCards";
+} from "@/components/charts/ChartCards";
 import type { ChartKey } from "@/lib/context/ChartVisibilityContext";
 
 const visibility = (enabled: Partial<Record<ChartKey, boolean>>) =>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { panelTheme, glassStyle } from "@/lib/ui/panelTheme";
 import GlassOverlays from "./GlassOverlays";
-import packageJson from "../package.json";
+import packageJson from "../../package.json";
 
 export default function TitlePane({
 	end,

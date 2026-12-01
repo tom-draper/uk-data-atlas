@@ -1,10 +1,10 @@
 "use client";
 
-import { ChartCard } from "@/components/ChartCard";
+import { ChartCard } from "@/components/charts/ChartCard";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
+} from "@/components/charts/ChartLoadingPlaceholder";
 import { SparklineBackground } from "@/components/measures/SparklineBackground";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { ratioSeries, readSeries } from "@/lib/measures/combine";

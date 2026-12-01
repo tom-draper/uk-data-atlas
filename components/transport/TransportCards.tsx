@@ -10,8 +10,8 @@ import { gazetteer } from "@/lib/data/gazetteer/static";
 import { getPointsInLocation } from "@/lib/map/locationPoints";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
 import { getSequentialColorForValue } from "@/lib/map/colorScale/datasetColors";
-import { ChartCard } from "@/components/ChartCard";
-import { ChartCardValueBar } from "@/components/ChartCardValueBar";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { ChartCardValueBar } from "@/components/charts/ChartCardValueBar";
 import { formatCount } from "@/lib/utils/formatCount";
 
 /** Buckets the roads layer's currently rendered features into the dataset's legend rows. */

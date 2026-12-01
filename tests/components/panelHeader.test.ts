@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { panelHeaderDetails } from "@/components/PanelHeader";
+import { panelHeaderDetails } from "@/components/panels/PanelHeader";
 import type { SelectedArea } from "@/lib/types";
 
 describe("panelHeaderDetails", () => {

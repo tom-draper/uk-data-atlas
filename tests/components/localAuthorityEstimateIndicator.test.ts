@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLocalAuthorityEstimate } from "@/components/LocalAuthorityEstimateIndicator";
+import { isLocalAuthorityEstimate } from "@/components/charts/LocalAuthorityEstimateIndicator";
 import type { SelectedArea } from "@/lib/types";
 
 const ward: SelectedArea = {

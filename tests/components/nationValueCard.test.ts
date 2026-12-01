@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import ValueCard from "@/components/ValueCard";
+import ValueCard from "@/components/charts/ValueCard";
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
 import { MapOptionsProvider } from "@/lib/context/MapOptionsContext";
 import { CHART_DATASET_DEFINITIONS } from "@/lib/datasets";

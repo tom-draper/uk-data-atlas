@@ -1,4 +1,4 @@
-import { useChartsLoading } from "@/components/ChartLoadingPlaceholder";
+import { useChartsLoading } from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { ChartContentPlaceholder } from "./ChartLoadingPlaceholder";
 

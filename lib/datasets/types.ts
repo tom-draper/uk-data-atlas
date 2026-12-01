@@ -4,7 +4,7 @@ import type { ActiveViz, VizView } from "@/lib/types/datasets";
 import type { BoundaryGeojson, DatasetTopic } from "@uk-data-atlas/datasets";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import type { ComponentType } from "react";
-import type { ChartComponentProps } from "@/components/chartComponentTypes";
+import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import type { DatasetDefinition } from "../data/catalog";
 import type { DeprivationCardConfig } from "./deprivationCard";
 import type { BarsCardConfig } from "@/lib/measures/barsConfig";
@@ -92,7 +92,7 @@ export interface ChartDefinition<
 	datasetId?: string;
 	keyBy?: "year" | "id";
 	// Declares the card for charts rendered by the shared value card
-	// (`@/components/ValueCard`) rather than a component of their own.
+	// (`@/components/charts/ValueCard`) rather than a component of their own.
 	card?: ValueCardConfig;
 	cardForOptions?(options: MapOptions): ValueCardConfig;
 	// Declares the history card for charts rendered by the shared series

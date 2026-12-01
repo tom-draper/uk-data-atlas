@@ -8,7 +8,7 @@ import {
 	type CSSProperties,
 	type ReactNode,
 } from "react";
-import { ChartLoadingBackground } from "@/components/ChartLoadingPlaceholder";
+import { ChartLoadingBackground } from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import {
 	cardClass,
@@ -20,7 +20,7 @@ import { geographyNoun } from "@/lib/places/labels";
 import {
 	useObserveCard,
 	usePrefetchCard,
-} from "@/components/ViewportGatedChart";
+} from "@/components/charts/ViewportGatedChart";
 
 /** How long the pointer rests on a card before its map data is read ahead. */
 const PREFETCH_INTENT_MS = 80;

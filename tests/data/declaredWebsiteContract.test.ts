@@ -32,7 +32,7 @@ describe("a declared dataset needs no website code of its own", () => {
 			expect(definition, declaration.id).toBeDefined();
 			for (const chart of getChartDefinitions(definition!))
 				expect(chart.componentPath, declaration.id).toMatch(
-					/^@\/components\/(ValueCard|measures\/Measure)/,
+					/^@\/components\/(charts\/ValueCard|measures\/Measure)/,
 				);
 		}
 	});

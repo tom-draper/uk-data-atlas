@@ -8,7 +8,7 @@ import {
 } from "@/lib/types";
 import GenderBalanceByAgeChart from "./GenderBalanceByAgeChart";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
-import { ChartCard } from "@/components/ChartCard";
+import { ChartCard } from "@/components/charts/ChartCard";
 import { areaInYear } from "@/lib/areas/areaInYear";
 import { formatCount } from "@/lib/utils/formatCount";
 import {

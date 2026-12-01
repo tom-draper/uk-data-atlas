@@ -11,8 +11,8 @@ import type { LadResolver } from "@/lib/areas/selectedAreaLad";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
-import { ChartCard } from "@/components/ChartCard";
+} from "@/components/charts/ChartLoadingPlaceholder";
+import { ChartCard } from "@/components/charts/ChartCard";
 import { resolvePopulationDensity } from "@/lib/population/density";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { formatCount } from "@/lib/utils/formatCount";

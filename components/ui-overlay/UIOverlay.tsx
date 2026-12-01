@@ -1,10 +1,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import ControlPanel from "@components/ControlPanel";
-import LegendPanel from "@components/LegendPanel";
-import LocationPanel from "@components/LocationPanel";
-import MapOptionsPane from "@components/MapOptions";
-import { ChartPanelShell } from "@components/ChartPanelShell";
+import ControlPanel from "@components/panels/ControlPanel";
+import LegendPanel from "@components/legend/LegendPanel";
+import LocationPanel from "@components/panels/LocationPanel";
+import MapOptionsPane from "@components/map-options/MapOptions";
+import { ChartPanelShell } from "@components/charts/ChartPanelShell";
 import type {
 	ActiveViz,
 	BoundaryData,
@@ -20,8 +20,8 @@ import type { MapManager } from "@/lib/map/manager/mapManager";
 import { CATEGORY_DATASET_TYPES } from "@/lib/datasets/categories";
 import { PanelContext } from "@/lib/context/PanelContext";
 import { ExcludedCategoriesContext } from "@/lib/context/ExcludedCategoriesContext";
-import { MobilePanels } from "./ui-overlay/MobilePanels";
-import { excludedCategoriesForMapOptions } from "./ui-overlay/excludedCategories";
+import { MobilePanels } from "./MobilePanels";
+import { excludedCategoriesForMapOptions } from "./excludedCategories";
 
 const DESKTOP_MEDIA_QUERY = "(min-width: 768px)";
 
@@ -39,14 +39,14 @@ function ChartPanelLoading() {
 	);
 }
 
-const ChartPanel = dynamic(() => import("@components/ChartPanel"), {
+const ChartPanel = dynamic(() => import("@components/charts/ChartPanel"), {
 	ssr: false,
 	loading: ChartPanelLoading,
 });
 
 // Loaded apart from the chart panel, so each layout fetches only the charts
 // it shows.
-const ActiveChartCard = dynamic(() => import("./ui-overlay/ActiveChartCard"), {
+const ActiveChartCard = dynamic(() => import("./ActiveChartCard"), {
 	ssr: false,
 });
 

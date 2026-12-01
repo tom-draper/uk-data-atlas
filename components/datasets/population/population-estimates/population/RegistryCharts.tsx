@@ -2,7 +2,7 @@
 import PopulationDensityChart from "./density/PopulationDensityChart";
 import AgeDistribution from "./age/AgeDistribution";
 import Gender from "./gender/Gender";
-import type { ChartComponentProps } from "@/components/chartComponentTypes";
+import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import type { AggregatedPopulationData, PopulationDataset } from "@/lib/types";
 
 const populationDataset = (props: ChartComponentProps) =>

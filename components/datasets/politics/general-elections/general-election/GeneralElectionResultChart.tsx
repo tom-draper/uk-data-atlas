@@ -6,12 +6,12 @@ import { ActiveViz, GeneralElectionDataset, SelectedArea } from "@lib/types";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
-import { ChartCard } from "@/components/ChartCard";
+} from "@/components/charts/ChartLoadingPlaceholder";
+import { ChartCard } from "@/components/charts/ChartCard";
 import {
 	CONSTITUENCY_ESTIMATE_NOTE,
 	isConstituencyEstimate,
-} from "@/components/ConstituencyEstimateIndicator";
+} from "@/components/charts/ConstituencyEstimateIndicator";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import {
 	PartyVotesGrid,

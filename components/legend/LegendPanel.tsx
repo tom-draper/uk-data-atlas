@@ -14,21 +14,21 @@ import type { BoundaryData } from "@uk-data-atlas/datasets";
 import type { MapManager } from "@/lib/map/manager/mapManager";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
-import GlassOverlays from "./GlassOverlays";
+import GlassOverlays from "../panels/GlassOverlays";
 import LegendContent from "./LegendContent";
 import {
 	partyLegendItems,
 	useCategoryLegendItems,
 	useLegendAggregates,
-} from "./legend/legendData";
+} from "./legendData";
 import {
 	DeclaredMeasurePanel,
 	ElectionMetricPanel,
 	LifeExpectancyKindPanel,
 	PercentageRangePanel,
-} from "./legend/LegendSupplementalPanels";
-import type { MapOptionsChangeHandler } from "./legend/types";
-import { useLegendControls } from "./legend/useLegendControls";
+} from "./LegendSupplementalPanels";
+import type { MapOptionsChangeHandler } from "./types";
+import { useLegendControls } from "./useLegendControls";
 
 interface LegendPanelProps {
 	activeDataset: Dataset | null;

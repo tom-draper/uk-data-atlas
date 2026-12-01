@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Navigation from "@/components/Navigation";
+import Navigation from "@/components/navigation/Navigation";
 import { Breadcrumbs, Card, Sheet } from "@/components/docs/Page";
 import {
 	ATLAS_LOCATIONS,

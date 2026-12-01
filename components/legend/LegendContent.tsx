@@ -8,22 +8,18 @@ import {
 	declaredMeasure,
 	formatDisplay,
 } from "@/lib/datasets/declared";
-import {
-	CategoryLegend,
-	NetworkLegend,
-	PartyLegend,
-} from "./legend/CategoryLegends";
-import { CustomLegend } from "./legend/CustomLegend";
+import { CategoryLegend, NetworkLegend, PartyLegend } from "./CategoryLegends";
+import { CustomLegend } from "./CustomLegend";
 import {
 	BrexitLegend,
 	DynamicRangeLegend,
 	MapViewLegend,
-} from "./legend/RangeLegends";
+} from "./RangeLegends";
 import type {
 	ColorRangeDatasetKey,
 	CategoryDisplayData,
 	PartyDisplayData,
-} from "./legend/types";
+} from "./types";
 import type { MapOptions } from "@/lib/types/mapOptions";
 
 interface LegendContentProps {

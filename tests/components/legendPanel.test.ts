@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import LegendPanel from "@/components/LegendPanel";
+import LegendPanel from "@/components/legend/LegendPanel";
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
 import { EMPTY_BOUNDARY_DATA } from "@/lib/data/boundaries/propertyLoader";
 import type { Dataset, Datasets, LocalElectionDataset } from "@/lib/types";

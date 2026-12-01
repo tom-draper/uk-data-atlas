@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
-} from "@/components/ChartLoadingPlaceholder";
+} from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
 
 interface ChartCardValueBarProps {

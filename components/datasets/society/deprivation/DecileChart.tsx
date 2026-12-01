@@ -1,8 +1,8 @@
 "use client";
 import type { ReactNode } from "react";
-import { ChartCardValueBar } from "@/components/ChartCardValueBar";
-import { ChartCard } from "@/components/ChartCard";
-import { useChartsLoading } from "@/components/ChartLoadingPlaceholder";
+import { ChartCardValueBar } from "@/components/charts/ChartCardValueBar";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { useChartsLoading } from "@/components/charts/ChartLoadingPlaceholder";
 import { hexToRgb, rgbToHex } from "@/lib/map/colorScale/interpolation";
 
 const LEAST_DEPRIVED = "#15803d";

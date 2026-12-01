@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Navigation from "@/components/Navigation";
+import Navigation from "@/components/navigation/Navigation";
 import { Breadcrumbs, Card, Sheet } from "@/components/docs/Page";
 import { rankingLinkClass } from "@/components/maps/RankingRowView";
 import { RankingLinks } from "@/components/maps/RankingLinks";

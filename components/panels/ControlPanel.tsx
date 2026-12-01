@@ -2,7 +2,7 @@
 import { PopulationDataset } from "@lib/types";
 import TitlePane from "./TitlePane";
 import LocationPane from "./LocationPanel";
-import MapOptions from "./MapOptions";
+import MapOptions from "../map-options/MapOptions";
 
 import { MapOptions as MapOptionsType } from "@/lib/types/mapOptions";
 

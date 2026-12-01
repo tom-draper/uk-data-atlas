@@ -9,7 +9,7 @@ import Chart3 from "@/components/datasets/politics/local-elections/local-electio
 import Chart4 from "@/components/datasets/population/population-estimates/population/PopulationDensityRegistry";
 import Chart5 from "@/components/datasets/population/population-estimates/population/PopulationAgeRegistry";
 import Chart6 from "@/components/datasets/population/population-estimates/population/PopulationGenderRegistry";
-import Chart7 from "@/components/ValueCard";
+import Chart7 from "@/components/charts/ValueCard";
 import Chart8 from "@/components/measures/MeasureBreakdownChart";
 import Chart9 from "@/components/measures/MeasureSeriesChart";
 import Chart10 from "@/components/measures/MeasureDeprivationChart";
