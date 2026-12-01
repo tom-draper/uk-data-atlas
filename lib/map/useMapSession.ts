@@ -19,6 +19,7 @@ import { MAP_CONFIG } from "@/lib/config/map";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import { gazetteer } from "@lib/data/gazetteer/static";
 import { useBoundaryScale } from "@/lib/conversion/useBoundaryScale";
+import type { ScaleGeography } from "@/lib/conversion/types";
 
 type MapSessionOptions = {
 	datasets: Datasets;
@@ -96,7 +97,7 @@ export function useMapSession({
 		],
 	);
 	// The boundary scale can redraw a declared dataset on another boundary set.
-	const { dataset: activeDataset, scale: boundaryScale } = useBoundaryScale(
+	const { dataset: activeDataset, scale: scaleState } = useBoundaryScale(
 		publishedDataset,
 		mapOptions,
 	);
@@ -115,6 +116,22 @@ export function useMapSession({
 		interactionHandlers.clearAreaLock();
 		mapManager?.eventHandler.clearAreaLock();
 	}, [selectedLocation, interactionHandlers, mapManager]);
+	// An area picked on one level is not drawn on another, so moving the
+	// boundary scale lets go of it.
+	const boundaryScale = useMemo(
+		() =>
+			scaleState && {
+				...scaleState,
+				select: (geography: ScaleGeography) => {
+					if (geography !== scaleState.current) {
+						interactionHandlers.clearAreaLock();
+						mapManager?.eventHandler.clearAreaLock();
+					}
+					scaleState.select(geography);
+				},
+			},
+		[scaleState, interactionHandlers, mapManager],
+	);
 	const { onLocationClick, onZoomIn, onZoomOut, onExport } = useMapCamera(
 		mapRef,
 		selectedLocation,
