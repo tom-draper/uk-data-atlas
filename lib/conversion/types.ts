@@ -1,0 +1,63 @@
+/**
+ * A declared dataset's map measure moved onto another boundary set from the
+ * converted series the build already holds. Shared by the server reader and
+ * the boundary scale control.
+ */
+
+/** The boundary sets a converted view can sit on, smallest areas first. */
+export const SCALE_GEOGRAPHIES = [
+	"lsoa",
+	"ward",
+	"constituency",
+	"localAuthority",
+] as const;
+
+export type ScaleGeography = (typeof SCALE_GEOGRAPHIES)[number];
+
+/** The release each converted target is built on, and the map year that draws it. */
+export const SCALE_TARGETS = {
+	ward: { release: "2026-05-uk-bgc", boundaryYear: 2026 },
+	localAuthority: { release: "2026-05-uk-bgc", boundaryYear: 2026 },
+	constituency: { release: "2024-07-uk-bgc", boundaryYear: 2024 },
+} as const satisfies Partial<
+	Record<ScaleGeography, { release: string; boundaryYear: number }>
+>;
+
+export type ScaleTarget = keyof typeof SCALE_TARGETS;
+
+export const isScaleTarget = (value: string): value is ScaleTarget =>
+	value in SCALE_TARGETS;
+
+/** One notch on the scale, as the server describes it. */
+export type ScaleNotch =
+	| {
+			geography: ScaleTarget;
+			state: "exact" | "estimated";
+			/** Share of the target's value carried exactly, 0 to 1. */
+			exactShare: number;
+			/** Share of target areas with a value, 0 to 1. */
+			coverage: number;
+			/** How values were moved: summed, rebuilt from parts, or carried. */
+			rules: string[];
+			/** Weight bases used to split source areas, if any were split. */
+			bases: string[];
+	  }
+	| { geography: ScaleTarget; state: "unavailable"; reason: string };
+
+export type ConvertedValues = {
+	geography: ScaleTarget;
+	release: string;
+	boundaryYear: number;
+	period: string;
+	/** Area code to the display measure's value. */
+	values: Record<string, number>;
+	/** Area code to the share of its value that is estimated, where above 0. */
+	estimated: Record<string, number>;
+};
+
+export type ConversionManifest = {
+	dataset: string;
+	measure: string;
+	period: string | null;
+	notches: ScaleNotch[];
+};
