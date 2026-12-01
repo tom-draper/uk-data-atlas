@@ -22,9 +22,10 @@ import {
 	measure,
 } from "./extentContinuityMeasure.ts";
 
-// Every pair measured so far clips in well under two seconds; a clip that
-// runs this long has hit polygon-clipping's non-terminating case.
-const CLIP_TIMEOUT_MS = 30_000;
+// Every pair measured so far clips in under three seconds; a clip that runs
+// this long has hit polygon-clipping's non-terminating case. Each one costs
+// the full wait before its retry, and a cold build meets dozens.
+const CLIP_TIMEOUT_MS = 10_000;
 
 const indexAreas = (areas: Array<[string, AreaGeometry]>) =>
 	new CrosswalkSpatialIndex(
