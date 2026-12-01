@@ -62,6 +62,17 @@ function AgeDistributionChart({
 				style={{
 					contain: "layout style paint",
 				}}
+				// Each bar's tooltip is written when the pointer reaches it,
+				// not on every render: a hundred titles rewritten on each map
+				// hover cost a hundred restyles.
+				onPointerOver={(event) => {
+					const bar = (event.target as Element).closest<HTMLElement>(
+						"[data-age]",
+					);
+					if (!bar) return;
+					const age = Number(bar.dataset.age);
+					bar.title = `Age ${age}: ${formatCount(counts[age] || 0)}`;
+				}}
 			>
 				{AGE_INDICES.map((age) => {
 					const count = counts[age] || 0;
@@ -76,7 +87,7 @@ function AgeDistributionChart({
 						<div
 							key={age}
 							className="flex-1 hover:opacity-80 transition-opacity relative group"
-							title={`Age ${age}: ${formatCount(count)}`}
+							data-age={age}
 							style={{
 								height: "100%",
 							}}
