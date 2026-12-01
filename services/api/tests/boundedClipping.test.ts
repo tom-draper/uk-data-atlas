@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
-import type { MultiPolygon } from "polygon-clipping";
+import polygonClipping, { type MultiPolygon } from "polygon-clipping";
 import { BoundedClipper } from "@uk-data-atlas/geometry";
 
 const square = (west: number, east: number): MultiPolygon => [
@@ -106,6 +106,87 @@ test("waits for its result when a notification arrives before the worker message
 		assert.deepEqual(
 			separate.status === "clipped" ? separate.geometry : separate,
 			[],
+		);
+	} finally {
+		clipper.close();
+	}
+});
+
+test("trims a large operand to the small one's box without changing the result", () => {
+	// A long concave strip, so trimming leaves rings running along the box.
+	const strip: MultiPolygon = [
+		[
+			[
+				[0, 0],
+				[10, 0],
+				[10, 1],
+				[5.5, 1],
+				[5.5, 0.5],
+				[4.5, 0.5],
+				[4.5, 1],
+				[0, 1],
+				[0, 0],
+			],
+		],
+		[
+			[
+				[20, 0],
+				[21, 0],
+				[21, 1],
+				[20, 1],
+				[20, 0],
+			],
+		],
+	];
+	const block: MultiPolygon = [
+		[
+			[
+				[4, 0.25],
+				[6, 0.25],
+				[6, 0.75],
+				[4, 0.75],
+				[4, 0.25],
+			],
+		],
+	];
+	const bounds = [4, 0.25, 6, 0.75] as const;
+	const clipper = new BoundedClipper(10_000);
+	try {
+		clipper.register("strip", strip);
+		const area = (geometry: MultiPolygon) =>
+			geometry.reduce(
+				(sum, polygon) =>
+					sum +
+					polygon.reduce((ringSum, ring, index) => {
+						let twice = 0;
+						for (let at = 1; at < ring.length; at += 1)
+							twice +=
+								ring[at - 1]![0] * ring[at]![1] -
+								ring[at]![0] * ring[at - 1]![1];
+						return (
+							ringSum +
+							(index === 0 ? 1 : -1) * Math.abs(twice / 2)
+						);
+					}, 0),
+				0,
+			);
+		for (const operation of ["intersection", "difference"] as const) {
+			const trimmed = clipper.clip(operation, block, "strip", [
+				...bounds,
+			]);
+			const untrimmed = polygonClipping[operation](block, strip);
+			assert.equal(trimmed.status, "clipped");
+			if (trimmed.status !== "clipped") continue;
+			assert.ok(
+				Math.abs(area(trimmed.geometry) - area(untrimmed)) < 1e-12,
+			);
+		}
+		const inside = clipper.clip("intersection", block, "strip", [
+			...bounds,
+		]);
+		assert.ok(
+			inside.status === "clipped" &&
+				Math.abs(area(inside.geometry) - 0.75) < 1e-12,
 		);
 	} finally {
 		clipper.close();
