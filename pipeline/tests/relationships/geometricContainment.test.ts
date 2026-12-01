@@ -125,6 +125,38 @@ const measure = (root: string, abandonAfter?: number) =>
 		abandonAfter,
 	);
 
+test("normalizes overlapping child polygons wholly inside a parent", () => {
+	withFixture((root) => {
+		writeCollection(root, "parents.geojson", [
+			[
+				"P1",
+				[
+					[
+						[-D, -D],
+						[3 * D, -D],
+						[3 * D, 2 * D],
+						[-D, 2 * D],
+						[-D, -D],
+					],
+				],
+			],
+		]);
+		writeCollection(root, "children.geojson", [
+			["C1", box(0, D)],
+			["C1", box(D / 2, 1.5 * D)],
+		]);
+		assert.deepEqual(measure(root).areas, [
+			{
+				code: "C1",
+				parent: "P1",
+				share: 0.75,
+				outsideWidthM: 0,
+				relation: "within",
+			},
+		]);
+	});
+});
+
 test("places a child by what it leaves outside, not by the share inside", () => {
 	withFixture((root) => {
 		const measured = measure(root);
