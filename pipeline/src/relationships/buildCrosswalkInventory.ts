@@ -401,8 +401,8 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 	const parallelAdapters =
 		workers === 1 &&
 		process.env.CROSSWALK_WORKERS === undefined &&
-		(compactWorkers === 2 || compactWorkers === 3) &&
-		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 3584
+		compactWorkers === 2 &&
+		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 4096
 			? pending.filter(
 					(adapter) =>
 						adapter.method !== "population-overlap" &&
