@@ -9,28 +9,17 @@ import {
 } from "@uk-data-atlas/geography";
 import { readAtlasLookup } from "../atlas/atlasLookups.ts";
 import { BOUNDARY_CATALOG } from "@uk-data-atlas/datasets";
-import { getProp } from "@uk-data-atlas/datasets";
+import {
+	getProp,
+	REGION_CHUNK_KEYS,
+	type RegionChunkKey,
+} from "@uk-data-atlas/datasets";
 import {
 	codeKeyedFieldsFor,
 	type DatasetPayloadLayout,
 } from "@uk-data-atlas/datasets";
 import { aggregatePopulation } from "@uk-data-atlas/datasets";
 import { readBaseDatasetInput } from "../catalog/baseDatasetInput.ts";
-const REGION_CHUNK_KEYS = [
-	"E12000001",
-	"E12000002",
-	"E12000003",
-	"E12000004",
-	"E12000005",
-	"E12000006",
-	"E12000007",
-	"E12000008",
-	"E12000009",
-	"Scotland",
-	"Wales",
-	"Northern Ireland",
-] as const;
-type RegionChunkKey = (typeof REGION_CHUNK_KEYS)[number];
 
 type DatasetPayload = Record<
 	string,
