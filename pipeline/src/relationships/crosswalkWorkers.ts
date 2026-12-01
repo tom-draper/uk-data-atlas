@@ -48,6 +48,7 @@ export const compileCrosswalksInWorkers = async ({
 	adapters,
 	prior = new Map(),
 	workers,
+	slotsFor = () => 1,
 	onCompiled,
 }: {
 	repositoryRoot: string;
@@ -55,6 +56,7 @@ export const compileCrosswalksInWorkers = async ({
 	adapters: CrosswalkAdapter[];
 	prior?: ReadonlyMap<string, CrosswalkDependency>;
 	workers: number;
+	slotsFor?: (adapter: CrosswalkAdapter) => number;
 	onCompiled: (artifact: CrosswalkArtifact, seconds: number) => void;
 }): Promise<void> => {
 	if (!Number.isSafeInteger(workers) || workers < 1)
@@ -76,11 +78,14 @@ export const compileCrosswalksInWorkers = async ({
 	}
 	if (adapters.length === 0) return;
 	const available = new Map([...prior].filter(([id]) => !byId.has(id)));
-	const pending = [...adapters];
+	const pending = adapters.map((adapter) => ({
+		adapter,
+		slots: slotsFor(adapter),
+	}));
 	const slots: Array<{
 		child: ChildProcess;
 		ready: boolean;
-		task?: CrosswalkAdapter;
+		task?: (typeof pending)[number];
 	}> = [];
 	let settled = false;
 	try {
@@ -94,16 +99,25 @@ export const compileCrosswalksInWorkers = async ({
 			const pump = () => {
 				if (settled) return;
 				try {
+					let free =
+						workers -
+						slots.reduce(
+							(used, slot) => used + (slot.task?.slots ?? 0),
+							0,
+						);
 					for (const slot of slots) {
 						if (!slot.ready || slot.task) continue;
 						const index = pending.findIndex(
-							(adapter) =>
-								adapter.method !== "population-overlap" ||
-								available.has(adapter.pairs),
+							({ adapter, slots }) =>
+								slots <= free &&
+								(adapter.method !== "population-overlap" ||
+									available.has(adapter.pairs)),
 						);
 						if (index < 0) continue;
-						const adapter = pending.splice(index, 1)[0]!;
-						slot.task = adapter;
+						const task = pending.splice(index, 1)[0]!;
+						const { adapter } = task;
+						slot.task = task;
+						free -= task.slots;
 						const work: CrosswalkWork = { adapter };
 						if (adapter.method === "population-overlap")
 							work.pairs = available.get(adapter.pairs)!;
@@ -153,7 +167,7 @@ export const compileCrosswalksInWorkers = async ({
 					if (!settled)
 						fail(
 							new Error(
-								`Crosswalk worker exited (${signal ?? code})${slot.task ? ` compiling ${slot.task.id}` : ""}.`,
+								`Crosswalk worker exited (${signal ?? code})${slot.task ? ` compiling ${slot.task.adapter.id}` : ""}.`,
 							),
 						);
 				});
@@ -165,7 +179,7 @@ export const compileCrosswalksInWorkers = async ({
 							pump();
 							return;
 						}
-						if (!slot.task || message.id !== slot.task.id)
+						if (!slot.task || message.id !== slot.task.adapter.id)
 							throw new Error(
 								"Crosswalk worker returned an unexpected task.",
 							);
