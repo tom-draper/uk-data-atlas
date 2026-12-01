@@ -38,6 +38,7 @@ export const GENERAL_PARTIES = [
 	"green",
 	"brx",
 	"other",
+	"ruk",
 ] as const;
 export type Party = (typeof GENERAL_PARTIES)[number];
 /** Parties whose local candidates stand in for their general election vote. */
@@ -90,6 +91,8 @@ export type Partition = {
 	changed: Set<string>;
 	/** Old seats split between more than one new seat. */
 	split: Set<string>;
+	/** Piece index per atom, when retained for ward estimates. */
+	pieceOf?: Int32Array;
 };
 
 const isUsable = (votes: Votes) => {
@@ -106,15 +109,17 @@ const isUsable = (votes: Votes) => {
 	return total > 0 && standing >= 2 && main / total >= 0.5;
 };
 
-const distance = (period: string) =>
-	Math.abs(Date.parse(period) - Date.parse(GENERAL_DAY));
-
 /** Group the atoms into pieces, choosing each atom's local unit a priori. */
 export const partition = (
 	inputs: NotionalInputs,
 	covariates: Covariates,
+	wardDay?: string,
 ): Partition => {
 	const n = inputs.atoms;
+	const day = Date.parse(wardDay ?? GENERAL_DAY);
+	const distance = (period: string) => Math.abs(Date.parse(period) - day);
+	const pieceOf =
+		wardDay === undefined ? undefined : new Int32Array(n).fill(-1);
 	const sources = [...inputs.local].sort(
 		(a, b) =>
 			distance(a.period) - distance(b.period) ||
@@ -159,6 +164,7 @@ export const partition = (
 	}
 	const meanAdultShare = adults / residents;
 	const byKey = new Map<string, Piece>();
+	const pieceIndex = new Map<Piece, number>();
 	for (let i = 0; i < n; i++) {
 		const old = inputs.oldSeats.area[i]!;
 		const target = inputs.newSeats.area[i]!;
@@ -186,8 +192,10 @@ export const partition = (
 							? "contest unusable"
 							: "no contest placed",
 			};
+			if (pieceOf) pieceIndex.set(piece, byKey.size);
 			byKey.set(key, piece);
 		}
+		if (pieceOf) pieceOf[i] = pieceIndex.get(piece)!;
 		const l = lsoa[i]!;
 		const share = l >= 0 ? covariates.adultShare[l]! : Number.NaN;
 		const adult =
@@ -228,7 +236,7 @@ export const partition = (
 			)
 			.map(([target]) => inputs.newSeats.codes[target]!),
 	);
-	return { units, pieces, bySeat, changed, split };
+	return { units, pieces, bySeat, changed, split, pieceOf };
 };
 
 export type SeatEstimate = {
@@ -243,6 +251,8 @@ export type SeatEstimate = {
 
 export type Estimate = {
 	seats: Map<string, SeatEstimate>;
+	/** Raked party votes before summing the pieces into seats. */
+	pieceVotes: Map<Piece, Votes>;
 	/** Per piece and party, where its spread came from. */
 	pieceSources: Map<Piece, Partial<Record<Party, Source>>>;
 };
@@ -259,6 +269,7 @@ const collect = (
 	},
 ): Estimate => {
 	const seats = new Map<string, SeatEstimate>();
+	const pieceVotes = new Map<Piece, Votes>();
 	const pieceSources = new Map<Piece, Partial<Record<Party, Source>>>();
 	for (const [seat, pieces] of parts.bySeat) {
 		if (!inputs.general.has(seat)) continue;
@@ -280,6 +291,7 @@ const collect = (
 				);
 			if (!target.origins.includes(seat)) target.origins.push(seat);
 			pieceSources.set(piece, result.sources[i]!);
+			pieceVotes.set(piece, result.votes[i]!);
 			for (const [party, value] of Object.entries(result.votes[i]!)) {
 				target.votes[party] = (target.votes[party] ?? 0) + value;
 				if (!atRisk) continue;
@@ -296,7 +308,7 @@ const collect = (
 			for (const source of ["local", "model", "uniform"] as const)
 				seat.sources[source] /= total;
 	}
-	return { seats, pieceSources };
+	return { seats, pieceVotes, pieceSources };
 };
 
 const partiesIn = (votes: Votes) =>

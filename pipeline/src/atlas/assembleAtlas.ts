@@ -47,6 +47,7 @@ import { copyConvertedSeries } from "../conversion/storeConverted.ts";
 import { copyNotionalSeries } from "../notional/copyNotional.ts";
 import { copyLocalNotionalSeries } from "../notional/local/copyLocalNotional.ts";
 import { copyNotionalMetrics } from "../notional/notionalMetrics.ts";
+import { copyWardEstimates } from "../notional/copyWardEstimates.ts";
 import { notionalPath } from "../notional/store.ts";
 import type { PostcodeAreasArtifact } from "@uk-data-atlas/geography";
 import {
@@ -267,6 +268,7 @@ export function assembleAtlas(
 				copyNotionalSeries(database, ids);
 				copyNotionalMetrics(database, ids);
 				copyLocalNotionalSeries(database, ids);
+				copyWardEstimates(database, ids);
 			}
 			// After every series is in: the default view ranks them. An atlas
 			// built without statistics has no series to rank.

@@ -167,6 +167,16 @@ export const PARTY_VOTES = measure(
 	"Votes for a party's candidates. Where a ward elects several councillors, the votes of the party's highest-polling candidate, so each voter counts once.",
 );
 
+export const PARTY_VOTE_SHARE = measure(
+	"party-vote-share",
+	"Party vote share",
+	"percent",
+	"share",
+	"ratio",
+	"Votes for a party as a percentage of valid votes.",
+	{ numerator: "party-votes", denominator: "valid-votes" },
+);
+
 export const CLAIMANTS = measure(
 	"claimants",
 	"Claimants",

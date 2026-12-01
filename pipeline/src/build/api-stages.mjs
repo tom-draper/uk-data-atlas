@@ -394,9 +394,9 @@ export const apiStages = [
 			],
 		},
 	),
-	// Notional 2019 general election results on the 2024 constituencies,
-	// shipped as modelled series. The Scottish council first preferences are
-	// read from their source file, see pipeline/src/notional/scotland.ts.
+	// Notional election results and ward estimates, shipped as modelled
+	// series. The Scottish council first preferences are read from their
+	// source file, see pipeline/src/notional/scotland.ts.
 	stage(
 		"notional-elections",
 		["atlas-sqlite", "crosswalk-weights", "weight-atoms"],
