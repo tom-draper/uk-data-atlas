@@ -170,12 +170,15 @@ export const readSqliteCrosswalk = (
 				? ["areaM2", "coverage"]
 				: basis === "population"
 					? ["population", "coverage"]
-					: []),
+					: basis === "postcodes"
+						? ["coverage"]
+						: []),
 		];
 		const targetOrder = [
 			"code",
 			"labels",
 			"weight",
+			"postcodes",
 			"population",
 			"overlapAreaM2",
 			"sourceShare",

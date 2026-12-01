@@ -6,6 +6,7 @@ export type CrosswalkMethod =
 	| "area-overlap"
 	| "population-overlap"
 	| "postcode-overlap"
+	| "postcode-area-overlap"
 	| "geometric-containment"
 	| "best-fit"
 	| "extent-continuity";
@@ -50,12 +51,20 @@ export type PostcodeOverlapWeighting = {
 	/** A pair holding less than this share of its source's measure on every basis is dropped. */
 	minimumShare: number;
 };
+export type PostcodeAreaWeighting = {
+	status: "provided";
+	basis: "postcodes" | "population";
+	normalisation: "per-source";
+	postcodeVintage: string;
+};
+
 export type CrosswalkWeighting =
 	| { status: "not-provided" }
 	| { status: "not-applicable" }
 	| AreaOverlapWeighting
 	| PopulationOverlapWeighting
-	| PostcodeOverlapWeighting;
+	| PostcodeOverlapWeighting
+	| PostcodeAreaWeighting;
 
 /** How many of a compiled release's areas a crosswalk relates to another. */
 export type ReleaseCoverage = {

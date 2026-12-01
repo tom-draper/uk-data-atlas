@@ -61,7 +61,8 @@ export const buildCrosswalkWeights = async (
 				FROM crosswalk c
 				JOIN area_release f ON f.id = c.from_release_id
 				JOIN area_release t ON t.id = c.to_release_id
-				WHERE EXISTS (SELECT 1 FROM crosswalk_edge e WHERE e.crosswalk_id = c.id AND NOT ${EXACT_EDGE_SQL})
+				WHERE c.method <> 'postcode-area-overlap'
+				AND EXISTS (SELECT 1 FROM crosswalk_edge e WHERE e.crosswalk_id = c.id AND NOT ${EXACT_EDGE_SQL})
 				ORDER BY c.id`,
 			)
 			.all() as Array<{

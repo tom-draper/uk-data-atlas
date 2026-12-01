@@ -32,7 +32,7 @@ export const targetColumn = (key: string, basis: string | null) => {
 		if (key === "weight") return "weight";
 		if (key === "sourceShare") return "source_share";
 		if (key === "targetShare") return "target_share";
-		if (key === (basis === "area" ? "overlapAreaM2" : "population"))
+		if (key === (basis === "area" ? "overlapAreaM2" : basis))
 			return "overlap";
 	}
 	if (key === "sourceShare") return "check_source_share";

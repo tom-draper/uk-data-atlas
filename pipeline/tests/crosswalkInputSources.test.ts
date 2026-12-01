@@ -35,15 +35,18 @@ test("records the actual population and postcode atom inputs with source links",
    CREATE TABLE source (id INTEGER PRIMARY KEY, publisher TEXT, url TEXT, licence TEXT, licence_url TEXT, citation TEXT);
    CREATE TABLE licence (id TEXT PRIMARY KEY); INSERT INTO licence VALUES ('ogl-3.0');
    CREATE TABLE source_licence (source_id INTEGER REFERENCES source(id), licence_id TEXT REFERENCES licence(id), PRIMARY KEY(source_id, licence_id));
-   CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, method TEXT, provenance TEXT);`);
-		const add = db.prepare("INSERT INTO crosswalk VALUES (?, ?, ?)");
+   CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, method TEXT, provenance TEXT, basis_id TEXT);`);
+		const add = db.prepare("INSERT INTO crosswalk VALUES (?, ?, ?, ?)");
 		add.run(
 			1,
 			"population-overlap",
 			JSON.stringify({ population: { input: population } }),
+			"population",
 		);
-		add.run(2, "postcode-overlap", JSON.stringify({}));
-		add.run(3, "official-lookup", JSON.stringify({}));
+		add.run(2, "postcode-overlap", JSON.stringify({}), null);
+		add.run(3, "official-lookup", JSON.stringify({}), null);
+		add.run(4, "postcode-area-overlap", JSON.stringify({}), "postcodes");
+		add.run(5, "postcode-area-overlap", JSON.stringify({}), "population");
 		writeSqliteTables(
 			db,
 			crosswalkInputSourceTables(root, IdRegistries.memory()),
@@ -69,6 +72,16 @@ test("records the actual population and postcode atom inputs with source links",
 				)
 				.get(),
 		).toMatchObject({ n: 0 });
+		expect(
+			db
+				.prepare(
+					"SELECT crosswalk_id, count(*) AS n FROM crosswalk_count_source WHERE crosswalk_id IN (4, 5) GROUP BY crosswalk_id ORDER BY crosswalk_id",
+				)
+				.all(),
+		).toEqual([
+			{ crosswalk_id: 4, n: 2 },
+			{ crosswalk_id: 5, n: 4 },
+		]);
 		expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
 	} finally {
 		db.close();
@@ -99,12 +112,13 @@ test("finds metadata for a logical population input under its themed source fold
    CREATE TABLE source (id INTEGER PRIMARY KEY, publisher TEXT, url TEXT, licence TEXT, licence_url TEXT, citation TEXT);
    CREATE TABLE licence (id TEXT PRIMARY KEY); INSERT INTO licence VALUES ('ogl-3.0');
    CREATE TABLE source_licence (source_id INTEGER REFERENCES source(id), licence_id TEXT REFERENCES licence(id), PRIMARY KEY(source_id, licence_id));
-   CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, method TEXT, provenance TEXT);`);
+	CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, method TEXT, provenance TEXT, basis_id TEXT);`);
 		const input = "census-2021-lsoa/census2021-ts001-lsoa.csv";
-		db.prepare("INSERT INTO crosswalk VALUES (?, ?, ?)").run(
+		db.prepare("INSERT INTO crosswalk VALUES (?, ?, ?, ?)").run(
 			1,
 			"population-overlap",
 			JSON.stringify({ population: { input } }),
+			"population",
 		);
 		writeSqliteTables(
 			db,

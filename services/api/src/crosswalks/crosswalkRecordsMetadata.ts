@@ -47,7 +47,7 @@ export const crosswalkRecordsMetadata = {
 	responses: {
 		"200": {
 			description:
-				"One page of matching records, or an empty array if `source` matched nothing. Bulk consumers should prefer downloading the static crosswalk artifact until an export endpoint exists. Records of an `area-overlap` crosswalk also carry each source's area and coverage and each target's weight, overlap area and shares.\n",
+				"One page of matching records, or an empty array if `source` matched nothing. Bulk consumers should prefer downloading the static crosswalk artifact until an export endpoint exists. Records of an `area-overlap` crosswalk also carry each source's area and coverage and each target's weight, overlap area and shares. Records of a `postcode-area-overlap` crosswalk include source coverage and each target's weight, overlap and shares on the selected basis.\n",
 			content: {
 				"application/json": {
 					schema: {

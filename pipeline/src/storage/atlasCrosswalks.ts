@@ -183,7 +183,11 @@ export const crosswalkTables = (
 	const basisOf = (entry: CrosswalkInventory["crosswalks"][number]) => {
 		const weighting = entry.weighting as { status: string; basis?: string };
 		if (weighting.status !== "provided") return null;
-		if (!weighting.basis || !(weighting.basis in WEIGHT_BASES))
+		if (
+			!weighting.basis ||
+			(!(weighting.basis in WEIGHT_BASES) &&
+				weighting.basis !== "postcodes")
+		)
 			throw new Error(
 				`Crosswalk ${entry.id} has unknown weight basis ${weighting.basis}`,
 			);

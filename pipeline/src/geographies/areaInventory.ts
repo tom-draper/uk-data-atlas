@@ -240,9 +240,16 @@ export const compileAreas = (
 	boundaryRegistry: BoundaryRegistry,
 	adapters: AreaAdapterManifest = {},
 	sourceAdapters: AreaSourceAdapterManifest = {},
+	generated: readonly AreaReleaseArtifact[] = [],
 ): CompiledAreas => {
 	const artifacts: AreaReleaseArtifact[] = [];
-	const releases = boundaryRegistry.releases.map((release) => {
+	const compileRelease = (release: BoundaryRegistry["releases"][number]) => {
+		const generatedArtifact = generated.find(
+			(artifact) =>
+				artifact.geography === release.geography &&
+				artifact.boundaryRelease === release.id,
+		);
+		if (generatedArtifact) return generatedArtifact;
 		const identity = releaseKey(release.geography, release.id);
 		const sourceAdapter = sourceAdapters[identity];
 		const directory = join(
@@ -265,23 +272,25 @@ export const compileAreas = (
 				reason: "No declared GeoJSON or Shapefile attribute source is available for this release.",
 			};
 		}
-		const result =
-			geoJsonPath && existsSync(geoJsonPath)
-				? compileGeoJson(
-						geoJsonPath,
-						release.geography,
-						release.id,
-						adapters[identity],
-						sourceAdapter,
-					)
-				: compileProperties(
-						dbfPath as string,
-						readDbfRecords(dbfPath as string),
-						release.geography,
-						release.id,
-						adapters[identity],
-						sourceAdapter,
-					);
+		return geoJsonPath && existsSync(geoJsonPath)
+			? compileGeoJson(
+					geoJsonPath,
+					release.geography,
+					release.id,
+					adapters[identity],
+					sourceAdapter,
+				)
+			: compileProperties(
+					dbfPath as string,
+					readDbfRecords(dbfPath as string),
+					release.geography,
+					release.id,
+					adapters[identity],
+					sourceAdapter,
+				);
+	};
+	const releases = boundaryRegistry.releases.map((release) => {
+		const result = compileRelease(release);
 		if ("areas" in result) {
 			artifacts.push(result);
 			return {
