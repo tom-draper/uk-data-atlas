@@ -15980,7 +15980,9 @@ paths:
             One page of matching records, or an empty array if \`source\` matched nothing. Bulk
             consumers should prefer downloading the static crosswalk artifact until an export endpoint
             exists. Records of an \`area-overlap\` crosswalk also carry each source's area and coverage
-            and each target's weight, overlap area and shares.
+            and each target's weight, overlap area and shares. Records of a \`postcode-area-overlap\`
+            crosswalk include source coverage and each target's weight, overlap and shares on the
+            selected basis.
           content:
             application/json:
               schema:
@@ -21507,6 +21509,9 @@ components:
         Northern Ireland wards are only in \`best-fit\` crosswalks: there are no
         Northern Ireland postcodes in the ONS Postcode Directory to place, so a
         \`postcode-overlap\` source there has no targets.
+        \`postcode-area-overlap\` apportions a postcode district or sector from
+        a named Great Britain ONSPD snapshot across an official boundary release
+        using qualifying live small-user postcode counts or estimated residents.
         \`geometric-containment\` derives a hierarchy from geometry where no
         publisher lookup carries it. \`best-fit\` names, for each child, the one
         parent holding most of its area where the two do not nest.
@@ -21520,6 +21525,7 @@ components:
           area-overlap,
           population-overlap,
           postcode-overlap,
+          postcode-area-overlap,
           geometric-containment,
           best-fit,
           extent-continuity,
@@ -21598,6 +21604,22 @@ components:
               description: >
                 The share of its source's measure a pair must hold, on some
                 basis, to be published.
+        - type: object
+          description: >
+            Weights apportion a district or sector across the targets where its
+            qualifying postcodes could be placed, using their count or estimated
+            residents. Each source's weights sum to 1 within rounding.
+          required: [status, basis, normalisation, postcodeVintage]
+          properties:
+            status:
+              const: provided
+            basis:
+              enum: [postcodes, population]
+            normalisation:
+              const: per-source
+            postcodeVintage:
+              type: string
+              description: Month of the source directory snapshot.
 
     SuppliedCountConversionEnvelope:
       allOf:
@@ -21799,12 +21821,38 @@ components:
                 clipping:
                   type: string
                   description: Clipping library and version, e.g. \`polygon-clipping@0.15.7\`.
+            - type: object
+              description: Directory snapshot, weight atoms and target placement for \`postcode-area-overlap\`.
+              required: [directoryEdition, atomsKey, inputs]
+              properties:
+                directoryEdition:
+                  type: string
+                atomsKey:
+                  type: string
+                inputs:
+                  type: array
+                  items:
+                    allOf:
+                      - $ref: "#/components/schemas/CrosswalkSide"
+                      - type: object
+                        required: [side, geometryInput]
+                        properties:
+                          side:
+                            const: to
+                          geometryInput:
+                            type: string
         validation:
           type: object
           required: [sourceNameConflicts, endpoints]
           properties:
             overlap:
               $ref: "#/components/schemas/AreaOverlapValidation"
+            sourceCount:
+              type: integer
+              description: Total districts or sectors in the source snapshot for \`postcode-area-overlap\`.
+            splitSourceCount:
+              type: integer
+              description: Districts or sectors with more than one target on this basis for \`postcode-area-overlap\`.
             sourceNameConflicts:
               type: array
               items:
@@ -22003,6 +22051,48 @@ components:
                 anyOf:
                   - $ref: "#/components/schemas/CrosswalkRecord"
                   - $ref: "#/components/schemas/AreaOverlapRecord"
+                  - $ref: "#/components/schemas/PostcodeAreaOverlapRecord"
+
+    PostcodeAreaOverlapRecord:
+      type: object
+      description: A postcode district or sector with positive overlap on the crosswalk's basis.
+      required: [source, targets]
+      properties:
+        source:
+          allOf:
+            - $ref: "#/components/schemas/CrosswalkArea"
+            - type: object
+              required: [coverage]
+              properties:
+                coverage:
+                  type: number
+                  description: Share of the source's full qualifying cohort placed on the target release, on this basis.
+                population:
+                  type: number
+                  description: Estimated residents of the full qualifying source cohort, on the population basis.
+        targets:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/CrosswalkArea"
+              - type: object
+                required: [weight, sourceShare, targetShare]
+                properties:
+                  weight:
+                    type: number
+                    description: Share of the source's placed cohort on this basis. Weights sum to 1 per source.
+                  postcodes:
+                    type: integer
+                    description: Qualifying postcodes in the overlap, on the postcode basis.
+                  population:
+                    type: number
+                    description: Estimated residents in the overlap, on the population basis.
+                  sourceShare:
+                    type: number
+                    description: Overlap as a share of the source's entire qualifying cohort on this basis.
+                  targetShare:
+                    type: number
+                    description: Overlap as a share of the target's placed atom measure on this basis.
 
     RelationshipCandidateSide:
       type: object
@@ -22580,12 +22670,12 @@ components:
             data:
               $ref: "#/components/schemas/AtlasRelease"
 ",
-    "bytes": 637183,
+    "bytes": 641298,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/yaml",
-      "etag: "sha256-dKdDZf1RZ2yj2MRRYqXjTLbAF8dwdtYNgl4uJF9EAX8"",
+      "etag: "sha256-8Mp0r0d5-cJI_tsQBDAnkwXpQrMdBmuMDyuu2Q5qcJk"",
       "vary: accept-encoding",
     ],
     "status": 200,
