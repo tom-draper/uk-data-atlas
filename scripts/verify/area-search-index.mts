@@ -8,7 +8,7 @@ import {
 import { AreaSearch, compileAreaSearchIndex } from "@uk-data-atlas/areas";
 import { atEach, type Indexed } from "@uk-data-atlas/atlas-db/search";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const inventory = readAreaInventory(root);
 const lookup = readAreaLookup(root, inventory);
 const expected = compileAreaSearchIndex(lookup, inventory.contentHash);

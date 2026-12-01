@@ -17,11 +17,11 @@ import {
 	migrateMetaText,
 	migrateSourceMeta,
 	SUPPORT_FOLDERS,
-} from "@/scripts/migrate-source-meta.mjs";
+} from "@/scripts/migrations/source-meta.mjs";
 import {
 	migrateMarker,
 	SOURCES_SINCE_MIGRATION,
-} from "@/scripts/migrate-source-layout.mjs";
+} from "@/scripts/migrations/source-layout.mjs";
 import { DATASETS } from "../data/datasetUniverse";
 import {
 	DATASET_SOURCES as ALL_DATASET_SOURCES,

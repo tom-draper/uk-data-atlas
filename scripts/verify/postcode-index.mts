@@ -5,7 +5,7 @@ import { readPostcodeIndex } from "@uk-data-atlas/atlas-loader";
 import { readSqlitePostcodeShard } from "@uk-data-atlas/places/postcodes";
 import type { PostcodeShard } from "@uk-data-atlas/geography";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const index = readPostcodeIndex(root);
 let postcodes = 0;
 for (const entry of index.artifact.shards) {

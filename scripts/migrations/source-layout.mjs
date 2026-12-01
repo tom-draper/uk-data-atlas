@@ -705,7 +705,10 @@ async function main() {
 	const dryRun = args.includes("--dry-run");
 	const root =
 		args.find((arg) => !arg.startsWith("--")) ??
-		join(dirname(dirname(fileURLToPath(import.meta.url))), "data/source");
+		join(
+			dirname(dirname(dirname(fileURLToPath(import.meta.url)))),
+			"data/source",
+		);
 	if (!existsSync(root)) {
 		console.log(`${root} does not exist, nothing to move`);
 		return;

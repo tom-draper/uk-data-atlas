@@ -60,7 +60,7 @@ function runDevCheck(fresh: boolean, compileStatus = 0) {
 const { appendFileSync } = require("node:fs");
 const args = process.argv.slice(2);
 appendFileSync(process.env.COMMAND_TRACE, JSON.stringify(args) + "\\n");
-process.exit(args.includes("scripts/verify-data.mts") ? ${fresh ? 0 : 1} : ${compileStatus});
+process.exit(args.includes("scripts/verify/data.mts") ? ${fresh ? 0 : 1} : ${compileStatus});
 `,
 	);
 	chmodSync(executable, 0o755);
@@ -89,7 +89,7 @@ test("dev startup skips compilation when website data verifies", () => {
 	const { result, commands } = runDevCheck(true);
 	expect(result.status).toBe(0);
 	expect(commands).toEqual([
-		["exec", "tsx", "scripts/verify-data.mts"],
+		["exec", "tsx", "scripts/verify/data.mts"],
 		["exec", "tsx", "scripts/build-seo-data.mts"],
 	]);
 });
@@ -98,7 +98,7 @@ test("dev startup builds missing data through the pipeline before any copy comma
 	const { result, commands } = runDevCheck(false);
 	expect(result.status).toBe(0);
 	expect(commands).toEqual([
-		["exec", "tsx", "scripts/verify-data.mts"],
+		["exec", "tsx", "scripts/verify/data.mts"],
 		["data:build"],
 	]);
 });
@@ -107,7 +107,7 @@ test("dev startup propagates compilation failure without building SEO data", () 
 	const { result, commands } = runDevCheck(false, 23);
 	expect(result.status).toBe(23);
 	expect(commands).toEqual([
-		["exec", "tsx", "scripts/verify-data.mts"],
+		["exec", "tsx", "scripts/verify/data.mts"],
 		["data:build"],
 	]);
 });
@@ -127,7 +127,7 @@ test.each([
 	(...args: string[]) => {
 		const result = spawnSync(
 			process.execPath,
-			["--import", "tsx", "scripts/verify-data.mts", ...args],
+			["--import", "tsx", "scripts/verify/data.mts", ...args],
 			{
 				encoding: "utf8",
 			},

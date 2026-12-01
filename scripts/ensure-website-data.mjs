@@ -10,7 +10,7 @@ const force = process.env.ATLAS_FORCE_DATA_BUILD === "1";
 // one is not a reason to regenerate the data.
 const fresh =
 	!force &&
-	spawnSync("pnpm", ["exec", "tsx", "scripts/verify-data.mts"], options)
+	spawnSync("pnpm", ["exec", "tsx", "scripts/verify/data.mts"], options)
 		.status === 0;
 
 if (fresh) {

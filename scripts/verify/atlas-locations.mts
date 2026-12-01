@@ -15,12 +15,12 @@ import { readAreaLookup } from "@uk-data-atlas/areas";
 import { readAreaInventory } from "@uk-data-atlas/atlas-loader";
 import { compilePlaceIndex } from "@uk-data-atlas/places";
 import { namedLocationMembersTable } from "@uk-data-atlas/areas";
-import { route } from "../services/api/src/routes";
-import { testContext } from "../services/api/tests/routeFixtures";
+import { route } from "../../services/api/src/routes";
+import { testContext } from "../../services/api/tests/routeFixtures";
 import { artifactDirectory, roundGeometry } from "@uk-data-atlas/atlas-db";
 import { geometryBounds } from "@uk-data-atlas/geography";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const digest = (value: unknown) =>
 	createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const before: NamedLocationInventory = JSON.parse(

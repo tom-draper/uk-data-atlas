@@ -26,8 +26,8 @@ import { spawn, spawnSync } from "node:child_process";
 import {
 	migrateMarker,
 	migrateSourceLayout,
-} from "./migrate-source-layout.mjs";
-import { migrateSourceMeta } from "./migrate-source-meta.mjs";
+} from "./migrations/source-layout.mjs";
+import { migrateSourceMeta } from "./migrations/source-meta.mjs";
 import {
 	buildLog,
 	elapsedSince,
@@ -623,7 +623,7 @@ async function migrateLocalLayout() {
 	const { moved, conflicts, rewrites } = await migrateSourceLayout(DATA);
 	if (conflicts.length > 0)
 		fail(
-			`Cannot move data/source to the theme layout, these paths already exist: ${conflicts.join(", ")}. Run node scripts/migrate-source-layout.mjs --dry-run`,
+			`Cannot move data/source to the theme layout, these paths already exist: ${conflicts.join(", ")}. Run node scripts/migrations/source-layout.mjs --dry-run`,
 		);
 	if (moved.length === 0 && rewrites.length === 0) return;
 	await migrateMarker(DATA, { rewrites });
@@ -637,7 +637,7 @@ async function migrateLocalMeta() {
 	const { rewrites, failed } = await migrateSourceMeta(DATA);
 	if (failed.length > 0)
 		fail(
-			`Cannot migrate these meta.json files to the dataset field: ${failed.join(", ")}. Run node scripts/migrate-source-meta.mjs --dry-run`,
+			`Cannot migrate these meta.json files to the dataset field: ${failed.join(", ")}. Run node scripts/migrations/source-meta.mjs --dry-run`,
 		);
 	if (rewrites.length === 0) return;
 	await migrateMarker(DATA, { rewrites });

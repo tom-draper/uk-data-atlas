@@ -861,7 +861,7 @@ The `location-projections` stage writes JSON shards and their inventory under
 `data/build/location-projections/` for the shared SQLite writer. They are omitted
 from the current-build manifest and removed from the API public directory. Rebuilding canonical projection inputs invalidates the local projection cache.
 
-Run `node --import tsx scripts/verify-location-projections.mts` after building to
+Run `node --import tsx scripts/verify/location-projections.mts` after building to
 compare every stored member and parent projection with its release shard.
 
 ## Compiled intermediates and who reads them
@@ -996,7 +996,7 @@ paths, analysis geographies and analysis validation live here. The
 endpoints also serve these stored bytes, preserving their hashes and ETags.
 
 Run `pnpm data:build --only geography-catalogues` to build this group and its
-prerequisites. Run `node --import tsx scripts/verify-geography-catalogues.mts`
+prerequisites. Run `node --import tsx scripts/verify/geography-catalogues.mts`
 to compare every payload with its compiler intermediate byte for byte.
 
 Boundary tiles are built in `data/build/boundaries/` for the website and
@@ -1043,7 +1043,7 @@ publishes it atomically, preserving other cache components. Successful builds re
 `services/api/public/place-index.sqlite` and both old JSON variants. No source
 release changes are needed. Rebuild with `pnpm data:build --only place-index`.
 
-Run `node --import tsx scripts/verify-place-index.mts` to compare every place,
+Run `node --import tsx scripts/verify/place-index.mts` to compare every place,
 name, label and code with freshly compiled inputs and check representative
 search results.
 
@@ -1059,7 +1059,7 @@ local cache and publishes it atomically, retaining other cache components. Succe
 variants from `services/api/public/`. The source data release excludes the cache.
 
 Rebuild with `pnpm data:build --only area-search-index`. Run
-`node --import tsx scripts/verify-area-search-index.mts` to compare every stored
+`node --import tsx scripts/verify/area-search-index.mts` to compare every stored
 code, term and posting with freshly compiled inputs, along with filtered search
 pages and exact matches. No source release changes are needed.
 
@@ -1083,7 +1083,7 @@ after success. Postcode areas remain in `atlas.sqlite`. Postcode counts have a s
 and live in `atlas-cache.sqlite`.
 
 Rebuild with `pnpm data:build --only postcode-index`. Run
-`node --import tsx scripts/verify-postcode-index.mts` to verify every postcode,
+`node --import tsx scripts/verify/postcode-index.mts` to verify every postcode,
 district hash and row count, and sample district positions. A full `pnpm data:build`
 refreshes downstream postcode-area and count outputs too. Running only the
 postcode-index stage removes the area sets and distances, so rebuild postcode-areas afterward,

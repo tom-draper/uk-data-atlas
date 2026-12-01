@@ -363,7 +363,7 @@ or `pnpm data:verify` finds its inputs changed and runs it once. A failing check
 is never recorded as passed, fails the build with a nonzero exit, and runs
 again next time. `--checks --no-cache` runs them all regardless.
 
-`pnpm build` and `pnpm dev` call only `scripts/verify-data.mts`, which checks the
+`pnpm build` and `pnpm dev` call only `scripts/verify/data.mts`, which checks the
 published files. The parity checks read build intermediates that the website
 server may not hold, and a failed check is no reason to regenerate data.
 
