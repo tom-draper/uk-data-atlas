@@ -86,6 +86,7 @@ export default function MapInterface({
 							roadSafetyDatasets={roadSafetyDatasets}
 							networkDatasets={networkDatasets}
 							onExport={session.onExport}
+							boundaryScale={session.boundaryScale}
 						/>
 					)}
 					<MapView
