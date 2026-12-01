@@ -16,6 +16,32 @@ import {
 // sweep line fails on near-coincident edges.
 const RETRY_PRECISION = 1e8;
 
+const sameGeometry = (source: AreaGeometry, target: AreaGeometry) => {
+	if (
+		!Number.isFinite(source.areaM2) ||
+		source.areaM2 <= 0 ||
+		source.areaM2 !== target.areaM2 ||
+		source.pieces.length !== target.pieces.length
+	)
+		return false;
+	return source.pieces.every(({ geometry }, polygonIndex) => {
+		const other = target.pieces[polygonIndex]!.geometry;
+		return (
+			geometry.length === other.length &&
+			geometry.every((ring, ringIndex) => {
+				const otherRing = other[ringIndex]!;
+				return (
+					ring.length === otherRing.length &&
+					ring.every(([x, y], pointIndex) => {
+						const point = otherRing[pointIndex]!;
+						return x === point[0] && y === point[1];
+					})
+				);
+			})
+		);
+	});
+};
+
 /**
  * One clip, retried at a millimetre's precision if polygon-clipping's sweep
  * line fails on near-coincident edges, or why it could not be made.
@@ -83,6 +109,12 @@ export const measure = (
 	source: AreaGeometry,
 	target: AreaGeometry,
 ): Measured | { reason: string } => {
+	if (sameGeometry(source, target))
+		return {
+			widestDifferenceM: 0,
+			sourceShare: 1,
+			targetShare: 1,
+		};
 	const measured = difference(clipper, source, target);
 	if ("reason" in measured) return measured;
 	// The overlap is what the difference leaves of the two areas.
