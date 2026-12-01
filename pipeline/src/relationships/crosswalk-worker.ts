@@ -21,7 +21,8 @@ if (!root || !outputDirectory || !process.send)
 	);
 process.on("disconnect", () => process.exit(1));
 const send = (message: CrosswalkWorkerResult) => process.send!(message);
-const { areaLookup } = readCompiledAreaLookup(artifactDirectory(root));
+// A worker needs only the area releases used by its own adapters.
+const { areaLookup } = readCompiledAreaLookup(artifactDirectory(root), 100_000);
 const compile = createCrosswalkCompiler(
 	root,
 	areaLookup,
