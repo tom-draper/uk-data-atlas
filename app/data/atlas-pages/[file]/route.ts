@@ -1,4 +1,4 @@
-import { atlasAssetResponse } from "@/lib/helpers/atlasAssetResponse";
+import { atlasAssetResponse } from "@/lib/data/atlasAssetResponse";
 
 export const runtime = "nodejs";
 

@@ -5,7 +5,7 @@ import Navigation from "@/components/Navigation";
 import { Sheet } from "@/components/docs/Page";
 import { PostcodePlacePage } from "@/components/places/PostcodePlacePage";
 import { PostcodeUnitPage } from "@/components/places/PostcodeUnitPage";
-import { decodeParam } from "@/lib/helpers/routeParams";
+import { decodeParam } from "@/lib/utils/routeParams";
 import { loadPlaceIndex } from "@/lib/places/load";
 import {
 	compactUnit,

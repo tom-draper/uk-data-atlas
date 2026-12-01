@@ -8,7 +8,7 @@ import {
 } from "@lib/types";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
 import { useExcludedCategories } from "@/lib/context/ExcludedCategoriesContext";
-import { computeLocalElectionYearData } from "@/lib/helpers/localElection";
+import { computeLocalElectionYearData } from "@/lib/elections/local";
 import LocalElectionResultChart from "./LocalElectionResultChart";
 
 interface LocalElectionRegistryChartProps {

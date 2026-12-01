@@ -1,7 +1,7 @@
 // components/GeneralElectionResultChart.tsx
 "use client";
 
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import { ActiveViz, GeneralElectionDataset, SelectedArea } from "@lib/types";
 import {
 	ChartContentPlaceholder,

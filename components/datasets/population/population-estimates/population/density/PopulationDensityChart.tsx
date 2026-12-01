@@ -1,4 +1,4 @@
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import type {
 	ActiveViz,
 	AggregatedPopulationData,
@@ -7,15 +7,15 @@ import type {
 	SelectedArea,
 } from "@/lib/types";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
-import type { LadResolver } from "@/lib/helpers/selectedAreaLad";
+import type { LadResolver } from "@/lib/areas/selectedAreaLad";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/ChartLoadingPlaceholder";
 import { ChartCard } from "@/components/ChartCard";
-import { resolvePopulationDensity } from "@/lib/helpers/populationDensity";
+import { resolvePopulationDensity } from "@/lib/population/density";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 import { getProp } from "@uk-data-atlas/datasets";
 import { BOUNDARY_CATALOG } from "@/lib/data/boundaries/catalog";
 import { featureAreaSqKm } from "@uk-data-atlas/datasets";
@@ -23,7 +23,7 @@ import {
 	formatNationCoverage,
 	useNationPopulation,
 	type NationPopulationState,
-} from "@/lib/hooks/useNationPopulation";
+} from "@/lib/population/useNationPopulation";
 import { loadCouncilDensity } from "@/lib/measures/populationDensity";
 import { useLoaded } from "@/lib/measures/useLoaded";
 import type { BoundaryType } from "@/lib/types";

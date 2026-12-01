@@ -1,7 +1,7 @@
 // components/LocalElectionResultChart.tsx
 "use client";
 
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import { LocalElectionDataset, ActiveViz } from "@lib/types";
 import {
 	ChartContentPlaceholder,

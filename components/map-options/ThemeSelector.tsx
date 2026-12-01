@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
-import { themes } from "@/lib/helpers/colorScale";
-import type { panelTheme } from "@/lib/helpers/panelTheme";
+import { themes } from "@/lib/map/colorScale";
+import type { panelTheme } from "@/lib/ui/panelTheme";
 import type { ColorTheme } from "@/lib/types/mapOptions";
 
 interface ThemeSelectorProps {

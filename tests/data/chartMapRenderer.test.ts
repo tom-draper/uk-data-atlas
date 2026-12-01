@@ -3,7 +3,7 @@ import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
 
 // The dataset definitions call the render recipes directly, so routing is
 // checked by which recipe each definition reaches for.
-vi.mock("@/lib/helpers/mapRendering", () => ({
+vi.mock("@/lib/map/rendering", () => ({
 	renderLocalElection: vi.fn(),
 	renderGeneralElection: vi.fn(),
 	renderCategories: vi.fn(),
@@ -12,7 +12,7 @@ vi.mock("@/lib/helpers/mapRendering", () => ({
 	renderPopulationView: vi.fn(),
 }));
 
-import * as rendering from "@/lib/helpers/mapRendering";
+import * as rendering from "@/lib/map/rendering";
 import { brexitConstituencyDefinition } from "@/lib/datasets/brexitConstituency";
 import { brexitDefinition } from "@/lib/datasets/brexit";
 import { CATEGORY_CHART_DEFINITIONS } from "@/lib/datasets/categories";

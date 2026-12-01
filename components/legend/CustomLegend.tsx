@@ -1,7 +1,7 @@
 "use client";
 
 import type { CustomDataset } from "@/lib/types";
-import { getSequentialColorForValue } from "@/lib/helpers/colorScale/datasetColors";
+import { getSequentialColorForValue } from "@/lib/map/colorScale/datasetColors";
 import { renderCategoryLegend } from "../legendUtils";
 import { DynamicRangeLegend, type RangeLegendControls } from "./RangeLegends";
 

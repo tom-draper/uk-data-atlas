@@ -1,4 +1,4 @@
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 // components/population/age/AgeDistribution.tsx
 import {
 	ActiveViz,
@@ -15,13 +15,13 @@ import {
 	getLadCachedValue,
 	populationAreaMappingsAvailable,
 	resolvePopulationAreaWards,
-} from "@/lib/helpers/demographicData";
-import { getAgeColor } from "@/lib/helpers/ageDistribution";
+} from "@/lib/population/demographicData";
+import { getAgeColor } from "@/lib/population/ageDistribution";
 import {
 	formatNationCoverage,
 	nationAgesMessage,
 	useNationPopulation,
-} from "@/lib/hooks/useNationPopulation";
+} from "@/lib/population/useNationPopulation";
 
 interface AgeDistributionProps {
 	dataset: PopulationDataset;

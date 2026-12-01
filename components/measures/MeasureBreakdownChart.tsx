@@ -10,13 +10,13 @@ import { MeasureBreakdownCard } from "@/components/measures/MeasureBreakdownCard
 import {
 	formatDatasetCoverage,
 	nationOutsideCoverage,
-} from "@/lib/helpers/datasetCoverage";
-import { locationCouncils } from "@/lib/helpers/locationCouncils";
+} from "@/lib/datasets/coverage";
+import { locationCouncils } from "@/lib/areas/locationCouncils";
 import { useExcludedCategories } from "@/lib/context/ExcludedCategoriesContext";
 import { areaForMeasure } from "@/lib/measures/area";
 import { areaCodesInScope } from "@/lib/measures/scope";
 import type { CodeYearResolver } from "@/lib/data/boundaries/codeMapper";
-import type { LadResolver } from "@/lib/helpers/selectedAreaLad";
+import type { LadResolver } from "@/lib/areas/selectedAreaLad";
 import type { Dataset, DatasetCoverage, ActiveViz } from "@/lib/types";
 
 type BreakdownDataset = DatasetCoverage & {

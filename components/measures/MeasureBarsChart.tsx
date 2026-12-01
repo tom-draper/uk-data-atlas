@@ -7,11 +7,11 @@ import {
 	LOCAL_AUTHORITY_ESTIMATE_NOTE,
 } from "@/components/LocalAuthorityEstimateIndicator";
 import { MeasureBarsCard } from "@/components/measures/MeasureBarsCard";
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import { areaForMeasure } from "@/lib/measures/area";
 import { areaCodesInScope } from "@/lib/measures/scope";
 import type { CodeYearResolver } from "@/lib/data/boundaries/codeMapper";
-import type { LadResolver } from "@/lib/helpers/selectedAreaLad";
+import type { LadResolver } from "@/lib/areas/selectedAreaLad";
 import type { ActiveViz, Dataset, DatasetCoverage } from "@/lib/types";
 
 type BarsDataset = DatasetCoverage & {

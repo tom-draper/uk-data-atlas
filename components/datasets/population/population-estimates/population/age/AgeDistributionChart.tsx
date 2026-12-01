@@ -1,12 +1,12 @@
 // components/population/age/AgeDistributionChart.tsx
 import { AgeGroups } from "@/lib/types";
-import { getAgeColor } from "@/lib/helpers/ageDistribution";
+import { getAgeColor } from "@/lib/population/ageDistribution";
 import AgeGroupBar from "./AgeGroupBar";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/ChartLoadingPlaceholder";
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 
 interface AgeDistributionChartProps {
 	counts: Uint32Array | number[];

@@ -7,7 +7,7 @@ import type {
 import DecileChart from "./DecileChart";
 import { EarlierEditions } from "./EarlierEditions";
 import type { EarlierEditionRow } from "@/lib/datasets/deprivationEditions";
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 import type {
 	DeprivationDetail,
 	DeprivationIndex,

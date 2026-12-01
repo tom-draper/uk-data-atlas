@@ -11,9 +11,9 @@ import type {
 	DisplaySeriesMeasure,
 } from "@uk-data-atlas/datasets";
 import { getFeatureProp } from "@/lib/types";
-import { createBoundaryAggregationSpec } from "@/lib/helpers/datasetAggregation/ports";
-import { collectBoundaryRecords } from "@/lib/helpers/datasetAggregation/numeric";
-import { formatCompactCount, formatCount } from "@/lib/helpers/formatCount";
+import { createBoundaryAggregationSpec } from "@/lib/datasets/aggregation/ports";
+import { collectBoundaryRecords } from "@/lib/datasets/aggregation/numeric";
+import { formatCompactCount, formatCount } from "@/lib/utils/formatCount";
 import type { CatalogueDataset } from "@/lib/data/catalog";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import type { ChartDatasetDefinition } from "./types.ts";

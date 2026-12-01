@@ -1,4 +1,4 @@
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 // components/population/gender/Gender.tsx
 import {
 	ActiveViz,
@@ -9,13 +9,13 @@ import {
 import GenderBalanceByAgeChart from "./GenderBalanceByAgeChart";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
 import { ChartCard } from "@/components/ChartCard";
-import { areaInYear } from "@/lib/helpers/areaInYear";
-import { formatCount } from "@/lib/helpers/formatCount";
+import { areaInYear } from "@/lib/areas/areaInYear";
+import { formatCount } from "@/lib/utils/formatCount";
 import {
 	formatNationCoverage,
 	nationAgesMessage,
 	useNationPopulation,
-} from "@/lib/hooks/useNationPopulation";
+} from "@/lib/population/useNationPopulation";
 
 const MALE_COLOR = "#60a5fa"; // blue-400, matches chart bars
 const FEMALE_COLOR = "#f472b6"; // pink-400, matches chart bars

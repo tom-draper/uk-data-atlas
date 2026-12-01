@@ -1,4 +1,4 @@
-import { readAtlasPage } from "@/lib/helpers/atlasPages";
+import { readAtlasPage } from "@/lib/data/atlasPages";
 import { atlasMapTitle, findAtlasMap } from "@/lib/atlas/pages";
 import { COUNCIL_PLACES } from "@/lib/atlas/rankings";
 import { hasRankingFor } from "@/lib/atlas/rankingPages";

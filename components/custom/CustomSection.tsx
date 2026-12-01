@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Upload } from "lucide-react";
 import { ActiveViz, CustomDataset } from "@/lib/types";
 import { AreaBank } from "@lib/data/areaBank";
-import { useMatchIndex } from "@/lib/hooks/useMatchIndex";
+import { useMatchIndex } from "@/lib/data/custom/useMatchIndex";
 import {
 	materialiseCustomImport,
 	type CustomImport,
 } from "@/lib/data/custom/import";
 import type { SelectedCustomArea } from "./types";
 import { BoundaryData } from "@uk-data-atlas/datasets";
-import { MapManager } from "@/lib/helpers/mapManager/mapManager";
+import { MapManager } from "@/lib/map/manager/mapManager";
 import type { WardDataResolver } from "@/lib/data/boundaries/codeMapper";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { CustomDatasetCard } from "./CustomDatasetCard";

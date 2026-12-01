@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 
 export type BreakdownBar = {
 	key: string;

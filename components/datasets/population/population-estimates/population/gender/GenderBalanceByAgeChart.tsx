@@ -11,12 +11,12 @@ import {
 	getLadCachedValue,
 	populationAreaMappingsAvailable,
 	resolvePopulationAreaWards,
-} from "@/lib/helpers/demographicData";
+} from "@/lib/population/demographicData";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/ChartLoadingPlaceholder";
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 
 export interface GenderBalanceByAgeChartProps {
 	dataset: PopulationDataset;

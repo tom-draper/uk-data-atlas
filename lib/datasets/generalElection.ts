@@ -1,5 +1,5 @@
-import { renderGeneralElection } from "@/lib/helpers/mapRendering";
-import { generalElectionAggregation } from "@/lib/helpers/datasetAggregation/specifications";
+import { renderGeneralElection } from "@/lib/map/rendering";
+import { generalElectionAggregation } from "@/lib/datasets/aggregation/specifications";
 import { definitionOf, generalElection } from "@uk-data-atlas/datasets";
 import type { GeneralElectionDataset } from "@uk-data-atlas/datasets";
 import type { ChartDatasetDefinition, ChartDefinition } from "./types";

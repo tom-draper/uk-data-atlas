@@ -8,12 +8,12 @@ import {
 } from "@/components/LocalAuthorityEstimateIndicator";
 import { MeasureSeriesCard } from "@/components/measures/MeasureSeriesCard";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import { areaForMeasure, wardsWithin } from "@/lib/measures/area";
 import { earlierAreas } from "@/lib/measures/earlier";
 import { areaCodesInScope } from "@/lib/measures/scope";
 import type { CodeYearResolver } from "@/lib/data/boundaries/codeMapper";
-import type { LadResolver } from "@/lib/helpers/selectedAreaLad";
+import type { LadResolver } from "@/lib/areas/selectedAreaLad";
 import type { Dataset, DatasetCoverage, ActiveViz } from "@/lib/types";
 
 type SeriesDataset = DatasetCoverage & {

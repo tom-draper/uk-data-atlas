@@ -5,14 +5,14 @@ import { useExcludedCategories } from "@/lib/context/ExcludedCategoriesContext";
 import { ActiveViz } from "@lib/types";
 import { CustomDataset } from "@/lib/types/custom";
 import { NetworkDataset } from "@/lib/types/network";
-import { MapManager } from "@/lib/helpers/mapManager/mapManager";
+import { MapManager } from "@/lib/map/manager/mapManager";
 import { gazetteer } from "@/lib/data/gazetteer/static";
-import { getPointsInLocation } from "@/lib/helpers/locationPoints";
+import { getPointsInLocation } from "@/lib/map/locationPoints";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
-import { getSequentialColorForValue } from "@/lib/helpers/colorScale/datasetColors";
+import { getSequentialColorForValue } from "@/lib/map/colorScale/datasetColors";
 import { ChartCard } from "@/components/ChartCard";
 import { ChartCardValueBar } from "@/components/ChartCardValueBar";
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 
 /** Buckets the roads layer's currently rendered features into the dataset's legend rows. */
 function useVisibleRoadBreakdown(

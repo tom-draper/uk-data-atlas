@@ -1,8 +1,5 @@
 import type { NetworkDataset } from "@/lib/types/network";
-import {
-	categoryMatch,
-	zoomInterpolate,
-} from "@/lib/helpers/mapManager/expressions";
+import { categoryMatch, zoomInterpolate } from "@/lib/map/manager/expressions";
 
 /** Colours applied directly to the OS `road_classification` tile attribute. */
 export const OS_OPEN_ROADS_CLASSIFICATION_COLORS = {

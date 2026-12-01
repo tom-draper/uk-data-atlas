@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchAtlasPage } from "@/lib/helpers/atlasData";
+import { fetchAtlasPage } from "@/lib/data/atlasData";
 import { placeKindName } from "@/lib/places/labels";
 import type {
 	PlaceIndex,

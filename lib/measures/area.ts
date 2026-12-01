@@ -5,7 +5,7 @@ import type {
 import {
 	selectedAreaLadCode,
 	type LadResolver,
-} from "@/lib/helpers/selectedAreaLad";
+} from "@/lib/areas/selectedAreaLad";
 import type { SelectedArea } from "@/lib/types";
 
 /**

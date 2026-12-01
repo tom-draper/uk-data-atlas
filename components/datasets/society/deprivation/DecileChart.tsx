@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ChartCardValueBar } from "@/components/ChartCardValueBar";
 import { ChartCard } from "@/components/ChartCard";
 import { useChartsLoading } from "@/components/ChartLoadingPlaceholder";
-import { hexToRgb, rgbToHex } from "@/lib/helpers/colorScale/interpolation";
+import { hexToRgb, rgbToHex } from "@/lib/map/colorScale/interpolation";
 
 const LEAST_DEPRIVED = "#15803d";
 const MID_DEPRIVATION = "#eab308";

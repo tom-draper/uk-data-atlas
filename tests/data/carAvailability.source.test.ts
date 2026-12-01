@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { carAvailabilityStatisticsParts } from "@uk-data-atlas/datasets";
 import { aggregateCarAvailability } from "@uk-data-atlas/datasets";
-import { collectBoundaryRecords } from "@/lib/helpers/datasetAggregation/numeric";
+import { collectBoundaryRecords } from "@/lib/datasets/aggregation/numeric";
 import { APRIL_2023_LAD_MERGERS } from "@uk-data-atlas/datasets";
 
 const HEADER =

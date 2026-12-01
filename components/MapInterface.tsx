@@ -1,6 +1,6 @@
 "use client";
 
-import { useMapSession } from "@/lib/hooks/useMapSession";
+import { useMapSession } from "@/lib/map/useMapSession";
 import MapView from "@components/MapView";
 import UIOverlay from "@components/UIOverlay";
 import type { ActiveViz, Datasets } from "@lib/types";

@@ -9,8 +9,8 @@ import {
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
 import { declaredMapView, declaredMapViews } from "@/lib/datasets/declared";
 import { CHART_DATASET_DEFINITIONS } from "@/lib/datasets/generated";
-import { populationViewValue } from "@/lib/helpers/mapRendering/population";
-import { parseVisualizationRef } from "@/lib/helpers/visualization";
+import { populationViewValue } from "@/lib/map/rendering/population";
+import { parseVisualizationRef } from "@/lib/atlas/visualization";
 
 const declared = [ethnicity, population];
 

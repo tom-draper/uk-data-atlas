@@ -1,6 +1,6 @@
 import type { BaseMapStyle } from "@/lib/config/baseMapStyles";
 import { BASE_MAP_STYLES } from "@/lib/config/baseMapStyles";
-import type { panelTheme } from "@/lib/helpers/panelTheme";
+import type { panelTheme } from "@/lib/ui/panelTheme";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import type { VisibilityToggle } from "./types";
 

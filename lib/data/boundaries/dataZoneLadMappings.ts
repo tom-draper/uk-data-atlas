@@ -1,4 +1,4 @@
-import { atlasLookupUrl } from "../../helpers/atlasData";
+import { atlasLookupUrl } from "../atlasData";
 
 /** The data zones of one release, listed under the council holding each. */
 export type DataZoneRelease = {

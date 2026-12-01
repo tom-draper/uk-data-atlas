@@ -8,9 +8,9 @@ import {
 } from "@/lib/datasets/chartSections";
 import { getChartDefinitions } from "@/lib/datasets/types";
 import { getChartPresentation } from "@/lib/datasets/generatedCharts";
-import { aggregateDataset } from "@/lib/helpers/aggregateDataset";
+import { aggregateDataset } from "@/lib/datasets/aggregation/aggregateDataset";
 import type { CodeMapper } from "@/lib/data/boundaries/codeMapper";
-import type { DatasetAggregator } from "@/lib/helpers/datasetAggregation";
+import type { DatasetAggregator } from "@/lib/datasets/aggregation";
 import type { ActiveViz, Dataset, Datasets, SelectedArea } from "@/lib/types";
 import type { BoundaryData, DatasetTheme } from "@uk-data-atlas/datasets";
 import type { ChartKey } from "@/lib/context/ChartVisibilityContext";

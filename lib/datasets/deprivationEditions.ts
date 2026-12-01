@@ -2,8 +2,8 @@ import type { SelectedArea } from "@/lib/types";
 import {
 	selectedAreaLadCode,
 	type LadResolver,
-} from "@/lib/helpers/selectedAreaLad";
-import { formatCount } from "@/lib/helpers/formatCount";
+} from "@/lib/areas/selectedAreaLad";
+import { formatCount } from "@/lib/utils/formatCount";
 import type { DeprivationCardConfig } from "./deprivationCard";
 
 /**

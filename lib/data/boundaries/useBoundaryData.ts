@@ -1,0 +1,200 @@
+// hooks/useBoundaryData.ts
+import {
+	startTransition,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import type { BoundaryData } from "@lib/types";
+import { BOUNDARY_CATALOG, type BoundaryType } from "./catalog";
+import {
+	EMPTY_BOUNDARY_DATA,
+	fetchBoundaryPropertyGroup,
+} from "./propertyLoader";
+import { completedBoundaryTypes, mergeBoundaryGroups } from "./loadState";
+import {
+	seedBoundaryMappings,
+	type BoundaryMappingTarget,
+} from "./mappingSeeder";
+import { extractWardCodes } from "./wardCodes";
+import { requiredBoundaryKey } from "../../datasets/boundaryRequirements";
+import {
+	fetchConstituencyLadOverlaps,
+	type ConstituencyLadOverlaps,
+} from "./constituencyLadOverlaps";
+import { fetchLsoaToLad } from "./lsoaLadMappings";
+import { getCachedFilteredBoundaryData } from "./locationFilter";
+import {
+	DEFAULT_VISIBILITY,
+	getVisibilitySnapshot,
+	subscribeVisibility,
+} from "../../context/ChartVisibilityContext";
+
+/**
+ * Hook to load and filter boundary data
+ * Now accepts the full codeMapper from useCodeMapper()
+ */
+export function useBoundaryData(
+	activeBoundaryType?: BoundaryType,
+	selectedLocation?: string,
+	codeMapper?: BoundaryMappingTarget,
+) {
+	const [rawData, setRawData] = useState<BoundaryData>(EMPTY_BOUNDARY_DATA);
+	const [isLoading, setIsLoading] = useState(true);
+	const [error, setError] = useState<Error | null>(null);
+	const [constituencyLadOverlaps, setConstituencyLadOverlaps] =
+		useState<ConstituencyLadOverlaps | null>(null);
+	const [lsoaToLadByYear, setLsoaToLadByYear] = useState<Record<
+		number,
+		Record<string, string>
+	> | null>(null);
+
+	// Kept separately because filtering is memoized independently of loading.
+	const getLadForWard = codeMapper?.getLadForWard;
+
+	// Only the geographies the visible charts can actually aggregate against,
+	// rather than every boundary the catalogue serves. Subscribed rather than
+	// read once, so enabling a chart loads what it needs.
+	const visibility = useSyncExternalStore(
+		subscribeVisibility,
+		getVisibilitySnapshot,
+		() => DEFAULT_VISIBILITY,
+	);
+	// Keyed by value so a dataset switch onto an already-required geography
+	// does not re-run the load and flash every chart back to its placeholder.
+	const requiredKey = requiredBoundaryKey(visibility, [activeBoundaryType]);
+	const requiredTypes = useMemo(
+		() => (requiredKey ? (requiredKey.split(",") as BoundaryType[]) : []),
+		[requiredKey],
+	);
+	const loadedTypes = useRef(new Set<BoundaryType>());
+
+	useEffect(() => {
+		let mounted = true;
+
+		const loadBoundaries = () => {
+			setIsLoading(true);
+			setError(null);
+
+			const precompiledMappings = codeMapper
+				? seedBoundaryMappings(codeMapper)
+				: Promise.resolve(false);
+
+			// Fetch only what is newly required; anything already held stays.
+			const wanted = requiredTypes;
+			const missing = wanted.filter(
+				(type) => !loadedTypes.current.has(type),
+			);
+			const overlaps = wanted.includes("constituency")
+				? fetchConstituencyLadOverlaps().catch((error) => {
+						console.warn(
+							"[boundaries] Falling back to constituency bbox filtering:",
+							error,
+						);
+						return null;
+					})
+				: Promise.resolve(null);
+			const lsoaMappings = wanted.includes("lsoa")
+				? Promise.all(
+						Object.keys(BOUNDARY_CATALOG.lsoa.vintages).map(
+							async (year) =>
+								[
+									Number(year),
+									await fetchLsoaToLad(Number(year)),
+								] as const,
+						),
+					)
+						.then((entries) => Object.fromEntries(entries))
+						.catch((error) => {
+							console.warn(
+								"[boundaries] Falling back to LSOA bbox filtering:",
+								error,
+							);
+							return null;
+						})
+				: Promise.resolve(null);
+
+			Promise.all([
+				precompiledMappings,
+				Promise.all(
+					missing.map(async (type) => {
+						const { data, failures } =
+							await fetchBoundaryPropertyGroup(type);
+						return [type, { data, failures }] as const;
+					}),
+				),
+				overlaps,
+				lsoaMappings,
+			])
+				.then(([, groups, loadedOverlaps, loadedLsoaMappings]) => {
+					if (!mounted) return;
+					if (loadedOverlaps)
+						setConstituencyLadOverlaps(loadedOverlaps);
+					if (loadedLsoaMappings)
+						setLsoaToLadByYear(loadedLsoaMappings);
+
+					for (const type of completedBoundaryTypes(groups))
+						loadedTypes.current.add(type);
+
+					// Whatever did load is still worth drawing, so keep it and
+					// report the gaps alongside rather than instead.
+					const failures = groups.flatMap(
+						([, { failures: groupFailures }]) => groupFailures,
+					);
+					if (failures.length > 0) {
+						setError(new Error(failures.join("; ")));
+					}
+
+					startTransition(() => {
+						setRawData((previous) =>
+							mergeBoundaryGroups(previous, groups),
+						);
+						setIsLoading(false);
+					});
+				})
+				.catch((err) => {
+					if (mounted) {
+						setError(
+							err instanceof Error
+								? err
+								: new Error("Failed to load boundaries"),
+						);
+						setIsLoading(false);
+					}
+				});
+		};
+
+		loadBoundaries();
+
+		return () => {
+			mounted = false;
+		};
+	}, [requiredTypes, codeMapper]);
+
+	const loc = selectedLocation || null;
+
+	const filteredData = useMemo<BoundaryData>(() => {
+		if (isLoading) return EMPTY_BOUNDARY_DATA;
+		return getCachedFilteredBoundaryData(rawData, loc, {
+			relations: { getLadForWard },
+			constituencyLadOverlaps,
+			lsoaToLadByYear,
+		});
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [rawData, loc, constituencyLadOverlaps, lsoaToLadByYear]);
+
+	const wardCodes = useMemo(
+		() => extractWardCodes(rawData, isLoading),
+		[rawData, isLoading],
+	);
+
+	return {
+		boundaryData: filteredData,
+		wardCodes,
+		constituencyLadOverlaps,
+		isLoading,
+		error,
+	};
+}

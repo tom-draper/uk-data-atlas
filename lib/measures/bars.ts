@@ -1,4 +1,4 @@
-import { hexToRgb, rgbToHex } from "@/lib/helpers/colorScale/interpolation";
+import { hexToRgb, rgbToHex } from "@/lib/map/colorScale/interpolation";
 import { valuesByCode } from "./client";
 import { readSeries } from "./combine";
 import type { BarsCardConfig } from "./barsConfig";

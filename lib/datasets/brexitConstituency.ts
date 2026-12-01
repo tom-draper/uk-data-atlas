@@ -1,5 +1,5 @@
-import { renderBrexitConstituency } from "@/lib/helpers/mapRendering";
-import { brexitConstituencyAggregation } from "@/lib/helpers/datasetAggregation/specifications";
+import { renderBrexitConstituency } from "@/lib/map/rendering";
+import { brexitConstituencyAggregation } from "@/lib/datasets/aggregation/specifications";
 import { definitionOf, brexitConstituency } from "@uk-data-atlas/datasets";
 import type { BrexitConstituencyDataset } from "@uk-data-atlas/datasets";
 import type { ChartDatasetDefinition } from "./types";

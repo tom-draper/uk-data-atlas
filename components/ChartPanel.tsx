@@ -9,7 +9,7 @@ import {
 } from "@lib/types";
 import { CustomDataset } from "@/lib/types/custom";
 import { NetworkDataset } from "@/lib/types/network";
-import { MapManager } from "@/lib/helpers/mapManager/mapManager";
+import { MapManager } from "@/lib/map/manager/mapManager";
 import type { CodeMapper } from "@/lib/data/boundaries/codeMapper";
 import TransportCards from "./transport/TransportCards";
 import CustomSection from "./custom/CustomSection";

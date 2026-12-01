@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import MapInterface from "@components/MapInterface";
 import LoadingDisplay from "@/components/displays/LoadingDisplay";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { useDatasets } from "@/lib/hooks/useDatasets";
-import { useRoadSafetyData } from "@/lib/hooks/useRoadSafetyData";
+import { useDatasets } from "@/lib/datasets/useDatasets";
+import { useRoadSafetyData } from "@/lib/data/useRoadSafetyData";
 import type { CustomDataset } from "@/lib/types/custom";
 import { NETWORK_DATASETS } from "@/lib/data/networks/catalog";
-import { type AtlasPage, useAtlasUrlState } from "@/lib/hooks/useAtlasUrlState";
+import { type AtlasPage, useAtlasUrlState } from "@/lib/atlas/useAtlasUrlState";
 import { PlaceMapsHrefProvider } from "@/lib/context/AtlasPlaceContext";
 import { atlasMapsHref } from "@/lib/atlas/pages";
 

@@ -1,6 +1,6 @@
 import type { BoundaryType } from "@/lib/types";
 import type { AggregatedCustomData, CustomDataset } from "@/lib/types/custom";
-import { areaInYear } from "@/lib/helpers/areaInYear";
+import { areaInYear } from "@/lib/areas/areaInYear";
 
 interface SelectedCustomArea {
 	code: string;

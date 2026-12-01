@@ -13,7 +13,7 @@ import {
 } from "@/lib/places/load";
 import { isAreaCode } from "@uk-data-atlas/catalogue/place-profile";
 import { areaSummary } from "@/lib/places/summary";
-import { decodeParam } from "@/lib/helpers/routeParams";
+import { decodeParam } from "@/lib/utils/routeParams";
 import { pageMetadata, titleCase } from "@/lib/site";
 import { placeTrends, trendSentence } from "@/lib/places/trends";
 

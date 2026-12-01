@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { glassSpecular } from "@/lib/helpers/panelTheme";
+import { glassSpecular } from "@/lib/ui/panelTheme";
 
 /**
  * The stacked overlays that give a glass panel its liquid-glass look:

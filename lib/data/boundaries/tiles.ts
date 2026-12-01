@@ -1,4 +1,4 @@
-import { withCDN } from "@/lib/helpers/cdn";
+import { withCDN } from "@/lib/data/cdn";
 import { getFeatureProp } from "@uk-data-atlas/datasets";
 import {
 	parseBoundaryResources,

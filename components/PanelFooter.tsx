@@ -2,7 +2,7 @@
 import packageJson from "../package.json";
 import Link from "next/link";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { panelTheme } from "@/lib/helpers/panelTheme";
+import { panelTheme } from "@/lib/ui/panelTheme";
 import { usePlaceMapsHref } from "@/lib/context/AtlasPlaceContext";
 
 export default function PanelFooter() {
