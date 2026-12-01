@@ -1,4 +1,4 @@
-import { stageScope } from "./build-data-cache.mjs";
+import { stageScope } from "./cache.mjs";
 
 const overlaps = (a, b) =>
 	a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);

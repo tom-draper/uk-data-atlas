@@ -188,7 +188,7 @@ run through `pnpm check:full`.
 
 ## One data build
 
-`pipeline/build-data-graph.mjs` lists every data build stage for both
+`pipeline/src/build/graph.mjs` lists every data build stage for both
 products, with its dependencies. `pnpm data:build` builds all API and website
 data in dependency order, including SQLite and PMTiles. Product targets
 are no longer supported. Stages run from the repository root.
@@ -298,8 +298,8 @@ to order stages by.
 
 The orchestrator holds every stage to this:
 
-- `pipeline/build-data-ownership.mjs` checks the graph as
-  `pipeline/build-data-graph.mjs` loads it. A path declared by two stages, or
+- `pipeline/src/build/ownership.mjs` checks the graph as
+  `pipeline/src/build/graph.mjs` loads it. A path declared by two stages, or
   one inside another's, and a stage that declares none, stop the build before
   any stage runs. Only `sources` declares none (it rewrites `data/source`, not
   build outputs), and so it runs alone, as does an `exclusive` stage. The two
@@ -335,7 +335,7 @@ Some outputs are produced one way and then rebuilt another way to compare
 against it: the datasets served from statistics rows against the compiler's
 JSON, and a sample of the postcode areas against a live lookup. These parity
 checks are separate stages (`check: true` in the graph, built with `checkStage`
-in `pipeline/build-data-graph.mjs`), so the stage that produces an output writes
+in `pipeline/src/build/graph.mjs`), so the stage that produces an output writes
 it once and computes no second copy. Each check reads outputs, writes only a
 stamp in `data/build/.stamps/` (the record that it passed), and nothing depends
 on it.
@@ -449,7 +449,7 @@ The skip check on later builds compares size and mtime alone. SQLite files are
 hashed as files. A stage that rewrites identical bytes therefore keeps its
 digest, and its dependants are skipped (early cutoff).
 
-`pipeline/build-data-code.mjs` uses esbuild's dependency metadata to trace local
+`pipeline/src/build/code.mjs` uses esbuild's dependency metadata to trace local
 imports, including workspace package sources, without executing builders.
 Keys include runtime-affecting root TypeScript compiler options and the versions
 of directly imported external packages resolved from installed manifests. Local
@@ -457,7 +457,7 @@ import resolution tracks path mappings. Transitive package versions and dynamic
 imports that esbuild cannot see are not tracked, so declare additional files in
 `codeInputs` when needed. Runner changes require a key version bump when they
 change key semantics or output meaning. API runtime configuration is assigned to
-the builders that read each file in `pipeline/build-data-code.mjs`. The source
+the builders that read each file in `pipeline/src/build/code.mjs`. The source
 release is tracked for precompile fingerprinting and when imported or declared. Package manifests, API
 documentation and unimported shared code are excluded unless declared.
 Ordinary UI files are excluded unless a builder imports them.
@@ -522,7 +522,7 @@ cache, so servers read that. `assemble-cache` waits for `atlas-sqlite`,
 `dataset-cache`, `assemble-atlas` and the three late stages, so what reads the assembled cache
 (`documents`, `verify-dataset-payloads`) depends on it.
 
-`pipeline/build-data-cache.mjs` stores the cache in
+`pipeline/src/build/cache.mjs` stores the cache in
 `.cache/data-build/`. The scoped key format and the content-hash record format
 each invalidate old entries once.
 `--from` and `--no-cache` rerun the stages they select regardless. `--from`

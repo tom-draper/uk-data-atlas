@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import { test, type TestContext } from "vitest";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { runBuild } from "../../build-data.mjs";
-import { createStageCache } from "../../build-data-cache.mjs";
+import { createStageCache } from "../../src/build/cache.mjs";
 import { sourcesMatchRelease } from "../../../scripts/data-release.mjs";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));

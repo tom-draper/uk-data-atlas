@@ -85,7 +85,7 @@ export function resolveChecks({ flag = false, env = process.env } = {}) {
  * of the build does.
  *
  * @param {{
- *   stages: import("./build-data.mjs").Stage[],
+ *   stages: import("../../build-data.mjs").Stage[],
  *   from?: string,
  *   only?: string,
  *   checksOnly?: boolean,

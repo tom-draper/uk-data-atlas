@@ -1,4 +1,4 @@
-import { stageCodeInputs } from "./build-data-code.mjs";
+import { stageCodeInputs } from "./code.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -11,13 +11,13 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { STAGING_DIR } from "../packages/datasets/src/declaration/sources.ts";
-import { sha256FileHexSync, sha256Hex } from "./src/lib/hash.ts";
-import { readJsonSync } from "./src/lib/json.ts";
+import { STAGING_DIR } from "../../../packages/datasets/src/declaration/sources.ts";
+import { sha256FileHexSync, sha256Hex } from "../lib/hash.ts";
+import { readJsonSync } from "../lib/json.ts";
 
 const VERSION = 4;
 export const KEY_VERSION = 1;
-const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
+const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
 // Where the stages write. A stage's outputs are the files here it changes.
 const OUTPUT_ROOTS = ["data/build", "public/data"];

@@ -3,8 +3,8 @@ import { test } from "vitest";
 import {
 	assertStageOwnership,
 	ownershipProblems,
-} from "@/pipeline/build-data-ownership.mjs";
-import { buildDataStages } from "@/pipeline/build-data-graph.mjs";
+} from "@/pipeline/src/build/ownership.mjs";
+import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
 
 type Stage = {
 	name: string;

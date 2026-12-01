@@ -632,8 +632,8 @@ resolver has no entry for them (`sourceInput("_staging/...")` throws), and every
 walk of `data/source` skips the folder through `isStagedPath` in
 `packages/datasets/src/declaration/sources.ts`:
 
-- the build cache and the stage input lists (`pipeline/build-data-cache.mjs`,
-  `pipeline/build-data-inputs.mjs`), so editing a staged file rebuilds nothing;
+- the build cache and the stage input lists (`pipeline/src/build/cache.mjs`,
+  `pipeline/src/build/inputs.mjs`), so editing a staged file rebuilds nothing;
 - dataset discovery and the source inventory, so a staged `meta.json` is not
   published and does not have to parse for a build to pass;
 - the dist generator (`pnpm data:dist`), so no module manifest, README or
