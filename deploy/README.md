@@ -97,9 +97,10 @@ place profiles, facts and docs catalogue.
 The `datasets` stage runs after `sources` and compiles every catalogue dataset
 once into `data/build/datasets/`, for both products (see `data/build/README.md`).
 `atlas-sqlite` stores catalogue payloads in `data/build/atlas-base-build.sqlite`, which `assemble-atlas` carries into `data/build/atlas-build.sqlite`, for the
-API catalogue compiler, atlas pages and Next.js dataset route. `api-datasets` builds gazetteer core
-and boundary assets under `data/build/artifacts/source-data/` for named
-locations and atlas pages. The data build does not need website output in
+API catalogue compiler, atlas pages and Next.js dataset route. `api-datasets`
+builds gazetteer core under `data/build/artifacts/source-data/` for named
+locations and atlas pages. The `boundaries` stage writes the shared compiled
+boundaries to `data/build/website-boundaries/`. The data build does not need website output in
 `public/data/`.
 
 Pages and lookups are release assets under `data/build/atlas-assets/`. The

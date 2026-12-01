@@ -52,8 +52,8 @@ const CROSSWALK_CACHE_BYTES = 512 * 1024 * 1024;
 export function buildPlaceProfiles(ROOT: string) {
 	const readDataset = (output: string) => readBaseDatasetInput(ROOT, output);
 	const BOUNDARIES = join(
-		artifactDirectory(ROOT),
-		"source-data",
+		ROOT,
+		"data/build/website-boundaries",
 		"boundaries",
 	);
 
