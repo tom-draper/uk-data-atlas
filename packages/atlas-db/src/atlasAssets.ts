@@ -18,20 +18,23 @@ export const ATLAS_LOOKUP_NAMES: readonly string[] = [
 	),
 ].sort();
 
+/** One gzipped JSON file listed in an atlas asset manifest. */
+export type AtlasAssetEntry = {
+	id: string;
+	artifact: string;
+	/** The size of the JSON, once decompressed. */
+	bytes: number;
+	/** The size of the gzipped file stored. */
+	gzipBytes: number;
+	contentHash: string;
+};
+
 export const ATLAS_PAGES_DIRECTORY = "atlas-pages";
 export const ATLAS_PAGES_MANIFEST = "atlas-pages.json";
 
 export type AtlasPageManifest = {
 	schemaVersion: 1;
-	pages: Array<{
-		id: string;
-		artifact: string;
-		/** The size of the JSON, once decompressed. */
-		bytes: number;
-		/** The size of the gzipped file stored. */
-		gzipBytes: number;
-		contentHash: string;
-	}>;
+	pages: AtlasAssetEntry[];
 };
 
 export const ATLAS_LOOKUPS_DIRECTORY = "atlas-lookups";
@@ -39,15 +42,7 @@ export const ATLAS_LOOKUPS_MANIFEST = "atlas-lookups.json";
 
 export type AtlasLookupManifest = {
 	schemaVersion: 1;
-	lookups: Array<{
-		id: string;
-		artifact: string;
-		/** The size of the JSON, once decompressed. */
-		bytes: number;
-		/** The size of the gzipped file stored. */
-		gzipBytes: number;
-		contentHash: string;
-	}>;
+	lookups: AtlasAssetEntry[];
 };
 
 export const atlasAssetsDirectory = (root: string) =>
