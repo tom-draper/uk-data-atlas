@@ -394,14 +394,19 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		if (artifact) keep(artifact, true);
 	}
 	const pending = adapters.filter((adapter) => !entries.has(adapter.id));
-	// The compact build can run two best-fit adapters together. Keep larger
-	// compiles, such as output-area continuity and population overlap, serial.
-	const parallelBestFit =
+	// Output-area releases and population overlap can each use most of
+	// the compact budget on their own.
+	const parallelAdapters =
 		workers === 1 &&
 		process.env.CROSSWALK_WORKERS === undefined &&
-		process.env.ATLAS_BEST_FIT_JOBS === "2" &&
+		process.env.ATLAS_COMPACT_CROSSWALK_JOBS === "2" &&
 		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 4096
-			? pending.filter((adapter) => adapter.method === "best-fit")
+			? pending.filter(
+					(adapter) =>
+						adapter.method !== "population-overlap" &&
+						adapter.from.geography !== "outputArea" &&
+						adapter.to.geography !== "outputArea",
+				)
 			: [];
 	buildLog.info(
 		`Reusing ${formatCount(entries.size)} validated crosswalks and compiling ${formatCount(pending.length)} changed or uncached crosswalks`,
@@ -413,8 +418,12 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 	// already on disk as they were checked, so they are not written again.
 	const { areaLookup, areaInventoryHash } =
 		readCompiledAreaLookup(outputDirectory);
-	const report = (artifact: CrosswalkArtifact, seconds: number) => {
-		keep(artifact);
+	const report = (
+		artifact: CrosswalkArtifact,
+		seconds: number,
+		retainPair = false,
+	) => {
+		keep(artifact, retainPair);
 		buildLog.info(
 			`Compiled ${artifact.id} (${artifact.method}) in ${formatDuration(seconds * 1000)}`,
 		);
@@ -423,14 +432,17 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		`Compiling with ${formatCount(workers)} crosswalk worker${workers === 1 ? "" : "s"}`,
 	);
 	if (workers === 1) {
-		if (parallelBestFit.length > 1) {
-			buildLog.info("Compiling best-fit crosswalks with two workers");
+		if (parallelAdapters.length > 1) {
+			buildLog.info(
+				`Compiling ${formatCount(parallelAdapters.length)} crosswalks with two workers`,
+			);
 			await compileCrosswalksInWorkers({
 				repositoryRoot,
 				outputDirectory,
-				adapters: parallelBestFit,
+				adapters: parallelAdapters,
 				workers: 2,
-				onCompiled: report,
+				onCompiled: (artifact, seconds) =>
+					report(artifact, seconds, true),
 			});
 		}
 		let started = performance.now();

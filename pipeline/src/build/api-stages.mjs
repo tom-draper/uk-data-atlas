@@ -592,7 +592,7 @@ export const apiStages = [
 			memoryMb: 4096,
 			compact: {
 				memoryMb: 1280,
-				variable: "ATLAS_BEST_FIT_JOBS",
+				variable: "ATLAS_COMPACT_CROSSWALK_JOBS",
 				workers: 1,
 				normalWorkers: 2,
 				normalBudgetMb: 4096,
