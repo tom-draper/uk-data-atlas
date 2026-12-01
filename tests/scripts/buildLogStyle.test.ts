@@ -44,8 +44,8 @@ const STANDALONE_TOOLS = [
 	"scripts/boundaries.js",
 	"scripts/build-dist.mts",
 	"scripts/gazetteer-phase0.ts",
-	"scripts/migrate-source-layout.mjs",
-	"scripts/migrate-source-meta.mjs",
+	"scripts/migrations/source-layout.mjs",
+	"scripts/migrations/source-meta.mjs",
 	"scripts/reproject-datazone-boundary.mts",
 	"scripts/simplify-boundary-source.mts",
 	"services/api/scripts/audit-archive.mjs",
@@ -53,9 +53,9 @@ const STANDALONE_TOOLS = [
 	"services/api/scripts/usage-report.ts",
 ];
 
-/** Benchmark, profile, compare, proposal and verify scripts. */
+/** Benchmark, profile, compare, proposal and verify scripts, by prefix or folder. */
 const STANDALONE_FAMILIES =
-	/(?:^|\/)(?:benchmark|profile|compare|propose|verify)-[^/]+$/;
+	/(?:^|\/)(?:benchmark|profile|compare|propose|verify)[-/][^/]+$/;
 
 const CONSOLE_CALL = /\bconsole\.(?:log|info|warn)\b/;
 

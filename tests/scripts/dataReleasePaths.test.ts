@@ -82,8 +82,8 @@ test("downloads may finish out of order and only verified archives are reused", 
 	onTestFinished(() => rmSync(root, { recursive: true, force: true }));
 	for (const script of [
 		"scripts/data-release.mjs",
-		"scripts/migrate-source-layout.mjs",
-		"scripts/migrate-source-meta.mjs",
+		"scripts/migrations/source-layout.mjs",
+		"scripts/migrations/source-meta.mjs",
 		"packages/atlas-db/src/buildTiming.ts",
 	]) {
 		mkdirSync(join(root, dirname(script)), { recursive: true });

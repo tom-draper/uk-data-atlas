@@ -230,7 +230,7 @@ two added here, `support` (crosswalk weight sources in `core/`) and `staged`
 it is named for, or the first of its group (`energy-consumption` names
 `electricity-consumption`); the
 full lists stay in `packages/datasets/src/declaration/sourceDatasets.ts`. The raw sources are not in
-git, so `scripts/migrate-source-meta.mjs` (run by `pnpm data:download`, or by
+git, so `scripts/migrations/source-meta.mjs` (run by `pnpm data:download`, or by
 hand with `--dry-run` first) adds `dataset` or `kind`, drops `topics` and
 refreshes the release marker. The pipeline writers no longer emit `topics`.
 `tests/built/data/sourceFolders.test.ts` now validates every `meta.json`,
@@ -346,7 +346,7 @@ published, so both routes below end in the final layout and neither needs the
 release to change. A checkout in the old layout or the task 5 layout reaches the
 same place.
 
-- `node scripts/migrate-source-layout.mjs` moves an existing `data/source` in
+- `node scripts/migrations/source-layout.mjs` moves an existing `data/source` in
   place, sets the `id` in each renamed folder's `meta.json` to the folder name,
   rewrites `.source-release.json` to match, and is safe to run again.
   `--dry-run` lists what it would do. It reports conflicts and stray files and
@@ -361,7 +361,7 @@ same place.
   for one download at a time. `--force` fetches the archives again, while
   `--replace` can restore the pinned sources from verified cached archives.
 - On another machine or the server: pull this branch, then run
-  `node scripts/migrate-source-layout.mjs --dry-run` and, if it lists only
+  `node scripts/migrations/source-layout.mjs --dry-run` and, if it lists only
   moves, run it again without `--dry-run`. Run `pnpm data:download` afterwards
   to check nothing reports as edited. The script does nothing on a machine
   already in the final layout.
@@ -649,7 +649,7 @@ checks that no source in the table sits in it. There is no allowlist: a source
 is either in the table or in `_staging/`.
 
 Source data is not in git, so nothing here is a `git mv`.
-`node scripts/migrate-source-layout.mjs` moves the staged folders into
+`node scripts/migrations/source-layout.mjs` moves the staged folders into
 `_staging/` as part of the layout move (`--dry-run` lists them first), rewrites
 `.source-release.json` to match, and does nothing to a checkout already there.
 `pnpm data:download` runs it. Run it by hand on a server, as for any other

@@ -19,7 +19,7 @@ import {
 	SOURCE_MOVES,
 	SOURCE_RENAMES,
 	SOURCES_SINCE_MIGRATION,
-} from "@/scripts/migrate-source-layout.mjs";
+} from "@/scripts/migrations/source-layout.mjs";
 
 const write = (root: string, path: string, text = path) => {
 	mkdirSync(dirname(join(root, path)), { recursive: true });

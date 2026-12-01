@@ -13,11 +13,11 @@ import { readBoundaryRegistry } from "@uk-data-atlas/catalogue/node";
 import { compileAreaSearchIndex } from "@uk-data-atlas/areas";
 import { compilePlaceIndex } from "@uk-data-atlas/places";
 import { createGeographyResolver } from "@uk-data-atlas/atlas-loader";
-import { route } from "../services/api/src/routes";
-import { testContext } from "../services/api/tests/routeFixtures";
+import { route } from "../../services/api/src/routes";
+import { testContext } from "../../services/api/tests/routeFixtures";
 import { artifactDirectory } from "@uk-data-atlas/atlas-db";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const artifactRoot = artifactDirectory(root);
 const before: AreaInventory = JSON.parse(
 	readFileSync(join(artifactRoot, "area-inventory.json"), "utf8"),

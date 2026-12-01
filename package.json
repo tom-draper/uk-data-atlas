@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"ids": "tsx pipeline/src/ids/cli.ts",
-		"data:verify": "tsx scripts/verify-data.mts && node pipeline/build-data.mjs --checks",
+		"data:verify": "tsx scripts/verify/data.mts && node pipeline/build-data.mjs --checks",
 		"data:build": "node pipeline/build-data.mjs",
 		"data:dist": "tsx scripts/build-dist.mts",
 		"data:assemble": "tsx pipeline/src/stages/assemble-modules.ts",
@@ -17,7 +17,7 @@
 		"data:download": "node scripts/data-release.mjs download",
 		"data:publish": "node scripts/data-release.mjs publish",
 		"dev": "node scripts/ensure-website-data.mjs && next dev --turbopack",
-		"build": "node scripts/link-boundary-tiles.mts && node --import tsx scripts/verify-data.mts && node --import tsx scripts/build-seo-data.mts && next build --turbopack",
+		"build": "node scripts/link-boundary-tiles.mts && node --import tsx scripts/verify/data.mts && node --import tsx scripts/build-seo-data.mts && next build --turbopack",
 		"start": "next start",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
@@ -27,7 +27,7 @@
 		"typecheck": "tsc --noEmit && pnpm --filter \"./packages/*\" typecheck && pnpm --dir services/mcp typecheck",
 		"check": "pnpm typecheck && pnpm --dir pipeline typecheck && pnpm format:check && vitest run --project unit && pnpm --dir pipeline test && pnpm --dir services/api typecheck && pnpm --dir services/api generate:openapi --check && pnpm --dir services/api test:unbuilt && pnpm --dir services/mcp test && pnpm ids check",
 		"check:full": "pnpm check && pnpm data:verify && pnpm verify:atlas && vitest run --project built && pnpm --dir pipeline test:built && pnpm --dir services/api test",
-		"verify:atlas": "tsx scripts/verify-atlas-areas.mts && tsx scripts/verify-atlas-crosswalks.mts && tsx scripts/verify-atlas-datasets.mts && tsx scripts/verify-atlas-locations.mts",
+		"verify:atlas": "tsx scripts/verify/atlas-areas.mts && tsx scripts/verify/atlas-crosswalks.mts && tsx scripts/verify/atlas-datasets.mts && tsx scripts/verify/atlas-locations.mts",
 		"profile:atlas": "node scripts/profile-atlas-memory.mjs",
 		"roads:serve": "node scripts/serve-os-open-roads.mjs",
 		"delivery:create": "tsx pipeline/src/delivery/cli.ts"

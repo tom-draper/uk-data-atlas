@@ -197,8 +197,8 @@ tracked reader and writes the manifest entry from the parts: `inputs` from the
 files read, `summary` from the same validation a compiled dataset gets, and
 `compiled.sha256` and `bytes` as the hash and size of the serialised parts
 (`directDigest`). The entry has `direct: true`, so `atlas-sqlite`,
-`verify-dataset-payloads`, `scripts/verify-data.mts` and
-`scripts/verify-atlas-datasets.mts` skip the file. `readDirectParts` refuses to
+`verify-dataset-payloads`, `scripts/verify/data.mts` and
+`scripts/verify/atlas-datasets.mts` skip the file. `readDirectParts` refuses to
 run if the sources no longer hash to the entry. What the compiled JSON used to
 prove is held by a committed golden: `pipeline/src/checks/directPayloadGoldens.json`
 has the hash and size the payload generated from the rows must have. It was the
@@ -244,8 +244,8 @@ instead.
 
 The compiled JSON of a dataset that keeps a compiler is not yet a pure output
 of the rows. The manifest records its hash and size, its summary and its
-inputs before any row exists, and `scripts/verify-data.mts`,
-`scripts/verify-atlas-datasets.mts` and `compile-website-data` still read the
+inputs before any row exists, and `scripts/verify/data.mts`,
+`scripts/verify/atlas-datasets.mts` and `compile-website-data` still read the
 files. A dataset with `direct.only` avoids this by writing the manifest entry
 from its parts, so port a dataset with that in view: once its reader replaces
 the compiler, delete the compiler, record its last output's hash as the golden

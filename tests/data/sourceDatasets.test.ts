@@ -51,8 +51,8 @@ const stripComments = (code: string) =>
 
 // The migration scripts list the old and the current paths on purpose.
 const MIGRATIONS = [
-	"scripts/migrate-source-layout.mjs",
-	"scripts/migrate-source-meta.mjs",
+	"scripts/migrations/source-layout.mjs",
+	"scripts/migrations/source-meta.mjs",
 ].map((file) => join(process.cwd(), file));
 const code = READERS.flatMap((reader) =>
 	filesUnder(join(process.cwd(), reader))

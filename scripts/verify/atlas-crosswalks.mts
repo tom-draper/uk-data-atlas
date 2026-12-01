@@ -21,14 +21,14 @@ import {
 	compileRelationshipPaths,
 	crosswalkShape,
 	type CrosswalkShape,
-} from "../pipeline/src/relationships/relationshipPaths";
-import { readApprovedRelationshipPaths } from "../pipeline/src/relationships/relationshipPathAdapters";
+} from "../../pipeline/src/relationships/relationshipPaths";
+import { readApprovedRelationshipPaths } from "../../pipeline/src/relationships/relationshipPathAdapters";
 import { createGeographyResolver } from "@uk-data-atlas/atlas-loader";
-import { route } from "../services/api/src/routes";
-import { testContext } from "../services/api/tests/routeFixtures";
+import { route } from "../../services/api/src/routes";
+import { testContext } from "../../services/api/tests/routeFixtures";
 import { apiRootOf, artifactDirectory } from "@uk-data-atlas/atlas-db";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const apiRoot = apiRootOf(root);
 const before: CrosswalkInventory = JSON.parse(
 	readFileSync(

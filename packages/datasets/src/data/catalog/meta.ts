@@ -192,7 +192,7 @@ export const DatasetMetaSchema = z
 				context.addIssue({
 					code: "custom",
 					path: ["dataset"],
-					message: `is required, name the registered dataset this folder feeds (node scripts/migrate-source-meta.mjs adds it to an older download)`,
+					message: `is required, name the registered dataset this folder feeds (node scripts/migrations/source-meta.mjs adds it to an older download)`,
 				});
 			else if (!Object.hasOwn(DATASET_GUIDES, meta.dataset))
 				context.addIssue({

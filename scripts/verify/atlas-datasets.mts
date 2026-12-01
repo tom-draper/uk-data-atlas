@@ -3,13 +3,13 @@ import { readFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 
 import { readAtlasPayload } from "@uk-data-atlas/catalogue/node";
-import { directPayloadProblem } from "../pipeline/src/checks/directPayloadGoldens";
-import { datasetCatalogInputs } from "../pipeline/src/catalog/buildDataCatalog";
-import { compileDataCatalog } from "../pipeline/src/catalog/compileDataCatalog";
-import { route } from "../services/api/src/routes";
-import { testContext } from "../services/api/tests/routeFixtures";
+import { directPayloadProblem } from "../../pipeline/src/checks/directPayloadGoldens";
+import { datasetCatalogInputs } from "../../pipeline/src/catalog/buildDataCatalog";
+import { compileDataCatalog } from "../../pipeline/src/catalog/compileDataCatalog";
+import { route } from "../../services/api/src/routes";
+import { testContext } from "../../services/api/tests/routeFixtures";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const manifestText = readFileSync(
 	join(root, "data/build/datasets/dataset-manifest.json"),
 	"utf8",

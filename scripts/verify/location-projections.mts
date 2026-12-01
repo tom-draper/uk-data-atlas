@@ -10,7 +10,7 @@ import type {
 } from "@uk-data-atlas/places";
 import { readStoredText } from "@uk-data-atlas/artifacts";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(import.meta.dirname, "../..");
 const projectionDirectory = join(root, "data/build/location-projections");
 const text = readFileSync(
 	join(projectionDirectory, "location-projection-inventory.json"),

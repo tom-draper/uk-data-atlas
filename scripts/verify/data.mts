@@ -5,12 +5,12 @@ import {
 import { buildLog, readAtlasAssetText } from "@uk-data-atlas/atlas-db";
 
 import { readAtlasPayload } from "@uk-data-atlas/catalogue/node";
-import { ATLAS_LOOKUP_NAMES } from "./atlas-lookups";
+import { ATLAS_LOOKUP_NAMES } from "../atlas-lookups";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { directPayloadProblem } from "../pipeline/src/checks/directPayloadGoldens.ts";
-import { precompileFingerprints } from "../pipeline/src/precompile/fingerprint.mjs";
+import { directPayloadProblem } from "../../pipeline/src/checks/directPayloadGoldens.ts";
+import { precompileFingerprints } from "../../pipeline/src/precompile/fingerprint.mjs";
 
 const args = process.argv.slice(2);
 if (args.length !== 0) {
@@ -19,7 +19,7 @@ if (args.length !== 0) {
 	);
 }
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const datasets = join(root, "public", "data", "datasets");
 const manifestPath = join(datasets, "dataset-manifest.json");
 
