@@ -129,10 +129,8 @@ export const measureContainment = (
 			([left], [right]) => left.localeCompare(right),
 		)) {
 			const geometry = areaMultiPolygon(child);
-			const clip = (
-				operation: "intersection" | "difference",
-				parent: string,
-			): ReturnType<BoundedClipper["clip"]> => {
+			let normalized: ReturnType<BoundedClipper["clip"]> | undefined;
+			const containment = (parent: string) => {
 				let contain = classify.get(parent);
 				if (!contain) {
 					contain = boxContainment({
@@ -143,10 +141,12 @@ export const measureContainment = (
 					});
 					classify.set(parent, contain);
 				}
-				const relation = contain(child.bounds);
-				// Clipping can normalize a fully contained ring and change its area.
-				if (relation === "outside" && operation === "intersection")
-					return { status: "clipped", geometry: [] };
+				return contain(child.bounds);
+			};
+			const clip = (
+				operation: "intersection" | "difference",
+				parent: string,
+			) => {
 				let result = clipper.clip(
 					operation,
 					geometry,
@@ -163,20 +163,37 @@ export const measureContainment = (
 				}
 				return result;
 			};
-			let best: { code: string; areaM2: number } | undefined;
+			let best:
+				| { code: string; areaM2: number; fullyInside: boolean }
+				| undefined;
 			let failure: string | undefined;
 			for (const [parentCode, parent] of parentIndex.query(
 				child.bounds,
 			)) {
 				if (!boundsIntersect(child.bounds, parent.bounds)) continue;
-				const overlap = clip("intersection", parentCode);
+				const relation = containment(parentCode);
+				if (relation === "outside") continue;
+				// A child entirely inside the parent still needs the clipper to
+				// normalize its rings. The union normalizes them on their own.
+				const normalizedChild =
+					relation === "interior"
+						? (normalized ??= clipper.clip("union", geometry, []))
+						: undefined;
+				const fullyInside = normalizedChild?.status === "clipped";
+				const overlap = fullyInside
+					? normalizedChild
+					: clip("intersection", parentCode);
 				if (overlap.status !== "clipped") {
 					failure = overlap.reason;
 					break;
 				}
 				const areaM2 = multiPolygonAreaM2(overlap.geometry);
 				if (!best || areaM2 > best.areaM2)
-					best = { code: parentCode, areaM2 };
+					best = {
+						code: parentCode,
+						areaM2,
+						fullyInside,
+					};
 			}
 			if (failure) {
 				areas.push({
@@ -206,7 +223,11 @@ export const measureContainment = (
 				}
 				continue;
 			}
-			const outside = clip("difference", best.code);
+			// The child's entire envelope is inside, so no polygon can remain
+			// outside. Fall back to difference when normalization failed.
+			const outside = best.fullyInside
+				? { status: "clipped" as const, geometry: [] }
+				: clip("difference", best.code);
 			if (outside.status !== "clipped") {
 				areas.push({
 					code,

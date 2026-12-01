@@ -85,7 +85,7 @@ const CLIPPING_MODULE = existsSync(bundledClipping)
 	? bundledClipping
 	: createRequire(import.meta.url).resolve("polygon-clipping");
 
-export type ClippingOperation = "intersection" | "xor" | "difference";
+export type ClippingOperation = "intersection" | "xor" | "difference" | "union";
 
 /** A geometry, or the id of one registered with the clipper. */
 export type ClipOperand = MultiPolygon | string;
@@ -151,7 +151,10 @@ export class BoundedClipper {
 			operation,
 			first,
 			second,
-			bounds: operation === "xor" ? undefined : firstBounds,
+			bounds:
+				operation === "intersection" || operation === "difference"
+					? firstBounds
+					: undefined,
 		});
 		for (;;) {
 			// A notification is only a hint: the preceding request can notify
