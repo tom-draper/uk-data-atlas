@@ -299,18 +299,18 @@ const build = (
 				);
 			}
 	}
-	const values: Record<string, number> = {};
+	const kept: Record<string, JsonRecord> = {};
 	for (const [code, record] of records) {
 		compute(declaration, code, record);
 		const value = valueOf(record, measure.field);
-		if (value !== null && Number.isFinite(value)) values[code] = value;
+		if (value !== null && Number.isFinite(value)) kept[code] = record;
 	}
-	if (Object.keys(values).length === 0)
+	if (Object.keys(kept).length === 0)
 		return {
 			reason: `${measure.label} cannot be rebuilt from the converted series: the parts it needs are not additive or were refused.`,
 		};
 	for (const code of Object.keys(estimated))
-		if (!(code in values)) delete estimated[code];
+		if (!(code in kept)) delete estimated[code];
 	const { release, boundaryYear } = SCALE_TARGETS[target];
 	return {
 		values: {
@@ -318,7 +318,7 @@ const build = (
 			release,
 			boundaryYear,
 			period,
-			values,
+			records: kept,
 			estimated,
 		},
 		used,
