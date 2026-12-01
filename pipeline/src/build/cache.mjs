@@ -67,6 +67,27 @@ function stampPath(root, path, stamps = new Map()) {
 }
 
 /**
+ * The fingerprint the website data's manifest records, which the website's
+ * build checks. It follows imports the bundler drops (types-only ones) and
+ * files its stage never imports, so the stage's code key does not cover it.
+ */
+function readPrecompilerFingerprint(root) {
+	const module = join(root, "pipeline/src/precompile/fingerprint.mjs");
+	return execFileSync(
+		process.execPath,
+		[
+			"--import",
+			"tsx",
+			"--input-type=module",
+			"--eval",
+			`const { precompileFingerprints } = await import(${JSON.stringify(module)});
+process.stdout.write((await precompileFingerprints(${JSON.stringify(root)})).pipeline);`,
+		],
+		{ cwd: root, encoding: "utf8" },
+	);
+}
+
+/**
  * The paths a stage owns, and may change: its declared `writes`, `outputs` and
  * `requiredOutputs`. A stage that declares none is tracked across all of
  * OUTPUT_ROOTS, so it must run alone.
@@ -184,6 +205,7 @@ function readOutputs(outputs) {
  *   outputRoots?: string[],
  *   dataDirectory?: string,
  *   codeFiles?: (stage: { name: string, args: string[], codeInputs?: string[] }) => string[],
+ *   precompilerFingerprint?: (root: string) => string,
  *   keyVersion?: number,
  *   environment?: Record<string, string | undefined>,
  *   hashFile?: (path: string) => string,
@@ -199,6 +221,7 @@ export function createStageCache({
 	outputRoots = OUTPUT_ROOTS,
 	dataDirectory = "data/source",
 	codeFiles,
+	precompilerFingerprint = readPrecompilerFingerprint,
 	keyVersion = KEY_VERSION,
 	environment = process.env,
 	hashFile = sha256FileHexSync,
@@ -233,6 +256,7 @@ export function createStageCache({
 	let files = null;
 	const generated = new Set();
 	const stageInputs = new Map();
+	let precompiler;
 	const currentInputs = (stage) => {
 		const selected =
 			typeof stage.rawInputs === "function"
@@ -361,6 +385,14 @@ export function createStageCache({
 		return stats?.isFile() ? stampOf(stats) : undefined;
 	};
 
+	// Read when a stage is keyed, never with the code scanned ahead of the
+	// build: it covers files that earlier stages generate. Undefined, and so
+	// left out of the key, for every other stage.
+	const precompilerFor = (stage) =>
+		stage.precompilerFingerprint
+			? (precompiler ??= precompilerFingerprint(root))
+			: undefined;
+
 	const keyFor = (stage, dependencyDigests) =>
 		sha256Hex(
 			JSON.stringify({
@@ -368,6 +400,7 @@ export function createStageCache({
 				args: stage.args,
 				inputs: currentInputs(stage),
 				code: codeFor(stage),
+				precompiler: precompilerFor(stage),
 				dependencies: dependencyDigests,
 			}),
 		);
@@ -685,6 +718,7 @@ export function createStageCache({
 					inputs.clear();
 					files = null;
 					stageInputs.clear();
+					precompiler = undefined;
 				}
 				return null;
 			}
@@ -706,6 +740,7 @@ export function createStageCache({
 			if (codeChanged) {
 				files = null;
 				stageInputs.clear();
+				precompiler = undefined;
 			}
 			for (const [name, record] of Object.entries(state.stages)) {
 				let taken = false;

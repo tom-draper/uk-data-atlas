@@ -21,6 +21,7 @@ const stage = (
 		outputs = [],
 		requiredOutputs = [],
 		codeInputs = DEFAULT_CODE_INPUTS,
+		precompilerFingerprint = false,
 		rawInputs,
 		writes = [],
 	} = {},
@@ -39,6 +40,7 @@ const stage = (
 	outputs,
 	requiredOutputs,
 	codeInputs,
+	precompilerFingerprint,
 	rawInputs,
 	writes,
 });

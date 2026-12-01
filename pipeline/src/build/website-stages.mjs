@@ -85,6 +85,8 @@ export const websiteStages = [
 			writes: ["public/data/datasets"],
 			outputs: ["public/data/datasets"],
 			rawInputs: websiteDatasetInputs,
+			// Its manifest records this, so the stage reruns whenever it changes.
+			precompilerFingerprint: true,
 			codeInputs: [
 				"package.json",
 				"packages/geography",
