@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
 		"/atlas": ["./data/build/atlas.sqlite"],
 		"/atlas/*": ["./data/build/atlas.sqlite"],
 		"/data/catalogue/*": ["./data/build/atlas.sqlite"],
+		// Converted views read the converted series rows.
+		"/data/converted/*": ["./data/build/atlas.sqlite"],
 		// Measure queries read the statistics rows through the catalogue, which
 		// carries each measure's series identity.
 		"/data/measures/*": [
@@ -122,7 +124,7 @@ const nextConfig: NextConfig = {
 				: "no-cache";
 		return [
 			{
-				source: "/data/:path((?!(?:catalogue|atlas-pages|atlas-lookups|measures|rankings)(?:/|$)).*)",
+				source: "/data/:path((?!(?:catalogue|atlas-pages|atlas-lookups|measures|rankings|converted)(?:/|$)).*)",
 				headers: [{ key: "Cache-Control", value: cacheControl }],
 			},
 			{

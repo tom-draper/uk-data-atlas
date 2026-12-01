@@ -29,6 +29,7 @@ describe("data cache headers", () => {
 	// configured header would override.
 	it.each([
 		"/data/measures/population",
+		"/data/converted/general-health",
 		"/data/rankings/england/brexit",
 		"/data/catalogue/abc/output.json",
 		"/data/atlas-pages/england.json",
