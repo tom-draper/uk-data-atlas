@@ -395,16 +395,18 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		if (artifact) keep(artifact, true);
 	}
 	const pending = adapters.filter((adapter) => !entries.has(adapter.id));
-	// Output-area releases and population overlap can each use most of
-	// the compact budget on their own.
+	const compactWorkers = Number(process.env.ATLAS_COMPACT_CROSSWALK_JOBS);
+	// Output areas, population overlap and extent measurements can each
+	// use most of the compact budget on their own.
 	const parallelAdapters =
 		workers === 1 &&
 		process.env.CROSSWALK_WORKERS === undefined &&
-		process.env.ATLAS_COMPACT_CROSSWALK_JOBS === "2" &&
-		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 4096
+		(compactWorkers === 2 || compactWorkers === 3) &&
+		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 3584
 			? pending.filter(
 					(adapter) =>
 						adapter.method !== "population-overlap" &&
+						adapter.method !== "extent-continuity" &&
 						adapter.from.geography !== "outputArea" &&
 						adapter.to.geography !== "outputArea",
 				)
@@ -435,13 +437,22 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 	if (workers === 1) {
 		if (parallelAdapters.length > 1) {
 			buildLog.info(
-				`Compiling ${formatCount(parallelAdapters.length)} crosswalks with two workers`,
+				`Compiling ${formatCount(parallelAdapters.length)} crosswalks with ${compactWorkers} workers`,
 			);
 			await compileCrosswalksInWorkers({
 				repositoryRoot,
 				outputDirectory,
 				adapters: parallelAdapters,
-				workers: 2,
+				workers: compactWorkers,
+				// Limit how many larger area releases are held at once.
+				slotsFor: ({ from, to }) =>
+					[from.geography, to.geography].some((geography) =>
+						["lsoa", "msoa", "parish", "dataZone"].includes(
+							geography,
+						),
+					)
+						? 2
+						: 1,
 				onCompiled: (artifact, seconds) =>
 					report(artifact, seconds, true),
 			});

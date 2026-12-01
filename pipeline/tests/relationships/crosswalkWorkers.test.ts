@@ -98,8 +98,8 @@ test(
 			.spyOn(process, "availableMemory")
 			.mockReturnValue(5 * GIB);
 		vi.stubEnv("CROSSWALK_WORKERS", undefined);
-		vi.stubEnv("ATLAS_COMPACT_CROSSWALK_JOBS", "2");
-		vi.stubEnv("ATLAS_CROSSWALK_MEMORY_MB", "4096");
+		vi.stubEnv("ATLAS_COMPACT_CROSSWALK_JOBS", "3");
+		vi.stubEnv("ATLAS_CROSSWALK_MEMORY_MB", "3584");
 		vi.stubEnv("DATA_BUILD_NO_CACHE", "1");
 		try {
 			const adapters = [f.area, { ...f.area, id: "other" }, f.population];
