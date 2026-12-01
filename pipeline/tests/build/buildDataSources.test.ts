@@ -9,9 +9,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { createStageCache } from "@/pipeline/src/build/cache.mjs";
-import { runBuild } from "@/pipeline/build-data.mjs";
-import { sourcesMatchRelease } from "@/scripts/data-release.mjs";
+import { createStageCache } from "../../src/build/cache.mjs";
+import { runBuild } from "../../build-data.mjs";
+import { sourcesMatchRelease } from "../../../scripts/data-release.mjs";
 
 const tag = "data-2026-10-30";
 

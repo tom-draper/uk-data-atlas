@@ -9,10 +9,10 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { createStageCache } from "@/pipeline/src/build/cache.mjs";
-import { runBuild } from "@/pipeline/build-data.mjs";
-import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
-import { runSchedule } from "@/pipeline/src/build/scheduler.mjs";
+import { createStageCache } from "../../src/build/cache.mjs";
+import { runBuild } from "../../build-data.mjs";
+import { buildDataStages } from "../../src/build/graph.mjs";
+import { runSchedule } from "../../src/build/scheduler.mjs";
 
 type Stage = {
 	name: string;

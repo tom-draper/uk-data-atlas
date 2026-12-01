@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { createLinePrefixer } from "@/pipeline/src/build/output.mjs";
+import { createLinePrefixer } from "../../src/build/output.mjs";
 
 const relay = fileURLToPath(
-	new URL("../../pipeline/src/build/relay.mjs", import.meta.url),
+	new URL("../../src/build/relay.mjs", import.meta.url),
 );
 
 const prefixed = (chunks: string[], overwrite = false) => {

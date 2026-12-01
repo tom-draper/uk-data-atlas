@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -10,9 +11,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { createStageCache } from "@/pipeline/src/build/cache.mjs";
-import { planBuild, runBuild } from "@/pipeline/build-data.mjs";
-import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
+import { createStageCache } from "../../src/build/cache.mjs";
+import { planBuild, runBuild } from "../../build-data.mjs";
+import { buildDataStages } from "../../src/build/graph.mjs";
 import {
 	blockersOf,
 	configureStageMemory,
@@ -24,7 +25,7 @@ import {
 	searchPriorityOrder,
 	simulateSchedule,
 	stageMemoryMb,
-} from "@/pipeline/src/build/scheduler.mjs";
+} from "../../src/build/scheduler.mjs";
 
 type Stage = {
 	name: string;
@@ -754,7 +755,9 @@ test("stages that run together print their name in front of each output line", (
 	const directory = mkdtempSync(join(tmpdir(), "atlas-build-prefix-"));
 	onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
 	const script = join(directory, "runner.mjs");
-	const runner = join(process.cwd(), "pipeline/build-data.mjs");
+	const runner = fileURLToPath(
+		new URL("../../build-data.mjs", import.meta.url),
+	);
 	const stageScript = (name: string) =>
 		`setTimeout(() => console.log("hello from ${name}"), 20)`;
 	writeFileSync(

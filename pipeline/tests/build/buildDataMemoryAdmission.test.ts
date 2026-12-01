@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
+import { buildDataStages } from "../../src/build/graph.mjs";
 import {
 	blockersOf,
 	conflicts,
@@ -8,7 +8,7 @@ import {
 	NEEDS_FULL_RUN,
 	runSchedule,
 	stageMemoryMb,
-} from "@/pipeline/src/build/scheduler.mjs";
+} from "../../src/build/scheduler.mjs";
 
 type Stage = {
 	name: string;

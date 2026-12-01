@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { stageScope } from "@/pipeline/src/build/cache.mjs";
-import { buildDataStages } from "@/pipeline/src/build/graph.mjs";
-import { planBuild } from "@/pipeline/src/build/select.mjs";
+import { stageScope } from "../../src/build/cache.mjs";
+import { buildDataStages } from "../../src/build/graph.mjs";
+import { planBuild } from "../../src/build/select.mjs";
 
 type Stage = {
 	name: string;
