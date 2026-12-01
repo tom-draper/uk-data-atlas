@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readdirSync, rmSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import {
 	compileCrosswalksInWorkers,
 	crosswalkWorkerCount,
@@ -13,6 +13,8 @@ import {
 import { readStoredText } from "@uk-data-atlas/artifacts";
 import { writeCrosswalkArtifact } from "../../src/relationships/crosswalkArtifact";
 import { crosswalkWorkerFixture } from "../helpers/crosswalkWorkerFixture";
+import { buildCrosswalkInventory } from "../../src/relationships/buildCrosswalkInventory";
+import { configDirectory } from "@uk-data-atlas/atlas-db";
 
 const GIB = 1024 ** 3;
 test("selects workers within CPU and available-memory budgets", () => {
@@ -82,6 +84,52 @@ test(
 					artifact,
 				);
 		} finally {
+			f.cleanup();
+		}
+	},
+);
+
+test(
+	"the compact worker pool passes area pairs to serial population compiles",
+	{ timeout: 15_000 },
+	async () => {
+		const f = crosswalkWorkerFixture();
+		const memory = vi
+			.spyOn(process, "availableMemory")
+			.mockReturnValue(5 * GIB);
+		vi.stubEnv("CROSSWALK_WORKERS", undefined);
+		vi.stubEnv("ATLAS_COMPACT_CROSSWALK_JOBS", "2");
+		vi.stubEnv("ATLAS_CROSSWALK_MEMORY_MB", "4096");
+		vi.stubEnv("DATA_BUILD_NO_CACHE", "1");
+		try {
+			const adapters = [f.area, { ...f.area, id: "other" }, f.population];
+			const config = configDirectory(f.root);
+			mkdirSync(config, { recursive: true });
+			writeFileSync(
+				join(config, "crosswalk-adapters.json"),
+				JSON.stringify({ schemaVersion: 1, crosswalks: adapters }),
+			);
+			const expected = [
+				...compileCrosswalks(
+					f.root,
+					adapters,
+					f.areaLookup,
+					f.geometrySources,
+				),
+			];
+			const inventory = await buildCrosswalkInventory(f.root);
+			assert.equal(inventory.crosswalkCount, adapters.length);
+			for (const artifact of expected) {
+				const path = join(
+					f.outputDirectory,
+					"crosswalks",
+					`${artifact.id}.json`,
+				);
+				assert.deepEqual(JSON.parse(readStoredText(path)), artifact);
+			}
+		} finally {
+			memory.mockRestore();
+			vi.unstubAllEnvs();
 			f.cleanup();
 		}
 	},
