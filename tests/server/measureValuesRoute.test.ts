@@ -11,7 +11,7 @@ import type {
 	MeasureValuesErrorBody,
 	MeasureValuesPayload,
 } from "@/lib/measures/types";
-import { createMeasureFixture } from "../helpers/measureFixture";
+import { createMeasureFixture } from "../measures/fixture";
 
 let fixture: ReturnType<typeof createMeasureFixture>;
 let loads = 0;

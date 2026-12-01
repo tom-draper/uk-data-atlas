@@ -15,7 +15,7 @@ import {
 } from "@/lib/measures/cache";
 import { createMeasureValuesHandler } from "@/lib/measures/handler";
 import { createMeasureValuesService } from "@/lib/measures/server";
-import { createMeasureFixture } from "../helpers/measureFixture";
+import { createMeasureFixture } from "./fixture";
 
 let calls: string[];
 let fetchFromRoute: (input: string, init?: RequestInit) => Promise<Response>;
