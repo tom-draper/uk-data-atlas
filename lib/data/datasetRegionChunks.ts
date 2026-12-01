@@ -1,22 +1,11 @@
 import type { Gazetteer } from "./gazetteer/gazetteer";
 import { gazetteer } from "./gazetteer/static";
+import {
+	REGION_CHUNK_KEYS,
+	type RegionChunkKey,
+} from "@uk-data-atlas/datasets";
 
-export const REGION_CHUNK_KEYS = [
-	"E12000001",
-	"E12000002",
-	"E12000003",
-	"E12000004",
-	"E12000005",
-	"E12000006",
-	"E12000007",
-	"E12000008",
-	"E12000009",
-	"Scotland",
-	"Wales",
-	"Northern Ireland",
-] as const;
-
-export type RegionChunkKey = (typeof REGION_CHUNK_KEYS)[number];
+export { REGION_CHUNK_KEYS, type RegionChunkKey };
 
 const COUNTRY_CHUNKS: Record<string, readonly RegionChunkKey[]> = {
 	England: REGION_CHUNK_KEYS.slice(0, 9),

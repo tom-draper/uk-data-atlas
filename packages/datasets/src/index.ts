@@ -7,6 +7,7 @@ export * from "./data/boundaries/catalog.ts";
 export * from "./data/boundaries/dataPath.ts";
 export * from "./data/boundaries/decode.ts";
 export * from "./data/boundaries/properties.ts";
+export * from "./data/boundaries/propertyRegions.ts";
 export * from "./politics/referendums/brexit-constituency/dataset.ts";
 export * from "./politics/referendums/brexit-constituency/source.ts";
 export * from "./politics/referendums/brexit/dataset.ts";
