@@ -7,17 +7,27 @@ import { onspdEdition } from "../crosswalk-weights/atoms.ts";
 import { postcodeLookupInput } from "../crosswalk-weights/postcodeLookupPlacement.ts";
 
 /** Inputs used to construct postcode atoms, including their placement and counts. */
-export function weightInputPaths(root: string): string[] {
+const postcodeAtomInputs = (root: string) => {
 	const edition = relative(join(root, "data/source"), onspdEdition(root));
 	return [
 		`${edition}/onspd-permitted.csv.gz`,
 		`${edition}/onspd-output-areas.csv.gz`,
-		sourceDir("census-2021-ts001", "census2021-ts001-oa.csv"),
+	];
+};
+
+const populationAtomInputs = [
+	sourceDir("census-2021-ts001", "census2021-ts001-oa.csv"),
+	sourceDir(
+		"census-2022-scotland-output-area",
+		"outputarea2022_usualresidentpopulation.csv",
+	),
+];
+
+export function weightInputPaths(root: string): string[] {
+	return [
+		...postcodeAtomInputs(root),
+		...populationAtomInputs,
 		sourceDir("census-2021-ts003", "census2021-ts003-oa.csv"),
-		sourceDir(
-			"census-2022-scotland-output-area",
-			"outputarea2022_usualresidentpopulation.csv",
-		),
 		sourceDir(
 			"census-2022-scotland-output-area",
 			"census_2022_UV406_Household_size_OA.csv",
@@ -129,7 +139,7 @@ export function crosswalkInputSourceTables(
 						inputs.add(lookup);
 				}
 				const insert = db.prepare(
-					"INSERT OR IGNORE INTO source (id, publisher, url, licence, licence_url, citation) VALUES (?, ?, ?, ?, ?, ?)",
+					"INSERT INTO source (id, publisher, url, licence, licence_url, citation) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET citation = coalesce(source.citation, excluded.citation)",
 				);
 				const associate = db.prepare(
 					"INSERT OR IGNORE INTO source_licence VALUES (?, ?)",
@@ -172,8 +182,11 @@ export function crosswalkInputSourceTables(
 			key: ["crosswalk_id", "input"],
 			rows: function* (db) {
 				let atoms: string[] | undefined;
+				let postcodeInputs: string[] | undefined;
 				for (const row of db
-					.prepare("SELECT id, method, provenance FROM crosswalk")
+					.prepare(
+						"SELECT id, method, basis_id, provenance FROM crosswalk",
+					)
 					.iterate()) {
 					const provenance =
 						row.provenance === null
@@ -185,9 +198,18 @@ export function crosswalkInputSourceTables(
 									...(atoms ??= weightInputPaths(root)),
 									...postcodeLookupsOf(provenance),
 								]
-							: typeof provenance?.population?.input === "string"
-								? [provenance.population.input]
-								: [];
+							: row.method === "postcode-area-overlap"
+								? [
+										...(postcodeInputs ??=
+											postcodeAtomInputs(root)),
+										...(row.basis_id === "population"
+											? populationAtomInputs
+											: []),
+									]
+								: typeof provenance?.population?.input ===
+									  "string"
+									? [provenance.population.input]
+									: [];
 					for (const input of inputs) yield [row.id as number, input];
 				}
 			},

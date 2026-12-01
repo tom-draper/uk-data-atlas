@@ -6,16 +6,19 @@ import { compileAreas } from "./areaInventory.ts";
 import { createBoundaryRegistry } from "./buildBoundaryRegistry.ts";
 import { artifactDirectory, configDirectory } from "@uk-data-atlas/atlas-db";
 
-export const buildAreaInventory = (repositoryRoot: string) => {
+import { postcodeAreaArtifacts } from "../postcode-crosswalks/membership.ts";
+
+export const buildAreaInventory = async (repositoryRoot: string) => {
 	const outputDirectory = artifactDirectory(repositoryRoot);
 	if (!existsSync(outputDirectory)) {
 		throw new Error(
 			`Create the API public directory before building: ${outputDirectory}`,
 		);
 	}
+	const registry = createBoundaryRegistry(repositoryRoot);
 	const { artifacts, inventory } = compileAreas(
 		repositoryRoot,
-		createBoundaryRegistry(repositoryRoot),
+		registry,
 		readAreaAdapters(
 			join(
 				configDirectory(repositoryRoot),
@@ -25,6 +28,7 @@ export const buildAreaInventory = (repositoryRoot: string) => {
 		readAreaSourceAdapters(
 			join(configDirectory(repositoryRoot), "area-source-adapters.json"),
 		),
+		await postcodeAreaArtifacts(repositoryRoot, registry.releases),
 	);
 	for (const artifact of artifacts) {
 		const directory = join(outputDirectory, "areas", artifact.geography);

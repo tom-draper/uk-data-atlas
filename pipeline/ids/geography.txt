@@ -34,3 +34,5 @@ subIntegratedCareBoardLocation
 superOutputArea
 travelToWorkArea
 ward
+postcodeDistrict
+postcodeSector

@@ -4,6 +4,8 @@ import {
 	formatDuration,
 } from "@uk-data-atlas/atlas-db";
 import { parseCrosswalkAdapters } from "@uk-data-atlas/relationships";
+import { readGeometrySourceLookup } from "@uk-data-atlas/geometry";
+import { postcodeTargetReleases } from "../postcode-crosswalks/buildPostcodeCrosswalks.ts";
 import { releaseKey } from "@uk-data-atlas/geography";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -14,10 +16,9 @@ import { weightAtomsDirectory, writeStoredAtoms } from "./storedAtoms.ts";
 /**
  * Build the atoms crosswalk weights are summed over (see
  * crosswalk-weights/atoms.ts), keep their measures, and place them in every
- * release a `postcode-overlap` crosswalk joins, one release at a time. Those
- * crosswalks are compiled from this, so it runs before the crosswalk
- * inventory; the `crosswalk-weights` stage places the releases other
- * crosswalks need, later.
+ * release needed by a postcode overlap crosswalk, one release at a time.
+ * The crosswalk inventory is compiled from these placements. The
+ * `crosswalk-weights` stage places any releases other crosswalks still need.
  */
 export const buildWeightAtomsStage = async (
 	root: string,
@@ -44,6 +45,11 @@ export const buildWeightAtomsStage = async (
 					geography: side.geography,
 					boundaryRelease: side.boundaryRelease,
 				});
+	for (const target of postcodeTargetReleases(readGeometrySourceLookup(root)))
+		releases.set(
+			releaseKey(target.geography, target.boundaryRelease),
+			target,
+		);
 	const directory = join(weightAtomsDirectory(root), "placements");
 	const placed: Array<{ release: string; seconds: number | undefined }> = [];
 	await ensurePlacements(root, atoms, [...releases.values()], [directory], {

@@ -158,7 +158,8 @@ export const crosswalkFindings = (
 	if (
 		artifact.method === "area-overlap" ||
 		artifact.method === "population-overlap" ||
-		artifact.method === "postcode-overlap"
+		artifact.method === "postcode-overlap" ||
+		artifact.method === "postcode-area-overlap"
 	) {
 		// A postcode overlap's source with no people has no targets.
 		const deviations = (

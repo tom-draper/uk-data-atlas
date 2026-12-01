@@ -7,7 +7,7 @@ import { buildAreaInventory } from "../geographies/buildAreaInventory.ts";
 const scriptPath = fileURLToPath(import.meta.url);
 if (isMainModule(import.meta.url)) {
 	const repositoryRoot = resolve(dirname(scriptPath), "../../..");
-	const result = buildAreaInventory(repositoryRoot);
+	const result = await buildAreaInventory(repositoryRoot);
 	buildLog.info(
 		`Wrote ${formatCount(result.artifactCount)} compiled area releases to ${repoPath(result.inventoryPath)}`,
 	);

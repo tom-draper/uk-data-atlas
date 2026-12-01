@@ -19,6 +19,8 @@ import {
 import { artifactDirectory } from "@uk-data-atlas/atlas-db";
 import { verifiedBoundaryValidity } from "./verifiedBoundaryValidity.ts";
 
+import { postcodeDirectoryReleases } from "../postcode-crosswalks/membership.ts";
+
 type BoundaryMetadata = {
 	id?: unknown;
 	kind?: unknown;
@@ -178,6 +180,7 @@ export const createBoundaryRegistry = (
 				left.geography.localeCompare(right.geography) ||
 				right.id.localeCompare(left.id),
 		);
+	releases.push(...postcodeDirectoryReleases(repositoryRoot));
 	const registryContent = JSON.stringify({ schemaVersion: 1, releases });
 
 	return {

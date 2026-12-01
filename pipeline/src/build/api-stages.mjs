@@ -16,6 +16,7 @@ import {
 	censusSmallAreaInputs,
 	crosswalkWeightInputs,
 	postcodeInputs,
+	postcodeEditionInputs,
 } from "./inputs.mjs";
 
 // Checked-in files the registry stages generate. Other stages import them.
@@ -196,7 +197,10 @@ export const apiStages = [
 		["sources"],
 		["pipeline/src/stages/build-boundary-registry.ts"],
 		{
-			rawInputs: boundaryRegistryInputs,
+			rawInputs: (root) => [
+				...boundaryRegistryInputs(root),
+				...postcodeEditionInputs(root).slice(0, 1),
+			],
 			writes: [`${geography}/boundary-releases.json`],
 		},
 	),
@@ -215,7 +219,10 @@ export const apiStages = [
 		["pipeline/src/stages/build-area-inventory.ts"],
 		{
 			memoryMb: 1472,
-			rawInputs: areaInventoryInputs,
+			rawInputs: (root) => [
+				...areaInventoryInputs(root),
+				...postcodeEditionInputs(root),
+			],
 			writes: [`${artifacts}/areas`, `${artifacts}/area-inventory.json`],
 		},
 	),

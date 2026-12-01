@@ -1,3 +1,4 @@
+import { buildPostcodeCrosswalks } from "../postcode-crosswalks/buildPostcodeCrosswalks.ts";
 import { sourceInput } from "@uk-data-atlas/datasets";
 import { POPULATION_ALLOCATION_VERSION } from "./populationOverlap.ts";
 import { writeCrosswalkArtifact } from "./crosswalkArtifact.ts";
@@ -478,16 +479,25 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		});
 	}
 
-	const inventory = crosswalkInventoryFromEntries(
-		adapters.map((adapter) => {
-			const entry = entries.get(adapter.id);
-			if (!entry)
-				throw new Error(`No compiled artifact for ${adapter.id}`);
-			return entry;
-		}),
-		{ areaInventoryHash, releases: releaseCoverageOf(related, areaLookup) },
-	);
+	const ordered = adapters.map((adapter) => {
+		const entry = entries.get(adapter.id);
+		if (!entry) throw new Error(`No compiled artifact for ${adapter.id}`);
+		return entry;
+	});
+	for await (const artifact of buildPostcodeCrosswalks(
+		repositoryRoot,
+		geometrySources,
+		areaLookup,
+	)) {
+		writeCrosswalkArtifact(outputDirectory, artifact);
+		keep(artifact);
+		ordered.push(entries.get(artifact.id)!);
+	}
+	const inventory = crosswalkInventoryFromEntries(ordered, {
+		areaInventoryHash,
+		releases: releaseCoverageOf(related, areaLookup),
+	});
 	const inventoryPath = join(outputDirectory, "crosswalk-inventory.json");
 	writeFileSync(inventoryPath, `${JSON.stringify(inventory, null, "\t")}\n`);
-	return { inventoryPath, crosswalkCount: adapters.length };
+	return { inventoryPath, crosswalkCount: ordered.length };
 };

@@ -73,7 +73,9 @@ export const handleCrosswalkConversionRoutes = ({
 		return problem(
 			422,
 			"Operation Not Supported",
-			"This crosswalk does not support value conversion. Best-fit assignments do not establish whole-area containment.",
+			artifact.method === "postcode-area-overlap"
+				? "Use this crosswalk's records endpoint to retrieve postcode district or sector weights. Supplied-count conversion is unavailable for these weights."
+				: "This crosswalk does not support value conversion. Best-fit assignments do not establish whole-area containment.",
 			{
 				code: "conversion_not_available",
 				absence: "crosswalk-not-for-conversion",

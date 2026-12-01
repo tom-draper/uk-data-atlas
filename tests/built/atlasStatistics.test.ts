@@ -68,7 +68,7 @@ it("builds and serves every real fuel poverty value byte for byte from its sourc
 	// No compiled file: the source is read straight into rows.
 	const direct = await readDirectParts(() => entry, ["fuel-poverty"]);
 	mkdirSync(artifactDirectory(repositoryRoot), { recursive: true });
-	buildAreaInventory(repositoryRoot);
+	await buildAreaInventory(repositoryRoot);
 	// Unrelated inventories are empty fixtures; dataset and LSOA inputs use the real compilers.
 	const root = mkdtempSync(
 		join(repositoryRoot, "data/build/statistics-pilot-"),

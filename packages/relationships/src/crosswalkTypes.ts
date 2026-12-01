@@ -1,3 +1,4 @@
+import type { PostcodeAreaWeighting } from "./crosswalkInventory.ts";
 import type {
 	AreaOverlapWeighting,
 	BestFitCrosswalkAdapter,
@@ -475,11 +476,41 @@ export type BestFitCrosswalkArtifact = CrosswalkArtifactBase & {
 	}>;
 };
 
+export type PostcodeAreaCrosswalkArtifact = CrosswalkArtifactBase & {
+	method: "postcode-area-overlap";
+	quality: "derived";
+	weighting: PostcodeAreaWeighting;
+	provenance: {
+		directoryEdition: string;
+		atomsKey: string;
+		inputs: PostcodeOverlapCrosswalkArtifact["provenance"]["inputs"];
+	};
+	validation: {
+		sourceNameConflicts: [];
+		endpoints: CrosswalkEndpoints;
+		sourceCount: number;
+		splitSourceCount: number;
+	};
+	records: Array<{
+		source: CrosswalkArea & { population?: number; coverage: number };
+		targets: Array<
+			CrosswalkArea & {
+				weight: number;
+				postcodes?: number;
+				population?: number;
+				sourceShare: number;
+				targetShare: number;
+			}
+		>;
+	}>;
+};
+
 export type CrosswalkArtifact =
 	| PropertyCrosswalkArtifact
 	| AreaOverlapCrosswalkArtifact
 	| PopulationOverlapCrosswalkArtifact
 	| PostcodeOverlapCrosswalkArtifact
+	| PostcodeAreaCrosswalkArtifact
 	| GeometricContainmentCrosswalkArtifact
 	| BestFitCrosswalkArtifact
 	| ExtentContinuityCrosswalkArtifact;

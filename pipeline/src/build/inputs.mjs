@@ -380,17 +380,24 @@ const censusSmallAreaInputs = () => {
 // households and dwellings, the centroids of output areas with no postcode, and
 // each postcode's output area. pipeline/src/crosswalk-weights/atoms.ts and
 // build-crosswalk-weights.ts read these.
+const postcodeEditionInputs = (root) => {
+	const prefix = "postcodes/onspd";
+	const onspd = join(root, "data/source", prefix);
+	if (!existsSync(onspd)) return [];
+	const edition = readdirSync(onspd)
+		.filter((name) => existsSync(join(onspd, name, "meta.json")))
+		.sort()
+		.at(-1);
+	return edition
+		? [
+				"meta.json",
+				"onspd-permitted.csv.gz",
+				"onspd-output-areas.csv.gz",
+			].map((file) => join(prefix, edition, file))
+		: [];
+};
+
 const crosswalkWeightInputs = (root) => {
-	const onspd = join(root, "data/source/postcodes/onspd");
-	let edition;
-	try {
-		edition = readdirSync(onspd)
-			.filter((name) => existsSync(join(onspd, name, "meta.json")))
-			.sort()
-			.at(-1);
-	} catch {
-		edition = undefined;
-	}
 	return [
 		sourceDir("census-2021-ts001", "census2021-ts001-oa.csv"),
 		sourceDir("census-2021-ts003", "census2021-ts003-oa.csv"),
@@ -425,13 +432,7 @@ const crosswalkWeightInputs = (root) => {
 			"lookups",
 			"postcode-to-county-electoral-division/2017-05-en/postcode-county-electoral-division.csv.gz",
 		),
-		...(edition
-			? [
-					`postcodes/onspd/${edition}/meta.json`,
-					`postcodes/onspd/${edition}/onspd-permitted.csv.gz`,
-					`postcodes/onspd/${edition}/onspd-output-areas.csv.gz`,
-				]
-			: ["postcodes/onspd"]),
+		...postcodeEditionInputs(root),
 	];
 };
 
@@ -524,5 +525,6 @@ export {
 	censusSmallAreaInputs,
 	crosswalkWeightInputs,
 	postcodeInputs,
+	postcodeEditionInputs,
 	websiteDatasetInputs,
 };
