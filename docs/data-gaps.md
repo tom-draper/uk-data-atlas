@@ -370,7 +370,10 @@ What is still out of reach:
 
 - Population-weighted centroids exist only for 2021 England and Wales output
   areas (task 39).
-- No postcode district or sector lookup (task 36).
+- [Postcode district and sector crosswalks](postcode-area-crosswalks.md)
+  cover held ward, Westminster constituency and council boundaries using a
+  named ONSPD snapshot. Historical postcode membership, splits and recodes
+  and Northern Ireland postcode coverage remain gaps (task 36).
 - No GP practice to LSOA lookup (task 37).
 - Neighbours are computed at request time (task 38).
 - Population reaches every release only for the years held (task 41, see
