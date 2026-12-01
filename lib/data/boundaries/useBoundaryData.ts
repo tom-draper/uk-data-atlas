@@ -10,10 +10,20 @@ import {
 import type { BoundaryData } from "@lib/types";
 import { BOUNDARY_CATALOG, type BoundaryType } from "./catalog";
 import {
+	isBoundaryPropertyRegionType,
+	type RegionChunkKey,
+} from "@uk-data-atlas/datasets";
+import {
+	boundaryPropertyRegionsFor,
 	EMPTY_BOUNDARY_DATA,
 	fetchBoundaryPropertyGroup,
 } from "./propertyLoader";
-import { completedBoundaryTypes, mergeBoundaryGroups } from "./loadState";
+import {
+	boundaryCoverageToLoad,
+	completedBoundaryTypes,
+	mergeBoundaryGroups,
+	type BoundaryCoverage,
+} from "./loadState";
 import {
 	seedBoundaryMappings,
 	type BoundaryMappingTarget,
@@ -69,12 +79,43 @@ export function useBoundaryData(
 		() => (requiredKey ? (requiredKey.split(",") as BoundaryType[]) : []),
 		[requiredKey],
 	);
-	const loadedTypes = useRef(new Set<BoundaryType>());
+	// Ward and LSOA properties are read only for the regions the location
+	// falls in. Keyed by value, so moving between places in the same regions
+	// does not re-run the load.
+	const regionsKey = boundaryPropertyRegionsFor(selectedLocation)?.join(",");
+	const regions = useMemo(
+		() => (regionsKey ? (regionsKey.split(",") as RegionChunkKey[]) : null),
+		[regionsKey],
+	);
+	const coverage = useRef(new Map<BoundaryType, BoundaryCoverage>());
+	const lastInputs = useRef<{
+		requiredTypes: BoundaryType[];
+		codeMapper?: BoundaryMappingTarget;
+	} | null>(null);
 
 	useEffect(() => {
 		let mounted = true;
 
 		const loadBoundaries = () => {
+			// Fetch only what is newly required; anything already held stays.
+			const plans = requiredTypes.flatMap((type) => {
+				const load = boundaryCoverageToLoad(
+					coverage.current.get(type),
+					isBoundaryPropertyRegionType(type) ? regions : null,
+				);
+				return load ? [[type, load] as const] : [];
+			});
+			// A location the held regions already cover needs no load at all,
+			// so its charts redraw from what is held rather than a placeholder.
+			const sameInputs =
+				lastInputs.current?.requiredTypes === requiredTypes &&
+				lastInputs.current.codeMapper === codeMapper;
+			lastInputs.current = { requiredTypes, codeMapper };
+			if (sameInputs && plans.length === 0) {
+				setIsLoading(false);
+				return;
+			}
+
 			setIsLoading(true);
 			setError(null);
 
@@ -82,11 +123,7 @@ export function useBoundaryData(
 				? seedBoundaryMappings(codeMapper)
 				: Promise.resolve(false);
 
-			// Fetch only what is newly required; anything already held stays.
 			const wanted = requiredTypes;
-			const missing = wanted.filter(
-				(type) => !loadedTypes.current.has(type),
-			);
 			const overlaps = wanted.includes("constituency")
 				? fetchConstituencyLadOverlaps().catch((error) => {
 						console.warn(
@@ -119,24 +156,40 @@ export function useBoundaryData(
 			Promise.all([
 				precompiledMappings,
 				Promise.all(
-					missing.map(async (type) => {
-						const { data, failures } =
-							await fetchBoundaryPropertyGroup(type);
-						return [type, { data, failures }] as const;
+					plans.map(async ([type, load]) => {
+						let byRegion = load === "all" ? null : load;
+						// Without its lookup the LSOA filter falls back to a
+						// box, which can reach into regions not read.
+						if (
+							type === "lsoa" &&
+							byRegion &&
+							!(await lsoaMappings)
+						)
+							byRegion = null;
+						const group = await fetchBoundaryPropertyGroup(
+							type,
+							byRegion,
+						);
+						return [type, group, byRegion ?? "all"] as const;
 					}),
 				),
 				overlaps,
 				lsoaMappings,
 			])
-				.then(([, groups, loadedOverlaps, loadedLsoaMappings]) => {
+				.then(([, loads, loadedOverlaps, loadedLsoaMappings]) => {
 					if (!mounted) return;
 					if (loadedOverlaps)
 						setConstituencyLadOverlaps(loadedOverlaps);
 					if (loadedLsoaMappings)
 						setLsoaToLadByYear(loadedLsoaMappings);
 
-					for (const type of completedBoundaryTypes(groups))
-						loadedTypes.current.add(type);
+					const groups = loads.map(
+						([type, group]) => [type, group] as const,
+					);
+					const completed = new Set(completedBoundaryTypes(groups));
+					for (const [type, , covered] of loads)
+						if (completed.has(type))
+							coverage.current.set(type, covered);
 
 					// Whatever did load is still worth drawing, so keep it and
 					// report the gaps alongside rather than instead.
@@ -171,7 +224,7 @@ export function useBoundaryData(
 		return () => {
 			mounted = false;
 		};
-	}, [requiredTypes, codeMapper]);
+	}, [requiredTypes, codeMapper, regions]);
 
 	const loc = selectedLocation || null;
 
