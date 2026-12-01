@@ -6,6 +6,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
+	readFileSync,
 	rmSync,
 	unlinkSync,
 	writeFileSync,
@@ -73,7 +74,11 @@ function fixture() {
 			.map((file) =>
 				join(file.parentPath, file.name).slice(root.length + 1),
 			);
-	const run = async (keyVersion?: number, jobs = 1) => {
+	const run = async (
+		keyVersion?: number,
+		jobs = 1,
+		precompilerFingerprint?: () => string,
+	) => {
 		const executed: string[] = [];
 		const status = await runBuild({
 			stages,
@@ -85,6 +90,7 @@ function fixture() {
 					stateFile: join(root, ".cache/stages.json"),
 					environment: {},
 					keyVersion,
+					precompilerFingerprint,
 				}),
 			execute: (stage: { name: string }) => {
 				executed.push(stage.name);
@@ -692,4 +698,31 @@ test("workspace imports trace their source without including unrelated package f
 	assert.deepEqual(await run(), []);
 	write("packages/example/src/index.ts", "export const value = 222;");
 	assert.deepEqual(await run(), ["alpha", "report"]);
+});
+
+test("a precompiled stage reruns on its fingerprint, read only after earlier stages", async () => {
+	const { root, write, run, stages } = fixture();
+	Object.assign(stages[2]!, { precompilerFingerprint: true });
+	let compiler = "first";
+	// Like the real one, it reads a file an earlier stage generates.
+	const precompilerFingerprint = () =>
+		compiler + readFileSync(join(root, "data/build/alpha.json"), "utf8");
+	const build = (jobs = 1) => run(undefined, jobs, precompilerFingerprint);
+	assert.deepEqual(await build(), ["alpha", "beta", "report"]);
+	assert.deepEqual(await build(), []);
+	compiler = "second";
+	assert.deepEqual(await build(), ["report"]);
+	unlinkSync(join(root, "data/build/alpha.json"));
+	// Scanning code ahead of the build must not read the fingerprint.
+	write("lib/transitive.ts", "export const value = 3;");
+	assert.deepEqual(await build(2), ["alpha", "report"]);
+});
+
+test("the website datasets stage is keyed on the precompiler fingerprint", () => {
+	assert.deepEqual(
+		buildDataStages
+			.filter((stage) => stage.precompilerFingerprint)
+			.map((stage) => stage.name),
+		["website-datasets"],
+	);
 });
