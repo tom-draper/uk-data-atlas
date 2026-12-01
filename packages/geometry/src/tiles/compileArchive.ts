@@ -28,8 +28,7 @@ export function compileArchive(
 	ids: Map<string, number>,
 	options: ArchiveOptions,
 ) {
-	const areas = areasForTier(ZOOM_TIERS[0]!.tier);
-	if (!areas.size)
+	if (!ids.size)
 		throw new Error(`No geometry is available for ${options.name}.`);
 
 	const bounds: TileBox = [Infinity, Infinity, -Infinity, -Infinity];
@@ -54,9 +53,13 @@ export function compileArchive(
 		for (let zoom = band.minZoom; zoom <= band.maxZoom; zoom += 1) {
 			const reaching = featuresByTile(features, zoom);
 			for (const address of tilesCovering(bounds, zoom)) {
+				const candidates = reaching.get(
+					address.x * 2 ** zoom + address.y,
+				);
+				if (!candidates) continue;
 				const body = buildTile(
 					LAYER_NAME,
-					reaching.get(address.x * 2 ** zoom + address.y) ?? [],
+					candidates,
 					address,
 					tileBounds(address),
 				);

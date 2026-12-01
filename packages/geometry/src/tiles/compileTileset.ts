@@ -4,10 +4,17 @@ import { compileArchive, type ArchiveOptions } from "./compileArchive.ts";
 import type { GeometryTier } from "./simplifyGeometry.ts";
 import type { TileBox } from "./tileGrid.ts";
 import { ZOOM_TIERS } from "./tileset.ts";
-import { compileTiers } from "./topologyTiers.ts";
+import {
+	compileTiers,
+	tierCompiler,
+	type TierGeometry,
+} from "./topologyTiers.ts";
 import type { GeoJsonGeometry } from "./types.ts";
 export { LAYER_NAME } from "./compileArchive.ts";
-export type TilesetOptions = ArchiveOptions;
+export type TilesetOptions = ArchiveOptions & {
+	retainTiers?: boolean;
+	onTier?: (tier: TierGeometry, ids: Map<string, number>) => void;
+};
 
 export class NonCoverageError extends Error {
 	readonly edgeCount: number;
@@ -71,21 +78,29 @@ export const compileTileset = (
 		);
 	}
 
-	const compiledTiers = compileTiers(topology);
+	const ids = featureIds([...areas.keys()]);
+	const compiledTiers =
+		options.retainTiers === false
+			? new Map<GeometryTier, TierGeometry>()
+			: compileTiers(topology);
+	const compile =
+		options.retainTiers === false ? tierCompiler(topology) : undefined;
+	const tiers: CompiledTileset["tiers"] = [];
 	const archive = compileArchive(
-		(tier) => compiledTiers.get(tier)!.areas,
-		featureIds([...areas.keys()]),
+		(tier) => {
+			const compiled = compile ? compile(tier) : compiledTiers.get(tier)!;
+			tiers.push({
+				tier,
+				toleranceM: compiled.toleranceM,
+				coordinates: compiled.verticesAfter,
+				refinedArcs: compiled.refinedArcs,
+			});
+			options.onTier?.(compiled, ids);
+			return compiled.areas;
+		},
+		ids,
 		options,
 	);
-	const tiers = ZOOM_TIERS.map((band) => {
-		const compiled = compiledTiers.get(band.tier)!;
-		return {
-			tier: band.tier,
-			toleranceM: compiled.toleranceM,
-			coordinates: compiled.verticesAfter,
-			refinedArcs: compiled.refinedArcs,
-		};
-	});
 	return {
 		...archive,
 		arcCount: topology.arcs.length,

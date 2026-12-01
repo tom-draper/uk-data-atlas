@@ -197,6 +197,7 @@ export async function compileBoundaryRelease(label: string, asset: string) {
 			attribution: `Contains ${meta.publisher} data, ${meta.licence.name}`,
 			names,
 			gzip: gzipSync,
+			retainTiers: false,
 		});
 		assertIds(tileset.ids);
 		bytes = tileset.archive;

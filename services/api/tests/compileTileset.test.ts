@@ -26,13 +26,22 @@ const options = {
 };
 
 test("tiles a coverage and numbers features by code", () => {
-	const tileset = compileTileset(
-		new Map([
-			["E05000002", square(0, 51, 0.1)],
-			["E05000001", square(-0.1, 51, 0.1)],
-		]),
-		options,
-	);
+	const areas = new Map([
+		["E05000002", square(0, 51, 0.1)],
+		["E05000001", square(-0.1, 51, 0.1)],
+	]);
+	const tileset = compileTileset(areas, options);
+	const streamed = compileTileset(areas, {
+		...options,
+		retainTiers: false,
+		onTier: (tier, ids) => {
+			assert.deepEqual(tier, tileset.compiledTiers.get(tier.tier));
+			assert.deepEqual(ids, tileset.ids);
+		},
+	});
+	assert.deepEqual(streamed.archive, tileset.archive);
+	assert.deepEqual(streamed.tiers, tileset.tiers);
+	assert.equal(streamed.compiledTiers.size, 0);
 	assert.deepEqual(
 		[...tileset.ids],
 		[

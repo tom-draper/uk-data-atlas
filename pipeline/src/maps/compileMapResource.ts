@@ -4,6 +4,7 @@ import { buildGeoParquet } from "@uk-data-atlas/geometry/tiles/node";
 import { compileTileset, LAYER_NAME } from "@uk-data-atlas/geometry/tiles";
 import { MAX_ZOOM, MIN_ZOOM } from "@uk-data-atlas/geometry/tiles";
 import { TOPOLOGY_METHOD } from "@uk-data-atlas/geometry/tiles";
+import type { TierGeometry } from "@uk-data-atlas/geometry/tiles";
 import { releaseKey } from "@uk-data-atlas/geography";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import {
@@ -62,30 +63,9 @@ export const compileMapResource = (
 				return geometry ? [[code, geometry] as const] : [];
 			}),
 	);
+	const areaCount = areas.size;
 	const name = `${geography}/${boundaryRelease}`;
 	const attributionText = `Contains ${release.source.publisher} data, ${release.source.licence.name}`;
-	const {
-		archive: archiveBytes,
-		arcCount,
-		bounds,
-		tileCount,
-		ids: numbered,
-		compiledTiers,
-		tiers,
-		zooms,
-	} = compileTileset(areas, {
-		name,
-		description: release.title,
-		attribution: attributionText,
-		names,
-		gzip: gzipSync,
-	});
-	const archive = Buffer.from(
-		archiveBytes.buffer,
-		archiveBytes.byteOffset,
-		archiveBytes.byteLength,
-	);
-
 	const attribution = {
 		text: attributionText,
 		publisher: release.source.publisher,
@@ -94,90 +74,103 @@ export const compileMapResource = (
 		href: `/v1/attribution?boundaryReleases=${geography}/${boundaryRelease}`,
 	};
 	const id = releaseKey(geography, boundaryRelease);
-	type Download = {
-		entry: MapResourceDescriptor["features"][number];
-	};
-	const features = [...compiledTiers].flatMap(
-		([tier, compiled]): Download[] => {
-			if (tier === "full") {
-				const full = buildFullDetailParquet(
-					cache,
-					{
-						geography,
-						boundaryRelease,
-						attribution: attribution.text,
-						topology: "shared-arc",
-					},
-					names,
-				);
-				if (!full) return [];
-				return [
-					{
-						entry: {
-							tier,
-							toleranceM: 0,
-							rowCount: full.rowCount,
-							coordinates: full.coordinates,
-							format: "geoparquet-1.1",
-							href: `/v1/map-resources/${id}/features?tier=${tier}`,
-							bytes: full.body.length,
-							contentHash: full.contentHash,
-						},
-					},
-				];
-			}
-			const rows = [...compiled.areas].map(([code, geometry]) => ({
-				id: numbered.get(code)!,
-				code,
-				name: names.get(code) ?? code,
-				geometry,
-			}));
-			const base = {
-				tier,
-				toleranceM: compiled.toleranceM,
-				rowCount: compiled.areas.size,
-				coordinates: compiled.verticesAfter,
-			};
-			const parquet = buildGeoParquet(rows, {
-				mapResource: id,
-				tier,
-				toleranceM: compiled.toleranceM,
-				topology: "shared-arc",
-				attribution: attribution.text,
-				geometrySourceInputHash:
-					cache.provenance(geography, boundaryRelease).inputHash ??
-					null,
-			});
-			const downloads: Download[] = [
-				{
-					entry: {
-						...base,
-						format: "geoparquet-1.1",
-						href: `/v1/map-resources/${id}/features?tier=${tier}`,
-						bytes: parquet.length,
-						contentHash: sha256(parquet),
-					},
-				},
-			];
-			if (!GEOJSON_TIERS.includes(tier)) return downloads;
+	const features: MapResourceDescriptor["features"] = [];
+	const compileDownloads = (
+		compiled: TierGeometry,
+		numbered: Map<string, number>,
+	) => {
+		const { tier } = compiled;
+		const rows = [...compiled.areas].map(([code, geometry]) => ({
+			id: numbered.get(code)!,
+			code,
+			name: names.get(code) ?? code,
+			geometry,
+		}));
+		const base = {
+			tier,
+			toleranceM: compiled.toleranceM,
+			rowCount: compiled.areas.size,
+			coordinates: compiled.verticesAfter,
+		};
+		const parquet = buildGeoParquet(rows, {
+			mapResource: id,
+			tier,
+			toleranceM: compiled.toleranceM,
+			topology: "shared-arc",
+			attribution: attribution.text,
+			geometrySourceInputHash:
+				cache.provenance(geography, boundaryRelease).inputHash ?? null,
+		});
+		const downloads: MapResourceDescriptor["features"] = [
+			{
+				...base,
+				format: "geoparquet-1.1",
+				href: `/v1/map-resources/${id}/features?tier=${tier}`,
+				bytes: parquet.length,
+				contentHash: sha256(parquet),
+			},
+		];
+		if (GEOJSON_TIERS.includes(tier)) {
 			const geoJson = buildGeoJson(rows, {
 				mapResource: id,
 				tier,
 				attribution: attribution.text,
 			});
 			downloads.push({
-				entry: {
-					...base,
-					format: "geojson",
-					href: `/v1/map-resources/${id}/features?tier=${tier}&format=geojson`,
-					bytes: geoJson.bytes,
-					contentHash: geoJson.contentHash,
-					gzipBytes: geoJson.gzipped.length,
-				},
+				...base,
+				format: "geojson",
+				href: `/v1/map-resources/${id}/features?tier=${tier}&format=geojson`,
+				bytes: geoJson.bytes,
+				contentHash: geoJson.contentHash,
+				gzipBytes: geoJson.gzipped.length,
 			});
-			return downloads;
-		},
+		}
+		// Zoom bands build from low to high. List downloads in reverse tier order.
+		features.unshift(...downloads);
+	};
+	const {
+		archive: archiveBytes,
+		arcCount,
+		bounds,
+		tileCount,
+		tiers,
+		zooms,
+	} = compileTileset(areas, {
+		name,
+		description: release.title,
+		attribution: attributionText,
+		names,
+		gzip: gzipSync,
+		retainTiers: false,
+		onTier: compileDownloads,
+	});
+	areas.clear();
+	const archive = Buffer.from(
+		archiveBytes.buffer,
+		archiveBytes.byteOffset,
+		archiveBytes.byteLength,
 	);
+	const full = buildFullDetailParquet(
+		cache,
+		{
+			geography,
+			boundaryRelease,
+			attribution: attribution.text,
+			topology: "shared-arc",
+		},
+		names,
+	);
+	if (full)
+		features.unshift({
+			tier: "full",
+			toleranceM: 0,
+			rowCount: full.rowCount,
+			coordinates: full.coordinates,
+			format: "geoparquet-1.1",
+			href: `/v1/map-resources/${id}/features?tier=full`,
+			bytes: full.body.length,
+			contentHash: full.contentHash,
+		});
 	return {
 		archive,
 		descriptor: {
@@ -186,7 +179,7 @@ export const compileMapResource = (
 			boundaryRelease,
 			title: release.title,
 			topology: "shared-arc",
-			areaCount: areas.size,
+			areaCount,
 			arcCount,
 			bounds,
 			tiles: {
@@ -203,7 +196,7 @@ export const compileMapResource = (
 				contentHash: sha256(archive),
 			},
 			tiers,
-			features: features.map(({ entry }) => entry),
+			features,
 			generalisation: TOPOLOGY_METHOD,
 			geometrySource: cache.provenance(
 				geography,
