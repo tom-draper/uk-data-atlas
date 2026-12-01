@@ -49,8 +49,11 @@ export type ConvertedValues = {
 	release: string;
 	boundaryYear: number;
 	period: string;
-	/** Area code to the display measure's value. */
-	values: Record<string, number>;
+	/**
+	 * Area code to its rebuilt record, shaped like the dataset's own records,
+	 * for every area the display measure has a value in.
+	 */
+	records: Record<string, Record<string, unknown>>;
 	/** Area code to the share of its value that is estimated, where above 0. */
 	estimated: Record<string, number>;
 };
