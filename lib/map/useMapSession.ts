@@ -18,6 +18,7 @@ import type { NetworkDataset } from "@/lib/types/network";
 import { MAP_CONFIG } from "@/lib/config/map";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import { gazetteer } from "@lib/data/gazetteer/static";
+import { useBoundaryScale } from "@/lib/conversion/useBoundaryScale";
 
 type MapSessionOptions = {
 	datasets: Datasets;
@@ -79,7 +80,7 @@ export function useMapSession({
 		setSelectedLocation,
 		setSelectedArea,
 	});
-	const activeDataset = useMemo(
+	const publishedDataset = useMemo(
 		() =>
 			getActiveDataset(datasets, activeViz, [
 				...customDatasets,
@@ -93,6 +94,11 @@ export function useMapSession({
 			roadSafetyDatasets,
 			networkDatasets,
 		],
+	);
+	// The boundary scale can redraw a declared dataset on another boundary set.
+	const { dataset: activeDataset, scale: boundaryScale } = useBoundaryScale(
+		publishedDataset,
+		mapOptions,
 	);
 	const { geometry: geojson } = useActiveDatasetGeometry(
 		activeDataset,
@@ -132,6 +138,7 @@ export function useMapSession({
 		onZoomOut,
 		onExport,
 		activeDataset,
+		boundaryScale,
 		geojson,
 		mapManager,
 		styleReady,
