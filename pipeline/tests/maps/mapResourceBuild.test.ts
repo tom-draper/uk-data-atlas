@@ -169,7 +169,7 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 	const logs: string[] = [];
 	const second = await buildMapResources(root, (line) => logs.push(line));
 	assert.deepEqual(second.resources, first.resources);
-	assert.deepEqual(logs, []);
+	assert.equal(logs.length, 0);
 	assert.deepEqual(
 		readFileSync(join(root, "data/build/map-resources/ward-test.pmtiles")),
 		archive,
