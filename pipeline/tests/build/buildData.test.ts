@@ -202,12 +202,13 @@ test("default build executes both products in dependency order", async (context)
 		"website-tiles",
 		"website-lookups",
 		"website-datasets",
+		"website-boundary-regions",
 		"website-registry",
 	];
 	assert.deepEqual(stages(build.run([])), await expectedStages(expected));
 	assert.equal(
 		build.commands().length,
-		(await expectedStages(apiOrder)).length + 5,
+		(await expectedStages(apiOrder)).length + 6,
 	);
 });
 
@@ -258,6 +259,7 @@ test("rebuilding atlas pages refreshes the website assets and leaves the API rel
 		"atlas-pages",
 		"website-lookups",
 		"website-datasets",
+		"website-boundary-regions",
 		"website-registry",
 	]);
 	assert.ok(
@@ -394,6 +396,7 @@ test("crosswalk rebuild refreshes SQLite and downstream consumers", (context) =>
 		"atlas-pages",
 		"website-lookups",
 		"website-datasets",
+		"website-boundary-regions",
 		"website-registry",
 	]);
 });
