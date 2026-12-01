@@ -4,10 +4,12 @@ import type { StatisticsReadPath } from "./atlasStatisticsObservations.ts";
 import {
 	measureSeriesSourceKey,
 	measureSeriesKey,
-	registerSeriesObservations,
-	type AnyMeasureObservationArtifact,
-	type DataCatalog,
-} from "./index.ts";
+} from "./measureDimensions.ts";
+import { registerSeriesObservations } from "./observationArtifacts.ts";
+import type {
+	AnyMeasureObservationArtifact,
+	DataCatalog,
+} from "./dataCatalog.ts";
 import {
 	lazySourceObservations,
 	ObservationCache,

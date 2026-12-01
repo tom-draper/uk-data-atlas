@@ -1,4 +1,4 @@
-import type { AreaInventory } from "./index.ts";
+import type { AreaInventory } from "./areaInventory.ts";
 import type { BoundaryRegistry } from "@uk-data-atlas/geography";
 import { releaseKey } from "@uk-data-atlas/geography";
 import { canonicalGeography } from "@uk-data-atlas/geography";

@@ -2,12 +2,9 @@ import type { AreaLookup, AreaRecord } from "@uk-data-atlas/areas";
 import type {
 	CrosswalkArtifact,
 	ExtentContinuityCrosswalkArtifact,
-} from "./index.ts";
-import {
-	selectCrosswalks,
-	type CrosswalkLookup,
-	type GeographyEndpoint,
-} from "./index.ts";
+} from "./crosswalkTypes.ts";
+import { selectCrosswalks, type CrosswalkLookup } from "./translation.ts";
+import type { GeographyEndpoint } from "@uk-data-atlas/geography";
 import { areaKey, releaseKey } from "@uk-data-atlas/geography";
 
 const areaId = ({

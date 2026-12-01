@@ -1,4 +1,4 @@
-import type { AreaRecord } from "./index.ts";
+import type { AreaRecord } from "./areaInventory.ts";
 import { sha256 } from "@uk-data-atlas/artifacts";
 
 export type LookupCrosswalk = {

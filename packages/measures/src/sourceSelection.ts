@@ -1,4 +1,4 @@
-import type { Measure, MeasureSource } from "./index.ts";
+import type { Measure, MeasureSource } from "./dataCatalog.ts";
 
 export type SourceQuery = {
 	period?: string | null;

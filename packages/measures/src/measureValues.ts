@@ -1,14 +1,16 @@
 import {
 	isNumericObservation,
-	measureSeriesKey,
-	observationsFor,
 	type AnyMeasureObservationArtifact,
 	type DataCatalog,
 	type Measure,
 	type MeasureSource,
-	type MeasureSeriesIdentity,
 	type PopulationObservation,
-} from "./index.ts";
+} from "./dataCatalog.ts";
+import {
+	measureSeriesKey,
+	type MeasureSeriesIdentity,
+} from "./measureDimensions.ts";
+import { observationsFor } from "./observationArtifacts.ts";
 import {
 	dimensionCatalogue,
 	identityDimensions,

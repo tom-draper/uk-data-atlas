@@ -3,7 +3,7 @@ export {
 	readSqlitePostcodeAreaShard,
 } from "./atlasPostcodeAreaReader.ts";
 import { readCachePayload, requireAtlasCache } from "@uk-data-atlas/atlas-db";
-import type { PostcodeCountsArtifact } from "./index.ts";
+import type { PostcodeCountsArtifact } from "@uk-data-atlas/geography";
 import { openReadOnlyDatabase } from "@uk-data-atlas/atlas-db";
 
 export function readSqlitePostcodeCounts(

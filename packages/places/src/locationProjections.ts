@@ -11,12 +11,12 @@ import {
 	type MembershipKind,
 	type ParentProjection,
 	type TraversedMember,
-} from "./index.ts";
+} from "./locationMembership.ts";
 import {
 	reconcileMembers,
 	type MemberCoverage,
 } from "@uk-data-atlas/relationships";
-import type { NamedLocationInventory } from "./index.ts";
+import type { NamedLocationInventory } from "./namedLocationTypes.ts";
 import { sha256 } from "@uk-data-atlas/artifacts";
 
 import type { SQLInputValue } from "@uk-data-atlas/atlas-db";
