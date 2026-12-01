@@ -778,6 +778,7 @@ test("website dataset key tracks declared file presence without hashing its cont
 		createStageCache({
 			root,
 			codeFiles: () => ["code.ts"],
+			precompilerFingerprint: () => "compiler",
 			environment: {},
 		});
 	let current = cache();
