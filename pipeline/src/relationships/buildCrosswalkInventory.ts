@@ -5,14 +5,16 @@ import { writeCrosswalkArtifact } from "./crosswalkArtifact.ts";
 import {
 	compileCrosswalksInWorkers,
 	crosswalkWorkerCount,
+	CrosswalkWorkerMemoryError,
 } from "./crosswalkWorkers.ts";
 import { readCompiledAreaLookup } from "./crosswalkBuildInputs.ts";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	readCrosswalkAdapters,
 	type AreaOverlapCrosswalkAdapter,
 	type BestFitCrosswalkAdapter,
+	type CrosswalkAdapter,
 	type GeometricContainmentCrosswalkAdapter,
 	type PopulationOverlapCrosswalkAdapter,
 	type PropertyCrosswalkAdapter,
@@ -40,6 +42,7 @@ import {
 	type RelatedCodesByRelease,
 } from "@uk-data-atlas/relationships";
 import { readGeometrySourceLookup } from "@uk-data-atlas/geometry";
+import { releaseKey } from "@uk-data-atlas/geography";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import { BOUNDED_CLIPPING_VERSION } from "@uk-data-atlas/geometry";
 import { readStoredText, storedTextExists } from "@uk-data-atlas/artifacts";
@@ -396,19 +399,37 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 	}
 	const pending = adapters.filter((adapter) => !entries.has(adapter.id));
 	const compactWorkers = Number(process.env.ATLAS_COMPACT_CROSSWALK_JOBS);
-	// Output areas, population overlap and extent measurements can each
-	// use most of the compact budget on their own.
+	const inputSizes = new Map<string, number>();
+	const inputSize = (endpoint: CrosswalkAdapter["from"]) => {
+		const input = geometrySources.get(
+			releaseKey(endpoint.geography, endpoint.boundaryRelease),
+		)?.input;
+		if (!input) return Infinity;
+		let size = inputSizes.get(input);
+		if (size === undefined) {
+			size =
+				statSync(join(repositoryRoot, "data/source", input), {
+					throwIfNoEntry: false,
+				})?.size ?? Infinity;
+			inputSizes.set(input, size);
+		}
+		return size;
+	};
+	// Raw geometry size is a better estimate of worker memory than the
+	// geography name. Output areas and population atoms have other costs.
 	const parallelAdapters =
 		workers === 1 &&
 		process.env.CROSSWALK_WORKERS === undefined &&
 		compactWorkers === 2 &&
-		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 4096
+		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 3584
 			? pending.filter(
 					(adapter) =>
 						adapter.method !== "population-overlap" &&
-						adapter.method !== "extent-continuity" &&
 						adapter.from.geography !== "outputArea" &&
-						adapter.to.geography !== "outputArea",
+						adapter.to.geography !== "outputArea" &&
+						(adapter.method === "official-lookup" ||
+							inputSize(adapter.from) + inputSize(adapter.to) <=
+								100 * 1024 ** 2),
 				)
 			: [];
 	buildLog.info(
@@ -436,20 +457,22 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		buildLog.info(
 			`Compiling ${formatCount(parallelAdapters.length)} crosswalks with ${compactWorkers} workers`,
 		);
-		await compileCrosswalksInWorkers({
-			repositoryRoot,
-			outputDirectory,
-			adapters: parallelAdapters,
-			workers: compactWorkers,
-			// Limit how many larger area releases are held at once.
-			slotsFor: ({ from, to }) =>
-				[from.geography, to.geography].some((geography) =>
-					["lsoa", "msoa", "parish", "dataZone"].includes(geography),
-				)
-					? 2
-					: 1,
-			onCompiled: (artifact, seconds) => report(artifact, seconds, true),
-		});
+		try {
+			await compileCrosswalksInWorkers({
+				repositoryRoot,
+				outputDirectory,
+				adapters: parallelAdapters,
+				workers: compactWorkers,
+				heapMb: 1152,
+				onCompiled: (artifact, seconds) =>
+					report(artifact, seconds, true),
+			});
+		} catch (error) {
+			if (!(error instanceof CrosswalkWorkerMemoryError)) throw error;
+			buildLog.info(
+				`${error.message} Compiling remaining crosswalks serially.`,
+			);
+		}
 	} else if (workers > 1) {
 		const prior = new Map(
 			[...pairs].map(([id, artifact]) => [
