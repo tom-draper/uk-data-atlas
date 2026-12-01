@@ -8,10 +8,11 @@ import {
 } from "./types";
 
 /**
- * The website's measure answers, shared by every card on the page. Each
- * answer is read for every area of its source at once, so moving the map or
+ * The website's measure answers, shared by every card on the page. Most
+ * answers are read for every area of its source at once, so moving the map or
  * picking another area reads nothing new: the cards filter what they hold to
- * the areas they show. A refusal is kept too, since asking again would be
+ * the areas they show. A history too large for that names its areas, and is
+ * kept by them. A refusal is kept too, since asking again would be
  * refused again; a failure of the network is forgotten so it can be retried.
  */
 
@@ -20,9 +21,9 @@ const MAX_ENTRIES = 96;
 
 const answers = new Map<string, Promise<MeasureValuesPayload>>();
 
-/** A measure's values for every area of its source, read once per page. */
+/** A measure's values for the areas asked, or every area of its source, read once per page. */
 export function loadMeasureValues(
-	request: Omit<MeasureValuesRequest, "areas">,
+	request: Omit<MeasureValuesRequest, "parents">,
 ): Promise<MeasureValuesPayload> {
 	const url = measureValuesUrl(request);
 	const known = answers.get(url);
