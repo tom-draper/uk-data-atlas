@@ -419,8 +419,6 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 	// a build stopped part way reuses those on its next run, which revalidates
 	// every one against its inputs before trusting it. Reused artifacts are
 	// already on disk as they were checked, so they are not written again.
-	const { areaLookup, areaInventoryHash } =
-		readCompiledAreaLookup(outputDirectory);
 	const report = (
 		artifact: CrosswalkArtifact,
 		seconds: number,
@@ -434,42 +432,25 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 	buildLog.info(
 		`Compiling with ${formatCount(workers)} crosswalk worker${workers === 1 ? "" : "s"}`,
 	);
-	if (workers === 1) {
-		if (parallelAdapters.length > 1) {
-			buildLog.info(
-				`Compiling ${formatCount(parallelAdapters.length)} crosswalks with ${compactWorkers} workers`,
-			);
-			await compileCrosswalksInWorkers({
-				repositoryRoot,
-				outputDirectory,
-				adapters: parallelAdapters,
-				workers: compactWorkers,
-				// Limit how many larger area releases are held at once.
-				slotsFor: ({ from, to }) =>
-					[from.geography, to.geography].some((geography) =>
-						["lsoa", "msoa", "parish", "dataZone"].includes(
-							geography,
-						),
-					)
-						? 2
-						: 1,
-				onCompiled: (artifact, seconds) =>
-					report(artifact, seconds, true),
-			});
-		}
-		let started = performance.now();
-		for (const artifact of compileCrosswalks(
+	if (parallelAdapters.length > 1) {
+		buildLog.info(
+			`Compiling ${formatCount(parallelAdapters.length)} crosswalks with ${compactWorkers} workers`,
+		);
+		await compileCrosswalksInWorkers({
 			repositoryRoot,
-			pending.filter((adapter) => !entries.has(adapter.id)),
-			areaLookup,
-			geometrySources,
-			pairs,
-		)) {
-			writeCrosswalkArtifact(outputDirectory, artifact);
-			report(artifact, (performance.now() - started) / 1000);
-			started = performance.now();
-		}
-	} else {
+			outputDirectory,
+			adapters: parallelAdapters,
+			workers: compactWorkers,
+			// Limit how many larger area releases are held at once.
+			slotsFor: ({ from, to }) =>
+				[from.geography, to.geography].some((geography) =>
+					["lsoa", "msoa", "parish", "dataZone"].includes(geography),
+				)
+					? 2
+					: 1,
+			onCompiled: (artifact, seconds) => report(artifact, seconds, true),
+		});
+	} else if (workers > 1) {
 		const prior = new Map(
 			[...pairs].map(([id, artifact]) => [
 				id,
@@ -488,6 +469,25 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 			workers,
 			onCompiled: report,
 		});
+	}
+
+	// Each worker loads its own releases. Load the parent's lookup only
+	// once the pool has finished and freed its memory.
+	const { areaLookup, areaInventoryHash } =
+		readCompiledAreaLookup(outputDirectory);
+	if (workers === 1) {
+		let started = performance.now();
+		for (const artifact of compileCrosswalks(
+			repositoryRoot,
+			pending.filter((adapter) => !entries.has(adapter.id)),
+			areaLookup,
+			geometrySources,
+			pairs,
+		)) {
+			writeCrosswalkArtifact(outputDirectory, artifact);
+			report(artifact, (performance.now() - started) / 1000);
+			started = performance.now();
+		}
 	}
 
 	const ordered = adapters.map((adapter) => {
