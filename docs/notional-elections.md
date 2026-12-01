@@ -2,10 +2,11 @@
 
 Estimates of the 2019 general election result on the 2024 Westminster
 constituencies, and how close they come to the published notionals (roadmap
-task 46, issue #415). The same stage makes notional local election results on
-wards new at each boundary review, see [Local elections](#local-elections).
+task 46, issue #415). The same stage [estimates general election results by
+ward](#ward-estimates) and makes [notional local election
+results](#local-elections) for wards new at each boundary review.
 
-Every number here comes from one run of
+The seat and local election figures below come from a run of
 `pipeline/src/stages/build-notional-elections.ts` on 2026-11-17, against the
 atlas base built from `main` at `f9b424b65`. The build runs the stage as
 `notional-elections`, after `crosswalk-weights` and `weight-atoms` and before
@@ -375,6 +376,55 @@ would be two to three times as wide, since party errors partly cancel.
 Valid votes depend only on the residents split, so both share one factor. A
 party that did not stand in 2019 has an exact previous share, so its change
 carries no width.
+
+## Ward estimates
+
+General election party shares are estimated for 2019 and 2024 on the ten ward
+releases used by the local election stage, from `2016-12-gb-bgc` to
+`2026-05-uk-bgc`. Northern Ireland is excluded. Wards with no allocated votes
+have no estimate.
+
+- **2019.** The same raked pieces used for the 2024 seat notionals are split
+  between wards by their atoms' adults. The component keeps each ward's
+  contribution within each 2019 and 2024 seat, so those votes sum to the
+  published 2019 result on its own seats and to the method's 2019 notional on
+  the 2024 seats. A ward that crosses seats has one share calculated from all
+  its contributions.
+- **2024.** The same allocation runs with the published 2024 votes and 2024
+  seats at both ends. It picks the nearest usable local contests to 4 July
+  2024, including May 2024 where available. Reform uses the within-seat
+  average for its relative strength. Scotland uses the same 2017 council
+  results in the main variant.
+- **Unplaced atoms.** Each piece's votes are assigned to its placed wards.
+  A piece with no placed adults uses the ward proportions of its seat
+  overlap. The stage fails if an overlap has no ward to receive its votes.
+- **Bounds.** Votes from a source seat split across wards are at risk. The
+  ward's party vote is given a width of 0.32 (main) or 0.38 (open) times
+  those at-risk votes. The estimate and limits are divided by the ward's
+  total allocated votes and expressed as percentages, with bounds capped
+  at 0 and 100. The factors come from the seat comparison. No ward-level
+  general election truth was used, so the estimates are unvalidated beyond
+  the seat-sum check and the bounds' coverage at ward level is unknown.
+
+The 1 December 2026 run against the locally built atlas base checked all
+632 Great Britain seats on each release for both variants and both elections.
+The largest difference from a published or notional seat-party total was
+under 0.00000000003 votes. Across releases, up to 983 adults in the 2019
+allocation and 1,054 in the 2024 allocation lacked a ward placement.
+Each variant yields 393,204 shares for 2019 and 489,449 for 2024, including
+7,951 wards per election on the May 2026 release.
+
+The component holds the fractional vote counts by ward, source seat and
+target seat in `ward_estimate_piece`, the whole-ward votes, shares and bounds
+in `ward_estimate`, and additional model inputs in `ward_estimate_input`.
+The atlas copies the shares as modelled series derived from the published
+constituency party votes, for example
+`general-election/party-vote-share/constituency:2019-12-uk-bgc/party=con~ward-notional-open:ward:2026-05-uk-bgc`.
+The main model (`ward-notional-sharealike`) ships in `politics-sharealike`
+under CC BY-SA 3.0. The open model (`ward-notional-open`) leaves out the
+share-alike local results and ships in `politics`. Both builds use the same
+ward placements and published general election results. The ward stage uses
+no third-party notional benchmark.
 
 ## Local elections
 
