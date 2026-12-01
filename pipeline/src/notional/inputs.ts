@@ -12,7 +12,7 @@ import { readScottishLocal } from "./scotland.ts";
 
 /**
  * What the notional estimate reads: the weight atoms and where they lie, the
- * 2019 general election by old seat, ward local election results (with the
+ * 2019 and 2024 general elections by seat, ward local election results (with the
  * 2017 Scottish council first preferences, see `scotland.ts`), and census 2021
  * counts by LSOA. All of it is read from a built checkout, read only, before
  * `assemble-atlas`: the published series are in `atlas-base.sqlite`.
@@ -54,6 +54,7 @@ export const OLD_SEATS = "2019-12-uk-bgc";
 export const NEW_SEATS = "2024-07-uk-bgc";
 export const LSOA = "2021-12-ew-bgc-v5";
 export const GENERAL_DAY = "2019-12-12";
+export const LATER_DAY = "2024-07-04";
 /** Local elections after this are too far from 2019 to stand in for it. */
 export const LOCAL_LAST = "2023-12-31";
 export const CENSUS_DATASETS = [
@@ -103,7 +104,25 @@ export const group = <T>(map: Map<string, T>, key: string, make: () => T) => {
 	return found;
 };
 
-export const readNotionalInputs = (root: string): NotionalInputs => {
+const generalResult = (
+	database: DatabaseSync,
+	release: string,
+	day: string,
+) => {
+	const general = new Map<string, Votes>();
+	const keys = new Set<string>();
+	for (const row of values(
+		database,
+		`general-election/party-votes/constituency:${release}/%`,
+		day,
+	)) {
+		group<Votes>(general, row.code, () => ({}))[party(row.key)] = row.value;
+		keys.add(row.key);
+	}
+	return { general, generalKeys: [...keys].sort() };
+};
+
+export const readNotionalInputs = (root: string) => {
 	const directories = [
 		join(weightAtomsDirectory(root), "placements"),
 		join(crosswalkWeightsDirectory(root), "placements"),
@@ -124,17 +143,8 @@ export const readNotionalInputs = (root: string): NotionalInputs => {
 		},
 	);
 	try {
-		const general = new Map<string, Votes>();
-		const generalKeys = new Set<string>();
-		for (const row of values(
-			database,
-			`general-election/party-votes/constituency:${OLD_SEATS}/%`,
-			GENERAL_DAY,
-		)) {
-			group<Votes>(general, row.code, () => ({}))[party(row.key)] =
-				row.value;
-			generalKeys.add(row.key);
-		}
+		const earlier = generalResult(database, OLD_SEATS, GENERAL_DAY);
+		const later = generalResult(database, NEW_SEATS, LATER_DAY);
 		const sources = new Map<string, LocalSource>();
 		for (const row of values(
 			database,
@@ -195,8 +205,8 @@ export const readNotionalInputs = (root: string): NotionalInputs => {
 					place("ward", release),
 				]),
 			),
-			general,
-			generalKeys: [...generalKeys].sort(),
+			...earlier,
+			later,
 			local,
 			census,
 			censusKeys: [...censusKeys].sort(),

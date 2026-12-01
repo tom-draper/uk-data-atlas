@@ -18,7 +18,12 @@ import {
 	partition,
 	type MainOptions,
 } from "../notional/estimate.ts";
-import { readNotionalInputs } from "../notional/inputs.ts";
+import {
+	GENERAL_DAY,
+	LATER_DAY,
+	LOCAL_LAST,
+	readNotionalInputs,
+} from "../notional/inputs.ts";
 import {
 	calibrate,
 	LOCAL_BOUND_FACTOR,
@@ -32,12 +37,14 @@ import {
 	writeNotional,
 	type StoredMethod,
 } from "../notional/store.ts";
+import { writeWardEstimates } from "../notional/storeWards.ts";
+import { checkWardSeatTotals, wardPieces } from "../notional/wards.ts";
 
 /**
  * Notional 2019 general election results on the 2024 constituencies, scored
- * against a published set when one is given, and notional local election
- * results on wards new at each boundary review (`../notional/local`). The build runs it with no
- * arguments; to score it, run it by hand:
+ * against a published set when one is given. It also estimates general election
+ * party shares by ward and notional local election results on wards new at
+ * each boundary review. The build runs it with no arguments. To score it by hand:
  *
  *   tsx src/stages/build-notional-elections.ts [--source <checkout>] [--benchmark <csv>]
  *
@@ -84,7 +91,7 @@ if (isMainModule(import.meta.url)) {
 		typeof values.source === "string" ? resolve(values.source) : root;
 	const inputs = readNotionalInputs(source);
 	const covariates = readCovariates(inputs);
-	const parts = partition(inputs, covariates);
+	const parts = partition(inputs, covariates, GENERAL_DAY);
 	buildLog.info(
 		`${formatCount(parts.pieces.length)} pieces from ${formatCount(parts.units.length)} local contests; ${formatCount(parts.changed.size)} seats changed`,
 	);
@@ -96,6 +103,8 @@ if (isMainModule(import.meta.url)) {
 		...inputs,
 		local: inputs.local.filter((source) => !source.shareAlike),
 	};
+	const openParts = partition(open, covariates, GENERAL_DAY);
+	const openEstimate = mainMethod(open, openParts);
 	const methods: StoredMethod[] = [
 		{ method: "baseline", estimate: baseline(inputs, parts) },
 		...VARIANTS.map(([method, options]) => ({
@@ -105,7 +114,7 @@ if (isMainModule(import.meta.url)) {
 		})),
 		{
 			method: "open",
-			estimate: mainMethod(open, partition(open, covariates)),
+			estimate: openEstimate,
 			boundFactor: OPEN_BOUND_FACTOR,
 			inputs: open,
 			ships: SHIPS.open,
@@ -127,6 +136,87 @@ if (isMainModule(import.meta.url)) {
 	);
 	const output = writeNotional(root, inputs, parts, methods, main, markdown);
 	const local = readLocalInputs(source);
+	const releases = [
+		...new Set([...local.elections.map((e) => e.release), local.latest]),
+	].sort();
+	writeWardEstimates(
+		root,
+		(function* () {
+			for (const [method, earlier, earlierParts, estimate] of [
+				[main.method, inputs, parts, main.estimate],
+				["open", open, openParts, openEstimate],
+			] as const) {
+				const additional = local.elections.filter(
+					(e) =>
+						e.period > LOCAL_LAST &&
+						e.period <= LATER_DAY &&
+						(method !== "open" || !e.shareAlike),
+				);
+				const later = {
+					...earlier,
+					...inputs.later,
+					oldSeats: inputs.newSeats,
+					local: [...earlier.local, ...additional],
+					wards: new Map([
+						...earlier.wards,
+						...additional.map(
+							(e) =>
+								[e.release, local.wardsOf(e.release)] as const,
+						),
+					]),
+				};
+				const laterParts = partition(later, covariates, LATER_DAY);
+				const laterEstimate = mainMethod(later, laterParts);
+				const laterInputs: [string, string][] = [
+					...later.generalKeys.map((key): [string, string] => [
+						"general election",
+						key,
+					]),
+					...additional.flatMap((e) =>
+						e.keys.map((key): [string, string] => [
+							`local election ${e.period}`,
+							key,
+						]),
+					),
+				];
+				for (const [period, read, pieces, result, sources] of [
+					[GENERAL_DAY, earlier, earlierParts, estimate, []],
+					[LATER_DAY, later, laterParts, laterEstimate, laterInputs],
+				] as const) {
+					let maxError = 0;
+					let unplaced = 0;
+					for (const release of releases) {
+						const { rows, unplacedAdults } = wardPieces(
+							read,
+							pieces,
+							result,
+							local.adults,
+							read.wards.get(release) ?? local.wardsOf(release),
+						);
+						maxError = Math.max(
+							maxError,
+							checkWardSeatTotals(
+								rows,
+								read.general,
+								result.seats,
+							),
+						);
+						unplaced = Math.max(unplaced, unplacedAdults);
+						yield {
+							method,
+							period,
+							release,
+							rows,
+							inputs: sources,
+						};
+					}
+					buildLog.info(
+						`Ward estimates ${method} ${period}: ${releases.length} releases; maximum seat-party difference ${maxError.toExponential(2)} votes; up to ${formatCount(Math.round(unplaced))} unplaced adults`,
+					);
+				}
+			}
+		})(),
+	);
 	const wards = notionals(local);
 	const backtest = residuals(local, wards);
 	writeLocalNotional(root, local, wards, backtest, LOCAL_BOUND_FACTOR);

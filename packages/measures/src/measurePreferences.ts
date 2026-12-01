@@ -226,6 +226,9 @@ export const MEASURE_PREFERENCES: Readonly<Record<string, MeasurePreference>> =
 		"mobile-premises-coverage": { dimensions: MOBILE_COVERAGE },
 		"party-vote-share": {
 			dimensions: {
+				party: qualifier(
+					"Each party's share is its own quantity. No party is the total.",
+				),
 				"party-group": qualifier(
 					"Each party group's share is its own quantity. The shares add to 100 but no group is the total.",
 				),

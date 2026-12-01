@@ -3,6 +3,7 @@ import { defineDataset, yearFolders } from "../../../declaration/dataset.ts";
 import {
 	ELECTORATE,
 	PARTY_VOTES,
+	PARTY_VOTE_SHARE,
 	REJECTED_BALLOTS,
 	TURNOUT,
 	VALID_VOTES,
@@ -129,6 +130,7 @@ export const generalElection = defineDataset<GeneralElectionDataset>({
 		},
 		measures: [
 			PARTY_VOTES,
+			PARTY_VOTE_SHARE,
 			ELECTORATE,
 			VALID_VOTES,
 			REJECTED_BALLOTS,

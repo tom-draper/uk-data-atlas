@@ -6,6 +6,8 @@ import {
 	copyNotionalSeries,
 	notionalKey,
 } from "../../src/notional/copyNotional.ts";
+import { copyWardEstimates } from "../../src/notional/copyWardEstimates.ts";
+import { WARD_COMPONENT_SCHEMA } from "../../src/notional/storeWards.ts";
 import { NOTIONAL_COMPONENT_SCHEMA } from "../../src/notional/store.ts";
 
 /** The tables of `atlas.sqlite` the copy touches. */
@@ -184,5 +186,67 @@ test("an estimate made from another base fails the copy", () => {
 				registries(),
 			),
 		/2024 seats/,
+	);
+});
+
+test("ward shares keep the published party lineage, bounds and model licence", () => {
+	const database = atlas();
+	database.exec(
+		WARD_COMPONENT_SCHEMA.replaceAll(
+			"CREATE TABLE ",
+			"CREATE TABLE notional_component.",
+		),
+	);
+	database.exec(`
+		CREATE TABLE measure (id INTEGER PRIMARY KEY, slug TEXT NOT NULL);
+		INSERT INTO measure VALUES (99, 'party-vote-share');
+		INSERT INTO area_release VALUES (22, 'ward', '2024-12-uk-bgc');
+		INSERT INTO area VALUES (3, 'E05000001');
+		INSERT INTO area_version VALUES (30, 3, 22);
+		INSERT INTO ward_estimate VALUES
+			('open', '2019-12-12', '2024-12-uk-bgc', 'E05000001', 'con', 55, 55, 55, 34.1, 75.9),
+			('modelled', '2019-12-12', '2024-12-uk-bgc', 'E05000001', 'con', 50, 50, 50, 34, 66);
+	`);
+	const ids = registries();
+	copyNotionalSeries(database, ids);
+	copyWardEstimates(database, ids);
+	assert.deepEqual(
+		rows(
+			database,
+			`
+		SELECT s.derived_from_id, s.measure_id, m.licence_id, o.area_version_id,
+			o.value, o.status_id, o.lower, o.upper
+		FROM series s JOIN series_model sm ON sm.series_id = s.id JOIN model m ON m.id = sm.model_id
+		JOIN observation o ON o.series_id = s.id WHERE s.measure_id = 99 ORDER BY m.id`,
+		),
+		[
+			{
+				derived_from_id: 187,
+				measure_id: 99,
+				licence_id: null,
+				area_version_id: 30,
+				value: 55,
+				status_id: 2,
+				lower: 34.1,
+				upper: 75.9,
+			},
+			{
+				derived_from_id: 187,
+				measure_id: 99,
+				licence_id: "cc-by-sa-3.0",
+				area_version_id: 30,
+				value: 50,
+				status_id: 2,
+				lower: 34,
+				upper: 66,
+			},
+		],
+	);
+	assert.deepEqual(
+		rows(
+			database,
+			"SELECT model_id FROM model_input WHERE key = 'local-election/a' AND model_id LIKE 'ward-%'",
+		),
+		[{ model_id: "ward-notional-sharealike" }],
 	);
 });

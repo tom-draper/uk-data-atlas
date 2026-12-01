@@ -13,6 +13,7 @@ import {
 	type NotionalInputs,
 } from "../../src/notional/inputs.ts";
 import { parseScottishLocal } from "../../src/notional/scotland.ts";
+import { checkWardSeatTotals, wardPieces } from "../../src/notional/wards.ts";
 
 const piece = (
 	unit: number,
@@ -154,4 +155,65 @@ test("local results from 2016 to 2019 carry a share-alike licence", () => {
 	assert.equal(shareAlikeLocal("2016-05-05"), "cc-by-sa-3.0");
 	assert.equal(shareAlikeLocal("2019-05-02"), "cc-by-sa-3.0");
 	assert.equal(shareAlikeLocal("2021-05-06"), undefined);
+});
+
+test("ward slices recover the published and notional seat totals", () => {
+	const { inputs, parts } = fixture();
+	const missing = piece(-1, 0, 0, 20);
+	parts.pieces.push(missing);
+	parts.bySeat.get("EA")!.push(missing);
+	const adults = new Float64Array([60, 30, 10, 100, 200, 20]);
+	const wards = {
+		codes: ["E05000001", "E05000002"],
+		area: new Int32Array([0, 1, -1, 1, 1, -1]),
+	};
+	parts.pieceOf = new Int32Array([0, 0, 0, 1, 2, 3]);
+	inputs.general.set("N00000001", { dup: 100 });
+	for (const allocation of [baseline, mainMethod]) {
+		const estimate = allocation(inputs, parts);
+		const { rows, unplacedAdults } = wardPieces(
+			inputs,
+			parts,
+			estimate,
+			adults,
+			wards,
+		);
+		assert.equal(unplacedAdults, 30);
+		assert.ok(
+			checkWardSeatTotals(rows, inputs.general, estimate.seats) < 1e-9,
+		);
+
+		const first = rows.find((row) => row.ward === "E05000001")!;
+		const wardCon = rows
+			.filter((row) => row.ward === first.ward)
+			.reduce((sum, row) => sum + row.votes.con!, 0);
+		assert.ok(
+			Math.abs(wardCon - (estimate.seats.get("X")!.votes.con! * 2) / 3) <
+				1e-9,
+		);
+		assert.equal(first.atRisk, true);
+		assert.equal(rows.find((row) => row.oldSeat === "EB")!.atRisk, false);
+
+		// A ward spans both seat frames. Discarding its slice from one seat
+		// changes the seat result even when another slice of that ward remains.
+		assert.throws(
+			() =>
+				checkWardSeatTotals(
+					rows.slice(1),
+					inputs.general,
+					estimate.seats,
+				),
+			/differ from the seat result/,
+		);
+		const wrongTarget = [{ ...rows[0]!, newSeat: "Y" }, ...rows.slice(1)];
+		assert.throws(
+			() =>
+				checkWardSeatTotals(
+					wrongTarget,
+					inputs.general,
+					estimate.seats,
+				),
+			/Ward votes for X/,
+		);
+	}
 });

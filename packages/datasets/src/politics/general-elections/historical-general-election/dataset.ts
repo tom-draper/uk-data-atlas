@@ -3,6 +3,7 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import {
 	ELECTORATE,
 	PARTY_VOTES,
+	PARTY_VOTE_SHARE,
 	TURNOUT,
 	VALID_VOTES,
 	measure,
@@ -68,16 +69,6 @@ const SEATS = measure(
 	"count",
 	"sum",
 	"Members the constituency returned to Parliament.",
-);
-
-const PARTY_VOTE_SHARE = measure(
-	"party-vote-share",
-	"Party vote share",
-	"percent",
-	"share",
-	"ratio",
-	"Votes for a party as a percentage of valid votes.",
-	{ numerator: "party-votes", denominator: "valid-votes" },
 );
 
 /** From 2010 the Library uses ONS codes; before, its own ids per boundary set. */

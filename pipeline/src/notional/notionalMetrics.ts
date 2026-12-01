@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { IdRegistries } from "../ids/idRegistries.ts";
 import { notionalKey } from "./copyNotional.ts";
-import { GENERAL_DAY, NEW_SEATS, OLD_SEATS } from "./inputs.ts";
+import { GENERAL_DAY, LATER_DAY, NEW_SEATS, OLD_SEATS } from "./inputs.ts";
 
 /**
  * Election metrics on the 2024 seats from each notional model, after
@@ -21,8 +21,6 @@ import { GENERAL_DAY, NEW_SEATS, OLD_SEATS } from "./inputs.ts";
  * Each value is exact where the seat is whole 2019 seats, and estimated with
  * bounds otherwise, see `METRIC_BOUND_FACTORS`.
  */
-
-export const LATER_DAY = "2024-07-04";
 
 /**
  * The Brexit Party renamed itself Reform UK in January 2021, so its 2019
