@@ -10,6 +10,7 @@ import { compileAreaOverlapCrosswalk } from "../geographies/areaOverlap.ts";
 import {
 	compileBestFitCrosswalk,
 	compileGeometricContainmentCrosswalk,
+	type BestFitMeasurements,
 } from "./geometricContainment.ts";
 import { compilePopulationOverlapCrosswalk } from "./populationOverlap.ts";
 import { compilePostcodeOverlapCrosswalk } from "./postcodeOverlap.ts";
@@ -59,6 +60,7 @@ export const createCrosswalkCompiler = (
 	geometrySources?: GeometrySourceLookup,
 ) => {
 	const rawGeometryCache = new RawGeometryCache();
+	const bestFitMeasurements: BestFitMeasurements = new Map();
 	const geometryCache = geometrySources
 		? new AreaGeometryCache(repositoryRoot, geometrySources, 2)
 		: undefined;
@@ -99,6 +101,7 @@ export const createCrosswalkCompiler = (
 				geometrySources,
 				areaLookup,
 				rawGeometryCache.read,
+				bestFitMeasurements,
 			);
 		}
 		if (adapter.method === "extent-continuity") {

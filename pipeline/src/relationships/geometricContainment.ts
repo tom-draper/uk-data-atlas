@@ -64,6 +64,13 @@ export type ContainmentMeasurement = {
 	abandoned?: { after: number; reason: string };
 };
 
+export type BestFitMeasurements = Map<
+	string,
+	{ geometryHash: string; area: ContainedArea }
+>;
+
+const MAX_REMEMBERED_AREAS = 100_000;
+
 /**
  * Judge each child of one release against the parents of another.
  *
@@ -90,6 +97,7 @@ export const measureContainment = (
 	/** Reuse releases already read, when many pairs share a side. */
 	cache?: Map<string, ReturnType<typeof readGeometries>>,
 	readGeometry: typeof readGeometries = readGeometries,
+	measurements?: BestFitMeasurements,
 ): ContainmentMeasurement => {
 	const release = (endpoint: {
 		geography: GeographyKind;
@@ -117,6 +125,7 @@ export const measureContainment = (
 	);
 	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS);
 	const classify = new Map<string, ReturnType<typeof boxContainment>>();
+	const parentKey = `${releaseKey(to.geography, to.boundaryRelease)}/${sliverWidthM}`;
 	const areas: ContainedArea[] = [];
 	let abandoned: ContainmentMeasurement["abandoned"];
 	let refused = 0;
@@ -130,6 +139,17 @@ export const measureContainment = (
 			([left], [right]) => left.localeCompare(right),
 		)) {
 			const geometry = areaMultiPolygon(child);
+			// Successive ward releases often carry the exact same geometry
+			// for an area. Its best fit against the same parents is identical.
+			const key = `${parentKey}/${code}`;
+			const geometryHash = measurements
+				? sha256(JSON.stringify(geometry))
+				: undefined;
+			const previous = measurements?.get(key);
+			if (previous && previous.geometryHash === geometryHash) {
+				areas.push(previous.area);
+				continue;
+			}
 			let normalized: ReturnType<BoundedClipper["clip"]> | undefined;
 			const containment = (parent: string) => {
 				let contain = classify.get(parent);
@@ -244,7 +264,7 @@ export const measureContainment = (
 				Math.max(0, ...outside.geometry.map(polygonWidthM)),
 				1,
 			);
-			areas.push({
+			const area: ContainedArea = {
 				code,
 				parent: best.code,
 				share: round(Math.min(1, best.areaM2 / child.areaM2), 6),
@@ -255,11 +275,17 @@ export const measureContainment = (
 						: outsideWidthM < sliverWidthM * 2
 							? "indeterminate"
 							: "straddles",
-			});
-			if (
-				areas.at(-1)!.relation !== "within" &&
-				++refused >= abandonAfter
-			) {
+			};
+			areas.push(area);
+			if (measurements && geometryHash) {
+				if (
+					!measurements.has(key) &&
+					measurements.size === MAX_REMEMBERED_AREAS
+				)
+					measurements.delete(measurements.keys().next().value!);
+				measurements.set(key, { geometryHash, area });
+			}
+			if (area.relation !== "within" && ++refused >= abandonAfter) {
 				abandoned = {
 					after: areas.length,
 					reason: `${refused} areas are not within one ${to.geography} of ${to.boundaryRelease}.`,
@@ -421,6 +447,7 @@ export const compileBestFitCrosswalk = (
 	geometrySources: GeometrySourceLookup,
 	areaLookup: AreaLookup | undefined,
 	readGeometry: typeof readGeometries = readGeometries,
+	measurements?: BestFitMeasurements,
 ): BestFitCrosswalkArtifact => {
 	const cache = new Map<string, ReturnType<typeof readGeometries>>();
 	const measured = measureContainment(
@@ -433,6 +460,7 @@ export const compileBestFitCrosswalk = (
 		Infinity,
 		cache,
 		readGeometry,
+		measurements,
 	);
 	const unplaced = measured.areas.filter(
 		(area) => area.relation === "unmeasured" || area.parent === undefined,
