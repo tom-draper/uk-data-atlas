@@ -7,10 +7,10 @@ import { MEASURE_DIMENSIONS_CONFIG } from "./computedMeasures.ts";
 import { readStatisticsVocabulary } from "./atlasStatisticsVocabulary.ts";
 import {
 	assertMeasureDimensions,
-	type DataCatalog,
 	type MeasureDimensionsConfig,
 	type StatisticsVocabulary,
-} from "./index.ts";
+} from "./measureDimensions.ts";
+import type { DataCatalog } from "./dataCatalog.ts";
 
 /** What the API serves beyond the statistics tables, and the vocabulary. */
 export type MeasureDimensions = {

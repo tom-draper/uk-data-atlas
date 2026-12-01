@@ -14,7 +14,10 @@ import {
 	databaseGeneration,
 	openReadOnlyDatabase,
 } from "@uk-data-atlas/atlas-db";
-import { measureSeriesKey, measureSeriesSourceKey } from "./index.ts";
+import {
+	measureSeriesKey,
+	measureSeriesSourceKey,
+} from "./measureDimensions.ts";
 import type {
 	DataCatalog,
 	AnyMeasureObservationArtifact,
@@ -22,7 +25,7 @@ import type {
 	MeasureObservation,
 	PopulationObservation,
 	SourceGeography,
-} from "./index.ts";
+} from "./dataCatalog.ts";
 
 import { isMeasureTable, type MeasureTableArtifact } from "./measureTable.ts";
 
@@ -37,7 +40,7 @@ const textOfView = new WeakMap<object, () => string>();
 export const observationTextOf = (artifact: object): string | undefined =>
 	textOfView.get(artifact)?.();
 
-import { registerPeriodRecordLookup } from "./index.ts";
+import { registerPeriodRecordLookup } from "./periodRecordLookup.ts";
 import { registerIndexedPeriods } from "./observationArtifacts.ts";
 
 /** Each table's rows by area code, built the first time any measure asks. */

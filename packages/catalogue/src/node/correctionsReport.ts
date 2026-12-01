@@ -1,4 +1,4 @@
-import { correctionsForMeasure } from "../index.ts";
+import { correctionsForMeasure } from "../corrections.ts";
 
 export const correctionsReport = (measureId: string | null) => ({
 	records: correctionsForMeasure(measureId),

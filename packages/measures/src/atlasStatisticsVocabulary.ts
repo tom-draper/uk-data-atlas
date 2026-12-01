@@ -1,4 +1,4 @@
-import type { StatisticsVocabulary } from "./index.ts";
+import type { StatisticsVocabulary } from "./measureDimensions.ts";
 import { openReadOnlyDatabase } from "@uk-data-atlas/atlas-db";
 import {
 	legacyValueKind,

@@ -1,7 +1,8 @@
 import type { AreaLookup } from "@uk-data-atlas/areas";
-import type { DataCatalog } from "./index.ts";
-import type { measureCoverage } from "./index.ts";
-import { measureSeriesKey, observationsFor } from "./index.ts";
+import type { DataCatalog } from "./dataCatalog.ts";
+import type { measureCoverage } from "./measureCoverage.ts";
+import { measureSeriesKey } from "./measureDimensions.ts";
+import { observationsFor } from "./observationArtifacts.ts";
 import { releaseKey } from "@uk-data-atlas/geography";
 
 export const findArea = (

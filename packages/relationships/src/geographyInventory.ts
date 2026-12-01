@@ -2,7 +2,7 @@ import type {
 	CrosswalkMethod,
 	CrosswalkQuality,
 	CrosswalkWeighting,
-} from "./index.ts";
+} from "./crosswalkInventory.ts";
 
 export type GeographyRelationship = {
 	id: string;

@@ -1,4 +1,4 @@
-import type { AreaInventory, AreaRecord } from "./index.ts";
+import type { AreaInventory, AreaRecord } from "./areaInventory.ts";
 import { atlasDatabasePath } from "@uk-data-atlas/atlas-db";
 import {
 	openBuildMetadata,

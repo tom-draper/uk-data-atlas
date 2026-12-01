@@ -1,5 +1,8 @@
 import { lazyValue } from "@uk-data-atlas/atlas-db";
-import type { NamedLocation, NamedLocationInventory } from "./index.ts";
+import type {
+	NamedLocation,
+	NamedLocationInventory,
+} from "./namedLocationTypes.ts";
 import type { NamedLocationGeometry } from "@uk-data-atlas/geography";
 import { atlasDatabasePath } from "@uk-data-atlas/atlas-db";
 import {

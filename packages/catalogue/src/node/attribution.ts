@@ -1,4 +1,4 @@
-import type { BoundaryRegistry } from "../index.ts";
+import type { BoundaryRegistry } from "@uk-data-atlas/geography";
 import type { CrosswalkInventory } from "@uk-data-atlas/relationships";
 import type { DataCatalog, Measure } from "@uk-data-atlas/measures";
 import { releaseKey } from "@uk-data-atlas/geography";

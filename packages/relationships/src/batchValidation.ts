@@ -1,5 +1,8 @@
 import type { AreaLookup, AreaRecord } from "@uk-data-atlas/areas";
-import { explainCodeInRelease, type MemberCodeStatus } from "./index.ts";
+import {
+	explainCodeInRelease,
+	type MemberCodeStatus,
+} from "./memberReconciliation.ts";
 import { normalisePlaceName, withoutTitle } from "@uk-data-atlas/geography";
 import { areaKey, releaseKey } from "@uk-data-atlas/geography";
 

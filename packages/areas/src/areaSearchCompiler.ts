@@ -1,4 +1,4 @@
-import type { AreaLookup } from "./index.ts";
+import type { AreaLookup } from "./areaInventory.ts";
 import { NAME_NORMALISATION } from "@uk-data-atlas/atlas-db/search/node";
 import { normalisePlaceName, withoutTitle } from "@uk-data-atlas/geography";
 import { compareCodeUnits } from "@uk-data-atlas/atlas-db/search";

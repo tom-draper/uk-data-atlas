@@ -1,4 +1,4 @@
-import type { CompatibilityCandidate } from "./index.ts";
+import type { CompatibilityCandidate } from "./measureCompatibility.ts";
 
 const STATUS_RANK: Record<CompatibilityCandidate["status"], number> = {
 	"exact-code-set": 0,

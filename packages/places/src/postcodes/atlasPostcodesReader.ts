@@ -10,7 +10,7 @@ export {
 	readSqlitePostcodeShard,
 } from "./atlasPostcodeShard.ts";
 import { readSqlitePostcodeIndexArtifact } from "./atlasPostcodeIndexReader.ts";
-import { PostcodeIndex } from "./index.ts";
+import { PostcodeIndex } from "./postcodeIndex.ts";
 
 export const readSqlitePostcodeIndex = (
 	repositoryRoot: string,

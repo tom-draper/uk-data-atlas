@@ -1,8 +1,5 @@
-import {
-	LazyAreaLookup,
-	type AreaInventory,
-	type AreaLookup,
-} from "./index.ts";
+import { LazyAreaLookup } from "./lazyAreaLookup.ts";
+import type { AreaInventory, AreaLookup } from "./areaInventory.ts";
 import { readSqliteAreaInventory, readSqliteAreas } from "./atlasAreaReader.ts";
 
 /**

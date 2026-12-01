@@ -1,10 +1,9 @@
 import {
 	totalMember,
 	measureSeriesKey,
-	type DataCatalog,
 	type DimensionMemberDefinition,
-	type Measure,
-} from "./index.ts";
+} from "./measureDimensions.ts";
+import type { DataCatalog, Measure } from "./dataCatalog.ts";
 import type { MeasureDimensions } from "./measureDimensionsLoader.ts";
 
 /**

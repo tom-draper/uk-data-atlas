@@ -1,4 +1,4 @@
-import type { BoundaryRegistry } from "../index.ts";
+import type { BoundaryRegistry } from "@uk-data-atlas/geography";
 import { readGeographyCatalogue } from "./geographyCatalogue.ts";
 
 export const readBoundaryRegistry = (
