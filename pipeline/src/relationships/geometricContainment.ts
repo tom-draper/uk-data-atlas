@@ -144,15 +144,7 @@ export const measureContainment = (
 					classify.set(parent, contain);
 				}
 				const relation = contain(child.bounds);
-				if (
-					relation === "interior" &&
-					geometry.length === 1 &&
-					geometry[0]!.length === 1
-				)
-					return {
-						status: "clipped",
-						geometry: operation === "intersection" ? geometry : [],
-					};
+				// Clipping can normalize a fully contained ring and change its area.
 				if (relation === "outside" && operation === "intersection")
 					return { status: "clipped", geometry: [] };
 				let result = clipper.clip(
