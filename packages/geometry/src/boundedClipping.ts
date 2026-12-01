@@ -201,6 +201,7 @@ export class BoundedClipper {
 	private readonly signal = new Int32Array(new SharedArrayBuffer(4));
 	// Kept here too, so a worker replaced after a timeout can be given them.
 	private readonly registered = new Map<string, MultiPolygon>();
+	private readonly sent = new Set<string>();
 	private nextRequestId = 0;
 
 	private readonly timeoutMs: number;
@@ -211,7 +212,7 @@ export class BoundedClipper {
 	/** Keep a geometry in the worker, to be named by `id` in later clips. */
 	register(id: string, geometry: MultiPolygon) {
 		this.registered.set(id, geometry);
-		this.port?.postMessage({ register: { id, geometry } });
+		this.sent.delete(id);
 	}
 
 	private start() {
@@ -227,8 +228,6 @@ export class BoundedClipper {
 		});
 		this.worker.unref();
 		this.port = port1;
-		for (const [id, geometry] of this.registered)
-			port1.postMessage({ register: { id, geometry } });
 	}
 
 	clip(
@@ -238,13 +237,26 @@ export class BoundedClipper {
 		/** For intersection and difference, the envelope of the entire first operand. */
 		firstBounds?: GeometryBounds,
 	): BoundedClip {
-		for (const operand of [first, second])
+		const operands = [first, second];
+		for (const operand of operands)
 			if (typeof operand === "string" && !this.registered.has(operand))
 				return {
 					status: "failed",
 					reason: `No geometry is registered as ${operand}.`,
 				};
 		if (!this.worker) this.start();
+		// Many registered areas never need clipping. Send each only when a
+		// request uses it, including after a worker restart.
+		for (const operand of operands) {
+			if (typeof operand !== "string" || this.sent.has(operand)) continue;
+			this.port!.postMessage({
+				register: {
+					id: operand,
+					geometry: this.registered.get(operand)!,
+				},
+			});
+			this.sent.add(operand);
+		}
 		const requestId = ++this.nextRequestId;
 		const deadline = performance.now() + this.timeoutMs;
 		this.port!.postMessage({
@@ -289,5 +301,6 @@ export class BoundedClipper {
 		this.port?.close();
 		this.worker = undefined;
 		this.port = undefined;
+		this.sent.clear();
 	}
 }
