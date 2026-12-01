@@ -589,7 +589,15 @@ export const apiStages = [
 			"pipeline/src/stages/build-crosswalk-inventory.ts",
 		],
 		{
-			memoryMb: 1280,
+			memoryMb: 4096,
+			compact: {
+				memoryMb: 1280,
+				variable: "ATLAS_BEST_FIT_JOBS",
+				workers: 1,
+				normalWorkers: 2,
+				normalBudgetMb: 4096,
+				memoryVariable: "ATLAS_CROSSWALK_MEMORY_MB",
+			},
 			writes: [
 				`${artifacts}/crosswalks`,
 				`${artifacts}/crosswalk-inventory.json`,

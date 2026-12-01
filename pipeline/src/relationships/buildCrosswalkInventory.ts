@@ -394,6 +394,15 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		if (artifact) keep(artifact, true);
 	}
 	const pending = adapters.filter((adapter) => !entries.has(adapter.id));
+	// The compact build can run two best-fit adapters together. Keep larger
+	// compiles, such as output-area continuity and population overlap, serial.
+	const parallelBestFit =
+		workers === 1 &&
+		process.env.CROSSWALK_WORKERS === undefined &&
+		process.env.ATLAS_BEST_FIT_JOBS === "2" &&
+		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 4096
+			? pending.filter((adapter) => adapter.method === "best-fit")
+			: [];
 	buildLog.info(
 		`Reusing ${formatCount(entries.size)} validated crosswalks and compiling ${formatCount(pending.length)} changed or uncached crosswalks`,
 	);
@@ -414,10 +423,20 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		`Compiling with ${formatCount(workers)} crosswalk worker${workers === 1 ? "" : "s"}`,
 	);
 	if (workers === 1) {
+		if (parallelBestFit.length > 1) {
+			buildLog.info("Compiling best-fit crosswalks with two workers");
+			await compileCrosswalksInWorkers({
+				repositoryRoot,
+				outputDirectory,
+				adapters: parallelBestFit,
+				workers: 2,
+				onCompiled: report,
+			});
+		}
 		let started = performance.now();
 		for (const artifact of compileCrosswalks(
 			repositoryRoot,
-			pending,
+			pending.filter((adapter) => !entries.has(adapter.id)),
 			areaLookup,
 			geometrySources,
 			pairs,
