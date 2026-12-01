@@ -11,7 +11,9 @@ import type { MultiPolygon } from "polygon-clipping";
 import type { GeometryBounds } from "@uk-data-atlas/geography";
 
 /** Included in artifact provenance so results from older protocols are rebuilt. */
-export const BOUNDED_CLIPPING_VERSION = 2;
+export const BOUNDED_CLIPPING_VERSION = 3;
+
+const TRIM_MARGIN_DEGREES = 0.01;
 
 // polygon-clipping can loop forever on near-coincident edges, and a loop in
 // the calling thread cannot be interrupted. The clip runs in a worker instead;
@@ -36,27 +38,126 @@ const boundsOf = (polygon) => {
 		}
 	return bounds;
 };
+// Sutherland-Hodgman against one edge of a box.
+const clipRing = (ring, inside, crossing) => {
+	const clipped = [];
+	for (let index = 0; index < ring.length; index += 1) {
+		const point = ring[index];
+		const previous = ring[(index + ring.length - 1) % ring.length];
+		if (inside(point)) {
+			if (!inside(previous)) clipped.push(crossing(previous, point));
+			clipped.push(point);
+		} else if (inside(previous)) clipped.push(crossing(previous, point));
+	}
+	return clipped;
+};
+const at = (from, to, share) => [
+	from[0] + (to[0] - from[0]) * share,
+	from[1] + (to[1] - from[1]) * share,
+];
+// The part of a polygon within a box, or undefined when its outer ring
+// misses it. A trimmed ring may run back along the box's edge, which the
+// clipper reads as enclosing nothing.
+const trimPolygon = (polygon, [west, south, east, north]) => {
+	const edges = [
+		[([x]) => x >= west, (a, b) => at(a, b, (west - a[0]) / (b[0] - a[0]))],
+		[([x]) => x <= east, (a, b) => at(a, b, (east - a[0]) / (b[0] - a[0]))],
+		[([, y]) => y >= south, (a, b) => at(a, b, (south - a[1]) / (b[1] - a[1]))],
+		[([, y]) => y <= north, (a, b) => at(a, b, (north - a[1]) / (b[1] - a[1]))],
+	];
+	const trimRing = (ring) => {
+		let current = ring;
+		for (const [inside, crossing] of edges) {
+			if (current.length === 0) break;
+			current = clipRing(current, inside, crossing);
+		}
+		return current;
+	};
+	const [outer, ...holes] = polygon.map(trimRing);
+	if (!outer || outer.length < 3) return undefined;
+	return [outer, ...holes.filter((hole) => hole.length >= 3)];
+};
+// Wider than any generalised boundary's edges, so no edge that bounds the
+// result is cut where an operand is trimmed.
+const TRIM_MARGIN_DEGREES = ${TRIM_MARGIN_DEGREES};
+// The part of a multipolygon within a box, given each polygon's envelope,
+// or the multipolygon itself when it lies wholly inside.
+const trimTo = (geometry, envelopes, [west, south, east, north]) => {
+	const box = [
+		west - TRIM_MARGIN_DEGREES,
+		south - TRIM_MARGIN_DEGREES,
+		east + TRIM_MARGIN_DEGREES,
+		north + TRIM_MARGIN_DEGREES,
+	];
+	const nearby = [];
+	let trimmed = false;
+	geometry.forEach((polygon, index) => {
+		const envelope = envelopes[index];
+		if (envelope[0] > east || envelope[2] < west ||
+			envelope[1] > north || envelope[3] < south) {
+			trimmed = true;
+			return;
+		}
+		if (envelope[0] >= box[0] && envelope[1] >= box[1] &&
+			envelope[2] <= box[2] && envelope[3] <= box[3]) {
+			nearby.push(polygon);
+			return;
+		}
+		trimmed = true;
+		const part = trimPolygon(polygon, box);
+		if (part) nearby.push(part);
+	});
+	return trimmed ? nearby : geometry;
+};
+// Only the part of a registered operand near the first operand can change
+// an intersection or difference, so the rest is trimmed away first: a small
+// area is then compared with a few kilometres of a large one's border, not
+// with its whole outline.
 const resolve = (operand, bounds) => {
 	if (typeof operand !== "string") return operand;
 	const entry = registered.get(operand);
 	const { geometry } = entry;
-	if (!bounds || geometry.length < 2) return geometry;
-	const envelopes = entry.envelopes ??= geometry.map(boundsOf);
-	const nearby = geometry.filter((_, index) => {
-		const box = envelopes[index];
-		return box[0] <= bounds[2] && box[2] >= bounds[0] &&
-			box[1] <= bounds[3] && box[3] >= bounds[1];
-	});
-	return nearby.length === geometry.length ? geometry : nearby;
+	if (!bounds) return geometry;
+	return trimTo(geometry, entry.envelopes ??= geometry.map(boundsOf), bounds);
+};
+const envelopeOf = (envelopes) => {
+	const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+	for (const box of envelopes) {
+		bounds[0] = Math.min(bounds[0], box[0]);
+		bounds[1] = Math.min(bounds[1], box[1]);
+		bounds[2] = Math.max(bounds[2], box[2]);
+		bounds[3] = Math.max(bounds[3], box[3]);
+	}
+	return bounds;
+};
+// Two areas meet only within both envelopes, so an intersection trims each
+// to that shared box first: neighbours are compared along their shared
+// border rather than in full.
+const trimBoth = (left, right) => {
+	const leftEnvelopes = left.map(boundsOf);
+	const rightEnvelopes = right.map(boundsOf);
+	const [leftWest, leftSouth, leftEast, leftNorth] = envelopeOf(leftEnvelopes);
+	const [rightWest, rightSouth, rightEast, rightNorth] = envelopeOf(rightEnvelopes);
+	const shared = [
+		Math.max(leftWest, rightWest),
+		Math.max(leftSouth, rightSouth),
+		Math.min(leftEast, rightEast),
+		Math.min(leftNorth, rightNorth),
+	];
+	if (shared[0] > shared[2] || shared[1] > shared[3]) return undefined;
+	return [trimTo(left, leftEnvelopes, shared), trimTo(right, rightEnvelopes, shared)];
 };
 const clip = (operation, first, second, bounds) => {
 	const left = resolve(first);
 	const right = resolve(second, bounds);
 	try {
-		return polygonClipping[operation](left, right);
+		if (operation !== "intersection")
+			return polygonClipping[operation](left, right);
+		const trimmed = trimBoth(left, right);
+		return trimmed ? polygonClipping.intersection(...trimmed) : [];
 	} catch (error) {
 		const full = resolve(second);
-		if (right === full) throw error;
+		if (operation !== "intersection" && right === full) throw error;
 		return polygonClipping[operation](left, full);
 	}
 };
