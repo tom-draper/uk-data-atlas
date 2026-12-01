@@ -55,7 +55,7 @@ export async function runMapResourceJobs(
 ): Promise<Result[]> {
 	if (!jobs.length) return [];
 	const results: Result[] = new Array(jobs.length);
-	const workers: Worker[] = [];
+	const active = new Map<Worker, number>();
 	const remaining = new Set(jobs.map((_, i) => i));
 	let activeLarge = false;
 	let activeMemory = 0;
@@ -63,7 +63,6 @@ export async function runMapResourceJobs(
 	let settled = false;
 	try {
 		await new Promise<void>((resolve, reject) => {
-			const active = new Map<Worker, number>();
 			const fail = (index: number | undefined, error: unknown) => {
 				if (settled) return;
 				settled = true;
@@ -78,71 +77,75 @@ export async function runMapResourceJobs(
 				);
 			};
 			const dispatch = () => {
-				for (const worker of workers) {
-					if (active.has(worker)) continue;
+				while (!settled && active.size < size) {
 					const index = [...remaining].find(
 						(i) =>
 							(!jobs[i]!.large || !activeLarge) &&
 							activeMemory + (jobs[i]!.large ? 4 : 2) * GIB <=
 								budget,
 					);
-					if (index === undefined) continue;
+					if (index === undefined) return;
 					remaining.delete(index);
+					// A release can leave a large geometry heap behind. Start
+					// each job with a fresh isolate and release it before
+					// admitting another job into the same memory budget.
+					const worker = new Worker(workerUrl, {
+						resourceLimits: { maxOldGenerationSizeMb: 3072 },
+					});
 					active.set(worker, index);
 					activeMemory += (jobs[index]!.large ? 4 : 2) * GIB;
 					if (jobs[index]!.large) activeLarge = true;
+					const earlyExit = (code: number) =>
+						fail(index, `stopped early (${code})`);
+					worker.once("error", (error) => fail(index, error));
+					worker.once("exit", earlyExit);
+					worker.once(
+						"message",
+						async (
+							message: {
+								index: number;
+								error?: string;
+							} & Partial<Result>,
+						) => {
+							if (settled) return;
+							if (index !== message.index)
+								return fail(index, "invalid worker response");
+							if (message.error)
+								return fail(index, message.error);
+							if (
+								!("descriptor" in message) &&
+								!("unavailable" in message)
+							)
+								return fail(index, "missing worker result");
+							try {
+								worker.off("exit", earlyExit);
+								await worker.terminate();
+								if (settled) return;
+								results[index] = message as Result;
+								onResult(index, results[index]!);
+								active.delete(worker);
+								activeMemory -=
+									(jobs[index]!.large ? 4 : 2) * GIB;
+								if (jobs[index]!.large) activeLarge = false;
+								if (++completed === jobs.length) {
+									settled = true;
+									resolve();
+								} else dispatch();
+							} catch (error) {
+								fail(index, error);
+							}
+						},
+					);
 					worker.postMessage({ index, ...jobs[index] });
 				}
 			};
-			for (let i = 0; i < Math.min(size, jobs.length); i++) {
-				const worker = new Worker(workerUrl, {
-					resourceLimits: { maxOldGenerationSizeMb: 3072 },
-				});
-				workers.push(worker);
-				worker.on("error", (error) => fail(active.get(worker), error));
-				worker.on("exit", (code) => {
-					if (!settled)
-						fail(active.get(worker), `stopped early (${code})`);
-				});
-				worker.on(
-					"message",
-					(
-						message: {
-							index: number;
-							error?: string;
-						} & Partial<Result>,
-					) => {
-						if (settled) return;
-						const index = active.get(worker);
-						if (index === undefined || index !== message.index)
-							return fail(index, "invalid worker response");
-						if (message.error) return fail(index, message.error);
-						if (
-							!("descriptor" in message) &&
-							!("unavailable" in message)
-						)
-							return fail(index, "missing worker result");
-						results[index] = message as Result;
-						try {
-							onResult(index, results[index]!);
-						} catch (error) {
-							return fail(index, error);
-						}
-						active.delete(worker);
-						activeMemory -= (jobs[index]!.large ? 4 : 2) * GIB;
-						if (jobs[index]!.large) activeLarge = false;
-						if (++completed === jobs.length) {
-							settled = true;
-							resolve();
-						} else dispatch();
-					},
-				);
-			}
 			dispatch();
 		});
 		return results;
 	} finally {
 		settled = true;
-		await Promise.all(workers.map((worker) => worker.terminate()));
+		await Promise.all(
+			[...active.keys()].map((worker) => worker.terminate()),
+		);
 	}
 }
