@@ -11,7 +11,10 @@ export const read = (record: unknown, path: string): number | null => {
 };
 
 /** A measure's value in a record: a field, or one field as a percentage of another. */
-export const valueOf = (record: unknown, field: DisplayField): number | null => {
+export const valueOf = (
+	record: unknown,
+	field: DisplayField,
+): number | null => {
 	if (typeof field === "string") return read(record, field);
 	if ("mean" in field) {
 		const values = field.mean.map((path) => read(record, path));
