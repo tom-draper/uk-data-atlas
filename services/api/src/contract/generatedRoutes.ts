@@ -15,9 +15,11 @@ import { boundaryReleaseMetadata } from "../boundaries/boundaryReleaseMetadata";
 import { boundaryReleasesMetadata } from "../boundaries/boundaryReleasesMetadata";
 import { boundariesMetadata } from "../boundaries/boundariesMetadata";
 import { atlasAssetFastifyRoutes } from "../atlas/atlasAssetFastifyRoutes";
-import { atlasLookupContract } from "../atlas/atlasLookupContract";
+import {
+	atlasLookupContract,
+	atlasPageContract,
+} from "../atlas/atlasAssetContracts";
 import { atlasLookupMetadata } from "../atlas/atlasLookupMetadata";
-import { atlasPageContract } from "../atlas/atlasPageContract";
 import { atlasPageMetadata } from "../atlas/atlasPageMetadata";
 import { coordinateContract } from "../coordinates/coordinateContract";
 import { coordinateFastifyRoutes } from "../coordinates/coordinateFastifyRoutes";

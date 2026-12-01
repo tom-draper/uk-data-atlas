@@ -6,8 +6,7 @@ import {
 	type ContractDispatch,
 } from "../contract/registerGetRoute";
 import { legacyHandler } from "../contract/legacyHandler";
-import { atlasLookupContract } from "./atlasLookupContract";
-import { atlasPageContract } from "./atlasPageContract";
+import { atlasLookupContract, atlasPageContract } from "./atlasAssetContracts";
 
 export const atlasAssetFastifyRoutes: FastifyPluginAsync<{
 	context: RouteContextFor<never>;
