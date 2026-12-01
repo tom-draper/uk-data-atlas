@@ -2,8 +2,8 @@ import type { MultiPolygon } from "polygon-clipping";
 import type { BoundedClipper } from "@uk-data-atlas/geometry";
 import {
 	type AreaGeometry,
+	type CrosswalkSpatialIndex,
 	areaMultiPolygon,
-	areaBoundsIntersect as boundsIntersect,
 	roundedMultiPolygon,
 } from "@uk-data-atlas/geography";
 import { round } from "../geographies/areaOverlap.ts";
@@ -113,11 +113,13 @@ const claimedWidthM = (
 	clipper: BoundedClipper,
 	difference: MultiPolygon,
 	bounds: AreaGeometry["bounds"],
-	others: Array<[string, AreaGeometry]>,
+	areas: CrosswalkSpatialIndex<[string, AreaGeometry]>,
+	code: string,
 ): number | { reason: string } => {
+	if (difference.length === 0) return 0;
 	let widest = 0;
-	for (const [, other] of others) {
-		if (!boundsIntersect(bounds, other.bounds)) continue;
+	for (const [otherCode, other] of areas.query(bounds)) {
+		if (otherCode === code) continue;
 		const claimed = clipRetried(
 			clipper,
 			"intersection",
@@ -139,8 +141,8 @@ export const claimedDifference = (
 	code: string,
 	source: AreaGeometry,
 	target: AreaGeometry,
-	sources: Array<[string, AreaGeometry]>,
-	targets: Array<[string, AreaGeometry]>,
+	sources: CrosswalkSpatialIndex<[string, AreaGeometry]>,
+	targets: CrosswalkSpatialIndex<[string, AreaGeometry]>,
 ): number | { reason: string } => {
 	const lost = clipRetried(
 		clipper,
@@ -156,20 +158,20 @@ export const claimedDifference = (
 		areaMultiPolygon(source),
 	);
 	if ("reason" in gained) return gained;
-	const others = (areas: Array<[string, AreaGeometry]>) =>
-		areas.filter(([other]) => other !== code);
 	const toNeighbours = claimedWidthM(
 		clipper,
 		lost.geometry,
 		source.bounds,
-		others(targets),
+		targets,
+		code,
 	);
 	if (typeof toNeighbours !== "number") return toNeighbours;
 	const fromNeighbours = claimedWidthM(
 		clipper,
 		gained.geometry,
 		target.bounds,
-		others(sources),
+		sources,
+		code,
 	);
 	if (typeof fromNeighbours !== "number") return fromNeighbours;
 	return Math.max(toNeighbours, fromNeighbours);

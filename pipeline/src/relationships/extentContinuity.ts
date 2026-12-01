@@ -6,8 +6,8 @@ import {
 	BOUNDED_CLIPPING_VERSION,
 } from "@uk-data-atlas/geometry";
 import {
+	CrosswalkSpatialIndex,
 	type AreaGeometry,
-	areaBoundsIntersect as boundsIntersect,
 } from "@uk-data-atlas/geography";
 import { labelsFor } from "../geographies/areaOverlap.ts";
 import { CLIPPING_VERSION } from "@uk-data-atlas/geography";
@@ -25,6 +25,11 @@ import {
 // Every pair measured so far clips in well under two seconds; a clip that
 // runs this long has hit polygon-clipping's non-terminating case.
 const CLIP_TIMEOUT_MS = 30_000;
+
+const indexAreas = (areas: Array<[string, AreaGeometry]>) =>
+	new CrosswalkSpatialIndex(
+		areas.map((area) => ({ value: area, bounds: area[1].bounds })),
+	);
 
 /** The rule a crosswalk's same-code differences were judged by, for the cache. */
 export const DIFFERENCE_RULE = "claimed-by-another-area" as const;
@@ -162,6 +167,8 @@ export const compileExtentContinuityCrosswalk = (
 	) => [...geometries].filter(([code]) => areas?.has(code));
 	const sourceGeometries = identified(sources.geometries, sourceAreas);
 	const targetGeometries = identified(targets.geometries, targetAreas);
+	let sourceIndex: ReturnType<typeof indexAreas> | undefined;
+	let targetIndex: ReturnType<typeof indexAreas> | undefined;
 	let recoded: Continuity["recoded"];
 	let continuousCount = 0;
 	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS);
@@ -183,8 +190,8 @@ export const compileExtentContinuityCrosswalk = (
 					code,
 					source,
 					target,
-					sourceGeometries,
-					targetGeometries,
+					(sourceIndex ??= indexAreas(sourceGeometries)),
+					(targetIndex ??= indexAreas(targetGeometries)),
 				);
 				if (typeof claimed !== "number") {
 					unmeasured.push({ code, reason: claimed.reason });
@@ -348,13 +355,15 @@ const compareRecoded = (
 		candidate: string;
 		reason: string;
 	}> = [];
+	const introducedIndex = indexAreas(introduced);
 	for (const [code, source] of retired) {
-		for (const [candidate, target] of introduced) {
+		for (const [candidate, target] of introducedIndex.query(
+			source.bounds,
+		)) {
 			if (
-				!boundsIntersect(source.bounds, target.bounds) ||
 				Math.min(source.areaM2, target.areaM2) /
 					Math.max(source.areaM2, target.areaM2) <
-					MINIMUM_AREA_RATIO
+				MINIMUM_AREA_RATIO
 			)
 				continue;
 			const measured = measure(clipper, source, target);
