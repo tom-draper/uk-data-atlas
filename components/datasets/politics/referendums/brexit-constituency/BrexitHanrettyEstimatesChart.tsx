@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import {
 	ActiveViz,
 	AggregatedBrexitData,
@@ -22,7 +22,7 @@ import { useIsDark } from "@/lib/context/ThemeContext";
 import {
 	selectedAreaConstituencyRecord,
 	type ConstituencyResolver,
-} from "@/lib/helpers/selectedAreaConstituency";
+} from "@/lib/areas/selectedAreaConstituency";
 
 interface BrexitHanrettyEstimatesChartProps {
 	activeDataset: Dataset | null;

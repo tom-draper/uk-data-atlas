@@ -4,8 +4,8 @@ import type {
 	DatasetDeclaration,
 	DisplayCategories,
 } from "@uk-data-atlas/datasets";
-import { renderCategories } from "@/lib/helpers/mapRendering";
-import type { CategoryRecords } from "@/lib/helpers/mapManager/featureBuilder";
+import { renderCategories } from "@/lib/map/rendering";
+import type { CategoryRecords } from "@/lib/map/manager/featureBuilder";
 import type {
 	CategoryDatasetId,
 	CategoryOptions,

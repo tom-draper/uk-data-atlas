@@ -3,7 +3,7 @@ import { SelectedArea } from "@lib/types";
 import { usePanelContext } from "@/lib/context/PanelContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { gazetteer } from "@/lib/data/gazetteer/static";
-import { panelTheme } from "@/lib/helpers/panelTheme";
+import { panelTheme } from "@/lib/ui/panelTheme";
 
 function CogIcon({ className }: { className?: string }) {
 	return (

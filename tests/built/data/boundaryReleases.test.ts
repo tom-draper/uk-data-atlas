@@ -1,4 +1,4 @@
-import { readAtlasPage } from "@/lib/helpers/atlasPages";
+import { readAtlasPage } from "@/lib/data/atlasPages";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

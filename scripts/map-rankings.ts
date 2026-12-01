@@ -11,7 +11,7 @@ import {
 	rankingSource,
 } from "../lib/atlas/rankings";
 import type { Editions } from "../lib/atlas/rankingRecipes";
-import { readAtlasPage } from "../lib/helpers/atlasPages";
+import { readAtlasPage } from "../lib/data/atlasPages";
 import { readAtlasLookup } from "./atlas-lookups";
 
 const DATASETS = join(process.cwd(), "public", "data", "datasets");

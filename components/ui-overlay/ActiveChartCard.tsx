@@ -18,7 +18,7 @@ import type {
 import type { CustomDataset } from "@/lib/types/custom";
 import type { NetworkDataset } from "@/lib/types/network";
 import type { CodeMapper } from "@/lib/data/boundaries/codeMapper";
-import type { MapManager } from "@/lib/helpers/mapManager/mapManager";
+import type { MapManager } from "@/lib/map/manager/mapManager";
 
 interface ActiveChartCardProps {
 	datasets: Datasets;

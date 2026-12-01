@@ -15,7 +15,7 @@ import { BreakdownBars } from "@/components/measures/BreakdownBars";
 import {
 	selectedAreaLadCode,
 	type LadResolver,
-} from "@/lib/helpers/selectedAreaLad";
+} from "@/lib/areas/selectedAreaLad";
 
 type Breakdown<K extends string> = Record<K, number> & { total: number };
 

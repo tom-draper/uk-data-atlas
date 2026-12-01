@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeParam } from "@/lib/helpers/routeParams";
+import { decodeParam } from "@/lib/utils/routeParams";
 
 describe("decodeParam", () => {
 	it("decodes escapes left in a segment", () => {

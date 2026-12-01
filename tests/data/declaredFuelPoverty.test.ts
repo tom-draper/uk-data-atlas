@@ -9,7 +9,7 @@ import { CHART_DATASET_DEFINITIONS } from "@/lib/datasets/generated";
 import {
 	mapOptionsFromSearchParams,
 	writeMapOptions,
-} from "@/lib/helpers/mapOptionsUrl";
+} from "@/lib/map/optionsUrl";
 
 describe("fuel poverty declaration", () => {
 	it("is a deprivation dataset whose 2024 edition carries its id as its type", () => {

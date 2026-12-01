@@ -1,5 +1,5 @@
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { glassStyle, panelTheme } from "@/lib/helpers/panelTheme";
+import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
 import GlassOverlays from "./GlassOverlays";
 import { AppearanceControls } from "./map-options/AppearanceControls";
 import { ThemeSelector } from "./map-options/ThemeSelector";

@@ -1,5 +1,5 @@
 import { BOUNDARY_CATALOG } from "./catalog";
-import { atlasLookupUrl } from "@/lib/helpers/atlasData";
+import { atlasLookupUrl } from "@/lib/data/atlasData";
 import type { Crosswalk } from "@uk-data-atlas/datasets";
 
 /**

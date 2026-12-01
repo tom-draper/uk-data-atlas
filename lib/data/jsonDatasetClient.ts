@@ -1,5 +1,5 @@
 import type { DatasetLocationFilter } from "../data/datasetLocationFilter";
-import { isWorkerResponse } from "@/lib/helpers/workerResponse";
+import { isWorkerResponse } from "@/lib/utils/workerResponse";
 
 type PendingRequest = {
 	resolve: (value: unknown) => void;

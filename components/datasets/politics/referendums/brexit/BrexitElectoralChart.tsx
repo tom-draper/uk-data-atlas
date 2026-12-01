@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import {
 	ActiveViz,
 	AggregatedBrexitData,
@@ -21,7 +21,7 @@ import { useIsDark } from "@/lib/context/ThemeContext";
 import {
 	selectedAreaLadRecord,
 	type LadResolver,
-} from "@/lib/helpers/selectedAreaLad";
+} from "@/lib/areas/selectedAreaLad";
 
 interface BrexitChartProps {
 	activeDataset: Dataset | null;

@@ -8,7 +8,7 @@ import {
 	formatNationCoverage,
 	nationAgesMessage,
 	type NationPopulationState,
-} from "@/lib/hooks/useNationPopulation";
+} from "@/lib/population/useNationPopulation";
 import type { SelectedArea } from "@/lib/types/areas";
 
 const dataset = {

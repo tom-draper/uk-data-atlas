@@ -2,7 +2,7 @@ import type { SelectedArea } from "@lib/types";
 import {
 	selectedAreaLadCode,
 	type LadResolver,
-} from "@/lib/helpers/selectedAreaLad";
+} from "@/lib/areas/selectedAreaLad";
 
 /**
  * What a deprivation card shows for the current selection.

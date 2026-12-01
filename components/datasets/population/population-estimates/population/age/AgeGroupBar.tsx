@@ -1,4 +1,4 @@
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 interface AgeGroupBarProps {
 	label: string;
 	value: number;

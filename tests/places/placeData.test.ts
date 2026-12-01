@@ -54,7 +54,7 @@ describe("place data reads", () => {
 		expect(await loadNamedProfile("unknown")).toBeUndefined();
 	});
 	it("permits a retry after a missing asset is restored", async () => {
-		const { readAtlasPage } = await import("@/lib/helpers/atlasPages");
+		const { readAtlasPage } = await import("@/lib/data/atlasPages");
 		await expect(readAtlasPage("restored")).rejects.toThrow(
 			"website-lookups",
 		);
@@ -69,7 +69,7 @@ describe("place data reads", () => {
 		expect(await readAtlasPage("restored")).toEqual({ value: 42 });
 	});
 	it("rejects an invalid asset id", async () => {
-		const { readAtlasPage } = await import("@/lib/helpers/atlasPages");
+		const { readAtlasPage } = await import("@/lib/data/atlasPages");
 		await expect(readAtlasPage("../secret")).rejects.toThrow("Invalid");
 	});
 });
@@ -78,7 +78,7 @@ describe("place data in the browser", () => {
 	it("fetches from the website, not the API", async () => {
 		const fetcher = vi.fn(async () => Response.json(index));
 		vi.stubGlobal("fetch", fetcher);
-		const { fetchAtlasPage } = await import("@/lib/helpers/atlasData");
+		const { fetchAtlasPage } = await import("@/lib/data/atlasData");
 		await fetchAtlasPage("places-index");
 		expect(fetcher).toHaveBeenCalledWith(
 			"/data/atlas-pages/places-index.json",
@@ -90,7 +90,7 @@ describe("place data in the browser", () => {
 			"fetch",
 			vi.fn(async () => new Response("{}", { status: 404 })),
 		);
-		const { fetchAtlasPage } = await import("@/lib/helpers/atlasData");
+		const { fetchAtlasPage } = await import("@/lib/data/atlasData");
 		await expect(fetchAtlasPage("docs-catalogue")).rejects.toThrow(
 			"HTTP 404",
 		);

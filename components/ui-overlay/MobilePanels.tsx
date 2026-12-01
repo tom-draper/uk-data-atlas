@@ -3,7 +3,7 @@ import Link from "next/link";
 import TitlePane from "@components/TitlePane";
 import PanelHeader from "@components/PanelHeader";
 import GlassOverlays from "@components/GlassOverlays";
-import { glassStyle, panelTheme } from "@/lib/helpers/panelTheme";
+import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
 
 interface MobilePanelsProps {
 	isDark: boolean;

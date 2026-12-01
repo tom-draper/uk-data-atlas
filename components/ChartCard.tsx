@@ -14,8 +14,8 @@ import {
 	cardClass,
 	chartHeadingClass,
 	useCardAccent,
-} from "@/lib/hooks/useCardAccent";
-import { toChartTitleCase } from "@/lib/helpers/titleCase";
+} from "@/lib/cards/useCardAccent";
+import { toChartTitleCase } from "@/lib/cards/titleCase";
 import { geographyNoun } from "@/lib/places/labels";
 import {
 	useObserveCard,

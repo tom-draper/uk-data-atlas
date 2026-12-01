@@ -1,4 +1,4 @@
-import { atlasLookupUrl } from "../../helpers/atlasData";
+import { atlasLookupUrl } from "../atlasData";
 import { BOUNDARY_CATALOG } from "./catalog";
 
 export type LsoaLadMapping = {

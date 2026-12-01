@@ -3,7 +3,7 @@ import {
 	type AreaLineage,
 	type PrecompiledBoundaryMappings,
 } from "@uk-data-atlas/geography";
-import { atlasLookupUrl } from "../../helpers/atlasData";
+import { atlasLookupUrl } from "../atlasData";
 import { LINEAGE_TYPES, type LineageType, type YearCode } from "./codeMapper";
 
 const BOUNDARY_MAPPINGS_URL = atlasLookupUrl("boundary-mappings");

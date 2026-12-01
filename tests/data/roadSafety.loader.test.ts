@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadRoadSafety } from "../../pipeline/src/precompile/roadSafetyLoader.ts";
 import { Gazetteer } from "@/lib/data/gazetteer/gazetteer";
 import type { GazetteerCore } from "@uk-data-atlas/datasets";
-import { getPointsInLocation } from "@/lib/helpers/locationPoints";
+import { getPointsInLocation } from "@/lib/map/locationPoints";
 
 // Two collisions in Greater Manchester and one in London. A fourth sits on the
 // Mull of Kintyre, inside Northern Ireland's bounding box but assigned to

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 
 export interface PartyVotes {
 	key: string;

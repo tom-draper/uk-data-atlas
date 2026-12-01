@@ -8,7 +8,7 @@ import {
 	useState,
 	type ComponentType,
 } from "react";
-import { useNearViewport } from "@/lib/hooks/useNearViewport";
+import { useNearViewport } from "@/lib/cards/useNearViewport";
 import { prefetchBoundaryRelease } from "@/lib/data/boundaries/tiles";
 import type { BoundaryType } from "@/lib/types";
 import type { ChartComponentProps } from "./chartComponentTypes";

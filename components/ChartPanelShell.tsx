@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { glassStyle } from "@/lib/helpers/panelTheme";
+import { glassStyle } from "@/lib/ui/panelTheme";
 import GlassOverlays from "./GlassOverlays";
 import PanelFooter from "./PanelFooter";
 import PanelHeader from "./PanelHeader";

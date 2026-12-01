@@ -16,7 +16,7 @@ import type { CustomDataset } from "@/lib/types/custom";
 import type { NetworkDataset } from "@/lib/types/network";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import type { CodeMapper } from "@/lib/data/boundaries/codeMapper";
-import type { MapManager } from "@/lib/helpers/mapManager/mapManager";
+import type { MapManager } from "@/lib/map/manager/mapManager";
 import { CATEGORY_DATASET_TYPES } from "@/lib/datasets/categories";
 import { PanelContext } from "@/lib/context/PanelContext";
 import { ExcludedCategoriesContext } from "@/lib/context/ExcludedCategoriesContext";

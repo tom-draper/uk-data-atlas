@@ -1,7 +1,7 @@
-import { renderPopulationView } from "@/lib/helpers/mapRendering";
-import { populationViewOptions } from "@/lib/helpers/mapRendering/population";
+import { renderPopulationView } from "@/lib/map/rendering";
+import { populationViewOptions } from "@/lib/map/rendering/population";
 import { declaredMapView } from "./declared";
-import { populationAggregation } from "@/lib/helpers/datasetAggregation/specifications";
+import { populationAggregation } from "@/lib/datasets/aggregation/specifications";
 import { definitionOf, population } from "@uk-data-atlas/datasets";
 import type { PopulationDataset } from "@uk-data-atlas/datasets";
 import type { ChartDatasetDefinition, ChartDefinition } from "./types";

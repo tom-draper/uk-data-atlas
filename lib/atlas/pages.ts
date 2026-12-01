@@ -13,7 +13,7 @@ import {
 	activeVizFromReference,
 	parseVisualizationRef,
 	visualizationRefFromActiveViz,
-} from "@/lib/helpers/visualization";
+} from "@/lib/atlas/visualization";
 import type { ActiveViz, VizView } from "@/lib/types";
 import type { DatasetCountry } from "@uk-data-atlas/datasets";
 

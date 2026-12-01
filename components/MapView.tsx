@@ -1,5 +1,5 @@
-import { type MapManager } from "@/lib/helpers/mapManager";
-import { useMapUpdates } from "@lib/hooks/useMapUpdates";
+import { type MapManager } from "@/lib/map/manager";
+import { useMapUpdates } from "@lib/map/useMapUpdates";
 import { ActiveViz, BoundaryGeojson, Dataset } from "@/lib/types";
 import { MapOptions } from "@/lib/types/mapOptions";
 

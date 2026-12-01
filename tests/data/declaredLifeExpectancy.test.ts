@@ -9,7 +9,7 @@ import { CHART_DATASET_DEFINITIONS } from "@/lib/datasets/generated";
 import {
 	mapOptionsFromSearchParams,
 	writeMapOptions,
-} from "@/lib/helpers/mapOptionsUrl";
+} from "@/lib/map/optionsUrl";
 
 describe("life expectancy declaration", () => {
 	it("is a health dataset whose two editions carry its id as their type", () => {

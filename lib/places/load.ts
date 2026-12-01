@@ -1,4 +1,4 @@
-import { readAtlasPage } from "@/lib/helpers/atlasPages";
+import { readAtlasPage } from "@/lib/data/atlasPages";
 import {
 	isAreaCode,
 	placeShard,

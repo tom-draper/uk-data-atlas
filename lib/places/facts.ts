@@ -1,4 +1,4 @@
-import { readAtlasPage } from "@/lib/helpers/atlasPages";
+import { readAtlasPage } from "@/lib/data/atlasPages";
 import type { PlaceFacts } from "@uk-data-atlas/catalogue/place-facts";
 export * from "@uk-data-atlas/catalogue/place-facts";
 export async function placeFacts(code: string): Promise<PlaceFacts> {

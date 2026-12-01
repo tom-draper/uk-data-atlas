@@ -9,7 +9,7 @@ import {
 	loadPostcodeDistricts,
 	normaliseDistrict,
 } from "@/lib/places/postcodes";
-import { decodeParam } from "@/lib/helpers/routeParams";
+import { decodeParam } from "@/lib/utils/routeParams";
 import { pageMetadata } from "@/lib/site";
 
 type Params = Promise<{ district: string }>;

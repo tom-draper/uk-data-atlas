@@ -7,8 +7,8 @@ import {
 	SelectedArea,
 } from "@lib/types";
 import { useExcludedCategories } from "@/lib/context/ExcludedCategoriesContext";
-import { computeGeneralElectionYearData } from "@/lib/helpers/generalElection";
-import type { ConstituencyResolver } from "@/lib/helpers/selectedAreaConstituency";
+import { computeGeneralElectionYearData } from "@/lib/elections/general";
+import type { ConstituencyResolver } from "@/lib/areas/selectedAreaConstituency";
 import GeneralElectionResultChart from "./GeneralElectionResultChart";
 
 interface GeneralElectionRegistryChartProps {

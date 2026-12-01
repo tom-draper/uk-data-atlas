@@ -1,5 +1,5 @@
-import { renderLocalElection } from "@/lib/helpers/mapRendering";
-import { localElectionAggregation } from "@/lib/helpers/datasetAggregation/specifications";
+import { renderLocalElection } from "@/lib/map/rendering";
+import { localElectionAggregation } from "@/lib/datasets/aggregation/specifications";
 import { definitionOf, localElection } from "@uk-data-atlas/datasets";
 import type { LocalElectionDataset } from "@uk-data-atlas/datasets";
 import type { ChartDatasetDefinition, ChartDefinition } from "./types";

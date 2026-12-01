@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { glassStyle } from "@/lib/helpers/panelTheme";
+import { glassStyle } from "@/lib/ui/panelTheme";
 
 /**
  * Surfaces for the docs. Glass is kept for the one thing that floats over

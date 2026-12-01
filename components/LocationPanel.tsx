@@ -1,5 +1,5 @@
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { panelTheme, glassStyle } from "@/lib/helpers/panelTheme";
+import { panelTheme, glassStyle } from "@/lib/ui/panelTheme";
 import GlassOverlays from "./GlassOverlays";
 import { gazetteer } from "@lib/data/gazetteer/static";
 import { PopulationDataset } from "@lib/types";
@@ -14,7 +14,7 @@ import {
 	useRef,
 	useMemo,
 } from "react";
-import { formatCount } from "@/lib/helpers/formatCount";
+import { formatCount } from "@/lib/utils/formatCount";
 
 interface LocationPanelProps {
 	selectedLocation: string | null;

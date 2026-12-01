@@ -4,8 +4,8 @@ import { areaCodesInScope, requestAreas } from "@/lib/measures/scope";
 import { useMeasureMembers } from "@/lib/measures/useMeasureMembers";
 import { PARTIES } from "@uk-data-atlas/datasets";
 import { categoryBreakdown } from "@/lib/datasets/categories";
-import { aggregateDataset } from "@/lib/helpers/aggregateDataset";
-import type { MapManager } from "@/lib/helpers/mapManager/mapManager";
+import { aggregateDataset } from "@/lib/datasets/aggregation/aggregateDataset";
+import type { MapManager } from "@/lib/map/manager/mapManager";
 import { CHART_DATASET_DEFINITIONS } from "@/lib/datasets";
 import type {
 	ConstituencyStats,

@@ -3,10 +3,10 @@ import { ActiveViz, BoundaryType, CustomDataset } from "@/lib/types";
 import { BoundaryData } from "@uk-data-atlas/datasets";
 import { getCustomDatasetDisplayValue } from "@/lib/data/custom/displayValue";
 import type { SelectedCustomArea } from "./types";
-import { MapManager } from "@/lib/helpers/mapManager/mapManager";
-import { useAggregatedDataset } from "@/lib/hooks/useAggregatedDataset";
-import { customDatasetAggregation } from "@/lib/helpers/datasetAggregation/specifications";
-import { getColor } from "@/lib/helpers/colorScale/themes";
+import { MapManager } from "@/lib/map/manager/mapManager";
+import { useAggregatedDataset } from "@/lib/datasets/aggregation/useAggregatedDataset";
+import { customDatasetAggregation } from "@/lib/datasets/aggregation/specifications";
+import { getColor } from "@/lib/map/colorScale/themes";
 import type { WardDataResolver } from "@/lib/data/boundaries/codeMapper";
 import {
 	ChartContentPlaceholder,

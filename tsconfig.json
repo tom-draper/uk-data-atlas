@@ -25,7 +25,6 @@
 			"@components/*": ["./components/*"],
 			"@lib/*": ["./lib/*"],
 			"@data/*": ["./lib/data/*"],
-			"@hooks/*": ["./lib/hooks/*"],
 			"@types/*": ["./lib/types/*"]
 		}
 	},

@@ -1,5 +1,5 @@
-import type { DatasetAggregator } from "@/lib/helpers/datasetAggregation";
-import type { MapRenderContext } from "@/lib/helpers/mapRendering";
+import type { DatasetAggregator } from "@/lib/datasets/aggregation";
+import type { MapRenderContext } from "@/lib/map/rendering";
 import type { ActiveViz, VizView } from "@/lib/types/datasets";
 import type { BoundaryGeojson, DatasetTopic } from "@uk-data-atlas/datasets";
 import type { MapOptions } from "@/lib/types/mapOptions";

@@ -14,7 +14,7 @@ import {
 	BOUNDARY_CATALOG as catalogue,
 	BOUNDARY_TYPES,
 } from "@uk-data-atlas/datasets";
-import { withCDN } from "../../helpers/cdn.ts";
+import { withCDN } from "../cdn.ts";
 const mapAsset = (asset: string) =>
 	withCDN(asset.replace(/\.topojson$/, ".pmtiles"));
 // Catalogue paths identify releases. The manifest selects immutable archive bytes.

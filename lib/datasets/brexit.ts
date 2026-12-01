@@ -1,5 +1,5 @@
-import { renderBrexit } from "@/lib/helpers/mapRendering";
-import { brexitAggregation } from "@/lib/helpers/datasetAggregation/specifications";
+import { renderBrexit } from "@/lib/map/rendering";
+import { brexitAggregation } from "@/lib/datasets/aggregation/specifications";
 import { definitionOf, brexit } from "@uk-data-atlas/datasets";
 import type { BrexitLADDataset } from "@uk-data-atlas/datasets";
 import type { ChartDatasetDefinition } from "./types";

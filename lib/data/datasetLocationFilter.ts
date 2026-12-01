@@ -4,7 +4,7 @@ import type { Crosswalk } from "@uk-data-atlas/datasets";
 import { BOUNDARY_CATALOG, type BoundaryType } from "./boundaries/catalog";
 import { boundaryCapabilityFor } from "@uk-data-atlas/datasets";
 import { getProp, countryPrefixForBoundaryCode } from "@uk-data-atlas/datasets";
-import { atlasLookupUrl } from "../helpers/atlasData";
+import { atlasLookupUrl } from "./atlasData";
 import {
 	codeKeyedFieldsFor,
 	type DatasetPayloadLayout,

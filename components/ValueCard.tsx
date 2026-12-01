@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDatasetCoverage } from "@/lib/helpers/datasetCoverage";
+import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import { ChartCard } from "@/components/ChartCard";
 import { ChartCardValueBar } from "@/components/ChartCardValueBar";
 import { ChartDataPlaceholder } from "@/components/ChartDataPlaceholder";
@@ -17,11 +17,11 @@ import type { ValueCardConfig } from "@/lib/datasets/valueCard";
 import {
 	groupLsoasByLocalAuthority,
 	resolveValueCardStats,
-} from "@/lib/helpers/valueCardStats";
-import { useLsoaToLad } from "@/lib/hooks/useLsoaToLad";
-import { useNationCensusCard } from "@/lib/hooks/useNationCensusCard";
+} from "@/lib/cards/valueCardStats";
+import { useLsoaToLad } from "@/lib/areas/useLsoaToLad";
+import { useNationCensusCard } from "@/lib/population/useNationCensusCard";
 import { useMemo } from "react";
-import { useHeatmapValueColor } from "@/lib/hooks/useHeatmapValueColor";
+import { useHeatmapValueColor } from "@/lib/cards/useHeatmapValueColor";
 import type { ActiveViz } from "@/lib/types";
 import type { NumericMapOptionsKey } from "@/lib/types/mapOptions";
 

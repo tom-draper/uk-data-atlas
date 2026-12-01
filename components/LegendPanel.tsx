@@ -1,7 +1,7 @@
 "use client";
 
 import { PARTIES } from "@uk-data-atlas/datasets";
-import { themes } from "@/lib/helpers/colorScale";
+import { themes } from "@/lib/map/colorScale";
 import { categoryColor, isCategoryDataset } from "@/lib/datasets/categories";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import {
@@ -11,9 +11,9 @@ import {
 import {} from "@/lib/config/mapOptions";
 import type { ActiveViz, Dataset, Datasets, PartyCode } from "@/lib/types";
 import type { BoundaryData } from "@uk-data-atlas/datasets";
-import type { MapManager } from "@/lib/helpers/mapManager/mapManager";
+import type { MapManager } from "@/lib/map/manager/mapManager";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { glassStyle, panelTheme } from "@/lib/helpers/panelTheme";
+import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
 import GlassOverlays from "./GlassOverlays";
 import LegendContent from "./LegendContent";
 import {
