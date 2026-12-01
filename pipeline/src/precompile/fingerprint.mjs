@@ -68,7 +68,7 @@ const barredFiles = new Set([
 
 // Beyond the inputs above, the precompiler is changed by any module they
 // import, wherever it lives. Following the imports, rather than hashing whole
-// directories such as lib/helpers, keeps a change to code the precompiler never
+// directories such as lib/datasets, keeps a change to code the precompiler never
 // loads (the map's URL state, say) from invalidating every dataset.
 const sourceFile = /\.(?:[cm]?[jt]s|tsx)$/;
 const importSpecifier =

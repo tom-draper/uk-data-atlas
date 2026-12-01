@@ -110,7 +110,7 @@ const nextConfig: NextConfig = {
 	},
 	async headers() {
 		// Immutable caching is safe only because every data URL carries a
-		// version query in production (see lib/helpers/cdn.ts). In development
+		// version query in production (see lib/data/cdn.ts). In development
 		// `withCDN` returns the bare path, so the same URL would be pinned to
 		// the first copy the browser ever saw — recompiling the data changed
 		// nothing on screen until the cache was cleared by hand.

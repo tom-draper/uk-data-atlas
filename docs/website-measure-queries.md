@@ -9,8 +9,8 @@ data path and one proof. Nothing existing is switched over yet.
 
 ## Plan: remove the per-dataset aggregation
 
-Twelve website files still aggregate through `lib/helpers/datasetAggregation/`
-or `lib/helpers/aggregateDataset.ts`. This section lists what each caller
+Twelve website files still aggregate through `lib/datasets/aggregation/`
+or `lib/datasets/aggregation/aggregateDataset.ts`. This section lists what each caller
 needs and what the generic path (`queryMeasureValues`, `lib/measures/`) lacks
 for it. It is replaced by the current state when the work is done.
 
@@ -63,7 +63,7 @@ Each of the 48 chart datasets (`lib/datasets/*.ts`, registered in
    `/data/catalogue/<sha256>/<output>.json` URLs
    (`app/data/catalogue/[sha256]/[output]/route.ts`). The URL is immutable and
    the bytes are the stored gzip.
-4. `lib/hooks/useDatasets.ts` fetches a payload for every dataset the active
+4. `lib/datasets/useDatasets.ts` fetches a payload for every dataset the active
    map or a visible card needs. Large datasets are cut into regional chunks
    (`lib/data/datasetRegionChunks.ts`) and merged in the browser.
 
@@ -74,7 +74,7 @@ field), not the values it will draw.
 
 Each dataset owns a `ChartDefinition.calculateStats` that calls
 `DatasetAggregator.aggregate` with a specification from
-`lib/helpers/datasetAggregation/specifications.ts`. A specification takes the
+`lib/datasets/aggregation/specifications.ts`. A specification takes the
 currently loaded boundary features, finds the area code property, collects the
 dataset's records for those codes and combines them: a sum for counts, a
 weighted mean for rates, a bespoke fold for elections, age bands and ethnicity
@@ -247,7 +247,7 @@ Phase 1 (this change): the query layer, the route and client, and one proof,
 `population` for local authorities, drawn by a generic component on a
 development-only page (`/dev/measure-proof`, a 404 in production unless
 `MEASURE_PROOF=1`). Nothing
-in `lib/datasets`, `lib/helpers/datasetAggregation`, `lib/config/mapOptions.ts`,
+in `lib/datasets`, `lib/datasets/aggregation`, `lib/config/mapOptions.ts`,
 `lib/types`, `lib/atlas/figures.ts`, the legend or the per-dataset charts is
 touched, because the dataset declarations work is changing them.
 
@@ -268,7 +268,7 @@ declaration then states its measure, so the switch is a line per dataset):
    from `parents` aggregation, once the website can supply membership.
 4. Datasets with dimensions (crime type, tenure, car availability, travel to
    work): dimension selectors from the metadata, then breakdown charts.
-5. Delete `lib/helpers/datasetAggregation`, the per-dataset `calculateStats`,
+5. Delete `lib/datasets/aggregation`, the per-dataset `calculateStats`,
    and the regional chunk payloads they used; stop serving the
    `/data/catalogue/<sha256>/<output>.json` route and the payload generation
    in `atlas-sqlite`.
