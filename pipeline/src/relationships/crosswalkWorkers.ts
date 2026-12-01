@@ -42,13 +42,15 @@ export const crosswalkWorkerCount = (
 };
 
 /** Each worker owns its caches and writes only the adapter assigned to it. */
+export class CrosswalkWorkerMemoryError extends Error {}
+
 export const compileCrosswalksInWorkers = async ({
 	repositoryRoot,
 	outputDirectory,
 	adapters,
 	prior = new Map(),
 	workers,
-	slotsFor = () => 1,
+	heapMb,
 	onCompiled,
 }: {
 	repositoryRoot: string;
@@ -56,7 +58,7 @@ export const compileCrosswalksInWorkers = async ({
 	adapters: CrosswalkAdapter[];
 	prior?: ReadonlyMap<string, CrosswalkDependency>;
 	workers: number;
-	slotsFor?: (adapter: CrosswalkAdapter) => number;
+	heapMb?: number;
 	onCompiled: (artifact: CrosswalkArtifact, seconds: number) => void;
 }): Promise<void> => {
 	if (!Number.isSafeInteger(workers) || workers < 1)
@@ -78,14 +80,11 @@ export const compileCrosswalksInWorkers = async ({
 	}
 	if (adapters.length === 0) return;
 	const available = new Map([...prior].filter(([id]) => !byId.has(id)));
-	const pending = adapters.map((adapter) => ({
-		adapter,
-		slots: slotsFor(adapter),
-	}));
+	const pending = [...adapters];
 	const slots: Array<{
 		child: ChildProcess;
 		ready: boolean;
-		task?: (typeof pending)[number];
+		task?: CrosswalkAdapter;
 	}> = [];
 	let settled = false;
 	try {
@@ -99,25 +98,16 @@ export const compileCrosswalksInWorkers = async ({
 			const pump = () => {
 				if (settled) return;
 				try {
-					let free =
-						workers -
-						slots.reduce(
-							(used, slot) => used + (slot.task?.slots ?? 0),
-							0,
-						);
 					for (const slot of slots) {
 						if (!slot.ready || slot.task) continue;
 						const index = pending.findIndex(
-							({ adapter, slots }) =>
-								slots <= free &&
-								(adapter.method !== "population-overlap" ||
-									available.has(adapter.pairs)),
+							(adapter) =>
+								adapter.method !== "population-overlap" ||
+								available.has(adapter.pairs),
 						);
 						if (index < 0) continue;
-						const task = pending.splice(index, 1)[0]!;
-						const { adapter } = task;
-						slot.task = task;
-						free -= task.slots;
+						const adapter = pending.splice(index, 1)[0]!;
+						slot.task = adapter;
 						const work: CrosswalkWork = { adapter };
 						if (adapter.method === "population-overlap")
 							work.pairs = available.get(adapter.pairs)!;
@@ -156,7 +146,7 @@ export const compileCrosswalksInWorkers = async ({
 					),
 					[repositoryRoot, outputDirectory],
 					{
-						execArgv: ["--max-old-space-size=4096"],
+						execArgv: [`--max-old-space-size=${heapMb ?? 4096}`],
 						stdio: ["ignore", "inherit", "inherit", "ipc"],
 					},
 				);
@@ -164,12 +154,16 @@ export const compileCrosswalksInWorkers = async ({
 				slots.push(slot);
 				child.on("error", fail);
 				child.on("exit", (code, signal) => {
-					if (!settled)
-						fail(
-							new Error(
-								`Crosswalk worker exited (${signal ?? code})${slot.task ? ` compiling ${slot.task.adapter.id}` : ""}.`,
-							),
-						);
+					if (settled) return;
+					const ExitError =
+						heapMb && (signal === "SIGABRT" || signal === "SIGKILL")
+							? CrosswalkWorkerMemoryError
+							: Error;
+					fail(
+						new ExitError(
+							`Crosswalk worker exited (${signal ?? code})${slot.task ? ` compiling ${slot.task.id}` : ""}.`,
+						),
+					);
 				});
 				child.on("message", (message: CrosswalkWorkerResult) => {
 					if (settled) return;
@@ -179,7 +173,7 @@ export const compileCrosswalksInWorkers = async ({
 							pump();
 							return;
 						}
-						if (!slot.task || message.id !== slot.task.adapter.id)
+						if (!slot.task || message.id !== slot.task.id)
 							throw new Error(
 								"Crosswalk worker returned an unexpected task.",
 							);
