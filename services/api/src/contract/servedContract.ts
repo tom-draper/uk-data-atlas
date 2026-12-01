@@ -2,8 +2,9 @@ import { z } from "zod";
 import type { ApiResponse } from "../runtime/index.ts";
 
 /**
- * A page of areas, a validated column, a tile or a download can run to many
- * entries or bytes, so the body is not parsed per request to check it.
+ * A page of areas, a measure, a location's members, a tile or a download can
+ * run to many entries or bytes, and a built atlas asset is served as the bytes
+ * it was stored as, so the body is not parsed per request to check it.
  */
 export const servedAsBuilt = (answer: ApiResponse) => answer;
 
