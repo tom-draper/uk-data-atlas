@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { joinPeriods, olderPeriodChunks } from "@/lib/measures/history";
+import {
+	historyAreas,
+	joinPeriods,
+	MAX_HISTORY_AREAS,
+	olderPeriodChunks,
+} from "@/lib/measures/history";
 import { MAX_PERIODS } from "@/lib/measures/request";
 import type { MeasureValuesPayload } from "@/lib/measures/types";
 
@@ -108,5 +113,35 @@ describe("joinPeriods", () => {
 			[{ period: "2012", values: [1], status: [0] }],
 		);
 		expect(joinPeriods([only])).toBe(only);
+	});
+});
+
+describe("historyAreas", () => {
+	it("names a location's areas once each, in an order that does not depend on the caller", () => {
+		expect(historyAreas(["E05000002", "E05000001", "E05000002"])).toEqual([
+			"E05000001",
+			"E05000002",
+		]);
+	});
+
+	it("reads every area when there are none or too many to name", () => {
+		expect(historyAreas(undefined)).toBeUndefined();
+		expect(historyAreas([])).toBeUndefined();
+		expect(
+			historyAreas(
+				Array.from(
+					{ length: MAX_HISTORY_AREAS + 1 },
+					(_, i) => `E${i}`,
+				),
+			),
+		).toBeUndefined();
+	});
+
+	it("keeps the request well under the URL length servers accept", () => {
+		const codes = Array.from(
+			{ length: MAX_HISTORY_AREAS },
+			(_, i) => `E0${String(i).padStart(7, "0")}`,
+		);
+		expect(historyAreas(codes)!.join(",").length).toBeLessThan(10_000);
 	});
 });
