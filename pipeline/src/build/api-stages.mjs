@@ -601,8 +601,8 @@ export const apiStages = [
 				memoryMb: 1280,
 				variable: "ATLAS_COMPACT_CROSSWALK_JOBS",
 				workers: 1,
-				normalWorkers: 3,
-				normalBudgetMb: 3584,
+				normalWorkers: 2,
+				normalBudgetMb: 4096,
 				memoryVariable: "ATLAS_CROSSWALK_MEMORY_MB",
 			},
 			writes: [
