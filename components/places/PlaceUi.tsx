@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import type { ReactNode } from "react";
 import { Breadcrumbs, Card, Eyebrow } from "@/components/docs/Page";
 import { PLACE_OPERATIONS, type PlaceRequest } from "@/lib/places/api";
@@ -70,9 +71,9 @@ export function PlaceLink({
 	children: ReactNode;
 }) {
 	return href ? (
-		<Link href={href} className={linkClass}>
+		<IntentLink href={href} className={linkClass}>
 			{children}
-		</Link>
+		</IntentLink>
 	) : (
 		<span className="text-slate-800">{children}</span>
 	);
