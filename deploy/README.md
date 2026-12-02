@@ -157,8 +157,7 @@ once into `data/build/datasets/`, for both products (see `data/build/README.md`)
 `atlas-sqlite` stores catalogue payloads in `data/build/atlas-base-build.sqlite`, which `assemble-atlas` carries into `data/build/atlas-build.sqlite`, for the
 API catalogue compiler, atlas pages and Next.js dataset route. `api-datasets`
 builds gazetteer core under `data/build/artifacts/source-data/` for named
-locations and atlas pages. The `boundaries` stage writes TopoJSON for the two
-releases drawn as polygons to `data/build/website-boundaries/`. The data build does not need website output in
+locations and atlas pages. The data build does not need website output in
 `public/data/`.
 
 Pages and lookups are release assets under `data/build/atlas-assets/`. The
@@ -347,8 +346,7 @@ serving. Those archives are themselves hard links of the API's
 `data/build/map-resources/` archives, so one file serves both products. Send
 both directories in one `rsync -aH` transfer, as `deploy/upload-runtime.sh both`
 does, or each archive is sent and stored twice. Every website boundary release is served as PMTiles with a properties sidecar.
-TopoJSON in `data/build/website-boundaries/` is a build intermediate and is not
-needed by the running website. Before the first build, run `pnpm data:download` if the checkout lacks the complete pinned source release. Publication removes legacy public TopoJSON and
+Before the first build, run `pnpm data:download` if the checkout lacks the complete pinned source release. Publication removes legacy public TopoJSON and
 regional geometry chunks after validating the complete generation.
 Both paths share one file on disk. These directories must be on the same
 filesystem; the build fails rather than falling back to copying archives.
@@ -373,7 +371,7 @@ list in `deploy/runtime-files.mjs` includes the shared SQLite databases and data
 catalogue, the website assets database, and the files used by the API's
 catalogue, map, geometry, export and evidence routes. Keep intermediates such
 as `modules/`, `datasets/`, `atlas-base.sqlite`, `crosswalk-weights/`,
-`weight-atoms/`, `converted-series/` and `website-boundaries/` on the build
+`weight-atoms/` and `converted-series/` on the build
 machine so the next data build can reuse them.
 
 `data/build/artifacts/atlas-release.json` pins hashes for `atlas.sqlite`,

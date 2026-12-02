@@ -63,8 +63,8 @@ The website does not fetch its precompiled data from the API.
 The `atlas-sqlite` stage builds the base component; `assemble-atlas` combines it
 with the other components in `data/build/atlas.sqlite` for the API to read.
 `pnpm --dir ../.. data:build --only api-datasets` builds gazetteer core under
-`data/build/artifacts/source-data/` from the shared assets produced by the
-`boundaries` stage. These outputs are gitignored.
+`data/build/artifacts/source-data/` from the area inventory and the geometry
+store. These outputs are gitignored.
 After changing shared dataset compilers, run `pnpm --dir ../.. data:build --from datasets`
 from `services/api` to rebuild every affected stage.
 

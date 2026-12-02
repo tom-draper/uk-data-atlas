@@ -102,10 +102,10 @@ and the `api-datasets` stage builds gazetteer core from them under
 `data/build/artifacts/source-data/` for named locations. The `boundary-tiles`
 stage hard-links each release's API map resource archive from
 `data/build/map-resources/` as the website's tiles, so the map draws the same
-shapes the API's GeoParquet and GeoJSON downloads hold. Only the two releases
-the API cannot tile, ward 2017 and LSOA 2001, are drawn from TopoJSON, which
-the `boundaries` stage compiles under `data/build/website-boundaries/`. The Next.js
-server also reads SQLite and passes dataset URLs containing their payload
+shapes the API's GeoParquet and GeoJSON downloads hold. That includes ward
+2017 and LSOA 2001, whose published shapes overlap in places: the map-resource
+stage tiles them with a known count of edges shared by more than two areas.
+The Next.js server also reads SQLite and passes dataset URLs containing their payload
 SHA-256 to the browser. Its
 `/data/catalogue/<sha256>/<output>.json` route serves exact JSON with one-year
 immutable caching and negotiated gzip compression. Neither product fetches
@@ -233,7 +233,7 @@ can select an unmeasured configuration, which the scheduler runs alone.
 
 A stage that is usually a cache hit but needs a lot of memory when it does work
 can declare a smaller `trial` reservation (`map-resource` reserves 800 MiB
-before its full 8 GiB, and `boundary-tiles` 512 MiB). It starts at that cost
+before its full 8 GiB). It starts at that cost
 with one CPU slot and checks its own cached results first. If it finds work to
 do, it stops before writing anything and queues again at its full cost, keeping
 the time it has already waited.
