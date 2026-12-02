@@ -11,6 +11,7 @@ import {
 } from "@uk-data-atlas/geometry";
 import { compileFlatDownloads } from "../atlas/flatDownloads.ts";
 import { readJsonSync } from "../lib/json.ts";
+import { isPostcodeGeography } from "../postcode-crosswalks/membership.ts";
 import {
 	compileMapResource,
 	type BoundaryReleaseSummary,
@@ -43,8 +44,19 @@ port.on(
 			const { geography, id: boundaryRelease } = release;
 			const id = releaseKey(geography, boundaryRelease);
 			const source = sources.get(id);
-			if (!source)
-				throw new Error(`Missing registered geometry for ${id}.`);
+			if (!source) {
+				if (!isPostcodeGeography(geography))
+					throw new Error(`Missing registered geometry for ${id}.`);
+				port.postMessage({
+					index,
+					unavailable: {
+						geography,
+						boundaryRelease,
+						reason: "Postcode directory releases have no boundary geometry.",
+					},
+				});
+				return;
+			}
 			const nameMap = new Map(
 				readJsonSync<{
 					areas: Array<{ code: string; name: string }>;

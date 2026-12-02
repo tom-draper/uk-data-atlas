@@ -105,6 +105,11 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 	const registryPath = "data/build/geography/boundary-releases.json";
 	const registry = JSON.parse(readFileSync(join(root, registryPath), "utf8"));
 	registry.releases.push({ ...registry.releases[0], id: "bad" });
+	registry.releases.push({
+		...registry.releases[0],
+		geography: "postcodeDistrict",
+		id: "onspd",
+	});
 	json(registryPath, registry);
 	const inventoryPath = "data/build/artifacts/area-inventory.json";
 	const inventory = JSON.parse(
@@ -115,7 +120,17 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 		id: "bad",
 		artifact: "areas/ward/bad.json",
 	});
+	inventory.releases.push({
+		...inventory.releases[0],
+		geography: "postcodeDistrict",
+		id: "onspd",
+		artifact: "areas/postcodeDistrict/onspd.json",
+	});
 	json(inventoryPath, inventory);
+	mkdirSync(join(root, "data/build/artifacts/areas/postcodeDistrict"));
+	json("data/build/artifacts/areas/postcodeDistrict/onspd.json", {
+		areas: [{ code: "SW1A", name: "SW1A" }],
+	});
 	json("data/build/artifacts/areas/ward/bad.json", {
 		areas: ["A", "B", "C"].map((code) => ({ code, name: code })),
 	});
@@ -154,9 +169,14 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 	assert.deepEqual(first.resources[0]!.geometrySource, {
 		sourceCrs: "EPSG:4326",
 	});
-	assert.equal(first.unavailable.length, 1);
+	assert.equal(first.unavailable.length, 2);
 	assert.match(first.unavailable[0]!.reason, /not a coverage/);
 	assert.equal(first.unavailable[0]!.features?.length, 1);
+	assert.deepEqual(first.unavailable[1], {
+		geography: "postcodeDistrict",
+		boundaryRelease: "onspd",
+		reason: "Postcode directory releases have no boundary geometry.",
+	});
 	assert.equal(first.resources[0]!.features.length, 6);
 	assert.ok(first.resources[0]!.features.every((entry) => !entry.artifact));
 	assert.deepEqual(
@@ -184,7 +204,7 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 	const rebuilt = await buildMapResources(root, (line) => logs.push(line));
 	assert.deepEqual(rebuilt.resources, first.resources);
 	assert.deepEqual(rebuilt.unavailable, first.unavailable);
-	assert.equal(logs.length, 2);
+	assert.equal(logs.length, 3);
 	delete process.env.DATA_BUILD_NO_CACHE;
 	// A trial run of a cached build finishes as the build itself would. Once
 	// the tiles are gone it stops before writing, so the full run can follow.
