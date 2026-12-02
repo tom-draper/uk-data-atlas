@@ -23,7 +23,7 @@ export const websiteStages = [
 				variable: "ATLAS_PRECOMPILE_JOBS",
 				workers: 1,
 				normalWorkers: 2,
-				normalBudgetMb: 5120,
+				normalBudgetMb: 3584,
 			},
 			writes: ["data/build/boundaries"],
 			outputs: ["data/build/boundaries"],
