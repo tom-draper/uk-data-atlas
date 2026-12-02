@@ -5,6 +5,7 @@ import { readDbfRecords } from "@uk-data-atlas/geometry/shapefile";
 import type { AreaReleaseArtifact } from "@uk-data-atlas/areas";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import type { PropertyCrosswalkAdapter } from "@uk-data-atlas/relationships";
+import { isPostcodeGeography } from "../postcode-crosswalks/membership.ts";
 
 type FeatureCollection = {
 	type?: unknown;
@@ -88,6 +89,7 @@ const sourcePaths = (directory: string) => {
 const sourceFor = (repositoryRoot: string, artifact: AreaReleaseArtifact) => {
 	const source = artifact.derivedFrom?.source;
 	const geography = source?.geography ?? artifact.geography;
+	if (isPostcodeGeography(geography)) return undefined;
 	const boundaryRelease = source?.boundaryRelease ?? artifact.boundaryRelease;
 	const directory = join(
 		repositoryRoot,
