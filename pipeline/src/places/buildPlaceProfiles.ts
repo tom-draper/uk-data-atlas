@@ -1,5 +1,6 @@
 import { simplifyGeometry } from "@uk-data-atlas/geometry/tiles";
 import { inBox, pointInGeom } from "@uk-data-atlas/datasets";
+import { newestBoundaryRelease } from "@uk-data-atlas/geography";
 import { readdirSync } from "node:fs";
 import { readBaseDatasetInput } from "../catalog/baseDatasetInput.ts";
 import { join } from "node:path";
@@ -119,18 +120,31 @@ export function buildPlaceProfiles(ROOT: string) {
 		return undefined;
 	}
 
+	/**
+	 * The newest of some releases of a geography, judged on their registry
+	 * records. Every release is a candidate, deprecated or not, as before.
+	 */
+	const newestOf = (geography: string, ids: Iterable<string>) =>
+		newestBoundaryRelease(
+			[...ids].map(
+				(id) => resolver.boundaryRelease(geography, id) ?? { id },
+			),
+			{ includeDeprecated: true },
+		)?.id;
+
 	/** The newest release of a geography. */
 	const newestRelease = (geography: string) =>
-		(
-			resolver.areaReleases() as {
-				geography: string;
-				boundaryRelease: string;
-			}[]
-		)
-			.filter((release) => release.geography === geography)
-			.map((release) => release.boundaryRelease)
-			.sort()
-			.at(-1)!;
+		newestOf(
+			geography,
+			(
+				resolver.areaReleases() as {
+					geography: string;
+					boundaryRelease: string;
+				}[]
+			)
+				.filter((release) => release.geography === geography)
+				.map((release) => release.boundaryRelease),
+		)!;
 
 	/**
 	 * The current wards in each major town and city. Towns are drawn from
@@ -251,12 +265,18 @@ export function buildPlaceProfiles(ROOT: string) {
 
 	/** The newest release of each geography among some relationships. */
 	function newestPerGeography(relationships: Relationship[]) {
-		const newest = new Map<string, string>();
+		const releases = new Map<string, Set<string>>();
 		for (const { counterpart } of relationships) {
-			const current = newest.get(counterpart.geography);
-			if (!current || counterpart.boundaryRelease > current)
-				newest.set(counterpart.geography, counterpart.boundaryRelease);
+			const ids = releases.get(counterpart.geography) ?? new Set();
+			ids.add(counterpart.boundaryRelease);
+			releases.set(counterpart.geography, ids);
 		}
+		const newest = new Map(
+			[...releases].map(([geography, ids]) => [
+				geography,
+				newestOf(geography, ids),
+			]),
+		);
 		return relationships.filter(
 			({ counterpart }) =>
 				newest.get(counterpart.geography) ===
