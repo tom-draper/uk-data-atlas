@@ -1,3 +1,4 @@
+import { plannedCrosswalkArtifacts } from "../geographies/plannedBoundaries.ts";
 import { buildPostcodeCrosswalks } from "../postcode-crosswalks/buildPostcodeCrosswalks.ts";
 import { sourceInput } from "@uk-data-atlas/datasets";
 import { POPULATION_ALLOCATION_VERSION } from "./populationOverlap.ts";
@@ -523,6 +524,11 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		geometrySources,
 		areaLookup,
 	)) {
+		writeCrosswalkArtifact(outputDirectory, artifact);
+		keep(artifact);
+		ordered.push(entries.get(artifact.id)!);
+	}
+	for (const artifact of plannedCrosswalkArtifacts(areaLookup)) {
 		writeCrosswalkArtifact(outputDirectory, artifact);
 		keep(artifact);
 		ordered.push(entries.get(artifact.id)!);

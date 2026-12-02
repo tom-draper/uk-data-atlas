@@ -27,6 +27,19 @@ test("a publisher's lookup that declares no purpose is an identity crosswalk", (
 	);
 });
 
+test("a lookup to a planned release, which has no edition, is not a change", () => {
+	const { db, v } = fixture();
+	db.exec(`
+		INSERT INTO area_release VALUES (4, 'ward', '2027-planned');
+		INSERT INTO area VALUES (100, 1, 'PLANNED-AC');
+		INSERT INTO area_version VALUES (100, 100, 4, 'Planned', 1);
+		INSERT INTO crosswalk VALUES (1, 'planned', 'official-lookup', NULL, 3, 4, NULL);
+	`);
+	edge(db, 1, v("2022", "A"), 100);
+	edge(db, 1, v("2022", "C"), 100);
+	assert.deepEqual(selectIdentityCrosswalks(db), []);
+});
+
 test("an extent-continuity crosswalk's realigned and redrawn areas become events", () => {
 	const { db, v } = fixture();
 	db.prepare(

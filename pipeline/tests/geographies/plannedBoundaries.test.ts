@@ -4,9 +4,12 @@ import {
 	PLANNED_BOUNDARY_RELEASES,
 	isSelectableBoundaryRelease,
 } from "@uk-data-atlas/geography";
+import { createAreaLookup } from "@uk-data-atlas/areas";
 import {
 	plannedAreaArtifact,
 	plannedBoundaryRelease,
+	plannedCrosswalkArtifact,
+	plannedCrosswalkArtifacts,
 	registeredPlannedReleases,
 } from "../../src/geographies/plannedBoundaries.ts";
 import { releaseReferencePeriod } from "../../src/storage/boundaryReleaseTables.ts";
@@ -90,5 +93,83 @@ describe("planned boundary releases", () => {
 			],
 		});
 		expect(artifact.contentHash).toMatch(/^sha256:[0-9a-f]{64}$/);
+	});
+
+	describe("the crosswalk from the published release", () => {
+		const published = (codes: readonly string[]) => ({
+			schemaVersion: 1 as const,
+			geography: "localAuthority",
+			boundaryRelease: "2026-05-uk-bgc",
+			codeProperty: "code",
+			nameProperty: "name",
+			contentHash: "sha256:0",
+			areas: codes.map((code) => ({ code, name: `District ${code}` })),
+		});
+		const members = surrey.areas.flatMap(({ members }) => members);
+		const lookup = createAreaLookup([
+			published([...members, "E06000001"]),
+			plannedAreaArtifact(surrey),
+		]);
+
+		test("maps each member whole to its new council, and nothing else", () => {
+			const artifact = plannedCrosswalkArtifact(surrey, lookup);
+			expect(artifact).toMatchObject({
+				id: "local-authority-2026-05-uk-bgc-to-local-authority-2027-04-en-planned-official-lookup",
+				method: "official-lookup",
+				weighting: { status: "not-applicable" },
+				from: {
+					geography: "localAuthority",
+					boundaryRelease: "2026-05-uk-bgc",
+				},
+				to: {
+					geography: "localAuthority",
+					boundaryRelease: "2027-04-en-planned",
+				},
+				provenance: { input: surrey.legislation.url },
+				validation: {
+					endpoints: {
+						from: { status: "verified", referencedCodeCount: 11 },
+						to: { status: "verified", referencedCodeCount: 2 },
+					},
+					changes: { merged: 11, split: 0, unchanged: 0, complex: 0 },
+				},
+			});
+			expect(artifact.records.map(({ source }) => source.code)).toEqual(
+				[...members].sort(),
+			);
+			for (const record of artifact.records) {
+				expect(record.targets).toHaveLength(1);
+				expect(record.targets[0]!.change).toBe("merged");
+			}
+			expect(
+				artifact.records.find(
+					({ source }) => source.code === "E07000209",
+				),
+			).toMatchObject({
+				source: { labels: ["District E07000209"] },
+				targets: [
+					{ code: "PLANNED-WEST-SURREY", labels: ["West Surrey"] },
+				],
+			});
+		});
+
+		test("fails when a member is missing from the published release", () => {
+			const short = createAreaLookup([
+				published(members.slice(1)),
+				plannedAreaArtifact(surrey),
+			]);
+			expect(() => plannedCrosswalkArtifact(surrey, short)).toThrow(
+				/absent from localAuthority\/2026-05-uk-bgc: E07000207/,
+			);
+		});
+
+		test("is built only where both releases were compiled", () => {
+			expect(plannedCrosswalkArtifacts(lookup)).toHaveLength(1);
+			expect(
+				plannedCrosswalkArtifacts(
+					createAreaLookup([published(members)]),
+				),
+			).toEqual([]);
+		});
 	});
 });
