@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type { BoundaryRegistry } from "@uk-data-atlas/catalogue";
 import { route } from "./boundRoute";
 import { areaLookup, registry, testContext } from "./routeFixtures";
@@ -136,4 +136,94 @@ test("will not guess the newest release when neither id nor metadata dates it", 
 		body.choices.map((choice) => choice.id),
 		["2025-01-en-ward", "undated-sc-bfc"],
 	);
+});
+
+describe("a planned release", () => {
+	const planned = {
+		...registry.releases[0]!,
+		id: "2027-04-en-planned",
+		title: "Wards, planned April 2027",
+		temporalCoverage: "2027-04",
+		status: "planned" as const,
+		legislation: {
+			title: "The Example (Structural Changes) Order 2026",
+			instrument: "2026/264",
+			url: "https://www.legislation.gov.uk/uksi/2026/264/contents/made",
+			made: "2026-03-09",
+			effective: "2027-04-01",
+		},
+	};
+	const withPlanned = testContext({
+		boundaryRegistry: {
+			...withOlder,
+			releases: [...withOlder.releases, planned],
+		},
+		areaLookup,
+	});
+	const read = (path: string, on = withPlanned) => route("GET", path, on);
+
+	test("is never latest", () => {
+		const response = read("/v1/boundary-releases/ward/latest");
+		assert.equal(response.status, 200);
+		assert.equal(
+			response.headers?.["content-location"],
+			"/v1/boundary-releases/ward/2025-01-en-ward",
+		);
+		const listed = read("/v1/boundaries").body as {
+			data: { id: string; latestRelease: string }[];
+		};
+		assert.equal(
+			listed.data.find(({ id }) => id === "ward")?.latestRelease,
+			"2025-01-en-ward",
+		);
+	});
+
+	test("is never resolved by date, however late", () => {
+		for (const date of ["2027-04-01", "9999-12"]) {
+			const response = read(
+				`/v1/boundary-releases:resolve?geography=ward&date=${date}`,
+			);
+			assert.equal(response.status, 200);
+			const { data } = response.body as {
+				data: { selected: { id: string }; next: unknown };
+			};
+			assert.equal(data.selected.id, "2025-01-en-ward");
+			assert.equal(data.next, null);
+		}
+	});
+
+	test("is not latest even as a geography's only release", () => {
+		const response = read(
+			"/v1/boundary-releases/ward/latest",
+			testContext({
+				boundaryRegistry: { ...registry, releases: [planned] },
+				areaLookup,
+			}),
+		);
+		assert.equal(response.status, 404);
+	});
+
+	test("is listed by id with its status and the order it is drawn from", () => {
+		const response = read("/v1/boundary-releases/ward/2027-04-en-planned");
+		assert.equal(response.status, 200);
+		assert.deepEqual(
+			(
+				response.body as {
+					data: { status: string; legislation: unknown };
+				}
+			).data,
+			{
+				...(response.body as { data: object }).data,
+				status: "planned",
+				legislation: planned.legislation,
+			},
+		);
+		const listed = read("/v1/boundary-releases").body as {
+			data: { id: string; status?: string }[];
+		};
+		assert.equal(
+			listed.data.find(({ id }) => id === planned.id)?.status,
+			"planned",
+		);
+	});
 });
