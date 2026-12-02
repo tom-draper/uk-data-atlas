@@ -131,7 +131,7 @@ const throughStep = (
 	for (const area of held.keys()) {
 		const edges = step.edges.get(area);
 		if (edges) for (const edge of edges) targets.add(edge.to);
-		else if (!step.blocked.has(area)) uncarried.push(area);
+		else if (!step.blocked.has(area) && !step.partial) uncarried.push(area);
 	}
 	for (const target of targets) {
 		if (nextGaps.has(target)) continue;

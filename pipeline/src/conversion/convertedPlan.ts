@@ -32,6 +32,12 @@ export type PlanEntry = {
 	 * can be added.
 	 */
 	total?: true;
+	/**
+	 * The target holds only some of the areas the route reaches, as a planned
+	 * release holds only the areas its order creates. A source area the last
+	 * step does not carry lies outside the target, so it is not a gap.
+	 */
+	partialTarget?: true;
 	/** What a reader of the series must know about it. Stored beside it. */
 	note?: string;
 };

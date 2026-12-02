@@ -206,6 +206,22 @@ test("a target with a missing or blocked feeder gets a reason, never a partial s
 	assert.deepEqual(converted.uncarried, [[99]]);
 });
 
+test("an area outside a partial target is not reported as not carried", () => {
+	const earlier = step({ 1: [{ to: 10 }], 2: [{ to: 11 }] });
+	const last = { ...step({ 10: [{ to: 20 }] }), partial: true as const };
+	const converted = convertThroughSteps(
+		[earlier, last],
+		startValues([
+			[1, 100],
+			[2, 50],
+			[99, 1],
+		]),
+	);
+	assert.equal(converted.values.get(20)!.value, 100);
+	// 99 is dropped by the first step; 11 lies outside the partial target.
+	assert.deepEqual(converted.uncarried, [[99], []]);
+});
+
 test("a gap and the risk of a split are carried through a later step", () => {
 	const first = step({
 		1: [
