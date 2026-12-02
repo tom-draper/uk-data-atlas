@@ -18,6 +18,7 @@ export * from "./unitRegistry.ts";
 export * from "./boundaryRegistry.ts";
 export * from "./boundaryReleaseOrder.ts";
 export * from "./boundaryReleaseDeprecations.ts";
+export * from "./plannedBoundaryReleases.ts";
 export * from "./geometryPositions.ts";
 export * from "./geometryPointContainment.ts";
 export * from "./geometryTypes.ts";
