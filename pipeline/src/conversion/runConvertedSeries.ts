@@ -336,7 +336,11 @@ export const buildConvertedSeries = (
 		const population = planPopulationReleases(database, resolver);
 		const entries = [
 			...standard.entries,
-			...planned.entries,
+			// A planned release holds only the areas its order creates.
+			...planned.entries.map((entry) => ({
+				...entry,
+				partialTarget: true as const,
+			})),
 			...population.entries,
 		];
 		const planSkips = [

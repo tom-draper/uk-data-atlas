@@ -426,7 +426,14 @@ function* convertSources(
 	const basis = entry.basis ?? "population";
 	const from = resolver.releaseId(entry.source.release);
 	const to = resolver.releaseId(entry.target);
-	const steps = stepsOf(resolver, entry.route, basis, from);
+	const routeSteps = stepsOf(resolver, entry.route, basis, from);
+	const steps = entry.partialTarget
+		? routeSteps.map((step, index) =>
+				index === routeSteps.length - 1
+					? { ...step, partial: true as const }
+					: step,
+			)
+		: routeSteps;
 	if (steps.at(-1)?.toRelease !== to)
 		throw new Error(
 			`${entry.id}: the route does not end on ${entry.target}`,

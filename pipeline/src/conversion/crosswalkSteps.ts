@@ -106,6 +106,11 @@ export type Step = {
 	blocked: Map<number, { reason: BlockReason; targets: number[] }>;
 	/** Every source with an edge into a target, carried or blocked. */
 	feeders: Map<number, number[]>;
+	/**
+	 * True where the target release holds only some of the areas, so a source
+	 * area with no edge lies outside it and is not dropped as `not-carried`.
+	 */
+	partial?: true;
 };
 
 type EdgeRow = {
