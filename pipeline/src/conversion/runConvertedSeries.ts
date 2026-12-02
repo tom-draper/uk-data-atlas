@@ -332,6 +332,7 @@ export const buildConvertedSeries = (
 			measures,
 			[],
 			plannedReleases(database),
+			1,
 		);
 		const population = planPopulationReleases(database, resolver);
 		const entries = [
