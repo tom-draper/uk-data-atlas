@@ -72,7 +72,14 @@ export const readPlaceResolver = (
 		),
 		crosswalkLookup: readCrosswalkLookup(
 			repositoryRoot,
-			crosswalkInventory,
+			{
+				...crosswalkInventory,
+				// Postcode allocations are used for conversions. Place
+				// profiles only use lineage, containment and mapped overlaps.
+				crosswalks: crosswalkInventory.crosswalks.filter(
+					({ method }) => method !== "postcode-area-overlap",
+				),
+			},
 			crosswalkCacheBytes,
 			databasePath,
 		),
