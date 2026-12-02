@@ -34,7 +34,11 @@ import {
 	readGeometryStore,
 } from "@uk-data-atlas/geometry";
 import { geometryAreaM2 } from "@uk-data-atlas/geometry/tiles";
-import { geometryBounds, unpackGeometry } from "@uk-data-atlas/geography";
+import {
+	geometryBounds,
+	unpackGeometry,
+	type GeoJsonGeometry,
+} from "@uk-data-atlas/geography";
 import { readJson } from "../lib/json.ts";
 import { sourceGeoJsonPath } from "./boundarySourcePaths.ts";
 
@@ -63,7 +67,7 @@ const toPrecision = (value: number, figures: number) =>
 	value === 0 ? 0 : Number(value.toPrecision(figures));
 
 // withCDN appends a version query outside development.
-const servedPath = (asset: string) =>
+export const servedPath = (asset: string) =>
 	asset.split("?")[0]!.replace(/^\/data\//, "");
 
 /** Where a release's sidecar is written, mirroring its served path. */
@@ -119,39 +123,83 @@ const parentCodes = (
 	return parents;
 };
 
+type InventoryIndex = {
+	releases: Array<{
+		geography: string;
+		id: string;
+		status: string;
+		artifact?: string;
+	}>;
+};
+
+type ServedRelease = ReturnType<typeof servedReleases>[number];
+
+/** What reading served releases' areas needs, read once per build. */
+export const servedAreaSources = async (root: string) => ({
+	root,
+	inventory: await readJson<InventoryIndex>(
+		join(artifactDirectory(root), "area-inventory.json"),
+	),
+	geometrySources: readGeometrySourceLookup(root),
+});
+
+export type ServedAreaSources = Awaited<ReturnType<typeof servedAreaSources>>;
+
+/**
+ * Maps over a served release's areas, in the order the area inventory lists
+ * them: the name from the inventory and the geometry from the store, the two
+ * the API serves. One area's geometry is unpacked at a time.
+ */
+export async function mapServedAreas<T>(
+	sources: ServedAreaSources,
+	{ type, release }: Pick<ServedRelease, "type" | "release">,
+	map: (area: { code: string; name: string; geometry: GeoJsonGeometry }) => T,
+): Promise<T[]> {
+	const label = `${type}/${release.id}`;
+	const out = artifactDirectory(sources.root);
+	const identity = sources.inventory.releases.find(
+		(candidate) =>
+			candidate.geography === type && candidate.id === release.id,
+	);
+	if (!identity?.artifact)
+		throw new Error(`${label}: the area inventory has no areas for it.`);
+	const artifact: InventoryArtifact = await readJson(
+		join(out, identity.artifact),
+	);
+	if (
+		artifact.codeProperty !== release.codeKey ||
+		artifact.nameProperty !== release.nameKey
+	)
+		throw new Error(
+			`${label}: the catalogue reads ${release.codeKey}/${release.nameKey}, the area inventory ${artifact.codeProperty}/${artifact.nameProperty}.`,
+		);
+	const geometrySource = sources.geometrySources.get(label);
+	const stored =
+		geometrySource &&
+		readGeometryStore(
+			join(out, "geometry-store", compiledGeometryFile(type, release.id)),
+			geometrySource,
+		);
+	if (!stored)
+		throw new Error(`${label}: compiled geometry is missing or stale.`);
+	try {
+		return artifact.areas.map(({ code, name }) => {
+			const packed = stored.get(code);
+			if (!packed)
+				throw new Error(`${label}: ${code} has no stored geometry.`);
+			return map({ code, name, geometry: unpackGeometry(packed) });
+		});
+	} finally {
+		stored.close();
+	}
+}
+
 /** Writes every served release's sidecar from the inventory and geometry store. */
 export async function buildBoundaryProperties(root: string) {
-	const out = artifactDirectory(root);
-	const inventory: {
-		releases: Array<{
-			geography: string;
-			id: string;
-			status: string;
-			artifact?: string;
-		}>;
-	} = await readJson(join(out, "area-inventory.json"));
-	const geometrySources = readGeometrySourceLookup(root);
+	const sources = await servedAreaSources(root);
 	const releases = servedReleases();
 	for (const { type, release, asset } of releases) {
 		const label = `${type}/${release.id}`;
-		const identity = inventory.releases.find(
-			(candidate) =>
-				candidate.geography === type && candidate.id === release.id,
-		);
-		if (!identity?.artifact)
-			throw new Error(
-				`${label}: the area inventory has no areas for it.`,
-			);
-		const artifact: InventoryArtifact = await readJson(
-			join(out, identity.artifact),
-		);
-		if (
-			artifact.codeProperty !== release.codeKey ||
-			artifact.nameProperty !== release.nameKey
-		)
-			throw new Error(
-				`${label}: the catalogue reads ${release.codeKey}/${release.nameKey}, the area inventory ${artifact.codeProperty}/${artifact.nameProperty}.`,
-			);
 		const parents = release.parentCodeKey
 			? parentCodes(
 					label,
@@ -160,29 +208,11 @@ export async function buildBoundaryProperties(root: string) {
 					release.parentCodeKey,
 				)
 			: undefined;
-		const geometrySource = geometrySources.get(label);
-		const stored =
-			geometrySource &&
-			readGeometryStore(
-				join(
-					out,
-					"geometry-store",
-					compiledGeometryFile(type, release.id),
-				),
-				geometrySource,
-			);
-		if (!stored)
-			throw new Error(`${label}: compiled geometry is missing or stale.`);
 		const extent = boundaryReadsFeatureExtent(type);
-		let features: Record<string, unknown>[];
-		try {
-			features = artifact.areas.map(({ code, name }) => {
-				const packed = stored.get(code);
-				if (!packed)
-					throw new Error(
-						`${label}: ${code} has no stored geometry.`,
-					);
-				const geometry = unpackGeometry(packed);
+		const features = await mapServedAreas(
+			sources,
+			{ type, release },
+			({ code, name, geometry }) => {
 				const bounds = extent ? geometryBounds(geometry) : undefined;
 				const parent = parents?.get(code);
 				return {
@@ -197,11 +227,9 @@ export async function buildBoundaryProperties(root: string) {
 					...(bounds && {
 						bbox: bounds.map((value) => round(value, 4)),
 					}),
-				};
-			});
-		} finally {
-			stored.close();
-		}
+				} as Record<string, unknown>;
+			},
+		);
 		const path = boundaryPropertiesPath(root, asset);
 		await mkdir(dirname(path), { recursive: true });
 		const temporary = `${path}.${randomUUID()}.tmp`;
