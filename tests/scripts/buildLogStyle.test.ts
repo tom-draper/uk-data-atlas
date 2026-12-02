@@ -41,9 +41,7 @@ const AWAITING_OBSERVATION_TABLES_PR = [
 const STANDALONE_TOOLS = [
 	"pipeline/src/stages/assemble-modules.ts",
 	"pipeline/src/stages/verify-map-downloads.ts",
-	"scripts/boundaries.js",
 	"scripts/build-dist.mts",
-	"scripts/gazetteer-phase0.ts",
 	"scripts/migrations/source-layout.mjs",
 	"scripts/migrations/source-meta.mjs",
 	"scripts/reproject-datazone-boundary.mts",
