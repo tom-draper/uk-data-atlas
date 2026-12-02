@@ -5,6 +5,7 @@ import type {
 } from "../runtime/index.ts";
 import { areaNotFound, envelope } from "../runtime/index.ts";
 import { releaseDownloads } from "@uk-data-atlas/geometry/tiles/node";
+import { newestBoundaryRelease } from "@uk-data-atlas/geography";
 import { resolveBoundaryRelease } from "./resolveBoundaryRelease";
 import { compareBoundaryReleases } from "./compareBoundaryReleases";
 
@@ -25,9 +26,10 @@ export const listBoundaries = (
 	const geographies = [...releasesByGeography.entries()]
 		.map(([id, releases]) => ({
 			id,
-			latestRelease: (
-				releases.find((release) => !release.deprecation) ?? releases[0]!
-			).id,
+			// Deprecated only when the geography has nothing else.
+			latestRelease: (newestBoundaryRelease(releases) ??
+				newestBoundaryRelease(releases, { includeDeprecated: true }))!
+				.id,
 			releaseCount: releases.length,
 		}))
 		.sort((left, right) => left.id.localeCompare(right.id));
