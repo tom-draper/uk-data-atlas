@@ -81,6 +81,25 @@ describe("polygonAreaSqKm", () => {
 		});
 		expect(multiArea).toBeCloseTo(singleArea * 2, 5);
 	});
+	it("subtracts a hole from its outer ring", () => {
+		const hole = [
+			[0.0025, 51.5025],
+			[0.0025, 51.5075],
+			[0.0075, 51.5075],
+			[0.0075, 51.5025],
+			[0.0025, 51.5025],
+		];
+		const holeArea = polygonAreaSqKm({
+			type: "Polygon",
+			coordinates: [hole],
+		});
+		const doughnut = polygonAreaSqKm({
+			type: "Polygon",
+			coordinates: [squareRing, hole],
+		});
+		expect(holeArea).toBeGreaterThan(0);
+		expect(doughnut).toBeCloseTo(polygonAreaSqKm(polygon) - holeArea, 9);
+	});
 	it("area is reasonable for a ~1km² ward-sized polygon", () => {
 		// 0.01° lat/lon near London ≈ ~0.7 km²
 		const area = polygonAreaSqKm(polygon);
