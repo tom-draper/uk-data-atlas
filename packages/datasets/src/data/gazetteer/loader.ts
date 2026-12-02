@@ -1,12 +1,10 @@
-// Orchestrates the gazetteer core build from boundary topojson. Called from
-// pipeline/src/stages/compile-website-data.ts. Crosswalk shards are built separately
-// (scripts/gazetteer-crosswalks.ts) since they are expensive and change rarely.
-import { feature } from "topojson-client";
-import { getProp } from "../boundaries/properties.ts";
+// Orchestrates the gazetteer core build from the served boundary releases.
+// Called from pipeline/src/stages/build-api-datasets.ts. Crosswalk shards are
+// built separately (scripts/gazetteer-crosswalks.ts) since they are expensive
+// and change rarely.
 import { BOUNDARY_CATALOG } from "../boundaries/catalog.ts";
-import { localDataPath } from "../boundaries/dataPath.ts";
 import { LOCATIONS } from "../locations.ts";
-import { buildCore, type LevelSource } from "./build.ts";
+import { buildCore, type GazetteerArea, type LevelSource } from "./build.ts";
 import { bboxOf, centroidOf, outerRings, pointInGeom } from "./geometry.ts";
 import { validateCore } from "./validate.ts";
 import {
@@ -16,17 +14,18 @@ import {
 	type ResolvedPlace,
 } from "./places.ts";
 import type { GazetteerCore } from "./types.ts";
-import type { Topology } from "topojson-specification";
 import { sourceDir } from "../../declaration/sources.ts";
+
+export type { GazetteerArea } from "./build.ts";
 
 export const GAZETTEER_VERSION = 1;
 
-type Feat = GeoJSON.Feature<GeoJSON.Geometry, Record<string, unknown>>;
-
-type Region = {
-	code: string;
-	name: string;
-	geometry: GeoJSON.Geometry;
+/** Where the gazetteer reads its boundaries and lookups. */
+export type GazetteerSources = {
+	/** A catalogue boundary release's areas, by its catalogue path. */
+	areas(path: string): Promise<GazetteerArea[]>;
+	/** A raw file, by its path under data/source. */
+	read(path: string): Promise<string>;
 };
 
 /**
@@ -36,28 +35,17 @@ type Region = {
  */
 function linkLadsToRegions(
 	core: GazetteerCore,
-	localAuthorityFeatures: Feat[],
-	regionFeatures: Feat[],
+	localAuthorities: GazetteerArea[],
+	regions: GazetteerArea[],
 	currentCodes: Set<string>,
 ): void {
-	const regions = regionFeatures.flatMap((feature) => {
-		const code = getProp(
-			feature.properties,
-			BOUNDARY_CATALOG.region.properties.code,
-		);
-		const name = getProp(
-			feature.properties,
-			BOUNDARY_CATALOG.region.properties.name,
-		);
-		return code && name ? [{ code, name, geometry: feature.geometry }] : [];
-	}) as Region[];
 	const regionForPoint = (lng: number, lat: number) =>
 		regions.find(({ geometry }) => pointInGeom(lng, lat, geometry));
 	const regionForGeometry = (geometry: GeoJSON.Geometry) => {
 		const fromCentroid = regionForPoint(...centroidOf(geometry));
 		if (fromCentroid) return fromCentroid;
-		// The compiled TopoJSON keeps only code/name properties, so the ONS
-		// representative point is unavailable here. A coastal area's vertex
+		// The stored geometry carries no ONS representative point, so one is
+		// unavailable here. A coastal area's vertex
 		// centroid can fall in the sea (Torbay); fall back to an interior vertex.
 		for (const ring of outerRings(geometry))
 			for (const [lng, lat] of ring) {
@@ -67,15 +55,11 @@ function linkLadsToRegions(
 		return undefined;
 	};
 
-	for (const feature of localAuthorityFeatures) {
-		const code = getProp(
-			feature.properties,
-			BOUNDARY_CATALOG.localAuthority.properties.code,
-		);
-		if (!code?.startsWith("E")) continue;
+	for (const { code, geometry } of localAuthorities) {
+		if (!code.startsWith("E")) continue;
 		const entry = core.byCode[code];
 		if (!entry) continue;
-		const region = regionForGeometry(feature.geometry);
+		const region = regionForGeometry(geometry);
 		if (region) entry.parents = [region.code];
 	}
 
@@ -151,19 +135,6 @@ function reportPlaceChanges(
 	}
 }
 
-async function loadFeatures(
-	read: (path: string) => Promise<string>,
-	path: string,
-): Promise<Feat[]> {
-	const topo = JSON.parse(await read(localDataPath(path))) as Topology;
-	const name = Object.keys(topo.objects)[0];
-	// A boundary file's object is a GeometryCollection, so this is a collection
-	// of features; guard rather than assume, since the type allows both.
-	const result = feature(topo, topo.objects[name]);
-	const features = result.type === "Feature" ? [result] : result.features;
-	return features as Feat[];
-}
-
 /** Where the loader reports what it found. It prints nothing without one. */
 export type GazetteerReport = {
 	detail(message: string): void;
@@ -171,7 +142,7 @@ export type GazetteerReport = {
 };
 
 export async function loadGazetteerCore(
-	read: (path: string) => Promise<string>,
+	{ areas, read }: GazetteerSources,
 	report?: GazetteerReport,
 ): Promise<GazetteerCore> {
 	// Every LAD vintage with GSS codes (2011 on), oldest first, so a code any
@@ -186,33 +157,19 @@ export async function loadGazetteerCore(
 
 	const ladByVintage = await Promise.all(
 		LAD_VINTAGES.map((v) =>
-			loadFeatures(read, BOUNDARY_CATALOG.localAuthority.vintages[v]),
+			areas(BOUNDARY_CATALOG.localAuthority.vintages[v]),
 		),
 	);
-	const con = await loadFeatures(
-		read,
-		BOUNDARY_CATALOG.constituency.vintages[2024],
-	);
-	const regions = await loadFeatures(
-		read,
-		BOUNDARY_CATALOG.region.vintages[2025],
-	);
+	const con = await areas(BOUNDARY_CATALOG.constituency.vintages[2024]);
+	const regions = await areas(BOUNDARY_CATALOG.region.vintages[2025]);
 
 	const sources: LevelSource[] = [
 		...LAD_VINTAGES.map((vintage, i) => ({
 			level: "localAuthority" as const,
 			vintage,
-			features: ladByVintage[i],
-			codeKeys: BOUNDARY_CATALOG.localAuthority.properties.code,
-			nameKeys: BOUNDARY_CATALOG.localAuthority.properties.name,
+			areas: ladByVintage[i],
 		})),
-		{
-			level: "constituency",
-			vintage: 2024,
-			features: con,
-			codeKeys: BOUNDARY_CATALOG.constituency.properties.code,
-			nameKeys: BOUNDARY_CATALOG.constituency.properties.name,
-		},
+		{ level: "constituency", vintage: 2024, areas: con },
 	];
 
 	// Current LAD codes = union of post-reorganisation vintages (>= 2023). Region
@@ -223,13 +180,7 @@ export async function loadGazetteerCore(
 	const currentCodes = new Set<string>();
 	LAD_VINTAGES.forEach((v, i) => {
 		if (v < 2023) return;
-		for (const f of ladByVintage[i]) {
-			const c = getProp(
-				f.properties,
-				BOUNDARY_CATALOG.localAuthority.properties.code,
-			);
-			if (c) currentCodes.add(c);
-		}
+		for (const { code } of ladByVintage[i]) currentCodes.add(code);
 	});
 
 	const placeMembers = await loadPlaceMembers(read);

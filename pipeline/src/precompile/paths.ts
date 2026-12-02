@@ -12,5 +12,6 @@ export const COMPILED_DATASETS = join(COMPILED, "datasets");
 export const directPartsDirectory = (datasetsDirectory: string) =>
 	join(datasetsDirectory, "direct-parts");
 
-// Private geometry intermediates. Only properties and map resources are published.
-export const BOUNDARY_DATA = join(COMPILED, "website-boundaries");
+// Each served boundary release's properties, built from the area inventory and
+// the geometry store. See pipeline/src/geographies/boundaryProperties.ts.
+export const BOUNDARY_PROPERTIES = join(COMPILED, "boundary-properties");

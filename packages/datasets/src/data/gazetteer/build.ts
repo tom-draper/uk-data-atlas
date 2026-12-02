@@ -1,6 +1,5 @@
 // Pure build functions: geometry features -> gazetteer artifacts.
-import { getProp } from "../boundaries/properties.ts";
-import { areaM2, bboxOf } from "./geometry.ts";
+import { bboxOf } from "./geometry.ts";
 import { SOURCED_DEFINITION_REVISION, type ResolvedPlace } from "./places.ts";
 import type {
 	GazetteerCore,
@@ -9,15 +8,22 @@ import type {
 	NamedLocation,
 } from "./types.ts";
 
-type Feat = GeoJSON.Feature<GeoJSON.Geometry, Record<string, unknown>>;
+/**
+ * One area of a boundary release, as the API serves it: the caller reads the
+ * name and geometry and measures the area, so the gazetteer agrees with it.
+ */
+export interface GazetteerArea {
+	code: string;
+	name: string;
+	geometry: GeoJSON.Geometry;
+	/** Square metres, holes excluded. */
+	areaM2: number;
+}
 
 export interface LevelSource {
 	level: Level;
 	vintage: number;
-	features: Feat[];
-	codeKeys: readonly string[];
-	nameKeys: readonly string[];
-	parentKeys?: readonly string[]; // e.g. ward -> LAD code, when in props
+	areas: GazetteerArea[];
 }
 
 export function buildCore(
@@ -29,26 +35,20 @@ export function buildCore(
 	const nameIndex: Record<string, string[]> = {};
 
 	for (const src of sources) {
-		for (const f of src.features) {
-			const code = getProp(f.properties, src.codeKeys);
-			if (!code) continue;
-			const name = getProp(f.properties, src.nameKeys) ?? "";
-			const parent = src.parentKeys
-				? getProp(f.properties, src.parentKeys)
-				: undefined;
+		for (const { code, name, geometry, areaM2 } of src.areas) {
 			byCode[code] = {
 				code,
 				name,
 				level: src.level,
 				vintage: src.vintage,
-				areaM2: areaM2(f.geometry),
-				bbox: bboxOf(f.geometry).map((n) => +n.toFixed(4)) as [
+				areaM2: Math.round(areaM2),
+				bbox: bboxOf(geometry).map((n) => +n.toFixed(4)) as [
 					number,
 					number,
 					number,
 					number,
 				],
-				parents: parent ? [parent] : [],
+				parents: [],
 			};
 			if (name) {
 				const key = name.toLowerCase();

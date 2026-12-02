@@ -180,7 +180,7 @@ export const apiStages = [
 	),
 	stage(
 		"api-datasets",
-		["boundaries"],
+		["area-inventory", "geometry-store"],
 		[
 			"--max-old-space-size=3072",
 			"pipeline/src/stages/build-api-datasets.ts",

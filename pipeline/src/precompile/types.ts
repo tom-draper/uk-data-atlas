@@ -53,8 +53,10 @@ export type ExistingManifestDataset = {
 };
 
 export type AtlasAssetsCache = {
+	/** The boundary properties the match index is built from. */
 	inputs: FileSnapshot[];
-	lookupInputs?: FileSnapshot[];
+	/** The API's gazetteer core, which is published as is. */
+	gazetteerInputs?: FileSnapshot[];
 	outputs: {
 		gazetteerCore: CompiledOutput;
 		matchIndex: CompiledOutput;
