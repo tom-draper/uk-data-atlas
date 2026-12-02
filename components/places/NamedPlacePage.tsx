@@ -104,9 +104,9 @@ function NamedMembers({
 }) {
 	return (
 		<Section id="members" title="Local authorities">
-			<ul className="columns-2 gap-x-6 text-[14.5px] sm:columns-3">
+			<ul className="columns-2 gap-x-6 text-[14.5px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 				{current.map((member) => (
-					<li key={member.code} className="break-inside-avoid py-0.5">
+					<li key={member.code}>
 						<PlaceLink href={`/places/${member.code}`}>
 							{member.name}
 						</PlaceLink>
@@ -118,11 +118,10 @@ function NamedMembers({
 					<p className="mt-5 text-[14px] text-slate-500">
 						Former members
 					</p>
-					<ul className="mt-2 columns-2 gap-x-6 text-[14.5px] sm:columns-3">
+					<ul className="mt-2 columns-2 gap-x-6 text-[14.5px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 						{former.map((member) => (
 							<li
 								key={member.code}
-								className="break-inside-avoid py-0.5"
 							>
 								<PlaceLink href={`/places/${member.code}`}>
 									{member.name}
@@ -158,11 +157,10 @@ function NamedWards({
 							{wards.length}
 						</span>
 					</h3>
-					<ul className="mt-1.5 columns-2 gap-x-6 text-[14px] sm:columns-3">
+					<ul className="mt-1.5 columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 						{wards.map((ward) => (
 							<li
 								key={ward.code}
-								className="break-inside-avoid py-0.5"
 							>
 								<PlaceLink href={`/places/${ward.code}`}>
 									{ward.name}

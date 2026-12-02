@@ -148,11 +148,10 @@ export function AreaGroups({ groups }: { groups: AreaGroup[] }) {
 						of the {releaseLabel(group.release)} boundaries
 					</p>
 					{group.areas && (
-						<ul className="mt-2 columns-2 gap-x-6 text-[14.5px] sm:columns-3">
+						<ul className="mt-2 columns-2 gap-x-6 text-[14.5px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 							{group.areas.map((area) => (
 								<li
 									key={area.code}
-									className="break-inside-avoid py-0.5"
 								>
 									<PlaceLink href={areaHref(area)}>
 										{area.name}

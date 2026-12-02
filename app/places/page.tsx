@@ -50,11 +50,11 @@ const AREA_SECTIONS = [
 
 function PlaceList({ entries }: { entries: PlaceIndexEntry[] }) {
 	return (
-		<ul className="columns-2 gap-x-6 text-[14px] sm:columns-3">
+		<ul className="columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 			{[...entries]
 				.sort((a, b) => a[1].localeCompare(b[1]))
 				.map(([id, name]) => (
-					<li key={id} className="break-inside-avoid py-0.5">
+					<li key={id}>
 						<IntentLink href={`/places/${id}`} className={linkClass}>
 							{name}
 						</IntentLink>
@@ -308,11 +308,10 @@ export default async function PlacesPage() {
 									{council.name}
 								</IntentLink>
 							</h4>
-							<ul className="columns-2 gap-x-6 text-[13.5px] sm:columns-3">
+							<ul className="columns-2 gap-x-6 text-[13.5px] sm:columns-3 *:break-inside-avoid *:py-px">
 								{wards.map((ward) => (
 									<li
 										key={ward.code}
-										className="break-inside-avoid py-px"
 									>
 										<IntentLink
 											href={`/places/${ward.code}`}
