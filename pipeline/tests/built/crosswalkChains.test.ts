@@ -223,8 +223,9 @@ test("every older release reaches the current one, bar the releases no carrying 
 	// nhsEnglandRegion 2022-07, whose only crosswalk is area-overlap, which is not
 	// a carrying method, dataZone 2021-ni, which is not a Scottish release, and
 	// dataZone 2001-sc-bfc, held until the 2001 to 2011 matching file is linked.
+	// A planned release is only ever a target, so it is left out.
 	const unrouted = all(`SELECT r.geography, r.release FROM area_release r
-		WHERE r.inventory_position > (
+		WHERE r.planned = 0 AND r.inventory_position > (
 		  SELECT min(x.inventory_position) FROM area_release x WHERE x.geography = r.geography)
 		  AND NOT EXISTS (SELECT 1 FROM crosswalk_chain c WHERE c.from_release_id = r.id)
 		ORDER BY 1, 2`);
