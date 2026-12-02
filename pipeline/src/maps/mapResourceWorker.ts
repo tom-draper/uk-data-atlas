@@ -10,6 +10,7 @@ import {
 	readGeometrySourceLookup,
 } from "@uk-data-atlas/geometry";
 import { compileFlatDownloads } from "../atlas/flatDownloads.ts";
+import { readJsonSync } from "../lib/json.ts";
 import {
 	compileMapResource,
 	type BoundaryReleaseSummary,
@@ -26,14 +27,14 @@ port.on(
 		index,
 		root,
 		release,
-		names,
+		areasPath,
 		artifact,
 		path,
 	}: {
 		index: number;
 		root: string;
 		release: BoundaryReleaseSummary;
-		names: [string, string][];
+		areasPath: string;
 		artifact: string;
 		path: string;
 	}) => {
@@ -44,6 +45,11 @@ port.on(
 			const source = sources.get(id);
 			if (!source)
 				throw new Error(`Missing registered geometry for ${id}.`);
+			const nameMap = new Map(
+				readJsonSync<{
+					areas: Array<{ code: string; name: string }>;
+				}>(areasPath).areas.map(({ code, name }) => [code, name]),
+			);
 			const sourceProvenance = (provenance ??= new AreaGeometryCache(
 				root,
 				sources,
@@ -70,7 +76,6 @@ port.on(
 				provenance: () => sourceProvenance,
 			};
 			try {
-				const nameMap = new Map(names);
 				let compiled: ReturnType<typeof compileMapResource>;
 				try {
 					compiled = compileMapResource(

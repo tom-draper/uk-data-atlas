@@ -17,7 +17,7 @@ const jobs = (ids: string[]): Job[] =>
 			title: id,
 			source: { publisher: "", url: "", licence: { name: "" } },
 		},
-		names: [],
+		areasPath: "",
 		artifact: "",
 		path: "",
 		large: false,

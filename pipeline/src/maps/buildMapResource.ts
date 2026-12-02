@@ -154,7 +154,8 @@ export const buildMapResources = async (
 			throw new Error(
 				`No boundary release ${geography}/${boundaryRelease} to compile as a map resource.`,
 			);
-		const areas = readJsonSync(join(out, identity.artifact)) as {
+		const areasPath = join(out, identity.artifact);
+		const areas = readJsonSync(areasPath) as {
 			areas: Array<{ code: string; name: string }>;
 		};
 		const names = new Map(
@@ -204,7 +205,7 @@ export const buildMapResources = async (
 		planned.push({
 			root,
 			release,
-			names: [...names],
+			areasPath,
 			artifact,
 			large: (identity.recordCount ?? 0) >= 100000,
 		});
