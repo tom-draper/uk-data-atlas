@@ -58,7 +58,7 @@ const asset = (geography: string, release: string) =>
 
 /**
  * The properties sidecar served beside a release's geometry, written by
- * `scripts/compile-boundaries.mts`. Derived from the asset URL rather than
+ * the boundary-properties build stage. Derived from the asset URL rather than
  * declared per release, so the two cannot name different releases; the
  * substitution is on the filename, which leaves any version query in place.
  */

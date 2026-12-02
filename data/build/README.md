@@ -1017,13 +1017,14 @@ The override is independent of `ATLAS_PRECOMPILE_JOBS` and does not affect
 cache keys. The website hard-links
 its archives into `public/data/boundaries/` during data and app builds, preserving
 static URLs with one stored copy. Both directories must share a filesystem.
-Every website release has an archive. Releases rejected by shared-arc
-compilation use the polygons previously drawn from the compiled topology, with
-no further generalisation. This is restricted to ward 2017 and LSOA 2001 with their expected counts of over-shared edges. The manifest records this method and its reason;
-the API's strict coverage policy is unchanged.
+Every website release has an archive, and every one is a shared-arc map
+resource. Ward 2017 and LSOA 2001 are not coverages: a few of their edges lie
+on more than two areas. `NON_COVERAGE_RELEASES` records the expected count for
+each, and the map-resource stage tiles them only while the count matches. Each
+over-shared edge becomes an arc of its own, so every area on it draws the same
+line. Every other release must still be a coverage.
 
-`data/build/website-boundaries/` holds only the TopoJSON for ward 2017 and
-LSOA 2001, the two releases drawn as polygons. Properties sidecars are built
+Properties sidecars are built
 in `data/build/boundary-properties/` from the area inventory and the geometry
 store, which the gazetteer and the match index also read. Only PMTiles, properties sidecars, and the manifest are published to
 `public/data/boundaries/`; regional topology chunks are no longer built.
