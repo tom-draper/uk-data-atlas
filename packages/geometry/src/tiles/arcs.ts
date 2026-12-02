@@ -40,6 +40,7 @@ export type Topology = {
 	 * Distinct edges found on more than two areas. A coverage should have none:
 	 * an edge belongs to one area on each side of it. They are counted rather
 	 * than refused here, so the caller decides whether the release is fit to tile.
+	 * Each is an arc of its own, shared by every area on it.
 	 */
 	overlappingEdges: number;
 	/** Sorted codes of every area owning an over-shared edge. */
@@ -171,6 +172,12 @@ export const decomposeArcs = (
 			if (separates[vertex] === -1) separates[vertex] = pair;
 			else if (separates[vertex] !== pair) mixed[vertex] = 1;
 		}
+	}
+	// An edge on more than two areas does not separate one pair, so it is an
+	// arc of its own, ending where it does, and every area on it shares it.
+	for (const edge of overlappingEdges) {
+		mixed[edgeStart[edge]!] = 1;
+		mixed[edgeEnd[edge]!] = 1;
 	}
 	const isJunction = (vertex: number) =>
 		degree[vertex] !== 2 || mixed[vertex] === 1;
