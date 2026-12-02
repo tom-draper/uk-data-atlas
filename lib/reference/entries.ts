@@ -12,6 +12,7 @@ import { datasetSlug } from "@/lib/datasets";
 import {
 	type Catalogue,
 	nationList,
+	latestReleaseForGeography,
 	releasesForGeography,
 	sourceSummaries,
 } from "@/lib/docs/catalogue";
@@ -109,7 +110,7 @@ export function boundaryEntries(catalogue: Catalogue) {
 	const datasets = datasetEntries(catalogue);
 	return Object.entries(GEOGRAPHIES).map(([id, content]) => {
 		const releases = releasesForGeography(catalogue, id);
-		const latest = releases[0];
+		const latest = latestReleaseForGeography(catalogue, id);
 		return {
 			id,
 			...content,
