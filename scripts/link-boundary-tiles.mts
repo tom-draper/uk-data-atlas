@@ -80,6 +80,10 @@ export async function linkBoundaryTiles(
 		}
 	}
 	const boundaryDirectory = join(destination, "boundaries");
+	const retained = await retainedArchives(
+		boundaryDirectory,
+		Object.values(manifest.releases).map(({ href }) => href),
+	);
 	const current = new Set(
 		files.map(({ relative }) =>
 			relative.replace(/^boundaries\//, "").replaceAll("\\", "/"),
@@ -92,8 +96,9 @@ export async function linkBoundaryTiles(
 			normal.endsWith(".topojson.gz") ||
 			normal.endsWith("/boundaries.untiled.json") ||
 			(/\.(?:pmtiles|geojson)$/.test(normal) &&
-				!/[a-f0-9]{64}\.pmtiles$/.test(normal) &&
+				!HASHED_ARCHIVE.test(normal) &&
 				!current.has(normal)) ||
+			(HASHED_ARCHIVE.test(normal) && !retained.keep.has(normal)) ||
 			(normal.endsWith("/properties.json") && !current.has(normal)) ||
 			normal.includes("/chunks/")
 		)
@@ -111,14 +116,78 @@ export async function linkBoundaryTiles(
 		)
 			await rmdir(path);
 	}
-	const temporary = join(boundaryDirectory, `tiles.${randomUUID()}.tmp`);
+	await writeAtomically(
+		join(boundaryDirectory, PREVIOUS_ARCHIVES),
+		`${JSON.stringify(retained.previous, null, "\t")}\n`,
+	);
+	await writeAtomically(
+		join(boundaryDirectory, "tiles.json"),
+		`${JSON.stringify(manifest, null, "\t")}\n`,
+	);
+}
+
+const writeAtomically = async (path: string, text: string) => {
+	const temporary = `${path}.${randomUUID()}.tmp`;
 	try {
-		await writeFile(temporary, `${JSON.stringify(manifest, null, "\t")}\n`);
-		await rename(temporary, join(boundaryDirectory, "tiles.json"));
+		await writeFile(temporary, text);
+		await rename(temporary, path);
 	} finally {
 		await rm(temporary, { force: true });
 	}
-}
+};
+
+/** The archives the generation before the published one listed. */
+const PREVIOUS_ARCHIVES = "previous-archives.json";
+
+const HASHED_ARCHIVE = /[a-f0-9]{64}\.pmtiles$/;
+
+const readJson = async (path: string): Promise<unknown> => {
+	try {
+		return JSON.parse(await readFile(path, "utf8"));
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+		throw error;
+	}
+};
+
+/**
+ * Content-hashed archive URLs are cached as immutable, and a tab that loaded
+ * an earlier `tiles.json` keeps asking for the archives it listed. Keep the
+ * current generation and the one before it, so a tab open across a deploy
+ * still draws, and delete anything older so archives stop accumulating.
+ *
+ * A run that publishes the same archives again is not a new generation: the
+ * generation before it stays recorded in `previous-archives.json`. Without
+ * that record, as on a tree from before it existed, every archive already
+ * published counts as the previous generation and is kept once more.
+ */
+const retainedArchives = async (directory: string, hrefs: string[]) => {
+	const relative = (href: string) => href.replace(/^\/data\/boundaries\//, "");
+	const next = hrefs.map(relative).sort();
+	const published = (await readJson(join(directory, "tiles.json"))) as
+		| { releases?: Record<string, { href?: string }> }
+		| undefined;
+	const publishedArchives = Object.values(published?.releases ?? {})
+		.flatMap(({ href }) => (href ? [relative(href)] : []))
+		.sort();
+	const recorded = await readJson(join(directory, PREVIOUS_ARCHIVES));
+	const unchanged =
+		publishedArchives.length > 0 &&
+		publishedArchives.length === next.length &&
+		publishedArchives.every((path, index) => path === next[index]);
+	let previous: string[];
+	if (publishedArchives.length > 0 && !unchanged) previous = publishedArchives;
+	else if (Array.isArray(recorded))
+		previous = recorded.filter((path) => typeof path === "string");
+	else
+		previous = (await readdir(directory, { recursive: true })).map((path) =>
+			path.replaceAll("\\", "/"),
+		);
+	previous = previous
+		.filter((path) => HASHED_ARCHIVE.test(path) && !next.includes(path))
+		.sort();
+	return { previous, keep: new Set([...next, ...previous]) };
+};
 
 if (
 	process.argv[1] &&
