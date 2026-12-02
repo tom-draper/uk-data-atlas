@@ -1,4 +1,3 @@
-import { featureIds } from "./featureIds.ts";
 import { buildArchive, type ArchiveTile, type Gzip } from "./pmtiles.ts";
 import type { GeometryTier } from "./simplifyGeometry.ts";
 import { tileBounds, tilesCovering, type TileBox } from "./tileGrid.ts";
@@ -22,7 +21,7 @@ export type ArchiveOptions = {
 	gzip: Gzip;
 };
 
-/** One archive writer for shared-arc tiers and already compiled polygons. */
+/** Write the archive of tiles for one release's shared-arc tiers. */
 export function compileArchive(
 	areasForTier: (tier: GeometryTier) => Map<string, GeoJsonGeometry>,
 	ids: Map<string, number>,
@@ -108,9 +107,3 @@ export function compileArchive(
 
 	return { archive, bounds, tileCount: tiles.length, ids };
 }
-
-/** Tile the private compiled polygons without another generalisation pass. */
-export const compilePolygonArchive = (
-	areas: Map<string, GeoJsonGeometry>,
-	options: ArchiveOptions,
-) => compileArchive(() => areas, featureIds([...areas.keys()]), options);

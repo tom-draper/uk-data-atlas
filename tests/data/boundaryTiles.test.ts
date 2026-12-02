@@ -127,28 +127,6 @@ describe("boundary map resources", () => {
 		},
 	);
 
-	it("selects the same tile path for a compiled-polygon exception", () => {
-		const path = BOUNDARY_CATALOG.ward.vintages[2017]!;
-		const href = path.replace(".topojson", ".pmtiles");
-		const manifest = parseBoundaryTilesManifest({
-			...json,
-			releases: {
-				"ward/2017-12-gb-bgc": {
-					method: "compiled-polygons",
-					href,
-					bytes: 200,
-					reason: "not a coverage",
-				},
-			},
-		});
-		expect(selectBoundaryTiles(manifest, "ward", path)).toEqual({
-			href,
-			minZoom: 0,
-			maxZoom: 12,
-			codeKey: "wd17cd",
-		});
-	});
-
 	it("fails on a missing release instead of fetching TopoJSON", async () => {
 		const { fetchMapBoundaries } =
 			await import("@/lib/data/boundaries/tiles");
@@ -209,11 +187,7 @@ describe("boundary map resources", () => {
 		{
 			...json,
 			releases: {
-				[release]: {
-					method: "compiled-polygons",
-					href: href,
-					bytes: 1,
-				},
+				[release]: { method: "compiled-polygons", href, bytes: 1 },
 			},
 		},
 	])("rejects malformed manifests: %j", (value) =>
