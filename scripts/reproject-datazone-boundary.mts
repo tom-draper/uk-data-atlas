@@ -8,13 +8,12 @@
  *
  * The reprojected GeoJSON is ~80MB, too large to check in, so only the
  * compiled result is kept (data/source/boundaries/data-zone/2011-12-sc-bfc/
- * boundaries.topojson, read directly by compile-boundaries.ts, the same
- * as superOutputArea/2011-ni). To reproduce or update it:
+ * boundaries.topojson, read as a TopoJSON source by boundaryReleaseSources.ts,
+ * the same as superOutputArea/2011-ni). To reproduce or update it:
  *   1. Convert the shapefile to source.geojson (outside this repo).
  *   2. npx tsx scripts/reproject-datazone-boundary.mts
- *   3. pnpm data:build --only boundaries
- *   4. cp data/build/website-boundaries/boundaries/data-zone/2011-12-sc-bfc/boundaries.topojson \
- *        data/source/boundaries/data-zone/2011-12-sc-bfc/boundaries.topojson
+ *   3. Convert the reprojected source.geojson to TopoJSON and write it to
+ *      data/source/boundaries/data-zone/2011-12-sc-bfc/boundaries.topojson.
  */
 import { readFile, writeFile } from "fs/promises";
 import { dirname, join } from "path";
