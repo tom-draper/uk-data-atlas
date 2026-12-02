@@ -50,7 +50,7 @@ import {
 import type { MapResourceDescriptor } from "@uk-data-atlas/geometry/tiles";
 import { readJson } from "../lib/json.ts";
 import { BOUNDARY_PROPERTIES_DIRECTORY } from "../geographies/boundaryProperties.ts";
-import { COMPILED_POLYGON_RELEASES } from "../geographies/polygonReleases.ts";
+import { NON_COVERAGE_RELEASES } from "../geographies/nonCoverageReleases.ts";
 import { datasetConcurrency } from "./datasetConcurrency.mjs";
 import { runBoundaryTileJobs } from "./boundaryTilePool.ts";
 import { stopTrialIfWork } from "../lib/trialRun.ts";
@@ -280,7 +280,7 @@ export async function compileBoundaryRelease(label: string, asset: string) {
 	} catch (error) {
 		if (
 			!(error instanceof NonCoverageError) ||
-			COMPILED_POLYGON_RELEASES[label] !== error.edgeCount
+			NON_COVERAGE_RELEASES[label] !== error.edgeCount
 		)
 			throw error;
 		// Keep the shapes previously drawn from TopoJSON, including overlaps.
@@ -344,7 +344,7 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 			shared.set(label, path);
 			continue;
 		}
-		if (!(label in COMPILED_POLYGON_RELEASES))
+		if (!(label in NON_COVERAGE_RELEASES))
 			throw new Error(
 				`${label}: the map-resource stage built no tiles for it. Rebuild map-resource, or see artifacts/map-resources.json for why it was left out.`,
 			);

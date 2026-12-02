@@ -7,7 +7,7 @@ import {
 	sourceInput,
 } from "../../../packages/datasets/src/declaration/sources.ts";
 import { PLACE_LOOKUPS } from "../../../packages/datasets/src/data/gazetteer/places.ts";
-import { COMPILED_POLYGON_RELEASES } from "../geographies/polygonReleases.ts";
+import { NON_COVERAGE_RELEASES } from "../geographies/nonCoverageReleases.ts";
 
 const sheetInputs = new Set([
 	"xlsxSheet",
@@ -259,7 +259,7 @@ const geometryStoreInputs = (root) => {
 // Only the releases drawn as polygons are compiled to TopoJSON; the stage
 // reads nothing else.
 const polygonReleaseFolders = new Set(
-	Object.keys(COMPILED_POLYGON_RELEASES).map((label) => {
+	Object.keys(NON_COVERAGE_RELEASES).map((label) => {
 		const [geography, release] = label.split("/");
 		const folder = geography.replace(
 			/[A-Z]/g,

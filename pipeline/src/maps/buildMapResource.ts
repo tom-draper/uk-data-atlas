@@ -64,6 +64,7 @@ const COMPILER_SOURCES = [
 	"packages/artifacts/src/parquet.ts",
 	"pipeline/src/atlas/flatDownloads.ts",
 	"pipeline/src/maps/compileMapResource.ts",
+	"pipeline/src/geographies/nonCoverageReleases.ts",
 	"pipeline/src/maps/mapResourceWorker.ts",
 	"pipeline/src/maps/buildMapResource.ts",
 	"packages/geometry/src/areaGeometry.ts",
