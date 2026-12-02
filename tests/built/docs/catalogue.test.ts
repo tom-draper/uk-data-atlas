@@ -1,6 +1,7 @@
 import {
 	formatPeriod,
 	geographyIds,
+	latestReleaseForGeography,
 	loadCatalogue,
 	nationList,
 	periodRange,
@@ -56,6 +57,14 @@ describe("geography pages", () => {
 	it("name one area of every geography, for labels such as the upload form's", () => {
 		for (const [id, geography] of Object.entries(GEOGRAPHIES))
 			expect(geography.singular, id).toMatch(/^[A-Z]\S/);
+	});
+
+	it("call the same release latest as the head of the release list did", () => {
+		for (const geography of geographyIds(catalogue))
+			expect(
+				latestReleaseForGeography(catalogue, geography)?.id,
+				geography,
+			).toBe(releasesForGeography(catalogue, geography)[0]?.id);
 	});
 
 	it("lists every map boundary release in its geography documentation", () => {

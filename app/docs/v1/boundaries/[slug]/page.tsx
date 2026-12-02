@@ -9,6 +9,7 @@ import {
 	nationList,
 	periodRange,
 	releaseYears,
+	latestReleaseForGeography,
 	releasesForGeography,
 } from "@/lib/docs/catalogue";
 import { GEOGRAPHIES, GEOGRAPHY_GROUPS } from "@/lib/docs/content/geographies";
@@ -52,7 +53,7 @@ export default async function GeographyPage({ params }: { params: Params }) {
 	const content = GEOGRAPHIES[id];
 	const catalogue = await loadCatalogue();
 	const releases = releasesForGeography(catalogue, id);
-	const latest = releases[0];
+	const latest = latestReleaseForGeography(catalogue, id)!;
 	const latestCount = catalogue.areaCounts.get(`${id}/${latest.id}`);
 	const data = dataPagesOnGeography(id, catalogue);
 	const tiled = releases.find((r) =>

@@ -1,4 +1,5 @@
 import { readAtlasPage } from "@/lib/data/atlasPages";
+import { newestBoundaryRelease } from "@uk-data-atlas/geography";
 
 export interface Licence {
 	name: string;
@@ -440,6 +441,20 @@ export function releasesForGeography(
 	return catalogue.releases
 		.filter((release) => release.geography === geography)
 		.sort((a, b) => b.id.localeCompare(a.id));
+}
+
+/**
+ * A geography's current release. A deprecated release still counts, as the
+ * docs have always shown the newest one whatever its state.
+ */
+export function latestReleaseForGeography(
+	catalogue: Catalogue,
+	geography: string,
+): BoundaryRelease | undefined {
+	return newestBoundaryRelease(catalogue.releases, {
+		geography,
+		includeDeprecated: true,
+	});
 }
 
 /** The years a geography's releases span, from the year that starts each id. */

@@ -2,6 +2,7 @@ import { CardGrid, DocPage, H2, LinkCard, P } from "@/components/docs/Content";
 import {
 	loadCatalogue,
 	releaseYears,
+	latestReleaseForGeography,
 	releasesForGeography,
 } from "@/lib/docs/catalogue";
 import { GEOGRAPHIES, GEOGRAPHY_GROUPS } from "@/lib/docs/content/geographies";
@@ -48,7 +49,7 @@ export default async function BoundariesPage() {
 									catalogue,
 								);
 								const count = catalogue.areaCounts.get(
-									`${id}/${releases[0]?.id}`,
+									`${id}/${latestReleaseForGeography(catalogue, id)?.id}`,
 								);
 								return (
 									<LinkCard
