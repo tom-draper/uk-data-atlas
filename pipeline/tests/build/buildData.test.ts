@@ -181,7 +181,6 @@ const apiOrder = [
 	"area-search-index",
 	"postcode-counts",
 	"assemble-cache",
-	"boundaries",
 	"build-modules",
 	"export-manifest",
 	"relationship-candidates",
@@ -448,7 +447,6 @@ test("--only builds a stage and its prerequisites without unrelated or downstrea
 		"area-inventory",
 		"geometry-source-registry",
 		"geometry-store",
-		"boundaries",
 		"map-resource",
 		"boundary-properties",
 		"boundary-tiles",
@@ -463,13 +461,9 @@ test("--only builds a stage and its prerequisites without unrelated or downstrea
 			"--max-old-space-size=3072",
 			"pipeline/src/stages/build-geometry-store.ts",
 		],
-		["pipeline/src/stages/compile-boundaries.ts"],
 		["pipeline/src/stages/build-map-resource.ts"],
 		["pipeline/src/stages/build-boundary-properties.ts"],
-		[
-			"--max-old-space-size=3072",
-			"pipeline/src/stages/compile-boundary-tiles.ts",
-		],
+		["pipeline/src/stages/compile-boundary-tiles.ts"],
 	]);
 });
 
@@ -503,7 +497,7 @@ test("invalid CLI arguments fail before executing stages", (context) => {
 			/--only and --from cannot be combined/,
 		],
 		[
-			["--only", "datasets", "--only", "boundaries"],
+			["--only", "datasets", "--only", "map-resource"],
 			/Unknown or repeated argument/,
 		],
 		[["--target", "api"], /Unknown or repeated argument: --target/],

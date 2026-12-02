@@ -12,7 +12,6 @@ import {
 	geometryStoreInputs,
 	boundaryOffsetInputs,
 	gazetteerLookupInputs,
-	websiteBoundaryInputs,
 	censusSmallAreaInputs,
 	crosswalkWeightInputs,
 	postcodeInputs,
@@ -167,16 +166,6 @@ export const apiStages = [
 		"verify-dataset-payloads",
 		["datasets", "atlas-sqlite", "assemble-cache"],
 		["pipeline/src/stages/verify-dataset-payloads.ts"],
-	),
-	stage(
-		"boundaries",
-		["sources"],
-		["pipeline/src/stages/compile-boundaries.ts"],
-		{
-			rawInputs: websiteBoundaryInputs,
-			writes: ["data/build/website-boundaries"],
-			outputs: ["data/build/website-boundaries"],
-		},
 	),
 	stage(
 		"api-datasets",
