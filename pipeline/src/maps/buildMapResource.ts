@@ -97,6 +97,23 @@ export const buildMapResources = async (
 			recordCount?: number;
 		}>;
 	};
+	// A release with no geometry, as a planned or postcode release, has
+	// nothing to tile, so it is recorded as unavailable without a worker.
+	const noGeometry = new Map(
+		(
+			readJsonSync(join(out, "geometry-sources.json")) as {
+				releases: Array<{
+					id: string;
+					status: string;
+					reason?: string;
+				}>;
+			}
+		).releases.flatMap((source): [string, string][] =>
+			source.status === "available"
+				? []
+				: [[source.id, source.reason ?? "No geometry is registered."]],
+		),
+	);
 	const geometryKeys = readJsonSync(
 		join(out, "geometry-store", "build-state.json"),
 	) as Record<string, string>;
@@ -162,6 +179,21 @@ export const buildMapResources = async (
 			areas.areas.map((area) => [area.code, area.name]),
 		);
 		const id = releaseKey(geography, boundaryRelease);
+		const missing = noGeometry.get(id);
+		if (missing !== undefined) {
+			ordered.push({
+				id,
+				key: "",
+				result: {
+					unavailable: {
+						geography,
+						boundaryRelease,
+						reason: missing,
+					},
+				},
+			});
+			continue;
+		}
 		const key = sha256(
 			JSON.stringify({
 				compiler,

@@ -142,6 +142,24 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 		input: "bad.geojson",
 	});
 	json(sourcesPath, sources);
+	// A release with no geometry, as a planned one, is unavailable untiled.
+	registry.releases.push({ ...registry.releases[0], id: "none" });
+	json(registryPath, registry);
+	inventory.releases.push({
+		...inventory.releases[0],
+		id: "none",
+		artifact: "areas/ward/none.json",
+	});
+	json(inventoryPath, inventory);
+	json("data/build/artifacts/areas/ward/none.json", {
+		areas: [{ code: "N", name: "N" }],
+	});
+	sources.releases.push({
+		id: "ward/none",
+		status: "not-available",
+		reason: "No source.",
+	});
+	json(sourcesPath, sources);
 	buildGeometryStore(root);
 	t.onTestFinished(() => {
 		delete process.env.DATA_BUILD_NO_CACHE;
@@ -169,13 +187,18 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 	assert.deepEqual(first.resources[0]!.geometrySource, {
 		sourceCrs: "EPSG:4326",
 	});
-	assert.equal(first.unavailable.length, 2);
+	assert.equal(first.unavailable.length, 3);
 	assert.match(first.unavailable[0]!.reason, /not a coverage/);
 	assert.equal(first.unavailable[0]!.features?.length, 1);
 	assert.deepEqual(first.unavailable[1], {
 		geography: "postcodeDistrict",
 		boundaryRelease: "onspd",
 		reason: "Postcode directory releases have no boundary geometry.",
+	});
+	assert.deepEqual(first.unavailable[2], {
+		geography: "ward",
+		boundaryRelease: "none",
+		reason: "No source.",
 	});
 	assert.equal(first.resources[0]!.features.length, 6);
 	assert.ok(first.resources[0]!.features.every((entry) => !entry.artifact));
