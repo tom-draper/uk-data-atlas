@@ -12,7 +12,7 @@ export type Unavailable = {
 export type Job = {
 	root: string;
 	release: BoundaryReleaseSummary;
-	names: [string, string][];
+	areasPath: string;
 	artifact: string;
 	path: string;
 	large: boolean;
