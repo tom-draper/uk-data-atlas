@@ -208,7 +208,8 @@ const releasesByGeography = (database: DatabaseSync) => {
 		.prepare(
 			`SELECT id, geography, release,
 				coalesce(reference_year, 0) * 100 + coalesce(reference_month, 0) AS vintage
-			FROM area_release ORDER BY geography, vintage, inventory_position DESC`,
+			FROM area_release WHERE NOT planned
+			ORDER BY geography, vintage, inventory_position DESC`,
 		)
 		.all() as Release[];
 	const grouped = new Map<string, Release[]>();

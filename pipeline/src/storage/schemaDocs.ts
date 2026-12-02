@@ -215,6 +215,8 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			sunset: "Date after which a deprecated release may be removed.",
 			replaced_by: "The release slug that replaces a deprecated one.",
 			deprecation_reason: "Why a release is deprecated.",
+			planned:
+				"1 for a planned release: boundaries a made order fixes that the publisher has not yet released. It is never the current or latest release and is left out of boundary_release_edition. See docs/planned-boundaries.md.",
 		},
 	},
 	boundary_release_country: {
@@ -259,7 +261,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			release: "The release slug.",
 			edition_from: "Edition date of this release (ISO date).",
 			edition_until:
-				"Edition date of the next release, or null for the latest.",
+				"Edition date of the next release, or null for the latest. Planned releases are left out.",
 		},
 	},
 	v_area_version: {

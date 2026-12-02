@@ -24,7 +24,7 @@ const fixture = () => {
 	const database = new DatabaseSync(":memory:");
 	database.exec(`
 		CREATE TABLE weight_basis (id TEXT PRIMARY KEY);
-		CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT, inventory_position INTEGER, reference_year INTEGER, reference_month INTEGER);
+		CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT, inventory_position INTEGER, reference_year INTEGER, reference_month INTEGER, planned INTEGER NOT NULL DEFAULT 0);
 		CREATE TABLE area (id INTEGER PRIMARY KEY, code TEXT);
 		CREATE TABLE area_version (id INTEGER PRIMARY KEY, area_id INTEGER, release_id INTEGER, name TEXT, in_inventory INTEGER NOT NULL DEFAULT 1);
 		CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, slug TEXT, method TEXT, purpose TEXT, from_release_id INTEGER, to_release_id INTEGER, validation TEXT);
@@ -32,7 +32,7 @@ const fixture = () => {
 		CREATE TABLE crosswalk_weight (crosswalk_id INTEGER, from_version_id INTEGER, to_version_id INTEGER, basis_id TEXT, weight REAL, source_share REAL, target_share REAL);
 		CREATE TABLE crosswalk_source (crosswalk_id INTEGER, from_version_id INTEGER, coverage REAL);
 		INSERT INTO weight_basis VALUES ('area'), ('population'), ('households'), ('dwellings'), ('postcodes');
-		INSERT INTO area_release VALUES
+		INSERT INTO area_release (id, geography, release, inventory_position, reference_year, reference_month) VALUES
 		  (1, 'ward', '2020', 2, 2020, 12), (2, 'ward', '2021', 1, 2021, 12),
 		  (3, 'ward', '2020-alt', 3, 2020, 12),
 		  (4, 'constituency', '2010', 5, 2010, NULL), (5, 'constituency', '2024', 4, 2024, NULL);
@@ -165,5 +165,33 @@ describe("writeAreaChangeExtent", () => {
 				{ geography: "ward", release: "2020-alt" },
 			],
 		});
+	});
+});
+
+describe("writeAreaChangeExtent with a planned release", () => {
+	test("never pairs a planned release with the published one before it", () => {
+		const database = fixture();
+		database.exec(
+			"INSERT INTO area_release VALUES (6, 'ward', '2022-planned', 6, 2022, 4, 1)",
+		);
+		const summary = writeAreaChangeExtent(database);
+		assert.deepEqual(summary, {
+			pairs: 1,
+			rows: 4,
+			unpaired: [
+				{ geography: "constituency", release: "2010" },
+				{ geography: "ward", release: "2020-alt" },
+			],
+		});
+		assert.equal(
+			(
+				database
+					.prepare(
+						"SELECT count(*) AS n FROM area_change_extent_pair WHERE to_release_id = 6 OR from_release_id = 6",
+					)
+					.get() as { n: number }
+			).n,
+			0,
+		);
 	});
 });
