@@ -55,7 +55,7 @@ export const PLANNED_BOUNDARY_RELEASES: readonly PlannedBoundaryRelease[] = [
 		basedOn: "2026-05-uk-bgc",
 		areas: [
 			{
-				// Article 4.
+				// Article 4, from the districts article 2 lists.
 				code: "PLANNED-EAST-SURREY",
 				name: "East Surrey",
 				members: [
@@ -67,7 +67,7 @@ export const PLANNED_BOUNDARY_RELEASES: readonly PlannedBoundaryRelease[] = [
 				],
 			},
 			{
-				// Article 5.
+				// Article 5, from the districts article 2 lists.
 				code: "PLANNED-WEST-SURREY",
 				name: "West Surrey",
 				members: [
