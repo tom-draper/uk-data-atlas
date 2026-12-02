@@ -22,6 +22,7 @@ import {
 import {
 	writeEvidenceDocument,
 	cachedEvidenceMeasure,
+	removeUnlistedEvidenceDocuments,
 } from "../evidence/evidenceDocumentStore.ts";
 import { availableReconciliations } from "@uk-data-atlas/catalogue/node";
 import {
@@ -166,6 +167,11 @@ const main = () => {
 		join(directory, "evidence-documents.json"),
 		`${JSON.stringify({ ...manifest, contentHash: sha256(JSON.stringify(manifest)) })}\n`,
 	);
+	const removed = removeUnlistedEvidenceDocuments(directory, documents);
+	if (removed > 0)
+		buildLog.detail(
+			`Removed ${formatCount(removed)} unlisted evidence documents`,
+		);
 	buildLog.info(
 		`Wrote evidence documents for ${formatCount(documents.length)} measures to ${repoPath(directory)}`,
 	);
