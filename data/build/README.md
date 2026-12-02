@@ -489,7 +489,9 @@ checked against the month in its title; the month is null for yearly and census
 editions. The `boundary_release_edition` view turns these into intervals: a release
 is the latest held snapshot from `edition_from` until `edition_until` (exclusive,
 null for the newest) in its geography. It orders the held snapshots only and is not a
-legal effective-date interval. Variants of one edition (such as `v2` reissues, or GB
+legal effective-date interval. A planned release (`planned` is 1; see
+[planned boundary releases](../../docs/planned-boundaries.md)) is left out of it.
+Variants of one edition (such as `v2` reissues, or GB
 and UK coverage) share an interval. For example, the snapshots current on a date:
 
 ```sql
