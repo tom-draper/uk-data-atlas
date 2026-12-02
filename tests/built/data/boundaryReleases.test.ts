@@ -107,9 +107,20 @@ describe("boundary releases", () => {
 			(source) => !apiOnly.has(source.split("/")[0]!),
 		);
 		expect([...website.keys()].sort()).toEqual([...mapped].sort());
-		expect([...apiRegistry].sort()).toEqual(
-			[...sourceBoundaryReleases].sort(),
-		);
+		// A planned release is declared from its order, and the postcode releases
+		// are built from ONSPD records, so none has a boundary source.
+		expect(
+			[...apiRegistry]
+				.filter((release) => !sourceBoundaryReleases.includes(release))
+				.sort(),
+		).toEqual([
+			"localAuthority/2027-04-en-planned",
+			"postcodeDistrict/2026-08-gb-onspd",
+			"postcodeSector/2026-08-gb-onspd",
+		]);
+		expect(
+			sourceBoundaryReleases.filter((release) => !apiRegistry.has(release)),
+		).toEqual([]);
 
 		for (const source of sourceBoundaryReleases) {
 			if (apiOnly.has(source.split("/")[0]!)) {
