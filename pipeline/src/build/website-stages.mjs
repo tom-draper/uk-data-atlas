@@ -1,5 +1,9 @@
 import { stage } from "./stage.mjs";
-import { websiteBoundaryInputs, websiteDatasetInputs } from "./inputs.mjs";
+import {
+	areaInventoryInputs,
+	websiteBoundaryInputs,
+	websiteDatasetInputs,
+} from "./inputs.mjs";
 
 const chartRegistryFiles = [
 	"lib/datasets/generated.ts",
@@ -7,6 +11,20 @@ const chartRegistryFiles = [
 ];
 
 export const websiteStages = [
+	// The properties served beside each release: names from the area
+	// inventory, area and extent from the geometry store, so the website and
+	// the API describe each area from the same sources. Only a parent code is
+	// read from the publisher's file, which the inventory does not keep.
+	stage(
+		"boundary-properties",
+		["area-inventory", "geometry-store"],
+		["pipeline/src/stages/build-boundary-properties.ts"],
+		{
+			writes: ["data/build/boundary-properties"],
+			outputs: ["data/build/boundary-properties"],
+			rawInputs: areaInventoryInputs,
+		},
+	),
 	// Links each release's map resource archive, so it follows map-resource,
 	// and checks the archive's areas against the geometry store and inventory.
 	stage(
