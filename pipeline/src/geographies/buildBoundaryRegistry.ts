@@ -66,6 +66,13 @@ const countryCodes = (value: unknown, location: string): string[] => {
 	return [...value].sort();
 };
 
+/** The release with its retirement, when one is recorded. */
+const withDeprecation = (release: BoundaryRelease): BoundaryRelease => {
+	const deprecation =
+		boundaryReleaseDeprecations[`${release.geography}/${release.id}`];
+	return deprecation ? { ...release, deprecation } : release;
+};
+
 const readRelease = (metaPath: string): BoundaryRelease => {
 	const raw = readFileSync(metaPath, "utf8");
 	const metadata = JSON.parse(raw) as BoundaryMetadata;
@@ -173,11 +180,7 @@ export const createBoundaryRegistry = (
 			const validity =
 				verifiedBoundaryValidity[`${release.geography}/${release.id}`];
 			if (validity) release = { ...release, validity };
-			const deprecation =
-				boundaryReleaseDeprecations[
-					`${release.geography}/${release.id}`
-				];
-			return deprecation ? { ...release, deprecation } : release;
+			return withDeprecation(release);
 		})
 		.sort(
 			(left, right) =>
@@ -185,7 +188,10 @@ export const createBoundaryRegistry = (
 				right.id.localeCompare(left.id),
 		);
 	releases.push(
-		...registeredPlannedReleases(releases).map(plannedBoundaryRelease),
+		...registeredPlannedReleases(releases)
+			.map(plannedBoundaryRelease)
+			// A planned release is retired by deprecation once ONS publishes it.
+			.map(withDeprecation),
 	);
 	releases.push(...postcodeDirectoryReleases(repositoryRoot));
 	const registryContent = JSON.stringify({ schemaVersion: 1, releases });
