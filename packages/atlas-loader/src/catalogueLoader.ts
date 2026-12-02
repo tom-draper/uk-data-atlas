@@ -128,18 +128,19 @@ const readEvidenceDocuments = (
 		for (const entry of manifest.documents) {
 			if (
 				!/^[a-z0-9-]+$/.test(entry.id) ||
-				entry.artifact !== `documents/${entry.id}.json`
+				entry.artifact !== `documents/${entry.id}.json.gz`
 			)
 				throw new Error("Invalid evidence document path");
 			const path = join(
 				artifactDirectory(repositoryRoot),
 				entry.artifact,
 			);
-			if (statSync(path).size !== entry.bytes)
+			if (statSync(path).size !== entry.gzipBytes)
 				throw new Error(`Evidence document size mismatch at ${path}`);
 			documents.set(entry.id, {
 				path,
 				bytes: entry.bytes,
+				gzipBytes: entry.gzipBytes,
 				contentHash: entry.contentHash,
 			});
 		}

@@ -1,10 +1,20 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "vitest";
 import {
 	cachedEvidenceMeasure,
+	removeUnlistedEvidenceDocuments,
 	writeEvidenceDocument,
 } from "../../src/evidence/evidenceDocumentStore";
 import { buildEvidenceMeasure } from "../../src/evidence/buildEvidenceMeasure";
@@ -23,7 +33,12 @@ test("writes published evidence and reuses only matching cached inputs", () => {
 			"measure-example",
 			data,
 		);
-		const body = readFileSync(join(directory, document.artifact), "utf8");
+		assert.equal(document.artifact, "documents/measure-example.json.gz");
+		const path = join(directory, document.artifact);
+		const stored = readFileSync(path);
+		assert.equal(stored[9], 3, "gzip OS byte is pinned to Unix");
+		assert.equal(document.gzipBytes, statSync(path).size);
+		const body = gunzipSync(stored).toString("utf8");
 		assert.equal(
 			body,
 			'{"schemaVersion":1,"data":{"compilerHash":"compiler","inputsHash":"inputs","codeYear":2021}}\n',
@@ -46,6 +61,22 @@ test("writes published evidence and reuses only matching cached inputs", () => {
 			cachedEvidenceMeasure(directory, "missing", "inputs", "compiler"),
 			undefined,
 		);
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
+
+test("removes documents the manifest no longer lists", () => {
+	const directory = mkdtempSync(join(tmpdir(), "evidence-store-"));
+	try {
+		const kept = writeEvidenceDocument(directory, "corrections", {});
+		writeEvidenceDocument(directory, "measure-retired", {});
+		mkdirSync(join(directory, "documents"), { recursive: true });
+		writeFileSync(join(directory, "documents/corrections.json"), "{}");
+		assert.equal(removeUnlistedEvidenceDocuments(directory, [kept]), 2);
+		assert.deepEqual(readdirSync(join(directory, "documents")), [
+			"corrections.json.gz",
+		]);
 	} finally {
 		rmSync(directory, { recursive: true, force: true });
 	}
@@ -83,7 +114,13 @@ test("assembles measure evidence for available releases and reconciliation perio
 		],
 		write: (id, data) => {
 			output = data;
-			return { id, artifact: "path", bytes: 1, contentHash: "hash" };
+			return {
+				id,
+				artifact: "path",
+				bytes: 1,
+				gzipBytes: 1,
+				contentHash: "hash",
+			};
 		},
 		compilerHash: "compiler",
 		inputsHash: () => "inputs",
@@ -148,7 +185,13 @@ test("records an absent compatibility assessment as not found", () => {
 		availableReconciliations: () => [],
 		write: (id, data) => {
 			output = data;
-			return { id, artifact: "path", bytes: 1, contentHash: "hash" };
+			return {
+				id,
+				artifact: "path",
+				bytes: 1,
+				gzipBytes: 1,
+				contentHash: "hash",
+			};
 		},
 		compilerHash: "compiler",
 		inputsHash: () => "inputs",
