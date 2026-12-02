@@ -17,12 +17,13 @@ export const releaseMonth = (id: string): string | undefined =>
 /**
  * The month a boundary snapshot represents. Releases with a year-only id use
  * the earliest month their registry metadata permits, rather than sorting by
- * the spelling of the id.
+ * the spelling of the id. A coverage written as a range, as `1997/2001`, is
+ * dated by its start.
  */
 export const boundaryReleaseMonth = (
 	release: DatedBoundaryRelease,
 ): string | undefined => {
-	const coverage = /^(\d{4})(?:-(0[1-9]|1[0-2]))?(?:-|$)/.exec(
+	const coverage = /^(\d{4})(?:-(0[1-9]|1[0-2]))?(?:[-/]|$)/.exec(
 		release.temporalCoverage ?? "",
 	);
 	return (
