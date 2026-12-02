@@ -32,6 +32,9 @@ const lookup = createAreaLookup([
 	release("localAuthority", "2021", [
 		{ code: "E06000001", name: "York", aliases: ["City of York"] },
 	]),
+	release("localAuthority", "2027-04-en-planned", [
+		{ code: "PLANNED-EAST-SURREY", name: "East Surrey" },
+	]),
 ]);
 
 const locations: NamedLocationInventory = {
@@ -78,3 +81,16 @@ for (const [name, areas] of [
 		);
 	});
 }
+
+test("neither index finds the areas of a planned release", async () => {
+	const areaSearch = compileAreaSearchIndex(lookup, "sha256:areas");
+	assert.deepEqual(
+		areaSearch.releases.map(({ boundaryRelease }) => boundaryRelease),
+		["2021", "2023", "2023"],
+	);
+	assert.ok(!areaSearch.terms.some((term) => term.includes("surrey")));
+	const places = compilePlaceIndex(lookup, undefined, "sha256:areas");
+	assert.ok(!places.releases.includes("2027-04-en-planned"));
+	assert.ok(!places.places.some(({ code }) => code.startsWith("PLANNED-")));
+	assert.ok(!places.names.some((name) => name.includes("surrey")));
+});
