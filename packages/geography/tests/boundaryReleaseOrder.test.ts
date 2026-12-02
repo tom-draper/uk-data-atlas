@@ -168,7 +168,10 @@ describe("boundary release order", () => {
 	it("never selects a planned release, even with deprecated ones let in", () => {
 		const planned = { id: "2027-04-en-planned", status: "planned" };
 		expect(isPlannedBoundaryRelease(planned)).toBe(true);
-		expect(isPlannedBoundaryRelease({ id: "2026-05-uk-bgc" })).toBe(false);
+		const published: { id: string; status?: string } = {
+			id: "2026-05-uk-bgc",
+		};
+		expect(isPlannedBoundaryRelease(published)).toBe(false);
 		expect(isSelectableBoundaryRelease(planned)).toBe(false);
 		expect(
 			isSelectableBoundaryRelease(planned, { includeDeprecated: true }),
