@@ -7,6 +7,7 @@ import {
 	sourceInput,
 } from "../../../packages/datasets/src/declaration/sources.ts";
 import { PLACE_LOOKUPS } from "../../../packages/datasets/src/data/gazetteer/places.ts";
+import { COMPILED_POLYGON_RELEASES } from "../geographies/polygonReleases.ts";
 
 const sheetInputs = new Set([
 	"xlsxSheet",
@@ -255,9 +256,24 @@ const geometryStoreInputs = (root) => {
 	}
 };
 
+// Only the releases drawn as polygons are compiled to TopoJSON; the stage
+// reads nothing else.
+const polygonReleaseFolders = new Set(
+	Object.keys(COMPILED_POLYGON_RELEASES).map((label) => {
+		const [geography, release] = label.split("/");
+		const folder = geography.replace(
+			/[A-Z]/g,
+			(c) => `-${c.toLowerCase()}`,
+		);
+		return `boundaries/${folder}/${release}/meta.json`;
+	}),
+);
+
 const websiteBoundaryInputs = (root) => {
 	try {
-		const metadata = boundaryRegistryInputs(root);
+		const metadata = boundaryRegistryInputs(root).filter((path) =>
+			polygonReleaseFolders.has(path),
+		);
 		const inputs = metadata.flatMap((metaPath) => {
 			const meta = JSON.parse(
 				readFileSync(join(root, "data/source", metaPath), "utf8"),

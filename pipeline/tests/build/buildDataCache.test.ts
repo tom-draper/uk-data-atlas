@@ -524,13 +524,16 @@ test("website boundary stages track geometry, topology and offsets, not archives
 		.map((stage) => ({ ...stage, outputs: [], requiredOutputs: [] }));
 	assert.equal(stages.length, 2);
 	write(
-		"data/source/boundaries/ward/current/meta.json",
+		"data/source/boundaries/ward/2017-12-gb-bgc/meta.json",
 		JSON.stringify({
 			files: [{ role: "derived", path: "geometry.geojson" }],
 		}),
 	);
-	write("data/source/boundaries/ward/current/geometry.geojson", "geometry");
-	write("data/source/boundaries/ward/current/archive.zip", "archive");
+	write(
+		"data/source/boundaries/ward/2017-12-gb-bgc/geometry.geojson",
+		"geometry",
+	);
+	write("data/source/boundaries/ward/2017-12-gb-bgc/archive.zip", "archive");
 	const cache = () =>
 		createStageCache({
 			root,
@@ -547,10 +550,13 @@ test("website boundary stages track geometry, topology and offsets, not archives
 		return stages.filter((stage) => current.lookup(stage, []) === null)
 			.length;
 	};
-	write("data/source/boundaries/ward/current/archive.zip", "changed archive");
+	write(
+		"data/source/boundaries/ward/2017-12-gb-bgc/archive.zip",
+		"changed archive",
+	);
 	assert.equal(stale(), 0);
 	write(
-		"data/source/boundaries/ward/current/geometry.geojson",
+		"data/source/boundaries/ward/2017-12-gb-bgc/geometry.geojson",
 		"changed geometry",
 	);
 	assert.equal(stale(), 2);
@@ -559,7 +565,7 @@ test("website boundary stages track geometry, topology and offsets, not archives
 		current.record(stage, []);
 	}
 	write(
-		"data/source/boundaries/ward/current/boundaries.topojson",
+		"data/source/boundaries/ward/2017-12-gb-bgc/boundaries.topojson",
 		"topology",
 	);
 	assert.equal(stale(), 2);
@@ -569,6 +575,19 @@ test("website boundary stages track geometry, topology and offsets, not archives
 	}
 	write("data/source/boundaries/offset.json", "offset");
 	assert.equal(stale(), 2);
+	for (const stage of stages) {
+		current.begin(stage.name);
+		current.record(stage, []);
+	}
+	// Releases drawn from the geometry store are not compiled to TopoJSON.
+	write(
+		"data/source/boundaries/ward/current/meta.json",
+		JSON.stringify({
+			files: [{ role: "derived", path: "geometry.geojson" }],
+		}),
+	);
+	write("data/source/boundaries/ward/current/geometry.geojson", "geometry");
+	assert.equal(stale(), 0);
 });
 
 test("postcode areas and validation report rely on compiled dependencies", async () => {
@@ -849,7 +868,7 @@ test("website dataset key tracks declared file presence without hashing its cont
 test("dataset updates leave boundary tiles and postcodes cached", async () => {
 	const { root, write } = fixture();
 	write(
-		"data/source/boundaries/ward/current/meta.json",
+		"data/source/boundaries/ward/2017-12-gb-bgc/meta.json",
 		JSON.stringify({ files: [] }),
 	);
 	write("data/source/postcodes/onspd/latest/meta.json", "postcode");
@@ -905,7 +924,7 @@ test("dataset updates leave boundary tiles and postcodes cached", async () => {
 	write("data/source/input.csv", "updated dataset");
 	assert.deepEqual(await run(), []);
 	write(
-		"data/source/boundaries/ward/current/meta.json",
+		"data/source/boundaries/ward/2017-12-gb-bgc/meta.json",
 		JSON.stringify({ files: [], updated: true }),
 	);
 	assert.deepEqual(await run(), [
@@ -981,9 +1000,9 @@ test("area, geometry and atlas stages track raw sources for their consumers", as
 		"data/source/boundaries/ward/current/meta.json",
 		JSON.stringify({ files: [], updated: true }),
 	);
+	// The boundaries stage compiles only the releases drawn as polygons.
 	assert.deepEqual(stale(), [
 		"atlas-sqlite",
-		"boundaries",
 		"api-datasets",
 		"area-inventory",
 		"geometry-store",
