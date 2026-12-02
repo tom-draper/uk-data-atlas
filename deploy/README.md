@@ -52,8 +52,8 @@ Use alternate ports to smoke-test staging while production is serving.
 For the Nginx export, publish the PMTiles that the website build already placed
 under `public/data/boundaries/`. Run this from the staged checkout before
 switching the website over. `--link-dest` reuses the staged files as hard links
-when the checkout and export share a filesystem. The export retains older hash
-URLs for clients that loaded earlier manifests.
+when the checkout and export share a filesystem. The export keeps the previous
+generation's hash URLs for clients that loaded the earlier manifest.
 
 ```sh
 install -d -m 0755 /var/www/uk-data-atlas/boundaries
@@ -292,10 +292,13 @@ The manifest revalidates so new clients discover the current archive hashes.
 
 Keep `/boundaries.pmtiles` aliases for the first content-hashed release. They use
 `Cache-Control: public, max-age=0, must-revalidate` for existing clients. The link
-step retains previously published hash files across updates. Preserve them when
-transferring deployments, and do not prune them while clients may still request
-their ranges. Hard links keep unchanged generations from duplicating storage.
-Older archived generations consume disk until an operator retires them.
+step keeps two generations of hash files: the ones the new manifest lists and the
+ones the manifest it replaces listed, so a tab open across a deploy still draws.
+It deletes anything older. `previous-archives.json` records the previous
+generation, so republishing unchanged archives does not retire it. Without that
+record, every hash file already on disk counts as the previous generation once.
+Preserve both files when transferring deployments. Hard links keep unchanged
+generations from duplicating storage.
 
 After deployment, inspect a hashed URL from `/data/boundaries/tiles.json`:
 
