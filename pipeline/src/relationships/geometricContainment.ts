@@ -18,9 +18,13 @@ import {
 	polygonWidthM,
 } from "@uk-data-atlas/geometry/tiles";
 import {
+	type BoundedClip,
 	BoundedClipper,
 	BOUNDED_CLIPPING_VERSION,
+	type ClipTask,
+	clipStep,
 } from "@uk-data-atlas/geometry";
+import { clipThreads } from "./clipThreads.ts";
 import type {
 	BestFitCrosswalkAdapter,
 	GeometricContainmentCrosswalkAdapter,
@@ -123,7 +127,7 @@ export const measureContainment = (
 			bounds: value[1].bounds,
 		})),
 	);
-	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS);
+	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS, clipThreads());
 	const classify = new Map<string, ReturnType<typeof boxContainment>>();
 	const parentKey = `${releaseKey(to.geography, to.boundaryRelease)}/${sliverWidthM}`;
 	const areas: ContainedArea[] = [];
@@ -135,9 +139,17 @@ export const measureContainment = (
 				`parent/${code}`,
 				areaMultiPolygon(parents.geometries.get(code)!),
 			);
-		for (const [code, child] of [...children.geometries].sort(
-			([left], [right]) => left.localeCompare(right),
-		)) {
+		// Each child is one task; its result is a measured area, and
+		// whether to remember it for the next release with the same child.
+		type Measured = {
+			area: ContainedArea;
+			remember?: string;
+			remembered?: boolean;
+		};
+		function* measureChild(
+			code: string,
+			child: AreaGeometry,
+		): ClipTask<Measured> {
 			const geometry = areaMultiPolygon(child);
 			// Successive ward releases often carry the exact same geometry
 			// for an area. Its best fit against the same parents is identical.
@@ -146,11 +158,9 @@ export const measureContainment = (
 				? sha256(JSON.stringify(geometry))
 				: undefined;
 			const previous = measurements?.get(key);
-			if (previous && previous.geometryHash === geometryHash) {
-				areas.push(previous.area);
-				continue;
-			}
-			let normalized: ReturnType<BoundedClipper["clip"]> | undefined;
+			if (previous && previous.geometryHash === geometryHash)
+				return { area: previous.area, remembered: true };
+			let normalized: BoundedClip | undefined;
 			const containment = (parent: string) => {
 				let contain = classify.get(parent);
 				if (!contain) {
@@ -164,11 +174,11 @@ export const measureContainment = (
 				}
 				return contain(child.bounds);
 			};
-			const clip = (
+			function* clip(
 				operation: "intersection" | "difference",
 				parent: string,
-			) => {
-				let result = clipper.clip(
+			): ClipTask<BoundedClip> {
+				let result = yield* clipStep(
 					operation,
 					geometry,
 					`parent/${parent}`,
@@ -176,18 +186,17 @@ export const measureContainment = (
 				);
 				for (const precision of RETRY_PRECISIONS) {
 					if (result.status === "clipped") break;
-					result = clipper.clip(
+					result = yield* clipStep(
 						operation,
 						areaMultiPolygon(child, precision),
 						`parent/${parent}`,
 					);
 				}
 				return result;
-			};
+			}
 			let best:
 				| { code: string; areaM2: number; fullyInside: boolean }
 				| undefined;
-			let failure: string | undefined;
 			for (const [parentCode, parent] of parentIndex.query(
 				child.bounds,
 			)) {
@@ -198,16 +207,26 @@ export const measureContainment = (
 				// normalize its rings. The union normalizes them on their own.
 				const normalizedChild =
 					relation === "interior"
-						? (normalized ??= clipper.clip("union", geometry, []))
+						? (normalized ??= yield* clipStep(
+								"union",
+								geometry,
+								[],
+							))
 						: undefined;
 				const fullyInside = normalizedChild?.status === "clipped";
 				const overlap = fullyInside
 					? normalizedChild
-					: clip("intersection", parentCode);
-				if (overlap.status !== "clipped") {
-					failure = overlap.reason;
-					break;
-				}
+					: yield* clip("intersection", parentCode);
+				if (overlap.status !== "clipped")
+					return {
+						area: {
+							code,
+							share: 0,
+							outsideWidthM: 0,
+							relation: "unmeasured",
+							reason: overlap.reason,
+						},
+					};
 				const areaM2 = multiPolygonAreaM2(overlap.geometry);
 				if (!best || areaM2 > best.areaM2)
 					best = {
@@ -216,83 +235,94 @@ export const measureContainment = (
 						fullyInside,
 					};
 			}
-			if (failure) {
-				areas.push({
-					code,
-					share: 0,
-					outsideWidthM: 0,
-					relation: "unmeasured",
-					reason: failure,
-				});
-				refused += 1;
-				continue;
-			}
-			if (!best || best.areaM2 <= 0) {
-				areas.push({
-					code,
-					share: 0,
-					outsideWidthM: Infinity,
-					relation: "straddles",
-					reason: "No parent holds any of it.",
-				});
-				if (++refused >= abandonAfter) {
-					abandoned = {
-						after: areas.length,
-						reason: `${refused} areas are not within one ${to.geography} of ${to.boundaryRelease}.`,
-					};
-					break;
-				}
-				continue;
-			}
+			if (!best || best.areaM2 <= 0)
+				return {
+					area: {
+						code,
+						share: 0,
+						outsideWidthM: Infinity,
+						relation: "straddles",
+						reason: "No parent holds any of it.",
+					},
+				};
 			// The child's entire envelope is inside, so no polygon can remain
 			// outside. Fall back to difference when normalization failed.
 			const outside = best.fullyInside
 				? { status: "clipped" as const, geometry: [] }
-				: clip("difference", best.code);
-			if (outside.status !== "clipped") {
-				areas.push({
-					code,
-					parent: best.code,
-					share: round(Math.min(1, best.areaM2 / child.areaM2), 6),
-					outsideWidthM: 0,
-					relation: "unmeasured",
-					reason: outside.reason,
-				});
-				continue;
-			}
+				: yield* clip("difference", best.code);
+			if (outside.status !== "clipped")
+				return {
+					area: {
+						code,
+						parent: best.code,
+						share: round(
+							Math.min(1, best.areaM2 / child.areaM2),
+							6,
+						),
+						outsideWidthM: 0,
+						relation: "unmeasured",
+						reason: outside.reason,
+					},
+				};
 			const outsideWidthM = round(
 				Math.max(0, ...outside.geometry.map(polygonWidthM)),
 				1,
 			);
-			const area: ContainedArea = {
-				code,
-				parent: best.code,
-				share: round(Math.min(1, best.areaM2 / child.areaM2), 6),
-				outsideWidthM,
-				relation:
-					outsideWidthM < sliverWidthM / 2
-						? "within"
-						: outsideWidthM < sliverWidthM * 2
-							? "indeterminate"
-							: "straddles",
+			return {
+				area: {
+					code,
+					parent: best.code,
+					share: round(Math.min(1, best.areaM2 / child.areaM2), 6),
+					outsideWidthM,
+					relation:
+						outsideWidthM < sliverWidthM / 2
+							? "within"
+							: outsideWidthM < sliverWidthM * 2
+								? "indeterminate"
+								: "straddles",
+				},
+				remember: geometryHash,
 			};
+		}
+		// Children are handed out lazily, so none is started once the
+		// measurement has been abandoned.
+		const sorted = [...children.geometries].sort(([left], [right]) =>
+			left.localeCompare(right),
+		);
+		function* tasks() {
+			for (const [code, child] of sorted) {
+				if (abandoned) return;
+				yield measureChild(code, child);
+			}
+		}
+		clipper.run(tasks(), ({ area, remember, remembered }) => {
+			// Children still in flight when it was abandoned are dropped.
+			if (abandoned) return;
 			areas.push(area);
-			if (measurements && geometryHash) {
+			if (remembered) return;
+			if (area.relation === "unmeasured" && !area.parent) {
+				refused += 1;
+				return;
+			}
+			if (measurements && remember) {
+				const key = `${parentKey}/${area.code}`;
 				if (
 					!measurements.has(key) &&
 					measurements.size === MAX_REMEMBERED_AREAS
 				)
 					measurements.delete(measurements.keys().next().value!);
-				measurements.set(key, { geometryHash, area });
+				measurements.set(key, { geometryHash: remember, area });
 			}
-			if (area.relation !== "within" && ++refused >= abandonAfter) {
+			if (
+				area.relation !== "within" &&
+				area.relation !== "unmeasured" &&
+				++refused >= abandonAfter
+			)
 				abandoned = {
 					after: areas.length,
 					reason: `${refused} areas are not within one ${to.geography} of ${to.boundaryRelease}.`,
 				};
-				break;
-			}
-		}
+		});
 	} finally {
 		clipper.close();
 	}

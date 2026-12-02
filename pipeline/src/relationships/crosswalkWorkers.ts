@@ -135,11 +135,15 @@ export const compileCrosswalksInWorkers = async ({
 					);
 				}
 			};
-			for (
-				let index = 0;
-				index < Math.min(workers, adapters.length);
-				index++
-			) {
+			const started = Math.min(workers, adapters.length);
+			// Each worker clips on threads of its own; together they use
+			// each CPU once.
+			const clipThreads =
+				process.env.CLIP_THREADS ??
+				String(
+					Math.max(1, Math.floor(availableParallelism() / started)),
+				);
+			for (let index = 0; index < started; index++) {
 				const child = fork(
 					fileURLToPath(
 						new URL("./crosswalk-worker.ts", import.meta.url),
@@ -147,6 +151,7 @@ export const compileCrosswalksInWorkers = async ({
 					[repositoryRoot, outputDirectory],
 					{
 						execArgv: [`--max-old-space-size=${heapMb ?? 4096}`],
+						env: { ...process.env, CLIP_THREADS: clipThreads },
 						stdio: ["ignore", "inherit", "inherit", "ipc"],
 					},
 				);
