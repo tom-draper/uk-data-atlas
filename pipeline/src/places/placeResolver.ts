@@ -38,6 +38,7 @@ export const createPlaceResolver = (
 		area: areas.area.bind(areas),
 		areaCodes: areas.areaCodes.bind(areas),
 		areaReleases: areas.areaReleases.bind(areas),
+		boundaryRelease: areas.boundaryRelease.bind(areas),
 		areaGeometry: spatial.areaGeometry.bind(spatial),
 		areaNeighbours: spatial.areaNeighbours.bind(spatial),
 		areaRelationshipSummary: lineage.areaRelationshipSummary.bind(lineage),

@@ -1,7 +1,10 @@
 import { packNamedLocations } from "../storage/index.ts";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { geometryBounds } from "@uk-data-atlas/geography";
+import {
+	geometryBounds,
+	newestBoundaryRelease,
+} from "@uk-data-atlas/geography";
 import {
 	countyMemberships,
 	SCOTTISH_LIEUTENANCY_AREAS,
@@ -137,8 +140,8 @@ export const buildNamedLocations = (repositoryRoot: string) => {
 		// The members current at the latest release, so a location whose
 		// members were reorganised is drawn as it is now.
 		const current = membersAt(location, "9999-12-31");
-		const release = areaInventory.releases
-			.filter(
+		const release = newestBoundaryRelease(
+			areaInventory.releases.filter(
 				(candidate) =>
 					candidate.status === "available" &&
 					candidate.geography === location.memberGeography &&
@@ -150,8 +153,9 @@ export const buildNamedLocations = (repositoryRoot: string) => {
 							.get(`${candidate.geography}/${candidate.id}`)
 							?.has(code),
 					),
-			)
-			.sort((left, right) => right.id.localeCompare(left.id))[0];
+			),
+			{ includeDeprecated: true },
+		);
 		if (!release) return location;
 		try {
 			const geometry = compileNamedLocationGeometry(
