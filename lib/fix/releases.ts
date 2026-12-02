@@ -1,3 +1,4 @@
+import { newestBoundaryRelease } from "@uk-data-atlas/geography";
 import type { BoundaryRelease, ReleaseRef } from "./types";
 
 /**
@@ -31,7 +32,11 @@ export function latestRelease(
 	releases: BoundaryRelease[],
 	geography: string,
 ): ReleaseRef | null {
-	const newest = releasesOf(releases, geography)[0];
+	// A deprecated release stays a candidate, as it always has been here.
+	const newest = newestBoundaryRelease(releases, {
+		geography,
+		includeDeprecated: true,
+	});
 	return newest ? { geography, boundaryRelease: newest.id } : null;
 }
 

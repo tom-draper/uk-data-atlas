@@ -82,6 +82,9 @@ export interface BoundaryRelease {
 	geography: string;
 	title: string;
 	coverage?: { countries?: string[] };
+	/** Dates a release whose id gives only a year. */
+	temporalCoverage?: string;
+	deprecation?: { deprecated: string; replacedBy: string; reason: string };
 }
 
 export interface LineageEntry {
