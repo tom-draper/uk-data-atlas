@@ -7,9 +7,11 @@ const chartRegistryFiles = [
 ];
 
 export const websiteStages = [
+	// Links each release's map resource archive, so it follows map-resource,
+	// and checks the archive's areas against the geometry store and inventory.
 	stage(
 		"boundary-tiles",
-		["boundaries"],
+		["boundaries", "map-resource", "geometry-store", "area-inventory"],
 		[
 			"--max-old-space-size=3072",
 			"pipeline/src/stages/compile-boundary-tiles.ts",
