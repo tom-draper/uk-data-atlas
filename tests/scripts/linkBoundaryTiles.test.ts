@@ -170,3 +170,57 @@ test("changed archive bytes publish a new URL and retain old immutable bytes", a
 	);
 	expect(await readFile(join(target, archive))).toEqual(updated);
 });
+
+test("keeps two generations of archives and deletes anything older", async () => {
+	const { root, source, target, bytes } = await fixture();
+	const directory = "boundaries/ward/2026-05-uk-bgc";
+	const archive = `${directory}/boundaries.pmtiles`;
+	const hashed = (body: Buffer) =>
+		join(
+			target,
+			directory,
+			`${createHash("sha256").update(body).digest("hex")}.pmtiles`,
+		);
+	const publish = async (body: Buffer) => {
+		await writeFile(join(source, `${archive}.new`), body);
+		await rename(join(source, `${archive}.new`), join(source, archive));
+		await linkBoundaryTiles(root);
+	};
+	await linkBoundaryTiles(root);
+	const second = Buffer.from([80, 77, 1, 255]);
+	const third = Buffer.from([80, 77, 2, 255]);
+	await publish(second);
+	await publish(third);
+	await expect(stat(hashed(bytes))).rejects.toMatchObject({ code: "ENOENT" });
+	expect(await readFile(hashed(second))).toEqual(second);
+	expect(await readFile(hashed(third))).toEqual(third);
+	// Publishing the same archives again is not a new generation.
+	await linkBoundaryTiles(root);
+	await linkBoundaryTiles(root);
+	expect(await readFile(hashed(second))).toEqual(second);
+	const previous = JSON.parse(
+		await readFile(join(target, "boundaries/previous-archives.json"), "utf8"),
+	);
+	expect(previous).toContain(
+		hashed(second).slice(join(target, "boundaries/").length),
+	);
+	await publish(bytes);
+	await expect(stat(hashed(second))).rejects.toMatchObject({ code: "ENOENT" });
+	expect(await readFile(hashed(third))).toEqual(third);
+	expect(await readFile(hashed(bytes))).toEqual(bytes);
+});
+
+test("keeps archives already on disk when no generation is recorded", async () => {
+	const { root, target } = await fixture();
+	const stray = join(
+		target,
+		"boundaries/ward/2026-05-uk-bgc",
+		`${"a".repeat(64)}.pmtiles`,
+	);
+	await mkdir(dirname(stray), { recursive: true });
+	await writeFile(stray, "earlier");
+	await linkBoundaryTiles(root);
+	expect(await readFile(stray, "utf8")).toBe("earlier");
+	await linkBoundaryTiles(root);
+	expect(await readFile(stray, "utf8")).toBe("earlier");
+});
