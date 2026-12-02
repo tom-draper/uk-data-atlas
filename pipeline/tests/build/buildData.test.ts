@@ -450,6 +450,7 @@ test("--only builds a stage and its prerequisites without unrelated or downstrea
 		"geometry-store",
 		"boundaries",
 		"map-resource",
+		"boundary-properties",
 		"boundary-tiles",
 	]);
 	assert.deepEqual(build.commands(), [
@@ -464,6 +465,7 @@ test("--only builds a stage and its prerequisites without unrelated or downstrea
 		],
 		["pipeline/src/stages/compile-boundaries.ts"],
 		["pipeline/src/stages/build-map-resource.ts"],
+		["pipeline/src/stages/build-boundary-properties.ts"],
 		[
 			"--max-old-space-size=3072",
 			"pipeline/src/stages/compile-boundary-tiles.ts",
