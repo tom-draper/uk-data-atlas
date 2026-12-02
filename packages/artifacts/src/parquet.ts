@@ -1,6 +1,7 @@
 import { closeSync, openSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
-import { gzip, gzipSync, type ZlibOptions } from "node:zlib";
+import { gzip, type ZlibOptions } from "node:zlib";
+import { pinGzipOs, stableGzip } from "./gzip.ts";
 
 const gzipAsync = promisify(gzip);
 
@@ -430,16 +431,7 @@ const pages = (table: ParquetTable): Buffer[] => {
 // percent of its size.
 const PAGE_GZIP: ZlibOptions = { level: 6 };
 
-// The gzip header's OS byte (the tenth) names the platform that wrote it, so
-// macOS would write 19 where Linux writes 3, and the same table would hash
-// differently. Pinning it to Unix keeps a file's bytes the same on every host.
-const GZIP_OS_BYTE = 9;
-const GZIP_OS_UNIX = 3;
-const pinOs = (page: Buffer): Buffer => {
-	page[GZIP_OS_BYTE] = GZIP_OS_UNIX;
-	return page;
-};
-const gzipPage = (body: Buffer): Buffer => pinOs(gzipSync(body, PAGE_GZIP));
+const gzipPage = (body: Buffer): Buffer => stableGzip(body, PAGE_GZIP);
 
 export const writeParquet = (table: ParquetTable): Buffer => {
 	const bodies = pages(table);
@@ -459,7 +451,7 @@ export const writeParquetAsync = async (
 		bodies,
 		(
 			await Promise.all(bodies.map((body) => gzipAsync(body, PAGE_GZIP)))
-		).map(pinOs),
+		).map(pinGzipOs),
 	);
 };
 
