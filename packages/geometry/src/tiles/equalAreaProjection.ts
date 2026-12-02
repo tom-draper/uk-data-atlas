@@ -1,4 +1,5 @@
 import type { MultiPolygon, Pair, Polygon, Ring } from "polygon-clipping";
+import type { GeoJsonGeometry } from "@uk-data-atlas/geography";
 
 // WGS 84 ellipsoid.
 const A = 6378137;
@@ -65,6 +66,35 @@ export const polygonAreaM2 = ([outer, ...holes]: Polygon) =>
 
 export const multiPolygonAreaM2 = (multiPolygon: MultiPolygon) =>
 	multiPolygon.reduce((total, polygon) => total + polygonAreaM2(polygon), 0);
+
+/** Every Polygon in a geometry, including those nested in a collection. */
+export const polygonsOf = (geometry: GeoJsonGeometry): Polygon[] => {
+	if (geometry.type === "GeometryCollection") {
+		return (geometry.geometries ?? []).flatMap(polygonsOf);
+	}
+	const rings = (
+		geometry.type === "Polygon"
+			? [geometry.coordinates]
+			: geometry.type === "MultiPolygon"
+				? geometry.coordinates
+				: []
+	) as unknown[];
+	if (!Array.isArray(rings)) return [];
+	return (rings as number[][][][]).map((polygon) =>
+		polygon.map((ring) => ring.map(([x, y]) => [x, y] as Pair)),
+	);
+};
+
+/**
+ * A geometry's area on the ellipsoid, less its holes. The one definition of
+ * an area's size: the API's metrics, the atlas and the website's sidecars all
+ * read it, so a doughnut ward is the same size wherever it is shown.
+ */
+export const geometryAreaM2 = (geometry: GeoJsonGeometry) =>
+	polygonsOf(geometry).reduce(
+		(total, polygon) => total + polygonAreaM2(polygon),
+		0,
+	);
 
 // Ground length of a short edge from the ellipsoid's radii of curvature at
 // its mid-latitude. Edges here are metres to a few kilometres long, where

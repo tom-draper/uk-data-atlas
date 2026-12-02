@@ -2,6 +2,7 @@ import type { Pair, Polygon } from "polygon-clipping";
 import {
 	polygonAreaM2,
 	polygonPerimeterM,
+	polygonsOf,
 	projectEqualArea,
 	unprojectEqualArea,
 } from "@uk-data-atlas/geometry/tiles";
@@ -33,24 +34,6 @@ export type AreaMetrics = {
 	parts: number;
 	rings: number;
 	vertices: number;
-};
-
-/** Every Polygon in a geometry, including those nested in a collection. */
-const polygonsOf = (geometry: GeoJsonGeometry): Polygon[] => {
-	if (geometry.type === "GeometryCollection") {
-		return (geometry.geometries ?? []).flatMap(polygonsOf);
-	}
-	const rings = (
-		geometry.type === "Polygon"
-			? [geometry.coordinates]
-			: geometry.type === "MultiPolygon"
-				? geometry.coordinates
-				: []
-	) as unknown[];
-	if (!Array.isArray(rings)) return [];
-	return (rings as number[][][][]).map((polygon) =>
-		polygon.map((ring) => ring.map(([x, y]) => [x, y] as Pair)),
-	);
 };
 
 /**
