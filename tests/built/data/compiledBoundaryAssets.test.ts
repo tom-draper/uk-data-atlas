@@ -1,40 +1,34 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOUNDARY_CATALOG } from "@/lib/data/boundaries/catalog";
-import { decodeBoundaryData } from "@uk-data-atlas/datasets";
+import { propertiesAsset } from "@uk-data-atlas/datasets";
 import { getProp } from "@uk-data-atlas/datasets";
 import { parseMatchIndexLevel } from "@uk-data-atlas/datasets";
 import type { GazetteerCore } from "@uk-data-atlas/datasets";
 import { readAtlasLookup } from "@/scripts/atlas-lookups";
 
-/**
- * Compiled topology intermediates live in data/build/website-boundaries; the two
- * releases published as TopoJSON are committed in data/. Look in both.
- */
-const localBoundaryPath = (path: string) => {
-	const relative = path
-		.split("?")[0]!
-		.replace(/^\/data\//, "")
-		.replace(/\.pmtiles$/, ".topojson");
-	const served = join(
-		process.cwd(),
-		"data/build/website-boundaries",
-		relative,
+/** The properties sidecar the website serves beside a release's tiles. */
+const sidecar = (asset: string): { features: Record<string, unknown>[] } =>
+	JSON.parse(
+		readFileSync(
+			join(
+				process.cwd(),
+				"data/build/boundary-properties",
+				propertiesAsset(asset.split("?")[0]!.replace(/^\/data\//, "")),
+			),
+			"utf8",
+		),
 	);
-	return existsSync(served)
-		? served
-		: join(process.cwd(), "data/source", relative);
-};
 
 const WARD_VINTAGES = Object.keys(BOUNDARY_CATALOG.ward.vintages).map(Number);
 
-describe("compiled ward boundary assets", () => {
+describe("served ward boundaries", () => {
 	it("covers every ward vintage the catalogue serves", () => {
 		expect(WARD_VINTAGES.length).toBeGreaterThanOrEqual(9);
 	});
 
-	it("keeps WGS84 topology privately for every served ward vintage", () => {
+	it("serves ward codes for every ward vintage", () => {
 		for (const year of WARD_VINTAGES) {
 			const path =
 				BOUNDARY_CATALOG.ward.vintages[
@@ -42,61 +36,45 @@ describe("compiled ward boundary assets", () => {
 				];
 			expect(path).toMatch(/\.pmtiles$/);
 
-			const topology = JSON.parse(
-				readFileSync(localBoundaryPath(path), "utf8"),
-			) as unknown;
-			expect(topology).toMatchObject({ type: "Topology" });
-
-			const boundaries = decodeBoundaryData(topology);
-			expect(boundaries.features.length).toBeGreaterThan(1_000);
-			const firstFeature = boundaries.features[0]!;
+			const { features } = sidecar(path);
+			expect(features.length).toBeGreaterThan(1_000);
+			const first = features[0]!;
 			expect(
-				getProp(
-					firstFeature.properties,
-					BOUNDARY_CATALOG.ward.properties.code,
-				),
+				getProp(first, BOUNDARY_CATALOG.ward.properties.code),
 			).toMatch(/^[EW]05/);
-
-			const coordinates = firstFeature
-				.geometry!.coordinates.flat(Infinity)
-				.filter((value): value is number => typeof value === "number");
-			expect(coordinates.some((value) => Math.abs(value) < 10)).toBe(
-				true,
-			);
-			expect(coordinates.some((value) => value > 49 && value < 61)).toBe(
-				true,
-			);
 		}
-	}, 60_000);
+	});
 });
 
-describe("every compiled boundary release", () => {
-	const releases = Object.entries(BOUNDARY_CATALOG)
-		.flatMap(([type, family]) =>
+describe("every served boundary release", () => {
+	const releases = Object.entries(BOUNDARY_CATALOG).flatMap(
+		([type, family]) =>
 			family.releases.flatMap((release) =>
 				release.asset
 					? [
 							{
 								label: `${type}/${release.id}`,
-								path: localBoundaryPath(release.asset),
+								asset: release.asset,
+								codeKey: release.codeKey,
 							},
 						]
 					: [],
 			),
-		)
-		.filter(({ path }) => existsSync(path));
+	);
 
-	// The map keys hover state by feature id. May 2026 local authorities, May
-	// 2025 parishes and 2011 data zones were published without one, and none of
-	// their areas could be hovered.
+	// The map keys hover state by a feature id numbered from the sorted codes
+	// in the sidecar, so a code listed twice shifts every id after it and
+	// hovers the wrong area.
 	it.each(releases)(
-		"gives every feature of $label an id the map can hover",
-		({ path }) => {
-			const ids = decodeBoundaryData(
-				JSON.parse(readFileSync(path, "utf8")),
-			).features.map((feature) => feature.id);
-			expect(ids.filter((id) => id === undefined)).toEqual([]);
-			expect(new Set(ids).size).toBe(ids.length);
+		"lists each area of $label once",
+		({ asset, codeKey }) => {
+			const codes = sidecar(asset).features.map(
+				(feature) => feature[codeKey],
+			);
+			expect(codes.filter((code) => typeof code !== "string")).toEqual(
+				[],
+			);
+			expect(new Set(codes).size).toBe(codes.length);
 		},
 	);
 });
