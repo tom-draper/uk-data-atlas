@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { H2, H3, P } from "@/components/docs/Content";
 import PlaceSearch from "@/components/places/PlaceSearch";
 import ReferencePage from "@/components/reference/ReferencePage";
@@ -54,9 +55,9 @@ function PlaceList({ entries }: { entries: PlaceIndexEntry[] }) {
 				.sort((a, b) => a[1].localeCompare(b[1]))
 				.map(([id, name]) => (
 					<li key={id} className="break-inside-avoid py-0.5">
-						<Link href={`/places/${id}`} className={linkClass}>
+						<IntentLink href={`/places/${id}`} className={linkClass}>
 							{name}
-						</Link>
+						</IntentLink>
 					</li>
 				))}
 		</ul>
@@ -300,12 +301,12 @@ export default async function PlacesPage() {
 					{councils.map(({ council, wards }) => (
 						<div key={council.code} className="mb-5">
 							<h4 className="mb-1.5 text-[14.5px] font-semibold text-slate-800">
-								<Link
+								<IntentLink
 									href={`/places/${council.code}`}
 									className={linkClass}
 								>
 									{council.name}
-								</Link>
+								</IntentLink>
 							</h4>
 							<ul className="columns-2 gap-x-6 text-[13.5px] sm:columns-3">
 								{wards.map((ward) => (
@@ -313,12 +314,12 @@ export default async function PlacesPage() {
 										key={ward.code}
 										className="break-inside-avoid py-px"
 									>
-										<Link
+										<IntentLink
 											href={`/places/${ward.code}`}
 											className={linkClass}
 										>
 											{ward.name}
-										</Link>
+										</IntentLink>
 									</li>
 								))}
 							</ul>
@@ -346,12 +347,12 @@ export default async function PlacesPage() {
 									{districts.map((district, at) => (
 										<span key={district}>
 											{at > 0 && ", "}
-											<Link
+											<IntentLink
 												href={`/places/postcodes/${district}`}
 												className={linkClass}
 											>
 												{district}
-											</Link>
+											</IntentLink>
 										</span>
 									))}
 								</dd>

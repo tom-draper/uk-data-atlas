@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { Card } from "@/components/docs/Page";
 import PlaceMap, { type PlaceShape } from "@/components/places/PlaceMap";
 import {
@@ -284,9 +285,9 @@ function AsideList({
 								{name}
 							</span>
 						) : (
-							<Link href={sectorHref(name)} className={linkClass}>
+							<IntentLink href={sectorHref(name)} className={linkClass}>
 								{name}
-							</Link>
+							</IntentLink>
 						)}
 						<span className="text-slate-500 tabular-nums">
 							{postcodes(live)}
@@ -317,12 +318,12 @@ export function NearbyLinks({
 				{items.map((other, at) => (
 					<span key={other}>
 						{at > 0 && ", "}
-						<Link
+						<IntentLink
 							href={href(other)}
 							className={`${linkClass} whitespace-nowrap`}
 						>
 							{other}
-						</Link>
+						</IntentLink>
 					</span>
 				))}
 			</p>
@@ -524,12 +525,12 @@ export async function PostcodePlacePage({
 						<ul className="grid grid-cols-3 gap-x-4 gap-y-1 text-[14px] sm:grid-cols-5 xl:grid-cols-6">
 							{units.map((postcode) => (
 								<li key={postcode}>
-									<Link
+									<IntentLink
 										href={postcodeHref(postcode)}
 										className={linkClass}
 									>
 										{postcode}
-									</Link>
+									</IntentLink>
 								</li>
 							))}
 						</ul>

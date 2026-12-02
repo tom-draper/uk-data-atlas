@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import { Card } from "@/components/docs/Page";
 import CopyButton from "@/components/docs/CopyButton";
 import { linkClass, Section } from "@/components/places/PlaceUi";
@@ -402,12 +403,12 @@ function Standing({ view }: { view: PlaceTrendView }) {
 									{standing.names[peer.code]}
 								</span>
 							) : (
-								<Link
+								<IntentLink
 									href={`/places/${peer.code}`}
 									className={`truncate ${linkClass}`}
 								>
 									{standing.names[peer.code]}
-								</Link>
+								</IntentLink>
 							)}
 							<span
 								className={`text-right tabular-nums ${peer.rank === standing.rank ? "font-semibold text-slate-900" : "text-slate-600"}`}
