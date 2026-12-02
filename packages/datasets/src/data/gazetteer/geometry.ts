@@ -1,6 +1,4 @@
 // Geometry helpers for building the gazetteer at build time.
-import { ringsAreaSqKm } from "../../helpers/population.ts";
-
 type Geom = GeoJSON.Geometry;
 
 export function outerRings(geom: Geom): number[][][] {
@@ -43,9 +41,6 @@ export function centroidOf(geom: Geom): [number, number] {
 	}
 	return [sx / best.length, sy / best.length];
 }
-
-export const areaM2 = (geom: Geom): number =>
-	Math.round(ringsAreaSqKm(outerRings(geom)) * 1e6);
 
 export const inBox = (px: number, py: number, b: readonly number[]): boolean =>
 	px >= b[0] && px <= b[2] && py >= b[1] && py <= b[3];
