@@ -5,6 +5,7 @@ import { readdirSync } from "node:fs";
 import { readBaseDatasetInput } from "../catalog/baseDatasetInput.ts";
 import { join } from "node:path";
 import { readPlaceResolver } from "./placeResolver.ts";
+import { placeReleasesOf } from "./placeReleases.ts";
 import { boundsOf, centreOf } from "./placeProfileGeometry.ts";
 import {
 	contemporary,
@@ -136,14 +137,13 @@ export function buildPlaceProfiles(ROOT: string) {
 	const newestRelease = (geography: string) =>
 		newestOf(
 			geography,
-			(
+			placeReleasesOf(
 				resolver.areaReleases() as {
 					geography: string;
 					boundaryRelease: string;
-				}[]
-			)
-				.filter((release) => release.geography === geography)
-				.map((release) => release.boundaryRelease),
+				}[],
+				geography,
+			),
 		)!;
 
 	/**
@@ -526,15 +526,13 @@ export function buildPlaceProfiles(ROOT: string) {
 	const councilNames = new Map<string, string>();
 
 	for (const geography of PLACE_GEOGRAPHIES) {
-		const releases = (
+		const releases = placeReleasesOf(
 			resolver.areaReleases() as {
 				geography: string;
 				boundaryRelease: string;
-			}[]
-		)
-			.filter((release) => release.geography === geography)
-			.map((release) => release.boundaryRelease)
-			.sort();
+			}[],
+			geography,
+		);
 		index.releases[geography] = releases;
 		const codes = new Set<string>();
 		for (const release of releases)
