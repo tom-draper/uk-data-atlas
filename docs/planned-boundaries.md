@@ -102,16 +102,21 @@ is not one of the `STANDARD_RELEASES`. A district series becomes a council
 series by summing its members, or by rebuilding a rate from its summed
 parts. Against the full local data at the time of writing:
 
-| Outcome                   | Count     |
-| ------------------------- | --------- |
-| Converted series          | 465       |
-| — by sum                  | 451       |
-| — by rebuild              | 14        |
-| — exact                   | 465       |
-| Regrouped values          | 9,211     |
-| Estimated values          | 0         |
-| Gap values, not carried   | 1,598,739 |
-| Gap values, missing input | 17        |
+| Outcome                   | Count |
+| ------------------------- | ----- |
+| Converted series          | 465   |
+| — by sum                  | 451   |
+| — by rebuild              | 14    |
+| — exact                   | 465   |
+| Regrouped values          | 9,211 |
+| Estimated values          | 0     |
+| Gap values, missing input | 17    |
+
+A planned release holds only the councils its order creates, so its plan
+entries are marked `partialTarget`. A district outside Surrey then lies outside
+the target and is not counted as a `not-carried` gap. Before that change every
+other council in every period was counted, 1,598,739 gap values in all. Areas
+an earlier step of a route drops are still reported as `not-carried`.
 
 Series that are not converted, by reason:
 
