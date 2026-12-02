@@ -409,7 +409,7 @@ export default function FixTool() {
 									.{" "}
 									<button
 										type="button"
-										className="cursor-pointer font-medium text-slate-800 underline decoration-slate-300 underline-offset-[3px] hover:decoration-slate-700"
+										className="cursor-pointer font-medium text-slate-800 link-underline"
 										onClick={() =>
 											downloadText(
 												codesCsv(

@@ -30,7 +30,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const linkClass =
-	"text-slate-700 underline decoration-slate-300 underline-offset-[3px] hover:decoration-slate-700";
+	"text-slate-700 link-underline";
 
 const NAMED_KINDS = [
 	"country",

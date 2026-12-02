@@ -17,6 +17,12 @@
 	--font-mono: var(--font-geist-mono);
 }
 
+/* Shared by every text link. One short class keeps long lists of links small
+   in both the page HTML and its server component payload. */
+@utility link-underline {
+	@apply underline decoration-slate-300 underline-offset-[3px] hover:decoration-slate-700;
+}
+
 body {
 	background: var(--background);
 	color: rgba(23, 23, 23, 0.8);

@@ -19,7 +19,7 @@ import {
 import { JsonLd, placeJsonLd } from "@/lib/atlas/structuredData";
 
 export const linkClass =
-	"text-slate-800 underline decoration-slate-300 underline-offset-[3px] hover:decoration-slate-700";
+	"text-slate-800 link-underline";
 
 export function Section({
 	id,
