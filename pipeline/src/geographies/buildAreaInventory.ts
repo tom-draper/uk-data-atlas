@@ -7,6 +7,10 @@ import { createBoundaryRegistry } from "./buildBoundaryRegistry.ts";
 import { artifactDirectory, configDirectory } from "@uk-data-atlas/atlas-db";
 
 import { postcodeAreaArtifacts } from "../postcode-crosswalks/membership.ts";
+import {
+	plannedAreaArtifact,
+	registeredPlannedReleases,
+} from "./plannedBoundaries.ts";
 
 export const buildAreaInventory = async (repositoryRoot: string) => {
 	const outputDirectory = artifactDirectory(repositoryRoot);
@@ -28,7 +32,12 @@ export const buildAreaInventory = async (repositoryRoot: string) => {
 		readAreaSourceAdapters(
 			join(configDirectory(repositoryRoot), "area-source-adapters.json"),
 		),
-		await postcodeAreaArtifacts(repositoryRoot, registry.releases),
+		[
+			...registeredPlannedReleases(registry.releases).map(
+				plannedAreaArtifact,
+			),
+			...(await postcodeAreaArtifacts(repositoryRoot, registry.releases)),
+		],
 	);
 	for (const artifact of artifacts) {
 		const directory = join(outputDirectory, "areas", artifact.geography);
