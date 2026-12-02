@@ -8,6 +8,8 @@ import type { Hop, Route } from "../../src/conversion/routes.ts";
 import type { ConversionRule, MeasureRow } from "../../src/conversion/rules.ts";
 import {
 	bestRoute,
+	plannedReleases,
+	STANDARD_RELEASES,
 	planStandardReleases,
 } from "../../src/conversion/standardPlan.ts";
 
@@ -191,5 +193,38 @@ test("a pinned entry replaces the generated one for its source and target", () =
 	assert.equal(
 		plan.entries.filter((e) => e.source.measure === "people").length,
 		1,
+	);
+});
+
+test("the planned releases are read from the atlas, and none is standard", () => {
+	const held = new DatabaseSync(":memory:");
+	held.exec(`
+		CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT, planned INTEGER);
+		INSERT INTO area_release VALUES
+			(1, 'localAuthority', '2026-05-uk-bgc', 0),
+			(2, 'localAuthority', '2027-04-en-planned', 1),
+			(3, 'ward', '2026-05-uk-bgc', 0);
+	`);
+	assert.deepEqual(plannedReleases(held), [
+		"localAuthority:2027-04-en-planned",
+	]);
+	for (const release of plannedReleases(held))
+		assert.ok(!(STANDARD_RELEASES as readonly string[]).includes(release));
+});
+
+test("a planned target is offered like a standard one, and a measure with no route to it is a gap", () => {
+	const plan = planStandardReleases(
+		database,
+		resolver,
+		measures,
+		[],
+		["ward:2026-05"],
+	);
+	// The wards stand in for the planned councils: the fixture has no route
+	// to them, as a measure published for counties alone has none.
+	assert.deepEqual(plan.entries, []);
+	assert.deepEqual(
+		[...new Set(plan.skips.map(({ reason }) => reason))].sort(),
+		["no-route", "refused-measure"],
 	);
 });

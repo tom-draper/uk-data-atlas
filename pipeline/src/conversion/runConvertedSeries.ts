@@ -27,6 +27,7 @@ import { conversionRules, readMeasures } from "./rules.ts";
 import { openConversionSource } from "./runConversionBacktest.ts";
 import {
 	planPopulationReleases,
+	plannedReleases,
 	planStandardReleases,
 	type PlanSkip,
 } from "./standardPlan.ts";
@@ -320,14 +321,29 @@ export const buildConvertedSeries = (
 	try {
 		const rules = conversionRules(readMeasures(database));
 		const resolver = createResolver(database);
-		const standard = planStandardReleases(
+		const measures = new Map(
+			rules.map((ruled) => [ruled.measure.slug, ruled]),
+		);
+		const standard = planStandardReleases(database, resolver, measures);
+		// No pinned entry targets a planned release.
+		const planned = planStandardReleases(
 			database,
 			resolver,
-			new Map(rules.map((ruled) => [ruled.measure.slug, ruled])),
+			measures,
+			[],
+			plannedReleases(database),
 		);
 		const population = planPopulationReleases(database, resolver);
-		const entries = [...standard.entries, ...population.entries];
-		const planSkips = [...standard.skips, ...population.skips];
+		const entries = [
+			...standard.entries,
+			...planned.entries,
+			...population.entries,
+		];
+		const planSkips = [
+			...standard.skips,
+			...planned.skips,
+			...population.skips,
+		];
 		const skipped = new Map<string, Skip>();
 		const addSkip = (skip: Omit<Skip, "series">, series = 1) => {
 			const key = JSON.stringify(skip);
