@@ -14,7 +14,7 @@ import {
 } from "@uk-data-atlas/places";
 import { compileNamedLocations, membersAt } from "@uk-data-atlas/places";
 import { releaseMonth } from "@uk-data-atlas/catalogue";
-import { toWgs84Geometry } from "@uk-data-atlas/geography";
+import { isPlannedRelease, toWgs84Geometry } from "@uk-data-atlas/geography";
 import { readShapefileFeatures } from "@uk-data-atlas/geometry/shapefile";
 import { sourceDir, type SourceName } from "@uk-data-atlas/datasets";
 import { createAreaGeometryCache } from "@uk-data-atlas/geometry";
@@ -116,7 +116,10 @@ export const buildNamedLocations = (repositoryRoot: string) => {
 			(release) =>
 				release.status === "available" &&
 				release.geography === "localAuthority" &&
-				releaseMonth(release.id) !== undefined,
+				releaseMonth(release.id) !== undefined &&
+				// A planned release has no geometry, and the districts it
+				// merges stay in office until it takes effect.
+				!isPlannedRelease(release.geography, release.id),
 		)
 		.map((release) => ({
 			month: releaseMonth(release.id)!,
