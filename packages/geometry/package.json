@@ -20,6 +20,7 @@
 	"dependencies": {
 		"@uk-data-atlas/artifacts": "workspace:*",
 		"@uk-data-atlas/atlas-db": "workspace:*",
+		"@uk-data-atlas/datasets": "workspace:*",
 		"@uk-data-atlas/geography": "workspace:*",
 		"polygon-clipping": "0.15.7"
 	},

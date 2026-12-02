@@ -487,6 +487,9 @@ importers:
       '@uk-data-atlas/atlas-db':
         specifier: workspace:*
         version: link:../atlas-db
+      '@uk-data-atlas/datasets':
+        specifier: workspace:*
+        version: link:../datasets
       '@uk-data-atlas/geography':
         specifier: workspace:*
         version: link:../geography
