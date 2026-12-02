@@ -176,7 +176,7 @@ workerData.port.on("message", ({ register, requestId, operation, first, second, 
 		result = { error: error instanceof Error ? error.message : String(error) };
 	}
 	workerData.port.postMessage({ requestId, ...result });
-	Atomics.store(signal, 0, 1);
+	Atomics.add(signal, 0, 1);
 	Atomics.notify(signal, 0);
 });
 `;
@@ -195,29 +195,78 @@ export type BoundedClip =
 	| { status: "clipped"; geometry: MultiPolygon }
 	| { status: "failed"; reason: string };
 
+/** One clip a task asks for. */
+export type ClipRequest = {
+	operation: ClippingOperation;
+	first: ClipOperand;
+	second: ClipOperand;
+	/** For intersection and difference, the envelope of the entire first operand. */
+	firstBounds?: GeometryBounds;
+};
+
+/**
+ * Work that clips: it yields each clip it needs and is resumed with the
+ * result. Written so, one task's clips can run while another's do, and a
+ * caller that only has one clipper can still drive it step by step.
+ */
+export type ClipTask<Result> = Generator<ClipRequest, Result, BoundedClip>;
+
+/** Ask for one clip inside a task: `const result = yield* clipStep(...)`. */
+export function* clipStep(
+	operation: ClippingOperation,
+	first: ClipOperand,
+	second: ClipOperand,
+	firstBounds?: GeometryBounds,
+): Generator<ClipRequest, BoundedClip, BoundedClip> {
+	return yield { operation, first, second, firstBounds };
+}
+
+type Slot = {
+	worker?: Worker;
+	port?: MessagePort;
+	/** Registered geometries this slot's worker has been given. */
+	sent: Set<string>;
+	busy?: {
+		task: ClipTask<unknown>;
+		index: number;
+		requestId: number;
+		deadline: number;
+	};
+};
+
 export class BoundedClipper {
-	private worker?: Worker;
-	private port?: MessagePort;
+	private readonly slots: Slot[];
+	// Every worker raises this as it answers; the caller sleeps on it.
 	private readonly signal = new Int32Array(new SharedArrayBuffer(4));
 	// Kept here too, so a worker replaced after a timeout can be given them.
 	private readonly registered = new Map<string, MultiPolygon>();
-	private readonly sent = new Set<string>();
 	private nextRequestId = 0;
 
 	private readonly timeoutMs: number;
-	constructor(timeoutMs: number) {
+	/**
+	 * `threads` workers clip at once when work is run as tasks; each is
+	 * started only when first needed.
+	 */
+	constructor(timeoutMs: number, threads = 1) {
 		this.timeoutMs = timeoutMs;
+		this.slots = Array.from({ length: Math.max(1, threads) }, () => ({
+			sent: new Set<string>(),
+		}));
+	}
+
+	get threads() {
+		return this.slots.length;
 	}
 
 	/** Keep a geometry in the worker, to be named by `id` in later clips. */
 	register(id: string, geometry: MultiPolygon) {
 		this.registered.set(id, geometry);
-		this.sent.delete(id);
+		for (const slot of this.slots) slot.sent.delete(id);
 	}
 
-	private start() {
+	private start(slot: Slot) {
 		const { port1, port2 } = new MessageChannel();
-		this.worker = new Worker(WORKER, {
+		slot.worker = new Worker(WORKER, {
 			eval: true,
 			workerData: {
 				clipping: CLIPPING_MODULE,
@@ -226,17 +275,24 @@ export class BoundedClipper {
 			},
 			transferList: [port2],
 		});
-		this.worker.unref();
-		this.port = port1;
+		slot.worker.unref();
+		slot.port = port1;
 	}
 
-	clip(
-		operation: ClippingOperation,
-		first: ClipOperand,
-		second: ClipOperand,
-		/** For intersection and difference, the envelope of the entire first operand. */
-		firstBounds?: GeometryBounds,
-	): BoundedClip {
+	private stop(slot: Slot) {
+		void slot.worker?.terminate();
+		slot.port?.close();
+		slot.worker = undefined;
+		slot.port = undefined;
+		slot.sent.clear();
+	}
+
+	/**
+	 * Send a clip to a slot's worker, or answer it at once when it names a
+	 * geometry that was never registered.
+	 */
+	private send(slot: Slot, request: ClipRequest): BoundedClip | number {
+		const { operation, first, second, firstBounds } = request;
 		const operands = [first, second];
 		for (const operand of operands)
 			if (typeof operand === "string" && !this.registered.has(operand))
@@ -244,22 +300,21 @@ export class BoundedClipper {
 					status: "failed",
 					reason: `No geometry is registered as ${operand}.`,
 				};
-		if (!this.worker) this.start();
+		if (!slot.worker) this.start(slot);
 		// Many registered areas never need clipping. Send each only when a
 		// request uses it, including after a worker restart.
 		for (const operand of operands) {
-			if (typeof operand !== "string" || this.sent.has(operand)) continue;
-			this.port!.postMessage({
+			if (typeof operand !== "string" || slot.sent.has(operand)) continue;
+			slot.port!.postMessage({
 				register: {
 					id: operand,
 					geometry: this.registered.get(operand)!,
 				},
 			});
-			this.sent.add(operand);
+			slot.sent.add(operand);
 		}
 		const requestId = ++this.nextRequestId;
-		const deadline = performance.now() + this.timeoutMs;
-		this.port!.postMessage({
+		slot.port!.postMessage({
 			requestId,
 			operation,
 			first,
@@ -269,38 +324,156 @@ export class BoundedClipper {
 					? firstBounds
 					: undefined,
 		});
-		for (;;) {
-			// A notification is only a hint: the preceding request can notify
-			// after its response was already read. Reset before checking the
-			// queue so a response arriving between the check and wait wakes us.
-			Atomics.store(this.signal, 0, 0);
-			let received;
-			while ((received = receiveMessageOnPort(this.port!)?.message)) {
-				const response = received as { requestId: number } & (
-					{ geometry: MultiPolygon } | { error: string }
-				);
-				if (response.requestId !== requestId) continue;
-				return "error" in response
-					? { status: "failed", reason: response.error }
-					: { status: "clipped", geometry: response.geometry };
+		return requestId;
+	}
+
+	/**
+	 * Run tasks with up to `threads` clipping at once, and hand each result
+	 * to `consume` in the order the tasks came: the same calls, in the same
+	 * order, a loop running them one after another would make.
+	 */
+	run<Result>(
+		tasks: Iterable<ClipTask<Result>>,
+		consume: (result: Result, index: number) => void,
+	) {
+		const iterator = tasks[Symbol.iterator]();
+		let exhausted = false;
+		let started = 0;
+		let consumed = 0;
+		const finished = new Map<number, Result>();
+		const release = () => {
+			while (finished.has(consumed)) {
+				const result = finished.get(consumed)!;
+				finished.delete(consumed);
+				consume(result, consumed++);
 			}
-			const remaining = deadline - performance.now();
-			if (remaining <= 0) {
-				this.close();
-				return {
-					status: "failed",
-					reason: `Clipping did not finish within ${this.timeoutMs} ms.`,
+		};
+		// Step a task on with a clip's result until it needs a worker or ends.
+		const advance = (
+			slot: Slot,
+			task: ClipTask<Result>,
+			index: number,
+			step: IteratorResult<ClipRequest, Result>,
+		) => {
+			for (;;) {
+				if (step.done) {
+					finished.set(index, step.value);
+					return;
+				}
+				const sent = this.send(slot, step.value);
+				if (typeof sent !== "number") {
+					step = task.next(sent);
+					continue;
+				}
+				slot.busy = {
+					task: task as ClipTask<unknown>,
+					index,
+					requestId: sent,
+					deadline: performance.now() + this.timeoutMs,
 				};
+				return;
 			}
-			Atomics.wait(this.signal, 0, 0, remaining);
+		};
+		try {
+			for (;;) {
+				for (const slot of this.slots) {
+					while (!slot.busy && !exhausted) {
+						const next = iterator.next();
+						if (next.done) {
+							exhausted = true;
+							break;
+						}
+						const index = started++;
+						advance(slot, next.value, index, next.value.next());
+					}
+				}
+				release();
+				if (this.slots.every((slot) => !slot.busy)) {
+					if (exhausted) return;
+					continue;
+				}
+				// A raised flag is only a hint, and a worker raises it after
+				// it has posted: read it before looking, so a reply landing
+				// between the look and the wait makes the wait return at once.
+				const seen = Atomics.load(this.signal, 0);
+				let progressed = false;
+				let soonest = Infinity;
+				for (const slot of this.slots) {
+					const busy = slot.busy;
+					if (!busy) continue;
+					let answer: BoundedClip | undefined;
+					let received;
+					while (
+						!answer &&
+						(received = receiveMessageOnPort(slot.port!)?.message)
+					) {
+						const response = received as { requestId: number } & (
+							{ geometry: MultiPolygon } | { error: string }
+						);
+						if (response.requestId !== busy.requestId) continue;
+						answer =
+							"error" in response
+								? { status: "failed", reason: response.error }
+								: {
+										status: "clipped",
+										geometry: response.geometry,
+									};
+					}
+					if (!answer && performance.now() >= busy.deadline) {
+						this.stop(slot);
+						answer = {
+							status: "failed",
+							reason: `Clipping did not finish within ${this.timeoutMs} ms.`,
+						};
+					}
+					if (!answer) {
+						soonest = Math.min(soonest, busy.deadline);
+						continue;
+					}
+					progressed = true;
+					slot.busy = undefined;
+					const task = busy.task as ClipTask<Result>;
+					advance(slot, task, busy.index, task.next(answer));
+				}
+				if (!progressed)
+					Atomics.wait(
+						this.signal,
+						0,
+						seen,
+						Math.max(0, soonest - performance.now()),
+					);
+			}
+		} catch (error) {
+			// A task that threw leaves the others mid-clip; their workers
+			// would answer requests nobody reads.
+			for (const slot of this.slots)
+				if (slot.busy) {
+					slot.busy = undefined;
+					this.stop(slot);
+				}
+			throw error;
 		}
 	}
 
+	/** One clip, waited for. */
+	clip(
+		operation: ClippingOperation,
+		first: ClipOperand,
+		second: ClipOperand,
+		/** For intersection and difference, the envelope of the entire first operand. */
+		firstBounds?: GeometryBounds,
+	): BoundedClip {
+		let result: BoundedClip | undefined;
+		this.run([clipStep(operation, first, second, firstBounds)], (clip) => {
+			result = clip;
+		});
+		return result!;
+	}
+
 	close() {
-		void this.worker?.terminate();
-		this.port?.close();
-		this.worker = undefined;
-		this.port = undefined;
-		this.sent.clear();
+		for (const slot of this.slots) {
+			slot.busy = undefined;
+			this.stop(slot);
+		}
 	}
 }

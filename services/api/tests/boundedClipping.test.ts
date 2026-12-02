@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 import polygonClipping, { type MultiPolygon } from "polygon-clipping";
-import { BoundedClipper } from "@uk-data-atlas/geometry";
+import {
+	BoundedClipper,
+	type ClipTask,
+	clipStep,
+} from "@uk-data-atlas/geometry";
 
 const square = (west: number, east: number): MultiPolygon => [
 	[
@@ -187,6 +191,62 @@ test("trims a large operand to the small one's box without changing the result",
 		assert.ok(
 			inside.status === "clipped" &&
 				Math.abs(area(inside.geometry) - 0.75) < 1e-12,
+		);
+	} finally {
+		clipper.close();
+	}
+});
+
+test("runs tasks on several threads and hands results back in order", () => {
+	function* task(index: number): ClipTask<string> {
+		// Tasks of different lengths, so they finish out of order.
+		let width = 0;
+		for (let step = 0; step <= index % 3; step += 1) {
+			const clipped = yield* clipStep(
+				"intersection",
+				square(0, 2 + index),
+				square(1, 3 + index + step),
+			);
+			if (clipped.status !== "clipped") return clipped.reason;
+			width =
+				clipped.geometry[0]![0]![1]![0] -
+				clipped.geometry[0]![0]![0]![0];
+		}
+		return `${index}:${width}`;
+	}
+	const run = (threads: number) => {
+		const clipper = new BoundedClipper(10_000, threads);
+		const results: string[] = [];
+		try {
+			clipper.run(
+				Array.from({ length: 12 }, (_, index) => task(index)),
+				(result, index) => results.push(`${index}=${result}`),
+			);
+		} finally {
+			clipper.close();
+		}
+		return results;
+	};
+	const serial = run(1);
+	assert.equal(serial.length, 12);
+	assert.deepEqual(run(3), serial);
+});
+
+test("a task that throws stops the run", () => {
+	const clipper = new BoundedClipper(10_000, 2);
+	function* failing(): ClipTask<number> {
+		yield* clipStep("intersection", square(0, 2), square(1, 3));
+		throw new Error("task failed");
+	}
+	try {
+		assert.throws(
+			() => clipper.run([failing(), failing()], () => {}),
+			/task failed/,
+		);
+		// The clipper still serves clips afterwards.
+		assert.equal(
+			clipper.clip("intersection", square(0, 2), square(1, 3)).status,
+			"clipped",
 		);
 	} finally {
 		clipper.close();
