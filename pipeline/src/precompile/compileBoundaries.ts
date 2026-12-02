@@ -1,7 +1,7 @@
 /**
  * Simplifies the two releases the shared-arc tiler cannot draw, writing their
  * TopoJSON into data/build/website-boundaries for `boundary-tiles` to draw
- * as polygons (see `COMPILED_POLYGON_RELEASES`). Every other release is drawn
+ * as polygons (see `NON_COVERAGE_RELEASES`). Every other release is drawn
  * from the geometry store, and every release's properties sidecar is built by
  * `boundary-properties`, so nothing else reads a TopoJSON asset.
  *
@@ -33,7 +33,7 @@ import {
 	shouldCompile,
 	writeAtomically,
 } from "../geographies/boundaryBuildFiles.ts";
-import { COMPILED_POLYGON_RELEASES } from "../geographies/polygonReleases.ts";
+import { NON_COVERAGE_RELEASES } from "../geographies/nonCoverageReleases.ts";
 export {
 	PROPERTIES_FILENAME,
 	releaseSources,
@@ -88,9 +88,9 @@ export async function compileBoundaryAssets(
 ): Promise<void> {
 	const startedAt = performance.now();
 	const sources = releaseSources(outputDirectory).filter(
-		({ label }) => label in COMPILED_POLYGON_RELEASES,
+		({ label }) => label in NON_COVERAGE_RELEASES,
 	);
-	const missing = Object.keys(COMPILED_POLYGON_RELEASES).filter(
+	const missing = Object.keys(NON_COVERAGE_RELEASES).filter(
 		(label) => !sources.some((source) => source.label === label),
 	);
 	if (missing.length > 0)

@@ -7,6 +7,7 @@ import { TOPOLOGY_METHOD } from "@uk-data-atlas/geometry/tiles";
 import type { TierGeometry } from "@uk-data-atlas/geometry/tiles";
 import { releaseKey } from "@uk-data-atlas/geography";
 import { sha256 } from "@uk-data-atlas/artifacts";
+import { NON_COVERAGE_RELEASES } from "../geographies/nonCoverageReleases.ts";
 import {
 	buildFullDetailParquet,
 	GEOJSON_TIERS,
@@ -141,6 +142,7 @@ export const compileMapResource = (
 		attribution: attributionText,
 		names,
 		gzip: gzipSync,
+		overlappingEdges: NON_COVERAGE_RELEASES[name],
 		retainTiers: false,
 		onTier: compileDownloads,
 	});
