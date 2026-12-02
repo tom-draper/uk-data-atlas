@@ -2,6 +2,14 @@
 	"schemaVersion": 1,
 	"waivers": [
 		{
+			"check": "geometry-servable",
+			"reason": "The ONS Postcode Directory provides postcode locations. District and sector releases group those locations for lookup and conversion, and the directory supplies no district or sector boundary polygons.",
+			"resources": [
+				"boundary-releases/postcodeDistrict/2026-08-gb-onspd",
+				"boundary-releases/postcodeSector/2026-08-gb-onspd"
+			]
+		},
+		{
 			"check": "targets-present",
 			"reason": "S01010206 (Petershill - 04) and S01010226 (Sighthill - 02), Glasgow, hold no residents: their population in the atlas is 0, so the postcode overlap has nothing to share between 2022 data zones.",
 			"resources": [
