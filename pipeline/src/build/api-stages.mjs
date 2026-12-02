@@ -881,7 +881,7 @@ export const apiStages = [
 			"dataset-cache",
 			"assemble-atlas",
 			"api-datasets",
-			"boundaries",
+			"boundary-properties",
 			"boundary-registry",
 			"geometry-store",
 			"named-locations",
