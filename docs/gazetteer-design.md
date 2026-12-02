@@ -230,7 +230,7 @@ numerator and denominator for the latter. That is the one manifest field
 
 ## 8. Phase 0 measurements (historical)
 
-Measured from real UK boundaries with `scripts/gazetteer-phase0.ts` before
+Measured from real UK boundaries with `scripts/gazetteer-phase0.ts` (since removed) before
 anything shipped. They settled the build-time crosswalk decision:
 
 | Artifact                                             | Ships?          | Size (gz)                     |
