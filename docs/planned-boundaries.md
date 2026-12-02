@@ -16,8 +16,8 @@ when the published release it merges (`basedOn`) is registered.
 A release is declared only from an order that has been made and is published
 on legislation.gov.uk. Draft orders, consultations, proposals and announcements
 do not qualify. The release carries the citation in `legislation` (title, SI
-number, URL, date made, date in force), and the API returns it in the
-release's metadata.
+number, URL, date made, date the new areas take effect), and the API returns it
+in the release's metadata.
 
 ## Surrey, April 2027
 
@@ -25,8 +25,11 @@ release's metadata.
 
 - Order: The Surrey (Structural Changes) Order 2026, SI 2026/264,
   <https://www.legislation.gov.uk/uksi/2026/264/contents/made>
-- Made 9 March 2026. The new councils take office on 1 April 2027, when the
-  county and its eleven districts are abolished.
+- Made 9 March 2026 and in force from 10 March 2026. The new councils sit as
+  shadow authorities until 1 April 2027, when they become local authorities
+  and the county and its eleven districts are abolished.
+- Article 2 lists each council's districts; articles 4 and 5 constitute East
+  and West Surrey from them. No district is split.
 - Based on `localAuthority/2026-05-uk-bgc`.
 
 | Provisional code      | Council     | Article | Districts merged (May 2026 codes)                                                                                            |
