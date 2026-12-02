@@ -212,7 +212,6 @@ async function main() {
 		for (const f of failures) console.error("  ERROR:", f.reason);
 		process.exit(1);
 	}
-	atlasAssets.releaseBoundaryReads();
 	const regional = CATALOGUE_DATASET_DEFINITIONS.flatMap(
 		(definition, index) =>
 			definition.payload?.regionChunks?.kind === "regional"
@@ -250,7 +249,7 @@ async function main() {
 		artifacts: {
 			atlasAssets: {
 				inputs: atlasAssets.recordedBoundaryInputs,
-				lookupInputs: atlasAssets.recordedLookupInputs,
+				gazetteerInputs: atlasAssets.recordedGazetteerInputs,
 				outputs: {
 					gazetteerCore: (await gazetteerCore).compiled,
 					matchIndex: await matchIndex,

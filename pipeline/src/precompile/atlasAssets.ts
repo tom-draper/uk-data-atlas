@@ -1,17 +1,12 @@
-import { existsSync } from "fs";
+import { readFile } from "fs/promises";
 import { join, relative } from "path";
 import {
 	parseBoundaryWardToLad,
 	parseParishLadMappings,
 } from "@uk-data-atlas/geography";
-import {
-	loadGazetteerCore,
-	sourceDir,
-	type GazetteerCore,
-} from "@uk-data-atlas/datasets";
+import type { GazetteerCore } from "@uk-data-atlas/datasets";
 import { loadMatchIndex } from "../gazetteer/matchIndex.ts";
-import { PLACE_LOOKUPS } from "@uk-data-atlas/datasets";
-import { buildLog, msSince } from "@uk-data-atlas/atlas-db";
+import { artifactDirectory, buildLog, msSince } from "@uk-data-atlas/atlas-db";
 import {
 	fileSnapshots,
 	fileStamp,
@@ -20,14 +15,13 @@ import {
 } from "./cache.ts";
 import { OUT_DIR, out, outputMatches } from "./websiteOutput.ts";
 import { readAtlasLookup } from "../atlas/atlasLookups.ts";
-import { BOUNDARY_DATA, ROOT, SOURCE_DATA } from "./paths.ts";
-import { readBoundaryAsset } from "./sources/read.ts";
+import { BOUNDARY_PROPERTIES, ROOT } from "./paths.ts";
 import type { ReuseContext } from "./types.ts";
 import { readJson } from "../lib/json.ts";
 
 /**
- * Compiles the gazetteer core and the upload match index from the boundary
- * releases, or reuses them when no boundary file has changed.
+ * Publishes the gazetteer core the API built, and compiles the upload match
+ * index from the boundary properties, or reuses both when neither changed.
  *
  * The returned promises are already running. The caller settles them together
  * with the datasets, so a failure in one is reported alongside the others.
@@ -36,30 +30,19 @@ export async function compileAtlasAssets({
 	canReuse,
 	existingManifest,
 }: ReuseContext) {
-	const boundaryDirectory = join(BOUNDARY_DATA, "boundaries");
+	const boundaryDirectory = join(BOUNDARY_PROPERTIES, "boundaries");
 	const boundaryInputs = await fileSnapshots(boundaryDirectory);
-	const lookupInputs = await Promise.all(
-		PLACE_LOOKUPS.map(async ({ lookup, file }) => {
-			const input = sourceDir("lookups", lookup, file);
-			const compiled = join(BOUNDARY_DATA, input);
-			const path = existsSync(compiled)
-				? compiled
-				: join(SOURCE_DATA, input);
-			return { path: relative(ROOT, path), ...(await fileStamp(path)) };
-		}),
+	// One gazetteer, built by the API from the areas it serves.
+	const apiGazetteer = join(
+		artifactDirectory(ROOT),
+		"source-data/gazetteer.core.json",
 	);
-	// The gazetteer, mappings and upload index all traverse overlapping boundary
-	// releases. Share each raw asset for this build; each loader still owns its
-	// decoded representation, so their contracts and mutations remain isolated.
-	const boundaryReads = new Map<string, Promise<string>>();
-	const readBoundaryOnce = (path: string) => {
-		let content = boundaryReads.get(path);
-		if (!content) {
-			content = readBoundaryAsset(path);
-			boundaryReads.set(path, content);
-		}
-		return content;
-	};
+	const gazetteerInputs = [
+		{
+			path: relative(ROOT, apiGazetteer),
+			...(await fileStamp(apiGazetteer)),
+		},
+	];
 	const cachedAtlasAssets = existingManifest.artifacts?.atlasAssets;
 	const hasBoundaryContentHashes =
 		cachedAtlasAssets?.inputs.every(
@@ -70,13 +53,13 @@ export async function compileAtlasAssets({
 		canReuse &&
 		cachedAtlasAssets &&
 		hasBoundaryContentHashes &&
-		cachedAtlasAssets.lookupInputs !== undefined &&
-		cachedAtlasAssets.lookupInputs.every(
+		cachedAtlasAssets.gazetteerInputs !== undefined &&
+		cachedAtlasAssets.gazetteerInputs.every(
 			(snapshot) => typeof snapshot.sha256 === "string",
 		) &&
 		(await sameFileSnapshots(
-			cachedAtlasAssets.lookupInputs,
-			lookupInputs,
+			cachedAtlasAssets.gazetteerInputs,
+			gazetteerInputs,
 			ROOT,
 		)) &&
 		(await sameFileSnapshots(
@@ -100,7 +83,7 @@ export async function compileAtlasAssets({
 				),
 				compiled: cachedAtlasAssets.outputs.gazetteerCore,
 			})
-		: loadGazetteerCore(readBoundaryOnce, buildLog).then(async (data) => {
+		: readJson<GazetteerCore>(apiGazetteer).then(async (data) => {
 				const compiled = await out("gazetteer.core", data);
 				buildLog.artifact("gazetteer", "gazetteer.core.json", {
 					status: "compiled",
@@ -127,7 +110,11 @@ export async function compileAtlasAssets({
 					const compiled = await out(
 						"gazetteer.matchindex",
 						await loadMatchIndex(
-							readBoundaryOnce,
+							(path) =>
+								readFile(
+									join(BOUNDARY_PROPERTIES, path),
+									"utf8",
+								),
 							wardToLad,
 							parishParents,
 						),
@@ -160,20 +147,18 @@ export async function compileAtlasAssets({
 				sha256: cachedAtlasAssets.inputs[index]!.sha256,
 			}))
 		: await snapshotFileContents(boundaryInputs, boundaryDirectory);
-	const recordedLookupInputs = canReuseAtlasAssets
-		? lookupInputs.map((snapshot, index) => ({
+	const recordedGazetteerInputs = canReuseAtlasAssets
+		? gazetteerInputs.map((snapshot, index) => ({
 				...snapshot,
-				sha256: cachedAtlasAssets.lookupInputs![index]!.sha256,
+				sha256: cachedAtlasAssets.gazetteerInputs![index]!.sha256,
 			}))
-		: await snapshotFileContents(lookupInputs, ROOT);
+		: await snapshotFileContents(gazetteerInputs, ROOT);
 
 	return {
 		gazetteerCore,
 		boundaryMappings,
 		matchIndex,
 		recordedBoundaryInputs,
-		recordedLookupInputs,
-		/** Drops the shared boundary reads once nothing else will want them. */
-		releaseBoundaryReads: () => boundaryReads.clear(),
+		recordedGazetteerInputs,
 	};
 }

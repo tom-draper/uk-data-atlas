@@ -20,7 +20,6 @@ const paths = await vi.hoisted(async () => {
 		ROOT: root,
 		SOURCE_DATA: join(root, "data/source"),
 		COMPILED_DATASETS: join(root, "data/build/datasets"),
-		BOUNDARY_DATA: join(root, "data/build/website-boundaries"),
 		COMPILED: join(root, "data/build"),
 	};
 });

@@ -837,12 +837,13 @@ test("website dataset key tracks declared file presence without hashing its cont
 	);
 	current = cache();
 	assert.notEqual(current.lookup(stage, []), null);
+	// The gazetteer is read from api-datasets, which tracks its lookups.
 	write(
 		`data/source/${sourceDir("lookups", "local-authority-to-region/2025-04-en/LAD25_RGN25_EN_LU_v2.geojson")}`,
 		"gazetteer lookup",
 	);
 	current = cache();
-	assert.equal(current.lookup(stage, []), null);
+	assert.notEqual(current.lookup(stage, []), null);
 });
 
 test("dataset updates leave boundary tiles and postcodes cached", async () => {
@@ -954,7 +955,7 @@ test("area, geometry and atlas stages track raw sources for their consumers", as
 	assert.ok(
 		stages
 			.find(({ name }) => name === "api-datasets")
-			?.dependencies.includes("boundaries"),
+			?.dependencies.includes("geometry-store"),
 	);
 	let current = cache();
 	for (const entry of stages) {

@@ -90,6 +90,8 @@ export const websiteStages = [
 			"assemble-atlas",
 			"website-tiles",
 			"website-lookups",
+			"api-datasets",
+			"boundary-properties",
 		],
 		[
 			"--import",

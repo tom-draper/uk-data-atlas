@@ -7,10 +7,6 @@ import {
 	sourceInput,
 } from "../../../packages/datasets/src/declaration/sources.ts";
 import { PLACE_LOOKUPS } from "../../../packages/datasets/src/data/gazetteer/places.ts";
-import {
-	BOUNDARY_CATALOG,
-	propertiesAsset,
-} from "../../../packages/datasets/src/data/boundaries/catalog.ts";
 
 const sheetInputs = new Set([
 	"xlsxSheet",
@@ -330,20 +326,6 @@ const gazetteerLookupInputs = PLACE_LOOKUPS.map(({ lookup, file }) =>
 	sourceDir("lookups", lookup, file),
 );
 
-const websiteFallbackBoundaryInputs = Object.values(BOUNDARY_CATALOG).flatMap(
-	({ vintages }) =>
-		Object.values(vintages).flatMap((asset) => {
-			const topology = asset
-				.split("?")[0]
-				.replace(/^\/data\//, "")
-				.replace(/\.pmtiles$/, ".topojson");
-			const properties = propertiesAsset(asset)
-				.split("?")[0]
-				.replace(/^\/data\//, "");
-			return [topology, properties];
-		}),
-);
-
 // The archives of the nation census tables, which `censusNationTables.ts` reads.
 const CENSUS_NATION_ARCHIVES = {
 	"census-2022-scotland-data-zone": ["Datazone2022.zip"],
@@ -496,8 +478,6 @@ const websiteDatasetInputs = (root) => {
 		return {
 			paths: [
 				...metadata,
-				...websiteFallbackBoundaryInputs,
-				...gazetteerLookupInputs,
 				sourceDir(
 					"road-collisions",
 					"dft-road-casualty-statistics-collision-provisional-2025.csv",
