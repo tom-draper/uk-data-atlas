@@ -7,6 +7,27 @@ import { compileRelationshipCandidates } from "../../src/relationships/relations
 import type { AreaReleaseArtifact } from "@uk-data-atlas/areas";
 import type { PropertyCrosswalkAdapter } from "@uk-data-atlas/relationships";
 
+test("postcode directory releases have no boundary fields to scan", () => {
+	const root = mkdtempSync(join(tmpdir(), "uk-data-atlas-api-"));
+	try {
+		const artifacts = ["postcodeDistrict", "postcodeSector"].map(
+			(geography) => ({
+				...wardArtifact([{ code: "SW1A", name: "SW1A" }]),
+				geography,
+				boundaryRelease: "2026-08-gb-onspd",
+				codeProperty: "code",
+				nameProperty: "name",
+			}),
+		);
+		assert.deepEqual(
+			compileRelationshipCandidates(root, artifacts).candidates,
+			[],
+		);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
 test("recognizes only the configured release for an authoritative parent field", () => {
 	const root = mkdtempSync(join(tmpdir(), "uk-data-atlas-api-"));
 	try {
