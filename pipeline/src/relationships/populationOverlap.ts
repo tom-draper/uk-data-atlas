@@ -20,7 +20,10 @@ import { multiPolygonAreaM2 } from "@uk-data-atlas/geometry/tiles";
 import {
 	BoundedClipper,
 	BOUNDED_CLIPPING_VERSION,
+	type ClipTask,
+	clipStep,
 } from "@uk-data-atlas/geometry";
+import { clipThreads } from "./clipThreads.ts";
 import { csvFields } from "@uk-data-atlas/artifacts";
 import type { PopulationOverlapCrosswalkAdapter } from "@uk-data-atlas/relationships";
 import type {
@@ -179,7 +182,7 @@ export const compilePopulationOverlapCrosswalk = (
 			bounds: sources.geometries.get(value)!.bounds,
 		})),
 	);
-	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS);
+	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS, clipThreads());
 	const containsBox = new Map<string, ReturnType<typeof boxContainment>>();
 	const register = (key: string, area: AreaGeometry) => {
 		const coordinates = areaMultiPolygon(area);
@@ -198,12 +201,14 @@ export const compilePopulationOverlapCrosswalk = (
 
 	// A failed clip is retried at a millimetre's precision; a registered
 	// operand is rounded by clipping the rounded block against it.
-	const intersectionAreaM2 = (
+	function* intersectionAreaM2(
 		block: MultiPolygon,
 		areaM2: number,
 		bounds: AreaGeometry["bounds"],
 		other: string,
-	): { geometry: MultiPolygon; areaM2: number } | { reason: string } => {
+	): ClipTask<
+		{ geometry: MultiPolygon; areaM2: number } | { reason: string }
+	> {
 		const containment = containsBox.get(other)!(bounds);
 		// The clipper still has to merge overlapping pieces of a multipart block.
 		if (
@@ -213,11 +218,11 @@ export const compilePopulationOverlapCrosswalk = (
 		)
 			return { geometry: block, areaM2 };
 		if (containment === "outside") return { geometry: [], areaM2: 0 };
-		const first = clipper.clip("intersection", block, other, bounds);
+		const first = yield* clipStep("intersection", block, other, bounds);
 		const clipped =
 			first.status === "clipped"
 				? first
-				: clipper.clip(
+				: yield* clipStep(
 						"intersection",
 						roundedMultiPolygon(block, RETRY_PRECISION),
 						other,
@@ -233,7 +238,7 @@ export const compilePopulationOverlapCrosswalk = (
 							? `${first.reason} Retried at 1e-8 degrees: ${clipped.status === "failed" ? clipped.reason : ""}`
 							: "",
 				};
-	};
+	}
 
 	const sourcePopulation = new Map<string, number>();
 	const pairPopulation = new Map<string, Map<string, number>>();
@@ -241,69 +246,93 @@ export const compilePopulationOverlapCrosswalk = (
 		[];
 	let blockPopulation = 0;
 	let outsidePopulation = 0;
+	const sortedBlocks = [...blocks.geometries].sort(([left], [right]) =>
+		left.localeCompare(right),
+	);
+	// One task per block: where its people fall, committed in block order.
+	function* placeBlock(
+		block: AreaGeometry,
+		count: number,
+	): ClipTask<
+		| { failure: string }
+		| {
+				placed: number;
+				blockSources: Map<string, number>;
+				blockPairs: Map<string, Map<string, number>>;
+		  }
+	> {
+		const blockGeometry = areaMultiPolygon(block);
+		const blockSources = new Map<string, number>();
+		const blockPairs = new Map<string, Map<string, number>>();
+		let placed = 0;
+		for (const sourceCode of sourceIndex.query(block.bounds)) {
+			const source = sources.geometries.get(sourceCode)!;
+			if (!boundsIntersect(block.bounds, source.bounds)) continue;
+			const inSource = yield* intersectionAreaM2(
+				blockGeometry,
+				block.areaM2,
+				block.bounds,
+				`source/${sourceCode}`,
+			);
+			if ("reason" in inSource) return { failure: inSource.reason };
+			if (inSource.areaM2 <= 0) continue;
+			const share = Math.min(1, inSource.areaM2 / block.areaM2);
+			placed += share;
+			blockSources.set(sourceCode, count * share);
+			const pieceBounds = boundsOf(inSource.geometry);
+			for (const targetCode of keptTargets.get(sourceCode)!.keys()) {
+				const target = targets.geometries.get(targetCode)!;
+				if (!boundsIntersect(pieceBounds, target.bounds)) continue;
+				const inPair = yield* intersectionAreaM2(
+					inSource.geometry,
+					inSource.areaM2,
+					pieceBounds,
+					`target/${targetCode}`,
+				);
+				if ("reason" in inPair) return { failure: inPair.reason };
+				if (inPair.areaM2 <= 0) continue;
+				const byTarget =
+					blockPairs.get(sourceCode) ?? new Map<string, number>();
+				byTarget.set(
+					targetCode,
+					(byTarget.get(targetCode) ?? 0) +
+						count * Math.min(1, inPair.areaM2 / block.areaM2),
+				);
+				blockPairs.set(sourceCode, byTarget);
+			}
+		}
+		return { placed, blockSources, blockPairs };
+	}
+	function* tasks() {
+		for (const [blockCode, block] of sortedBlocks) {
+			const count = population.get(blockCode)!;
+			yield count === 0 || block.areaM2 <= 0
+				? (function* (): ReturnType<typeof placeBlock> {
+						return {
+							placed: 0,
+							blockSources: new Map(),
+							blockPairs: new Map(),
+						};
+					})()
+				: placeBlock(block, count);
+		}
+	}
 	try {
-		for (const [blockCode, block] of [...blocks.geometries].sort(
-			([left], [right]) => left.localeCompare(right),
-		)) {
+		clipper.run(tasks(), (placement, index) => {
+			const [blockCode, block] = sortedBlocks[index]!;
 			const count = population.get(blockCode)!;
 			blockPopulation += count;
-			if (count === 0 || block.areaM2 <= 0) continue;
-			const blockGeometry = areaMultiPolygon(block);
-			const blockSources = new Map<string, number>();
-			const blockPairs = new Map<string, Map<string, number>>();
-			let placed = 0;
-			let failure: string | undefined;
-			for (const sourceCode of sourceIndex.query(block.bounds)) {
-				const source = sources.geometries.get(sourceCode)!;
-				if (!boundsIntersect(block.bounds, source.bounds)) continue;
-				const inSource = intersectionAreaM2(
-					blockGeometry,
-					block.areaM2,
-					block.bounds,
-					`source/${sourceCode}`,
-				);
-				if ("reason" in inSource) {
-					failure = inSource.reason;
-					break;
-				}
-				if (inSource.areaM2 <= 0) continue;
-				const share = Math.min(1, inSource.areaM2 / block.areaM2);
-				placed += share;
-				blockSources.set(sourceCode, count * share);
-				const pieceBounds = boundsOf(inSource.geometry);
-				for (const targetCode of keptTargets.get(sourceCode)!.keys()) {
-					const target = targets.geometries.get(targetCode)!;
-					if (!boundsIntersect(pieceBounds, target.bounds)) continue;
-					const inPair = intersectionAreaM2(
-						inSource.geometry,
-						inSource.areaM2,
-						pieceBounds,
-						`target/${targetCode}`,
-					);
-					if ("reason" in inPair) {
-						failure = inPair.reason;
-						break;
-					}
-					if (inPair.areaM2 <= 0) continue;
-					const byTarget =
-						blockPairs.get(sourceCode) ?? new Map<string, number>();
-					byTarget.set(
-						targetCode,
-						(byTarget.get(targetCode) ?? 0) +
-							count * Math.min(1, inPair.areaM2 / block.areaM2),
-					);
-					blockPairs.set(sourceCode, byTarget);
-				}
-				if (failure) break;
-			}
-			if (failure) {
+			if (count === 0 || block.areaM2 <= 0) return;
+			if ("failure" in placement) {
+				const failure = placement.failure;
 				unmeasuredBlocks.push({
 					code: blockCode,
 					population: count,
 					reason: failure,
 				});
-				continue;
+				return;
 			}
+			const { placed, blockSources, blockPairs } = placement;
 			// Boundary overlaps can put more than one block's population in the
 			// source set. Share that block proportionally and commit only after all
 			// its intersections have succeeded.
@@ -324,7 +353,7 @@ export const compilePopulationOverlapCrosswalk = (
 				pairPopulation.set(sourceCode, totals);
 			}
 			outsidePopulation += count * Math.max(0, 1 - placed);
-		}
+		});
 	} finally {
 		clipper.close();
 	}

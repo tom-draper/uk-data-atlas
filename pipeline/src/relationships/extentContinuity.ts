@@ -4,6 +4,7 @@ import type { AreaLookup } from "@uk-data-atlas/areas";
 import {
 	BoundedClipper,
 	BOUNDED_CLIPPING_VERSION,
+	type ClipTask,
 } from "@uk-data-atlas/geometry";
 import {
 	CrosswalkSpatialIndex,
@@ -21,6 +22,7 @@ import {
 	claimedDifference,
 	measure,
 } from "./extentContinuityMeasure.ts";
+import { clipThreads } from "./clipThreads.ts";
 
 // Every pair measured so far clips in under three seconds; a clip that runs
 // this long has hit polygon-clipping's non-terminating case. Each one costs
@@ -31,6 +33,17 @@ const indexAreas = (areas: Array<[string, AreaGeometry]>) =>
 	new CrosswalkSpatialIndex(
 		areas.map((area) => ({ value: area, bounds: area[1].bounds })),
 	);
+
+/**
+ * Each item's task, made only as it is started: a finished generator keeps
+ * its locals, so a list of them would hold every geometry they copied.
+ */
+function* lazily<Item, Result>(
+	items: Item[],
+	task: (item: Item) => ClipTask<Result>,
+) {
+	for (const item of items) yield task(item);
+}
 
 /** The rule a crosswalk's same-code differences were judged by, for the cache. */
 export const DIFFERENCE_RULE = "claimed-by-another-area" as const;
@@ -172,31 +185,48 @@ export const compileExtentContinuityCrosswalk = (
 	let targetIndex: ReturnType<typeof indexAreas> | undefined;
 	let recoded: Continuity["recoded"];
 	let continuousCount = 0;
-	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS);
+	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS, clipThreads());
+	const shared = sourceGeometries.flatMap(([code, source]) => {
+		const target = targets.geometries.get(code);
+		return target && targetAreas?.has(code)
+			? [{ code, source, target }]
+			: [];
+	});
+	function* judge({
+		code,
+		source,
+		target,
+	}: (typeof shared)[number]): ClipTask<{
+		measured: Measured | { reason: string };
+		claimed?: number | { reason: string };
+	}> {
+		const measured = yield* measure(source, target);
+		if ("reason" in measured) return { measured };
+		if (measured.widestDifferenceM < adapter.sliverWidthM / 2)
+			return { measured };
+		// Judge the difference by the land another area holds, not by
+		// coast one outline draws and the other does not.
+		const claimed = yield* claimedDifference(
+			code,
+			source,
+			target,
+			(sourceIndex ??= indexAreas(sourceGeometries)),
+			(targetIndex ??= indexAreas(targetGeometries)),
+		);
+		return { measured, claimed };
+	}
 	try {
-		for (const [code, source] of sourceGeometries) {
-			const target = targets.geometries.get(code);
-			if (!target || !targetAreas?.has(code)) continue;
+		clipper.run(lazily(shared, judge), ({ measured, claimed }, index) => {
+			const { code } = shared[index]!;
 			sharedCodeCount += 1;
-			const measured = measure(clipper, source, target);
 			if ("reason" in measured) {
 				unmeasured.push({ code, reason: measured.reason });
-				continue;
+				return;
 			}
-			if (measured.widestDifferenceM >= adapter.sliverWidthM / 2) {
-				// Judge the difference by the land another area holds, not
-				// by coast one outline draws and the other does not.
-				const claimed = claimedDifference(
-					clipper,
-					code,
-					source,
-					target,
-					(sourceIndex ??= indexAreas(sourceGeometries)),
-					(targetIndex ??= indexAreas(targetGeometries)),
-				);
+			if (claimed !== undefined) {
 				if (typeof claimed !== "number") {
 					unmeasured.push({ code, reason: claimed.reason });
-					continue;
+					return;
 				}
 				const judged = { ...measured, claimedDifferenceM: claimed };
 				if (claimed >= adapter.sliverWidthM / 2) {
@@ -215,13 +245,13 @@ export const compileExtentContinuityCrosswalk = (
 							match: "same-code",
 							...measured,
 						});
-					continue;
+					return;
 				}
 				records.push(record(code, code, "same-code", judged));
-				continue;
+				return;
 			}
 			records.push(record(code, code, "same-code", measured));
-		}
+		});
 		continuousCount = records.length;
 		recoded = compareRecoded(
 			clipper,
@@ -357,20 +387,29 @@ const compareRecoded = (
 		reason: string;
 	}> = [];
 	const introducedIndex = indexAreas(introduced);
-	for (const [code, source] of retired) {
-		for (const [candidate, target] of introducedIndex.query(
-			source.bounds,
-		)) {
-			if (
-				Math.min(source.areaM2, target.areaM2) /
-					Math.max(source.areaM2, target.areaM2) <
-				MINIMUM_AREA_RATIO
+	const pairs = retired.flatMap(([code, source]) =>
+		introducedIndex
+			.query(source.bounds)
+			.filter(
+				([, target]) =>
+					Math.min(source.areaM2, target.areaM2) /
+						Math.max(source.areaM2, target.areaM2) >=
+					MINIMUM_AREA_RATIO,
 			)
-				continue;
-			const measured = measure(clipper, source, target);
+			.map(([candidate, target]) => ({
+				code,
+				candidate,
+				source,
+				target,
+			})),
+	);
+	clipper.run(
+		lazily(pairs, ({ source, target }) => measure(source, target)),
+		(measured, index) => {
+			const { code, candidate } = pairs[index]!;
 			if ("reason" in measured) {
 				unmeasured.push({ code, candidate, reason: measured.reason });
-				continue;
+				return;
 			}
 			if (measured.widestDifferenceM <= widthCeilingM) {
 				within.set(code, [
@@ -387,8 +426,8 @@ const compareRecoded = (
 				if (realignedEnough(measured))
 					close.push({ code, candidate, ...measured });
 			}
-		}
-	}
+		},
+	);
 	// A pair is realigned only where neither side has a match within noise,
 	// and each is the other's only close pair.
 	const count = (codes: string[]) =>
