@@ -31,7 +31,7 @@ const fixture = () => {
 	const database = new DatabaseSync(":memory:");
 	database.exec(`
 		CREATE TABLE weight_basis (id TEXT PRIMARY KEY);
-		CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT, inventory_position INTEGER);
+		CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT, inventory_position INTEGER, planned INTEGER NOT NULL DEFAULT 0);
 		CREATE TABLE area (id INTEGER PRIMARY KEY, code TEXT);
 		CREATE TABLE area_version (id INTEGER PRIMARY KEY, area_id INTEGER, release_id INTEGER, name TEXT, in_inventory INTEGER NOT NULL DEFAULT 1);
 		CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, slug TEXT, method TEXT, purpose TEXT, from_release_id INTEGER, to_release_id INTEGER);
@@ -40,7 +40,7 @@ const fixture = () => {
 		CREATE TABLE crosswalk_source (crosswalk_id INTEGER, from_version_id INTEGER, coverage REAL);
 		CREATE TABLE conversion_error (method TEXT, basis_id TEXT, measure_class TEXT, factor REAL);
 		INSERT INTO weight_basis VALUES ('area'), ('population'), ('households'), ('dwellings'), ('postcodes');
-		INSERT INTO area_release VALUES
+		INSERT INTO area_release (id, geography, release, inventory_position) VALUES
 		  (1, 'ward', '2011', 3), (2, 'ward', '2018', 2), (3, 'ward', '2026', 1),
 		  (4, 'localAuthority', '2023', 5), (5, 'localAuthority', '2026', 4),
 		  (6, 'constituency', '2010', 7), (7, 'constituency', '2024', 6);
@@ -142,6 +142,26 @@ describe("writeCrosswalkChains", () => {
 					.get() as { n: number }
 			).n,
 		);
+	});
+
+	test("a planned release is neither the current release nor chained from", () => {
+		const database = fixture();
+		database.exec(`
+			INSERT INTO area_release VALUES (8, 'localAuthority', '2027-planned', 0, 1);
+			INSERT INTO area VALUES (14, 'PLANNED-LA');
+			INSERT INTO area_version (id, area_id, release_id, name) VALUES (15, 14, 8, 'Planned LA');
+			INSERT INTO crosswalk VALUES (4, 'la-2026-to-2027-planned', 'official-lookup', NULL, 5, 8);
+			INSERT INTO crosswalk_edge VALUES (4, 9, 15, 3, NULL);
+		`);
+		const summary = writeCrosswalkChains(database, IdRegistries.memory());
+		assert.deepEqual(
+			all(
+				database,
+				"SELECT f.release AS from_release, t.release AS to_release FROM crosswalk_chain c JOIN area_release f ON f.id = c.from_release_id JOIN area_release t ON t.id = c.to_release_id WHERE f.geography = 'localAuthority'",
+			),
+			[{ from_release: "2023", to_release: "2026" }],
+		);
+		assert.equal(summary.chains, written().summary.chains);
 	});
 
 	test("weights multiply along the route and add across branches", () => {

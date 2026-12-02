@@ -147,11 +147,14 @@ const readFactors = (database: DatabaseSync) =>
 		).map((row) => [`${row.method}|${row.basis}`, row.factor]),
 	);
 
-/** The releases of each geography, current first. */
+/**
+ * The releases of each geography, current first. A planned release is left
+ * out: it is neither the current release nor one to carry forward from.
+ */
 const releasesByGeography = (database: DatabaseSync) => {
 	const rows = database
 		.prepare(
-			"SELECT id, geography, release FROM area_release ORDER BY geography, inventory_position",
+			"SELECT id, geography, release FROM area_release WHERE NOT planned ORDER BY geography, inventory_position",
 		)
 		.all() as Array<{ id: number; geography: string; release: string }>;
 	const grouped = new Map<string, typeof rows>();
