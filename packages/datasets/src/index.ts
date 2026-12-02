@@ -167,6 +167,7 @@ export * from "./declaration/yearParts.ts";
 export * from "./helpers/datasetAggregation/deprivation.ts";
 export * from "./helpers/datasetAggregation/population.ts";
 export * from "./helpers/boundaryDerived.ts";
+export * from "./helpers/equalArea.ts";
 export * from "./helpers/parseCsv.ts";
 export * from "./helpers/parseNumber.ts";
 export * from "./helpers/population.ts";

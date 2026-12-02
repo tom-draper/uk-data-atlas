@@ -231,6 +231,7 @@ describe("shared packages", () => {
 					builtins.has(specifier) ||
 					![
 						"@uk-data-atlas/geography",
+						"@uk-data-atlas/datasets",
 						"@noble/hashes",
 						"polygon-clipping",
 						"papaparse",
