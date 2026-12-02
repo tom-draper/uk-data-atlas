@@ -8,7 +8,13 @@ import type { BoundaryRelease } from "./boundaryRegistry.ts";
 export type DatedBoundaryRelease = Pick<BoundaryRelease, "id"> &
 	Partial<Pick<BoundaryRelease, "geography" | "temporalCoverage">> & {
 		deprecation?: unknown;
+		status?: unknown;
 	};
+
+/** Whether a release is planned: drawn from a made order, not yet published. */
+export const isPlannedBoundaryRelease = (release: {
+	status?: unknown;
+}): boolean => release.status === "planned";
 
 /** A release's month as `YYYY-MM`, from its id; undefined when it has none. */
 export const releaseMonth = (id: string): string | undefined =>
@@ -71,14 +77,17 @@ export type BoundaryReleaseChoice = {
 /**
  * Whether a release may be chosen as the newest or current one. This is the
  * one place that decides which releases are candidates at all, so every
- * resolver of the newest release agrees on it.
+ * resolver of the newest release agrees on it. A planned release never is,
+ * even where deprecated releases are let in: its areas do not exist yet.
  */
 export const isSelectableBoundaryRelease = (
 	release: DatedBoundaryRelease,
 	{
 		includeDeprecated = false,
 	}: Pick<BoundaryReleaseChoice, "includeDeprecated"> = {},
-): boolean => includeDeprecated || release.deprecation === undefined;
+): boolean =>
+	!isPlannedBoundaryRelease(release) &&
+	(includeDeprecated || release.deprecation === undefined);
 
 /**
  * The newest boundary release among some, or undefined when none qualifies.

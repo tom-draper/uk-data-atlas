@@ -2,6 +2,7 @@ import type { AreaInventory } from "./areaInventory.ts";
 import type { BoundaryRegistry } from "@uk-data-atlas/geography";
 import { releaseKey } from "@uk-data-atlas/geography";
 import { canonicalGeography } from "@uk-data-atlas/geography";
+import { isPlannedBoundaryRelease } from "@uk-data-atlas/geography";
 
 type BoundaryRelease = BoundaryRegistry["releases"][number];
 
@@ -179,6 +180,9 @@ const byMonth = (left: ReleaseReference, right: ReleaseReference) =>
  * release covering more of the requested countries wins. Variants that differ
  * in some other way, such as clipping, are returned as an ambiguity rather
  * than chosen between.
+ *
+ * A planned release is left out entirely: it is never selected, however late
+ * the date, and never offered as the previous or next release.
  */
 export const selectReleaseForDate = (
 	registry: BoundaryRegistry,
@@ -188,7 +192,9 @@ export const selectReleaseForDate = (
 	derivedFrom: Map<string, string>,
 ): ReleaseSelection => {
 	const releases = registry.releases.filter(
-		(release) => release.geography === geography,
+		(release) =>
+			release.geography === geography &&
+			!isPlannedBoundaryRelease(release),
 	);
 	const undated = releases
 		.filter((release) => boundaryReleaseMonth(release) === undefined)

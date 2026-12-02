@@ -3,6 +3,7 @@ import {
 	boundaryReleaseMonth,
 	compareBoundaryReleases,
 	compareBoundaryReleasesNewestFirst,
+	isPlannedBoundaryRelease,
 	isSelectableBoundaryRelease,
 	newestBoundaryRelease,
 } from "../src";
@@ -116,6 +117,21 @@ describe("newestBoundaryRelease", () => {
 		).toBeUndefined();
 	});
 
+	it("never chooses a planned release, however late it is dated", () => {
+		const releases = [
+			{ id: "2026-05-uk-bgc" },
+			{ id: "2027-04-en-planned", status: "planned" },
+		];
+		expect(newestBoundaryRelease(releases)?.id).toBe("2026-05-uk-bgc");
+		expect(
+			newestBoundaryRelease(releases, { includeDeprecated: true })?.id,
+		).toBe("2026-05-uk-bgc");
+		expect(
+			newestBoundaryRelease(releases, { onOrBefore: "9999-12" })?.id,
+		).toBe("2026-05-uk-bgc");
+		expect(newestBoundaryRelease([releases[1]!])).toBeUndefined();
+	});
+
 	it("returns undefined for no releases", () => {
 		expect(newestBoundaryRelease([])).toBeUndefined();
 	});
@@ -147,5 +163,15 @@ describe("boundary release order", () => {
 				{ includeDeprecated: true },
 			),
 		).toBe(true);
+	});
+
+	it("never selects a planned release, even with deprecated ones let in", () => {
+		const planned = { id: "2027-04-en-planned", status: "planned" };
+		expect(isPlannedBoundaryRelease(planned)).toBe(true);
+		expect(isPlannedBoundaryRelease({ id: "2026-05-uk-bgc" })).toBe(false);
+		expect(isSelectableBoundaryRelease(planned)).toBe(false);
+		expect(
+			isSelectableBoundaryRelease(planned, { includeDeprecated: true }),
+		).toBe(false);
 	});
 });
