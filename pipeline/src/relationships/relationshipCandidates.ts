@@ -65,9 +65,10 @@ const propertyPairs = (properties: Record<string, unknown>) => {
 };
 
 const sourcePaths = (directory: string) => {
-	const metadata = readJsonSync(
-		join(directory, "meta.json"),
-	) as BoundaryMetadata;
+	// A release with no downloaded source, as a planned one, has nothing to scan.
+	const metadataPath = join(directory, "meta.json");
+	if (!existsSync(metadataPath)) return {};
+	const metadata = readJsonSync(metadataPath) as BoundaryMetadata;
 	if (!Array.isArray(metadata.files)) return {};
 	const source = metadata.files.find(
 		(candidate) =>

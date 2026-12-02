@@ -127,7 +127,7 @@ const writeWardSource = (
 	features: Array<Record<string, unknown>>,
 ) => writeSource(root, "ward", "2025", "wards.geojson", features);
 
-// Every artifact scanned needs a real source directory, even one only used
+// Give every artifact a real source directory, even one only used
 // as a match target: give it a LAD-only file so its own scan finds no extra
 // candidate property pairs beyond its own identity.
 const writeLadSource = (
@@ -217,6 +217,18 @@ test("marks a candidate eligible when the target release fully covers it", () =>
 			missingValueFeatureCount: 0,
 		});
 		assert.deepEqual(candidate.validation.reasons, []);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test("skips a release with no source directory", () => {
+	const root = mkdtempSync(join(tmpdir(), "uk-data-atlas-api-"));
+	try {
+		const inventory = compileRelationshipCandidates(root, [
+			{ ...ladArtifact([{ code: "L1", name: "LAD One" }]), boundaryRelease: "planned" },
+		]);
+		assert.deepEqual(inventory.candidates, []);
 	} finally {
 		rmSync(root, { recursive: true, force: true });
 	}
