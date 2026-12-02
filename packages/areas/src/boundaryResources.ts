@@ -1,8 +1,10 @@
 import { BOUNDARY_CATALOG, BOUNDARY_TYPES } from "@uk-data-atlas/datasets";
 
-export type BoundaryResource = { href: string; bytes: number } & (
-	{ method: "shared-arcs" } | { method: "compiled-polygons"; reason: string }
-);
+export type BoundaryResource = {
+	method: "shared-arcs";
+	href: string;
+	bytes: number;
+};
 
 export type BoundaryResources = {
 	schemaVersion: 2;
@@ -61,29 +63,18 @@ export function parseBoundaryResources(value: unknown): BoundaryResources {
 		if (
 			!asset ||
 			!isRecord(entry) ||
-			(entry.method !== "shared-arcs" &&
-				entry.method !== "compiled-polygons") ||
+			entry.method !== "shared-arcs" ||
 			!validArchiveHref(asset, entry.href) ||
 			typeof entry.bytes !== "number" ||
 			!Number.isSafeInteger(entry.bytes) ||
 			entry.bytes <= 0
 		)
 			throw new Error(`Invalid boundary resource: ${key}`);
-		if (entry.method === "compiled-polygons") {
-			if (typeof entry.reason !== "string" || !entry.reason.trim())
-				throw new Error(`Missing compiled polygon reason: ${key}`);
-			releases[key] = {
-				method: "compiled-polygons",
-				href: String(entry.href),
-				bytes: entry.bytes,
-				reason: entry.reason,
-			};
-		} else
-			releases[key] = {
-				method: "shared-arcs",
-				href: String(entry.href),
-				bytes: entry.bytes,
-			};
+		releases[key] = {
+			method: "shared-arcs",
+			href: String(entry.href),
+			bytes: entry.bytes,
+		};
 	}
 	return {
 		schemaVersion: 2,
