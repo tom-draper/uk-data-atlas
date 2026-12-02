@@ -29,7 +29,13 @@ export const websiteStages = [
 	// and checks the archive's areas against the geometry store and inventory.
 	stage(
 		"boundary-tiles",
-		["boundaries", "map-resource", "geometry-store", "area-inventory"],
+		[
+			"boundaries",
+			"boundary-properties",
+			"map-resource",
+			"geometry-store",
+			"area-inventory",
+		],
 		[
 			"--max-old-space-size=3072",
 			"pipeline/src/stages/compile-boundary-tiles.ts",

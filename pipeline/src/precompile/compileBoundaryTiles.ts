@@ -49,6 +49,7 @@ import {
 } from "@uk-data-atlas/geometry";
 import type { MapResourceDescriptor } from "@uk-data-atlas/geometry/tiles";
 import { readJson } from "../lib/json.ts";
+import { BOUNDARY_PROPERTIES_DIRECTORY } from "../geographies/boundaryProperties.ts";
 import { datasetConcurrency } from "./datasetConcurrency.mjs";
 import { runBoundaryTileJobs } from "./boundaryTilePool.ts";
 import { stopTrialIfWork } from "../lib/trialRun.ts";
@@ -60,6 +61,8 @@ const COMPILED_POLYGON_RELEASES: Readonly<Record<string, number>> = {
 
 const ROOT = join(import.meta.dirname, "../../..");
 const INTERMEDIATES = join(ROOT, "data/build/website-boundaries");
+// The sidecars, built from the area inventory and geometry store.
+const PROPERTIES = join(ROOT, BOUNDARY_PROPERTIES_DIRECTORY);
 export const TILES_FILENAME = "boundaries.pmtiles";
 export const TILES_MANIFEST = "boundaries/tiles.json";
 const TILER_SOURCES = [
@@ -214,7 +217,7 @@ export async function compileBoundaryRelease(label: string, asset: string) {
 	const features = collection.features;
 	const areas = areasByCode(features, release.codeKey, label);
 	const properties: { features: Record<string, unknown>[] } = await readJson(
-		join(INTERMEDIATES, relativeDirectory, "properties.json"),
+		join(PROPERTIES, relativeDirectory, "properties.json"),
 	);
 	const propertyCodes = [
 		...new Set(
@@ -353,7 +356,7 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 		const directory = join(ROOT, "data/build", relativeDirectory);
 		const descriptorPath = join(directory, "resource.json");
 		const propertiesPath = join(
-			INTERMEDIATES,
+			PROPERTIES,
 			relativeDirectory,
 			"properties.json",
 		);
@@ -414,23 +417,20 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 		// Check every shared archive before publishing any of them.
 		for (const [label, path] of shared) {
 			const source = byLabel.get(label);
-			if (!source) throw new Error(`Missing source metadata for ${label}`);
+			if (!source)
+				throw new Error(`Missing source metadata for ${label}`);
 			const asset = releases.find(({ key }) => key === label)!.asset;
 			const properties: { features: Record<string, unknown>[] } =
 				await readJson(
 					join(
-						INTERMEDIATES,
+						PROPERTIES,
 						dirname(asset.replace(/^\/data\//, "")),
 						"properties.json",
 					),
 				);
-			// A publisher file can list one area in several rows, as ONS's
-			// 2022 wards do Hunmanby & Sherburn; the tiles draw it once.
-			const propertyCodes = [
-				...new Set(
-					properties.features.map((feature) => feature[source.codeKey]),
-				),
-			].sort();
+			const propertyCodes = properties.features
+				.map((feature) => feature[source.codeKey])
+				.sort();
 			const tileCodes = (await mapResourceCodes(label)).sort();
 			if (JSON.stringify(propertyCodes) !== JSON.stringify(tileCodes))
 				throw new Error(
@@ -450,7 +450,7 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 			);
 			try {
 				await link(
-					join(INTERMEDIATES, relativeDirectory, "properties.json"),
+					join(PROPERTIES, relativeDirectory, "properties.json"),
 					temporaryProperties,
 				);
 				await rename(
