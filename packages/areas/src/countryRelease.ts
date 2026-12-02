@@ -1,4 +1,8 @@
-import type { BoundaryRegistry } from "@uk-data-atlas/geography";
+import {
+	compareBoundaryReleases,
+	newestBoundaryRelease,
+	type BoundaryRegistry,
+} from "@uk-data-atlas/geography";
 import {
 	releaseMonth,
 	supersededAt,
@@ -41,11 +45,13 @@ export const countryRelease = (
 					[month ?? "9999-12", releaseMonth(release.id)!].sort()[1]!,
 				),
 		)
-		.sort((left, right) => left.id.localeCompare(right.id));
+		.sort(compareBoundaryReleases);
 	if (dated.length === 0) return undefined;
-	if (month === undefined) return dated.at(-1)!.id;
+	// Deprecation is weighed by supersededAt above, so it is no bar here.
 	return (
-		dated.filter((release) => releaseMonth(release.id)! <= month).at(-1) ??
-		dated[0]!
+		newestBoundaryRelease(dated, {
+			onOrBefore: month,
+			includeDeprecated: true,
+		}) ?? dated[0]!
 	).id;
 };
