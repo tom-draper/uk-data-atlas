@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	boundaryReleaseMonth,
 	compareBoundaryReleases,
 	compareBoundaryReleasesNewestFirst,
 	isSelectableBoundaryRelease,
@@ -46,11 +47,28 @@ describe("newestBoundaryRelease", () => {
 	it("prefers a dated release to an undated one", () => {
 		const releases = [
 			{ id: "2005-uk", temporalCoverage: "2005" },
-			{ id: "1997-uk", temporalCoverage: "1997/2001" },
+			{ id: "undated-uk" },
 			{ id: "1945-uk", temporalCoverage: "1945" },
 		];
 		expect(newestBoundaryRelease(releases)?.id).toBe("2005-uk");
-		expect(newestBoundaryRelease(releases.slice(1, 2))?.id).toBe("1997-uk");
+		expect(newestBoundaryRelease(releases.slice(1, 2))?.id).toBe(
+			"undated-uk",
+		);
+	});
+
+	it("dates a coverage range by its start", () => {
+		const releases = [
+			{ id: "2005-uk", temporalCoverage: "2005" },
+			{ id: "1997-uk", temporalCoverage: "1997/2001" },
+			{ id: "1983-uk", temporalCoverage: "1983/1992" },
+		];
+		expect(boundaryReleaseMonth(releases[1]!)).toBe("1997-01");
+		expect(
+			[...releases].sort(compareBoundaryReleases).map(({ id }) => id),
+		).toEqual(["1983-uk", "1997-uk", "2005-uk"]);
+		expect(
+			newestBoundaryRelease(releases, { onOrBefore: "2000-01" })?.id,
+		).toBe("1997-uk");
 	});
 
 	it("keeps to the geography asked for", () => {
