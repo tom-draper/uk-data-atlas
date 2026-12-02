@@ -581,7 +581,8 @@ export const apiStages = [
 			"pipeline/src/stages/build-weight-atoms.ts",
 		],
 		{
-			memoryMb: 1024,
+			// Leave room for raw postcode membership and placement arrays.
+			memoryMb: 1920,
 			rawInputs: crosswalkWeightInputs,
 			writes: ["data/build/weight-atoms"],
 			outputs: ["data/build/weight-atoms"],
