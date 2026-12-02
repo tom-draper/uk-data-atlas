@@ -8,27 +8,31 @@ import {
 	BOUNDARY_TYPES,
 	type BoundaryType,
 } from "@/lib/data/boundaries/catalog";
-import { decodeBoundaryData } from "@uk-data-atlas/datasets";
+import { propertiesAsset } from "@uk-data-atlas/datasets";
 import { sourceMetadataCorrections } from "@uk-data-atlas/catalogue";
+import {
+	compiledGeometryFile,
+	readGeometrySourceLookup,
+	readGeometryStore,
+} from "@uk-data-atlas/geometry";
+import { geometryBounds, unpackGeometry } from "@uk-data-atlas/geography";
 
-/**
- * Compiled topology intermediates live in data/build/website-boundaries; the two
- * releases published as TopoJSON are downloaded into data/. Look in both.
- */
-const localBoundaryPath = (path: string) => {
-	const relative = path
-		.split("?")[0]!
-		.replace(/^\/data\//, "")
-		.replace(/\.pmtiles$/, ".topojson");
-	const served = join(
+const ARTIFACTS = join(process.cwd(), "data/build/artifacts");
+
+/** The properties sidecar the website serves beside a release's tiles. */
+const sidecarPath = (asset: string) =>
+	join(
 		process.cwd(),
-		"data/build/website-boundaries",
-		relative,
+		"data/build/boundary-properties",
+		propertiesAsset(asset.split("?")[0]!.replace(/^\/data\//, "")),
 	);
-	return existsSync(served)
-		? served
-		: join(process.cwd(), "data/source", relative);
-};
+
+const readSidecar = (asset: string): { features: Record<string, unknown>[] } =>
+	JSON.parse(readFileSync(sidecarPath(asset), "utf8"));
+
+const areaInventory: {
+	releases: Array<{ geography: string; id: string; artifact?: string }>;
+} = JSON.parse(readFileSync(join(ARTIFACTS, "area-inventory.json"), "utf8"));
 
 const catalogued = BOUNDARY_TYPES.flatMap((type) =>
 	BOUNDARY_CATALOG[type].releases.map((release) => ({ type, release })),
@@ -119,7 +123,9 @@ describe("boundary releases", () => {
 			"postcodeSector/2026-08-gb-onspd",
 		]);
 		expect(
-			sourceBoundaryReleases.filter((release) => !apiRegistry.has(release)),
+			sourceBoundaryReleases.filter(
+				(release) => !apiRegistry.has(release),
+			),
 		).toEqual([]);
 
 		for (const source of sourceBoundaryReleases) {
@@ -143,9 +149,7 @@ describe("boundary releases", () => {
 				release.holdReason,
 				`${source} is both held and served`,
 			).toBeUndefined();
-			expect(existsSync(localBoundaryPath(release.asset)), source).toBe(
-				true,
-			);
+			expect(existsSync(sidecarPath(release.asset)), source).toBe(true);
 			expect(area?.status, `${source} is not API-available`).toBe(
 				"available",
 			);
@@ -159,40 +163,54 @@ describe("boundary releases", () => {
 				release.asset,
 				`${type}/${release.id} is served from another release's folder`,
 			).toContain(`/${release.id}/boundaries.pmtiles`);
-			expect(existsSync(localBoundaryPath(release.asset))).toBe(true);
+			expect(existsSync(sidecarPath(release.asset))).toBe(true);
 		}
 	});
 
-	// The Dec 2020 ward and Dec 2015 constituency assets were both compiled
+	// The Dec 2020 ward and Dec 2015 constituency assets were once compiled
 	// with every property stripped, because the geography's shared key list
-	// never mentioned WD20CD and spelled pcon15cd in the wrong case. Nothing
-	// could see it: the assets had the right number of features and the wrong
-	// contents. Each release now declares its own keys, and this checks them
-	// against the file rather than against the list they came from.
+	// never mentioned WD20CD and spelled pcon15cd in the wrong case. Each
+	// release now declares its own keys, and this checks them against what is
+	// served rather than against the list they came from.
 	it("serves features carrying the code and name each release declares", () => {
 		for (const { type, release } of catalogued) {
 			if (!release.asset) continue;
 			const where = `${type}/${release.id}`;
-			const boundaries = decodeBoundaryData(
-				JSON.parse(
-					readFileSync(localBoundaryPath(release.asset), "utf8"),
-				),
-			);
-			expect(boundaries.features.length, where).toBeGreaterThan(0);
-
-			const properties = boundaries.features[0]!.properties;
-			expect(
-				Object.keys(properties),
-				`${where} has no properties`,
-			).not.toHaveLength(0);
+			const { features } = readSidecar(release.asset);
+			expect(features.length, where).toBeGreaterThan(0);
+			const properties = features[0]!;
 			expect(properties, where).toHaveProperty(release.codeKey);
 			expect(properties, where).toHaveProperty(release.nameKey);
 			if (release.parentCodeKey) {
 				expect(properties, where).toHaveProperty(release.parentCodeKey);
 			}
 		}
-		// Reads every compiled asset in the catalogue, ~120 MB of TopoJSON.
-	}, 60_000);
+	});
+
+	// The catalogue and the boundary registry each name a release's code and
+	// name columns. The area inventory picks them from the registry, so the
+	// two must agree or the website and the API read different columns.
+	it("reads the columns the area inventory reads", () => {
+		for (const { type, release } of catalogued) {
+			if (!release.asset) continue;
+			const where = `${type}/${release.id}`;
+			const entry = areaInventory.releases.find(
+				(candidate) =>
+					candidate.geography === type && candidate.id === release.id,
+			);
+			expect(
+				entry?.artifact,
+				`${where} has no inventory areas`,
+			).toBeTruthy();
+			const { codeProperty, nameProperty } = JSON.parse(
+				readFileSync(join(ARTIFACTS, entry!.artifact!), "utf8"),
+			);
+			expect([codeProperty, nameProperty], where).toEqual([
+				release.codeKey,
+				release.nameKey,
+			]);
+		}
+	});
 
 	it("keeps each geography's code and name keys paired", () => {
 		for (const type of BOUNDARY_TYPES) {
@@ -243,33 +261,30 @@ describe("boundary releases", () => {
 describe("Northern Ireland in British National Grid releases", () => {
 	// Belfast's outline did not change between December 2022 and May 2023.
 	// The December release is British National Grid and carries the ONS's
-	// Northern Ireland offset; the May release is WGS84 and does not. Compiled,
-	// the two must agree, where uncorrected they sat about 65 m apart. Each
-	// asset is simplified and quantised on its own, which moves an extent edge
-	// by several metres, so agreement means well inside the offset, not exact.
-	const extent = (asset: string) => {
-		const belfast = decodeBoundaryData(
-			JSON.parse(readFileSync(localBoundaryPath(asset), "utf8")),
-		).features.find((feature) =>
-			Object.values(feature.properties ?? {}).includes("N09000003"),
+	// Northern Ireland offset; the May release is WGS84 and does not. Stored,
+	// the two must agree, where uncorrected they sat about 65 m apart. The two
+	// releases are generalised separately, so agreement means well inside the
+	// offset, not exact.
+	const sources = readGeometrySourceLookup(process.cwd());
+	const extent = (id: string) => {
+		const store = readGeometryStore(
+			join(
+				ARTIFACTS,
+				"geometry-store",
+				compiledGeometryFile("localAuthority", id),
+			),
+			sources.get(`localAuthority/${id}`)!,
 		)!;
-		const positions = JSON.stringify(belfast.geometry)
-			.match(/-?\d+\.\d+,-?\d+\.\d+/g)!
-			.map((pair) => pair.split(",").map(Number) as [number, number]);
-		return [
-			Math.min(...positions.map(([lon]) => lon)),
-			Math.min(...positions.map(([, lat]) => lat)),
-			Math.max(...positions.map(([lon]) => lon)),
-			Math.max(...positions.map(([, lat]) => lat)),
-		];
+		try {
+			return geometryBounds(unpackGeometry(store.get("N09000003")!))!;
+		} finally {
+			store.close();
+		}
 	};
 
 	it("draws Belfast where the WGS84 release does", () => {
-		const release = (id: string) =>
-			BOUNDARY_CATALOG.localAuthority.releases.find((r) => r.id === id)!
-				.asset!;
-		const corrected = extent(release("2022-12-uk-bgc-v2"));
-		const reference = extent(release("2023-05-uk-bgc-v2"));
+		const corrected = extent("2022-12-uk-bgc-v2");
+		const reference = extent("2023-05-uk-bgc-v2");
 		const metresPerDegree = [
 			111320 * Math.cos((54.6 * Math.PI) / 180),
 			110574,
