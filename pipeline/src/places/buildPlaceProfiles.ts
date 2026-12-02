@@ -3,6 +3,7 @@ import { inBox, pointInGeom } from "@uk-data-atlas/datasets";
 import { newestBoundaryRelease } from "@uk-data-atlas/geography";
 import { readdirSync } from "node:fs";
 import { readBaseDatasetInput } from "../catalog/baseDatasetInput.ts";
+import { BOUNDARY_PROPERTIES_DIRECTORY } from "../geographies/boundaryProperties.ts";
 import { join } from "node:path";
 import { readPlaceResolver } from "./placeResolver.ts";
 import { placeReleasesOf } from "./placeReleases.ts";
@@ -53,11 +54,7 @@ const CROSSWALK_CACHE_BYTES = 512 * 1024 * 1024;
 
 export function buildPlaceProfiles(ROOT: string) {
 	const readDataset = (output: string) => readBaseDatasetInput(ROOT, output);
-	const BOUNDARIES = join(
-		ROOT,
-		"data/build/website-boundaries",
-		"boundaries",
-	);
+	const BOUNDARIES = join(ROOT, BOUNDARY_PROPERTIES_DIRECTORY, "boundaries");
 
 	/**
 	 * Children listed by name rather than counted, up to this many. Parishes are

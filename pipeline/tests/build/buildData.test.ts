@@ -191,6 +191,7 @@ const apiOrder = [
 	"documents",
 	"atlas-lookups",
 	"atlas-release",
+	"boundary-properties",
 	"atlas-pages",
 ];
 
@@ -198,7 +199,6 @@ test("default build executes both products in dependency order", async (context)
 	const build = fixture(context);
 	const expected = [
 		...apiOrder,
-		"boundary-properties",
 		"boundary-tiles",
 		"website-tiles",
 		"website-lookups",
@@ -209,7 +209,7 @@ test("default build executes both products in dependency order", async (context)
 	assert.deepEqual(stages(build.run([])), await expectedStages(expected));
 	assert.equal(
 		build.commands().length,
-		(await expectedStages(apiOrder)).length + 7,
+		(await expectedStages(apiOrder)).length + 6,
 	);
 });
 
