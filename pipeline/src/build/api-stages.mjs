@@ -893,11 +893,12 @@ export const apiStages = [
 			"map-resource",
 		],
 		[
-			"--max-old-space-size=3072",
+			// The full build peaked at 6.4 GB, so a 3 GB heap ran out.
+			"--max-old-space-size=7168",
 			"pipeline/src/stages/build-atlas-pages.ts",
 		],
 		{
-			memoryMb: 3200,
+			memoryMb: 6656,
 			writes: [
 				`${atlasAssets}/atlas-pages`,
 				`${atlasAssets}/atlas-pages.json`,
