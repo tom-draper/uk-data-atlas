@@ -340,7 +340,10 @@ API PMTiles and map feature downloads live in `data/build/map-resources/`.
 Include this directory alongside `data/build/atlas.sqlite` in API deployments.
 For an asset CDN, upload it under the `map-resources/` prefix. Website builds
 hard-link `data/build/boundaries/` archives into `public/data/boundaries/` for static
-serving. Every website boundary release is served as PMTiles with a properties sidecar.
+serving. Those archives are themselves hard links of the API's
+`data/build/map-resources/` archives, so one file serves both products. Send
+both directories in one `rsync -aH` transfer, as `deploy/upload-runtime.sh both`
+does, or each archive is sent and stored twice. Every website boundary release is served as PMTiles with a properties sidecar.
 TopoJSON in `data/build/website-boundaries/` is a build intermediate and is not
 needed by the running website. Before the first build, run `pnpm data:download` if the checkout lacks the complete pinned source release. Publication removes legacy public TopoJSON and
 regional geometry chunks after validating the complete generation.

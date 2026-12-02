@@ -76,7 +76,7 @@ datasets: done in 1m 07s
 
 Data build done in 1h 02m (12 ran, 43 unchanged)
 Slowest stages:
-  boundary-tiles  41m 10s
+  map-resource    41m 10s
   datasets        1m 07s
 ```
 

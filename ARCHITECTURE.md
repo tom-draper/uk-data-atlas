@@ -97,7 +97,11 @@ The API catalogue
 compiler and atlas pages read it directly through the server-only reader in
 `packages/catalogue/src/node/atlasPayloads.ts`. The `boundaries` stage compiles
 boundary assets under `data/build/website-boundaries/` for the website and the
-API build. The `api-datasets` stage reads those assets to build gazetteer core
+API build. The `boundary-tiles` stage then hard-links each release's API map
+resource archive from `data/build/map-resources/` as the website's tiles, so
+the map draws the same shapes the API's GeoParquet and GeoJSON downloads hold,
+and only releases the API cannot tile are compiled from the website's
+TopoJSON. The `api-datasets` stage reads those assets to build gazetteer core
 under `data/build/artifacts/source-data/` for named locations. The Next.js
 server also reads SQLite and passes dataset URLs containing their payload
 SHA-256 to the browser. Its
