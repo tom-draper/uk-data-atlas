@@ -1,4 +1,5 @@
-import { type BoundaryGeometry, outerRings } from "../types/geometry.ts";
+import { geometryAreaM2 } from "./equalArea.ts";
+import type { BoundaryGeometry } from "../types/geometry.ts";
 import {
 	type AgeGroups,
 	type PopulationAgeSexRecord,
@@ -55,37 +56,10 @@ export const calculateMedianAge = (
 	return null;
 };
 
-// Area of one ring in square kilometres (roughly accurate for small areas)
-const ringAreaSqKm = (ring: number[][]): number => {
-	const R = 6371;
-	if (ring.length < 4) return 0;
-
-	let area = 0;
-	for (let i = 0; i < ring.length - 1; i++) {
-		const [lonStart, latStart] = ring[i];
-		const [lonEnd, latEnd] = ring[i + 1];
-
-		const latStartRad = (latStart * Math.PI) / 180;
-		const latEndRad = (latEnd * Math.PI) / 180;
-		const deltaLonRad = ((lonEnd - lonStart) * Math.PI) / 180;
-
-		area += deltaLonRad * (Math.sin(latStartRad) + Math.sin(latEndRad));
-	}
-
-	return (area * R * R) / 2;
-};
-
-/** Combined area of the given outer rings, in square kilometres. */
-export const ringsAreaSqKm = (rings: number[][][]): number =>
-	rings.reduce(
-		(total, ring) => total + (ring ? Math.abs(ringAreaSqKm(ring)) : 0),
-		0,
-	);
-
 /**
- * Land area of a boundary geometry, in square kilometres. Holes are ignored:
- * only each part's outer ring counts, and a part with no ring contributes
- * nothing rather than throwing.
+ * Area of a boundary geometry in square kilometres, less its holes. It uses
+ * the one definition of an area's size, shared with the build's sidecars and
+ * the API, so an area computed in the browser agrees with a served one.
  */
 export const polygonAreaSqKm = (geometry: BoundaryGeometry): number =>
-	ringsAreaSqKm(outerRings(geometry));
+	geometryAreaM2(geometry) / 1e6;
