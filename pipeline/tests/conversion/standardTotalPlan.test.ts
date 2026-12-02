@@ -16,6 +16,7 @@ const releases = new Map([
 	[4, { id: 4, geography: "ward", release: "2026-05-uk-bgc" }],
 	[5, { id: 5, geography: "constituency", release: "2024-07-uk-bgc" }],
 	[6, { id: 6, geography: "localAuthority", release: "2015-12" }],
+	[7, { id: 7, geography: "localAuthority", release: "2027-04-en-planned" }],
 ]);
 const hop = (from: number, to: number): Hop => ({
 	fromRelease: from,
@@ -40,14 +41,15 @@ const resolver = {
 
 const database = new DatabaseSync(":memory:");
 database.exec(`
-	CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT);
+	CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT, planned INTEGER NOT NULL DEFAULT 0);
 	CREATE TABLE dataset (id INTEGER PRIMARY KEY, slug TEXT);
 	CREATE TABLE measure (id INTEGER PRIMARY KEY, slug TEXT);
 	CREATE TABLE series (id INTEGER PRIMARY KEY, dataset_id INTEGER, measure_id INTEGER, release_id INTEGER, method TEXT);
-	INSERT INTO area_release VALUES
+	INSERT INTO area_release (id, geography, release) VALUES
 		(1, 'ward', '2023-12'), (2, 'localAuthority', '2023-12'),
 		(3, 'localAuthority', '2026-05-uk-bgc'), (4, 'ward', '2026-05-uk-bgc'),
 		(5, 'constituency', '2024-07-uk-bgc'), (6, 'localAuthority', '2015-12');
+	INSERT INTO area_release VALUES (7, 'localAuthority', '2027-04-en-planned', 1);
 	INSERT INTO dataset VALUES
 		(1, 'population'), (2, 'population-council-scotland'),
 		(3, 'population-district-ni'), (4, 'population-uk');
@@ -117,4 +119,10 @@ test("a plan with no standard totals leaves the standard releases out, as before
 		assert.ok(
 			targetsOf(dataset, plan).every((target) => !standard.has(target)),
 		);
+});
+
+test("no dataset is offered its total on a planned release", () => {
+	const plan = planPopulationReleases(database, resolver);
+	for (const { target } of [...plan.entries, ...plan.skips])
+		assert.notEqual(target, "localAuthority:2027-04-en-planned");
 });

@@ -31,6 +31,24 @@ export const STANDARD_RELEASES = [
 ] as const;
 
 /**
+ * The planned releases the atlas holds, as `geography:release`. Each is a
+ * target of its own, never a standard release: series are converted onto it
+ * so a reader can ask for the councils a made order creates, but nothing
+ * defaults to it (see docs/planned-boundaries.md). A planned release holds
+ * only the areas the order creates, so a measure with no route to it, such as
+ * one published for counties alone, is skipped as `no-route`.
+ */
+export const plannedReleases = (database: DatabaseSync): string[] =>
+	(
+		database
+			.prepare(
+				`SELECT geography || ':' || release AS name FROM area_release
+				WHERE planned ORDER BY geography, release`,
+			)
+			.all() as { name: string }[]
+	).map((row) => row.name);
+
+/**
  * The most crosswalks a route may chain. The longest standard route, small
  * areas to the latest authorities through every boundary change, takes seven.
  */
@@ -270,8 +288,10 @@ export const POPULATION_GEOGRAPHIES = [
 ] as const;
 
 /**
- * Every year of mid-year population on every release of the geographies
- * above, as a total of persons of all ages.
+ * Every year of mid-year population on every published release of the
+ * geographies above, as a total of persons of all ages. A planned release gets
+ * the population by age and sex from `planStandardReleases`, as a standard
+ * release does, so it is not offered here.
  *
  * Each standard release already gets the population by age and sex from
  * `planStandardReleases`, so it is left out, except for the datasets in
@@ -302,6 +322,7 @@ export const planPopulationReleases = (
 			.prepare(
 				`SELECT geography || ':' || release AS name FROM area_release
 				WHERE geography IN (${POPULATION_GEOGRAPHIES.map(() => "?").join(", ")})
+					AND NOT planned
 				ORDER BY geography, release`,
 			)
 			.all(...POPULATION_GEOGRAPHIES) as { name: string }[]

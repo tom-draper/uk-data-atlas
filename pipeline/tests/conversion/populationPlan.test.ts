@@ -59,14 +59,14 @@ const resolver = {
 
 const database = new DatabaseSync(":memory:");
 database.exec(`
-	CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT);
+	CREATE TABLE area_release (id INTEGER PRIMARY KEY, geography TEXT, release TEXT, planned INTEGER NOT NULL DEFAULT 0);
 	CREATE TABLE dataset (id INTEGER PRIMARY KEY, slug TEXT);
 	CREATE TABLE measure (id INTEGER PRIMARY KEY, slug TEXT);
 	CREATE TABLE series (id INTEGER PRIMARY KEY, dataset_id INTEGER, measure_id INTEGER, release_id INTEGER, method TEXT);
 	CREATE TABLE area (id INTEGER PRIMARY KEY, code TEXT);
 	CREATE TABLE area_version (id INTEGER PRIMARY KEY, area_id INTEGER);
 	CREATE TABLE observation (series_id INTEGER, area_version_id INTEGER, period_id INTEGER);
-	INSERT INTO area_release VALUES
+	INSERT INTO area_release (id, geography, release) VALUES
 		(1, 'ward', '2023-12'), (2, 'localAuthority', '2023-12'),
 		(3, 'localAuthority', '2026-05'), (4, 'ward', '2015-12'),
 		(5, 'localAuthority', '2015-12'), (6, 'constituency', '2024-07'),
