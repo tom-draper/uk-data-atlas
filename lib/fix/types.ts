@@ -85,6 +85,8 @@ export interface BoundaryRelease {
 	/** Dates a release whose id gives only a year. */
 	temporalCoverage?: string;
 	deprecation?: { deprecated: string; replacedBy: string; reason: string };
+	/** `planned` for areas fixed by a made order but not yet published. */
+	status?: "planned";
 }
 
 export interface LineageEntry {

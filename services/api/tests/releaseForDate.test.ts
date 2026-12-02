@@ -141,3 +141,47 @@ test("says why no release can be selected", () => {
 		"2018-12-uk-bgc",
 	);
 });
+
+test("never selects or offers a planned release, even for the last month", () => {
+	const planned = {
+		...release("ward", "2027-04-en-planned", ["GB-ENG"]),
+		status: "planned" as const,
+	};
+	const withPlanned: BoundaryRegistry = {
+		...registry,
+		releases: [...registry.releases, planned],
+	};
+	for (const month of ["2027-04", "9999-12"]) {
+		const selection = selectReleaseForDate(
+			withPlanned,
+			"ward",
+			month,
+			undefined,
+			derivedFrom,
+		);
+		assert.equal(selection.status, "selected");
+		if (selection.status !== "selected") return;
+		assert.equal(selection.selected.id, "2023-12-uk-bgc");
+		assert.equal(selection.next, null);
+		assert.deepEqual(selection.setAside, []);
+	}
+	const before = selectReleaseForDate(
+		withPlanned,
+		"ward",
+		"2023-12",
+		"GB-ENG",
+		derivedFrom,
+	);
+	assert.equal(before.status, "selected");
+	if (before.status === "selected") assert.equal(before.next, null);
+	assert.deepEqual(
+		selectReleaseForDate(
+			{ ...registry, releases: [planned] },
+			"ward",
+			"9999-12",
+			undefined,
+			derivedFrom,
+		).status,
+		"none",
+	);
+});

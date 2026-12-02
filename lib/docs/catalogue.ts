@@ -1,5 +1,8 @@
 import { readAtlasPage } from "@/lib/data/atlasPages";
-import { newestBoundaryRelease } from "@uk-data-atlas/geography";
+import {
+	newestBoundaryRelease,
+	type BoundaryLegislation,
+} from "@uk-data-atlas/geography";
 
 export interface Licence {
 	name: string;
@@ -73,6 +76,9 @@ export interface BoundaryRelease {
 		replacedBy: string;
 		reason: string;
 	};
+	/** `planned` for areas fixed by a made order but not yet published. */
+	status?: "planned";
+	legislation?: BoundaryLegislation;
 }
 
 export interface Catalogue {
