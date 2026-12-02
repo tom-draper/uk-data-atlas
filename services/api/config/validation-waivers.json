@@ -265,6 +265,13 @@
 			"resources": [
 				"crosswalks/county-electoral-division-2017-05-en-names-to-2023-05-en-bgc-postcode-overlap"
 			]
+		},
+		{
+			"check": "geometry-servable",
+			"reason": "A planned release is declared from its order before ONS publishes boundaries, so it has no geometry until it is retired for the published release. Remove this waiver when it is.",
+			"resources": [
+				"boundary-releases/localAuthority/2027-04-en-planned"
+			]
 		}
 	]
 }
