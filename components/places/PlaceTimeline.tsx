@@ -17,7 +17,7 @@ import {
 } from "@uk-data-atlas/catalogue/place-profile";
 
 const linkClass =
-	"font-medium text-slate-800 underline decoration-slate-300 underline-offset-[3px] hover:decoration-slate-700";
+	"font-medium text-slate-800 link-underline";
 
 function AreaLink({ area }: { area: AreaRef }) {
 	const href = areaHref(area);

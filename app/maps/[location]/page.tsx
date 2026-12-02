@@ -54,7 +54,7 @@ export async function generateMetadata({
 }
 
 const linkClass =
-	"underline decoration-slate-300 underline-offset-[3px] hover:decoration-slate-700";
+	"link-underline";
 
 function Extreme({ label, row }: { label: string; row: RankingRow }) {
 	return (

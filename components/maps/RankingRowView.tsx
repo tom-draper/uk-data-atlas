@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { RankingRow } from "@/lib/atlas/rankingRows";
 
 export const rankingLinkClass =
-	"underline decoration-slate-300 underline-offset-[3px] hover:decoration-slate-700";
+	"link-underline";
 
 /** One area's row in a ranking table, on the server or once loaded. */
 export function RankingRowView({

@@ -30,7 +30,7 @@ const NATIONS = [
 ] as const;
 
 const linkClass =
-	"underline decoration-slate-300 underline-offset-[3px] hover:decoration-slate-700";
+	"link-underline";
 
 const inCountry = (location: AtlasLocation, country: DatasetCountry) =>
 	location.countries.length === 1 && location.countries[0] === country;
