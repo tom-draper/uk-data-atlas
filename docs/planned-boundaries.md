@@ -95,7 +95,8 @@ The converted-series planner builds its own routes over the crosswalks, so
 older district releases still reach the planned councils through
 `2026-05-uk-bgc` (for example `2021-12-uk-bgc` → … → `2026-05-uk-bgc` →
 `2027-04-en-planned`). Each hop keeps its own exactness. The last hop is
-always exact.
+always exact. As that hop lies past the release the planned one is based on,
+a planned target may take one hop more than a standard release.
 
 ## Converted series
 
@@ -107,13 +108,13 @@ parts. Against the full local data at the time of writing:
 
 | Outcome                   | Count |
 | ------------------------- | ----- |
-| Converted series          | 465   |
-| — by sum                  | 451   |
-| — by rebuild              | 14    |
-| — exact                   | 465   |
-| Regrouped values          | 9,211 |
+| Converted series          | 741   |
+| — by sum                  | 726   |
+| — by rebuild              | 15    |
+| — exact                   | 741   |
+| Regrouped values          | 9,760 |
 | Estimated values          | 0     |
-| Gap values, missing input | 17    |
+| Gap values, missing input | 20    |
 
 A planned release holds only the councils its order creates, so its plan
 entries are marked `partialTarget`. A district outside Surrey then lies outside
@@ -125,9 +126,10 @@ Series that are not converted, by reason:
 
 | Reason            | Series |
 | ----------------- | ------ |
-| no-route          | 1,449  |
+| no-route          | 595    |
+| no-values         | 2,983  |
+| better-route      | 80     |
 | refused-measure   | 44     |
-| no-values         | 2,485  |
 | missing-component | 11     |
 
 County-only measures cannot become council values: Surrey county is a
