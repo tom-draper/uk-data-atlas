@@ -440,12 +440,20 @@ export function periodRange(periods: string[]): string {
 	return `${formatPeriod(periods[0])} to ${formatPeriod(periods.at(-1)!)}`;
 }
 
+/**
+ * A geography's published releases, newest first. A planned release is left
+ * out, so it neither heads the list nor stretches the years the releases
+ * span; docs/planned-boundaries.md describes it.
+ */
 export function releasesForGeography(
 	catalogue: Catalogue,
 	geography: string,
 ): BoundaryRelease[] {
 	return catalogue.releases
-		.filter((release) => release.geography === geography)
+		.filter(
+			(release) =>
+				release.geography === geography && release.status !== "planned",
+		)
 		.sort((a, b) => b.id.localeCompare(a.id));
 }
 
