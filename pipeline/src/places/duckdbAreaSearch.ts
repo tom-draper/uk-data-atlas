@@ -4,7 +4,11 @@ import { sha256 } from "@uk-data-atlas/artifacts";
 import type { AreaLookup } from "@uk-data-atlas/areas";
 import type { AreaSearchIndexArtifact } from "@uk-data-atlas/areas";
 import { NAME_NORMALISATION } from "@uk-data-atlas/atlas-db/search/node";
-import { normalisePlaceName, withoutTitle } from "@uk-data-atlas/geography";
+import {
+	isPlannedRelease,
+	normalisePlaceName,
+	withoutTitle,
+} from "@uk-data-atlas/geography";
 
 export async function compileDuckdbAreaSearchIndex(
 	areaLookup: AreaLookup,
@@ -20,6 +24,11 @@ export async function compileDuckdbAreaSearchIndex(
 				areas,
 			};
 		})
+		// A planned area is reached by naming its release, not by search.
+		.filter(
+			({ geography, boundaryRelease }) =>
+				!isPlannedRelease(geography, boundaryRelease),
+		)
 		.sort((a, b) =>
 			compareCodeUnits(
 				`${a.geography}/${a.boundaryRelease}/`,

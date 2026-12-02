@@ -1,6 +1,10 @@
 import type { AreaLookup } from "./areaInventory.ts";
 import { NAME_NORMALISATION } from "@uk-data-atlas/atlas-db/search/node";
-import { normalisePlaceName, withoutTitle } from "@uk-data-atlas/geography";
+import {
+	isPlannedRelease,
+	normalisePlaceName,
+	withoutTitle,
+} from "@uk-data-atlas/geography";
 import { compareCodeUnits } from "@uk-data-atlas/atlas-db/search";
 import { sha256 } from "@uk-data-atlas/artifacts";
 
@@ -66,6 +70,11 @@ export const compileAreaSearchIndex = (
 				areas,
 			};
 		})
+		// A planned area is reached by naming its release, not by search.
+		.filter(
+			({ geography, boundaryRelease }) =>
+				!isPlannedRelease(geography, boundaryRelease),
+		)
 		.sort((left, right) =>
 			compareCodeUnits(
 				releasePrefix(left.geography, left.boundaryRelease),

@@ -82,3 +82,17 @@ export const PLANNED_BOUNDARY_RELEASES: readonly PlannedBoundaryRelease[] = [
 		],
 	},
 ];
+
+/**
+ * Whether a geography's release is one of the planned releases. Indexes built
+ * from the area inventory (places, area search) skip these, so a planned area
+ * is reached only by naming its release, never found by searching.
+ */
+export const isPlannedRelease = (
+	geography: string,
+	id: string,
+	declared: readonly PlannedBoundaryRelease[] = PLANNED_BOUNDARY_RELEASES,
+): boolean =>
+	declared.some(
+		(release) => release.geography === geography && release.id === id,
+	);

@@ -3,7 +3,11 @@ import type { BoundaryRegistry } from "@uk-data-atlas/catalogue";
 import type { NamedLocationInventory } from "./namedLocationTypes.ts";
 import { compareBoundaryReleases } from "@uk-data-atlas/catalogue";
 import { NAME_NORMALISATION } from "@uk-data-atlas/atlas-db/search/node";
-import { normalisePlaceName, withoutTitle } from "@uk-data-atlas/geography";
+import {
+	isPlannedRelease,
+	normalisePlaceName,
+	withoutTitle,
+} from "@uk-data-atlas/geography";
 import { compareCodeUnits } from "@uk-data-atlas/atlas-db/search";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import type { SQLInputValue } from "@uk-data-atlas/atlas-db";
@@ -72,6 +76,8 @@ export const preparePlaceIndex = (
 
 	for (const [key, areas] of areaLookup) {
 		const [geography, boundaryRelease] = key.split("/") as [string, string];
+		// A planned area is not yet a place anyone can be in.
+		if (isPlannedRelease(geography, boundaryRelease)) continue;
 		for (const area of areas.values()) {
 			const place = placeReference("area", geography, area.code);
 			const group = grouped.get(place) ?? {
