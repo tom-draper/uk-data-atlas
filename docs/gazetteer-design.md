@@ -57,8 +57,9 @@ One runtime geometry path remains: `polygonAreaSqKm` in
 ## 3. Artifacts
 
 The website precompile writes its artifacts to `public/data/datasets/`. The
-API `api-datasets` stage writes its own `gazetteer.core.json` under
-`data/build/artifacts/source-data/` for the `named-locations` stage. Both use the
+API `api-datasets` stage writes the one `gazetteer.core.json`, from the area
+inventory and the geometry store, under `data/build/artifacts/source-data/` for
+the `named-locations` stage; the website build publishes that file. Both use the
 shared dataset package. The data build writes lookup artifacts under
 `data/build/atlas-assets/atlas-lookups/`. The pipeline stage
 `pnpm data:build --only website-lookups` stores their gzip bytes in
@@ -319,8 +320,8 @@ straddling ward under every constituency it touches, which would double-count.
 ### 9.4 Density from precompiled area (not worth doing)
 
 The premise was wrong. Charts already read `areaSqKm` from each release's
-properties sidecar, which `pipeline/src/stages/compile-boundaries.ts` computes from the
-finished topology, and composite density already sums populations and areas
+properties sidecar, which `pipeline/src/stages/build-boundary-properties.ts` computes
+from the geometry store, and composite density already sums populations and areas
 separately (`helpers/populationDensity.ts`). Only the map's density layer
 measures rings in the browser, for the one release it draws: 30-100 ms once,
 cached, agreeing with the sidecar to 0.00005%. Shipping the value in the
