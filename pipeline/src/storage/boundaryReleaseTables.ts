@@ -53,14 +53,16 @@ export const releaseReferencePeriod = (
  * Edition intervals: each release is the latest snapshot from its reference
  * month until the next later reference period in the same geography. This
  * orders the held snapshots; it is not a legal effective-date interval, which
- * lives in `boundary_release_validity` where evidence exists.
+ * lives in `boundary_release_validity` where evidence exists. A planned
+ * release is not an edition the publisher has made, so it neither starts an
+ * interval nor ends the one before it.
  */
 const BOUNDARY_RELEASE_EDITION_VIEW = `
 	WITH period(release_id, geography, release, key) AS (
 		SELECT id, geography, release,
 			reference_year * 100 + coalesce(reference_month, 1) AS key
 		FROM area_release
-		WHERE reference_year IS NOT NULL
+		WHERE reference_year IS NOT NULL AND NOT planned
 	)
 	SELECT release_id, geography, release,
 		printf('%04d-%02d-01', key / 100, key % 100) AS edition_from,
@@ -122,6 +124,7 @@ export function areaReleaseTable(
 			boundary?.deprecation?.sunset ?? null,
 			boundary?.deprecation?.replacedBy ?? null,
 			boundary?.deprecation?.reason ?? null,
+			boundary?.status === "planned" ? 1 : 0,
 		];
 	});
 	if (registryByKey.size)
@@ -152,6 +155,7 @@ export function areaReleaseTable(
 			"sunset TEXT",
 			"replaced_by TEXT",
 			"deprecation_reason TEXT",
+			"planned INTEGER NOT NULL CHECK (planned IN (0, 1))",
 		],
 		key: ["id"],
 		constraints: ["UNIQUE (geography, release)"],

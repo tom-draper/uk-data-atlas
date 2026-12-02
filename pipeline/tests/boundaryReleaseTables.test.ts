@@ -180,3 +180,48 @@ test("reads reference periods from release ids and rejects disagreeing titles", 
 		/start with a year/,
 	);
 });
+
+test("leaves a planned release out of the edition intervals", () => {
+	const db = new DatabaseSync(":memory:");
+	try {
+		db.exec(
+			"CREATE TABLE geography (id INTEGER PRIMARY KEY, slug TEXT NOT NULL UNIQUE); INSERT INTO geography VALUES (1, 'la')",
+		);
+		writeReleases(db, {
+			schemaVersion: 1,
+			contentHash: "registry-hash",
+			releases: [
+				release("la", "2026-05-uk-bgc", "LAD, May 2026"),
+				{
+					...release(
+						"la",
+						"2027-04-en-planned",
+						"LAD, planned April 2027",
+					),
+					status: "planned",
+				},
+			],
+		});
+		expect(
+			db
+				.prepare(
+					"SELECT release, edition_until FROM boundary_release_edition ORDER BY release",
+				)
+				.all()
+				.map((row) => ({ ...row })),
+		).toEqual([{ release: "2026-05-uk-bgc", edition_until: null }]);
+		expect(
+			db
+				.prepare(
+					"SELECT release, planned FROM area_release ORDER BY release",
+				)
+				.all()
+				.map((row) => ({ ...row })),
+		).toEqual([
+			{ release: "2026-05-uk-bgc", planned: 0 },
+			{ release: "2027-04-en-planned", planned: 1 },
+		]);
+	} finally {
+		db.close();
+	}
+});
