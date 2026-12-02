@@ -727,7 +727,8 @@ export const apiStages = [
 				workers: 1,
 				normalWorkers: 2,
 				memoryVariable: "ATLAS_MAP_RESOURCE_MEMORY_MB",
-				normalBudgetMb: 8192,
+				// Two small releases fit the compact pool. Large releases run alone.
+				normalBudgetMb: 3584,
 			},
 			writes: [
 				"data/build/map-resources",
