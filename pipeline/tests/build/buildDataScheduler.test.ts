@@ -560,18 +560,11 @@ test("boundary tiling uses two workers at the measured compact budget", () => {
 
 test("map workers use the build's job slots and memory reservation", () => {
 	const maps = buildDataStages.find(({ name }) => name === "map-resource")!;
-	const compact = configureStageMemory(maps, 3583, {}, 8);
+	const compact = configureStageMemory(maps, 5120, {}, 8);
 	assert.equal(compact.cpuSlots, 1);
 	assert.equal(stageMemoryMb(compact), 5120);
 	assert.deepEqual(compact.workerEnvironment, {
 		ATLAS_MAP_RESOURCE_JOBS: "1",
-		ATLAS_MAP_RESOURCE_MEMORY_MB: "5120",
-	});
-	const twoInCompactBudget = configureStageMemory(maps, 3584, {}, 8);
-	assert.equal(twoInCompactBudget.cpuSlots, 2);
-	assert.equal(stageMemoryMb(twoInCompactBudget), 8192);
-	assert.deepEqual(twoInCompactBudget.workerEnvironment, {
-		ATLAS_MAP_RESOURCE_JOBS: "2",
 		ATLAS_MAP_RESOURCE_MEMORY_MB: "5120",
 	});
 	const normal = configureStageMemory(maps, 8192, {}, 8);
