@@ -180,7 +180,11 @@ test("a summed series that scores full coverage keeps the total of its source", 
 				(SELECT sum(value) FROM observation WHERE series_id = s.derived_from_id) AS source,
 				(SELECT k.key FROM series k WHERE k.id = s.derived_from_id) AS sourceKey
 			FROM series s JOIN series_conversion c ON c.series_id = s.id
-			WHERE s.method = 'converted' AND c.rule = 'sum' AND c.coverage = 1`,
+			JOIN area_release r ON r.id = s.release_id
+			WHERE s.method = 'converted' AND c.rule = 'sum' AND c.coverage = 1
+				-- A planned release holds only the areas its order creates, so it
+				-- covers them fully yet keeps only their share of the total.
+				AND r.planned = 0`,
 		)
 		.all() as {
 		key: string;
