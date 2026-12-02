@@ -368,6 +368,9 @@ What is still out of reach:
 
 ### 4. Other open roadmap items
 
+- [Planned boundary releases](planned-boundaries.md) hold councils that a made
+  order creates before ONS publishes them (Surrey, April 2027). They have no
+  geometry and must be retired when the official release arrives.
 - Population-weighted centroids exist only for 2021 England and Wales output
   areas (task 39).
 - [Postcode district and sector crosswalks](postcode-area-crosswalks.md)
