@@ -34,6 +34,27 @@ const release = z.looseObject({
 		}),
 	}),
 	metadataHash: z.string(),
+	status: z
+		.literal("planned")
+		.describe(
+			"Present only on a planned release: boundaries a made order fixes that the statistical publisher has not yet released. It is never chosen by date or `latest`, holds only the areas the order creates, under provisional codes, and has no geometry. Name it by id to use it.",
+		)
+		.optional(),
+	legislation: z
+		.looseObject({
+			title: z.string(),
+			instrument: z
+				.string()
+				.describe("The statutory instrument number, such as 2026/264."),
+			url: z.string().meta({ format: "uri" }),
+			made: z.string().meta({ format: "date" }),
+			effective: z
+				.string()
+				.meta({ format: "date" })
+				.describe("The date the areas the order creates take effect."),
+		})
+		.describe("The made order a planned release is drawn from.")
+		.optional(),
 	deprecation: z
 		.looseObject({
 			deprecated: z

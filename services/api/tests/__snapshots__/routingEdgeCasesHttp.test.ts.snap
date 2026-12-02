@@ -8088,6 +8088,40 @@ paths:
                           additionalProperties: {}
                         metadataHash:
                           type: string
+                        status:
+                          type: string
+                          const: planned
+                          description:
+                            "Present only on a planned release: boundaries a made order fixes that the statistical
+                            publisher has not yet released. It is never chosen by date or \`latest\`,
+                            holds only the areas the order creates, under provisional codes, and has
+                            no geometry. Name it by id to use it."
+                        legislation:
+                          type: object
+                          properties:
+                            title:
+                              type: string
+                            instrument:
+                              type: string
+                              description: The statutory instrument number, such as 2026/264.
+                            url:
+                              type: string
+                              format: uri
+                            made:
+                              type: string
+                              format: date
+                            effective:
+                              type: string
+                              format: date
+                              description: The date the areas the order creates take effect.
+                          required:
+                            - title
+                            - instrument
+                            - url
+                            - made
+                            - effective
+                          additionalProperties: {}
+                          description: The made order a planned release is drawn from.
                         deprecation:
                           type: object
                           properties:
@@ -9247,6 +9281,40 @@ paths:
                         additionalProperties: {}
                       metadataHash:
                         type: string
+                      status:
+                        type: string
+                        const: planned
+                        description:
+                          "Present only on a planned release: boundaries a made order fixes that the statistical
+                          publisher has not yet released. It is never chosen by date or \`latest\`,
+                          holds only the areas the order creates, under provisional codes, and has no
+                          geometry. Name it by id to use it."
+                      legislation:
+                        type: object
+                        properties:
+                          title:
+                            type: string
+                          instrument:
+                            type: string
+                            description: The statutory instrument number, such as 2026/264.
+                          url:
+                            type: string
+                            format: uri
+                          made:
+                            type: string
+                            format: date
+                          effective:
+                            type: string
+                            format: date
+                            description: The date the areas the order creates take effect.
+                        required:
+                          - title
+                          - instrument
+                          - url
+                          - made
+                          - effective
+                        additionalProperties: {}
+                        description: The made order a planned release is drawn from.
                       deprecation:
                         type: object
                         properties:
@@ -22670,12 +22738,12 @@ components:
             data:
               $ref: "#/components/schemas/AtlasRelease"
 ",
-    "bytes": 641298,
+    "bytes": 644668,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/yaml",
-      "etag: "sha256-8Mp0r0d5-cJI_tsQBDAnkwXpQrMdBmuMDyuu2Q5qcJk"",
+      "etag: "sha256-ZAqsYE5qTfNBUaXtmlXmCJ-H97eoheQlaWj3F2uAN_E"",
       "vary: accept-encoding",
     ],
     "status": 200,

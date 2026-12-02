@@ -4,7 +4,10 @@ import type { RouteRequest, RouteRequestFor } from "../runtime/index.ts";
 import { measureSlug } from "@uk-data-atlas/catalogue";
 import { canonicalMeasureId } from "./measureTerms";
 import { dimensionCatalogue } from "@uk-data-atlas/measures";
-import { canonicalGeography } from "@uk-data-atlas/geography";
+import {
+	canonicalGeography,
+	isPlannedBoundaryRelease,
+} from "@uk-data-atlas/geography";
 
 // Where a path carries a measure id: /v1/data/{id}, /v1/measures/{id} and a
 // map resource's /join/{id}.
@@ -117,8 +120,11 @@ export const canonicalReleaseRequest = (
 ): RouteRequest | ApiResponse | undefined => {
 	const latest = latestReleaseSegment(request.segments);
 	if (!latest) return undefined;
+	// A planned release is never `latest`, even where it is the only one.
 	const releases = request.context.boundaryRegistry.releases.filter(
-		(release) => release.geography === latest.geography,
+		(release) =>
+			release.geography === latest.geography &&
+			!isPlannedBoundaryRelease(release),
 	);
 	const selection =
 		releases.length === 1

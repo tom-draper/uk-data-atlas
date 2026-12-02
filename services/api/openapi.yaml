@@ -1121,6 +1121,40 @@ paths:
                           additionalProperties: {}
                         metadataHash:
                           type: string
+                        status:
+                          type: string
+                          const: planned
+                          description:
+                            "Present only on a planned release: boundaries a made order fixes that the statistical
+                            publisher has not yet released. It is never chosen by date or `latest`,
+                            holds only the areas the order creates, under provisional codes, and has
+                            no geometry. Name it by id to use it."
+                        legislation:
+                          type: object
+                          properties:
+                            title:
+                              type: string
+                            instrument:
+                              type: string
+                              description: The statutory instrument number, such as 2026/264.
+                            url:
+                              type: string
+                              format: uri
+                            made:
+                              type: string
+                              format: date
+                            effective:
+                              type: string
+                              format: date
+                              description: The date the areas the order creates take effect.
+                          required:
+                            - title
+                            - instrument
+                            - url
+                            - made
+                            - effective
+                          additionalProperties: {}
+                          description: The made order a planned release is drawn from.
                         deprecation:
                           type: object
                           properties:
@@ -2280,6 +2314,40 @@ paths:
                         additionalProperties: {}
                       metadataHash:
                         type: string
+                      status:
+                        type: string
+                        const: planned
+                        description:
+                          "Present only on a planned release: boundaries a made order fixes that the statistical
+                          publisher has not yet released. It is never chosen by date or `latest`,
+                          holds only the areas the order creates, under provisional codes, and has no
+                          geometry. Name it by id to use it."
+                      legislation:
+                        type: object
+                        properties:
+                          title:
+                            type: string
+                          instrument:
+                            type: string
+                            description: The statutory instrument number, such as 2026/264.
+                          url:
+                            type: string
+                            format: uri
+                          made:
+                            type: string
+                            format: date
+                          effective:
+                            type: string
+                            format: date
+                            description: The date the areas the order creates take effect.
+                        required:
+                          - title
+                          - instrument
+                          - url
+                          - made
+                          - effective
+                        additionalProperties: {}
+                        description: The made order a planned release is drawn from.
                       deprecation:
                         type: object
                         properties:
