@@ -50,14 +50,10 @@ import {
 import type { MapResourceDescriptor } from "@uk-data-atlas/geometry/tiles";
 import { readJson } from "../lib/json.ts";
 import { BOUNDARY_PROPERTIES_DIRECTORY } from "../geographies/boundaryProperties.ts";
+import { COMPILED_POLYGON_RELEASES } from "../geographies/polygonReleases.ts";
 import { datasetConcurrency } from "./datasetConcurrency.mjs";
 import { runBoundaryTileJobs } from "./boundaryTilePool.ts";
 import { stopTrialIfWork } from "../lib/trialRun.ts";
-
-const COMPILED_POLYGON_RELEASES: Readonly<Record<string, number>> = {
-	"ward/2017-12-gb-bgc": 3,
-	"lsoa/2001-12-ew-bgc": 91,
-};
 
 const ROOT = join(import.meta.dirname, "../../..");
 const INTERMEDIATES = join(ROOT, "data/build/website-boundaries");
