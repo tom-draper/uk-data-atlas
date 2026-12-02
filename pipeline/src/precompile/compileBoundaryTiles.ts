@@ -1,4 +1,9 @@
-/** Compile every website release to PMTiles, including releases with overlapping polygons. */
+/**
+ * Give every website release its PMTiles. A release the API publishes as a map
+ * resource shares that archive, hard-linked, so the map draws the same shapes
+ * the API's downloads hold. The API refuses releases with overlapping polygons,
+ * and those few are compiled here instead.
+ */
 import { parseScriptArgs } from "../lib/args.ts";
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
@@ -31,7 +36,18 @@ import {
 	type BoundaryResources,
 } from "@uk-data-atlas/areas";
 import { correctedSource, releaseSources } from "./compileBoundaries.ts";
-import { buildLog, elapsedSince, formatCount } from "@uk-data-atlas/atlas-db";
+import {
+	artifactDirectory,
+	buildLog,
+	elapsedSince,
+	formatCount,
+} from "@uk-data-atlas/atlas-db";
+import {
+	compiledGeometryFile,
+	readGeometrySourceLookup,
+	readGeometryStore,
+} from "@uk-data-atlas/geometry";
+import type { MapResourceDescriptor } from "@uk-data-atlas/geometry/tiles";
 import { readJson } from "../lib/json.ts";
 import { datasetConcurrency } from "./datasetConcurrency.mjs";
 import { runBoundaryTileJobs } from "./boundaryTilePool.ts";
@@ -64,6 +80,62 @@ async function writeAtomically(path: string, contents: string | Uint8Array) {
 		await rename(temporary, path);
 	} finally {
 		await rm(temporary, { force: true });
+	}
+}
+
+/** Each release's map resource archive, relative to `data/build`, by release key. */
+async function mapResourceArchives() {
+	const manifest: { resources: MapResourceDescriptor[] } = await readJson(
+		join(artifactDirectory(ROOT), "map-resources.json"),
+	);
+	return new Map(
+		manifest.resources.map((resource) => [
+			resource.id,
+			resource.tiles.artifact,
+		]),
+	);
+}
+
+/**
+ * The codes a map resource draws: the release's stored areas that have a name,
+ * as `compileMapResource` selects them. Feature IDs number these codes in
+ * sorted order, so the same set means the same IDs as the properties sidecar.
+ */
+async function mapResourceCodes(label: string) {
+	const [geography, boundaryRelease] = label.split("/") as [string, string];
+	const out = artifactDirectory(ROOT);
+	const inventory: {
+		releases: Array<{ geography: string; id: string; artifact: string }>;
+	} = await readJson(join(out, "area-inventory.json"));
+	const identity = inventory.releases.find(
+		(release) =>
+			release.geography === geography && release.id === boundaryRelease,
+	);
+	if (!identity) throw new Error(`${label}: not in the area inventory.`);
+	const { areas }: { areas: Array<{ code: string }> } = await readJson(
+		join(out, identity.artifact),
+	);
+	const names = new Set(areas.map(({ code }) => code));
+	const source = readGeometrySourceLookup(ROOT).get(label);
+	const stored =
+		source &&
+		readGeometryStore(
+			join(
+				out,
+				"geometry-store",
+				compiledGeometryFile(geography, boundaryRelease),
+			),
+			source,
+		);
+	if (!stored)
+		throw new Error(`${label}: compiled geometry is missing or stale.`);
+	try {
+		// Every stored code has a shape, so only the names narrow the set.
+		return stored.codes.filter(
+			(code) => names.size === 0 || names.has(code),
+		);
+	} finally {
+		stored.close();
 	}
 }
 
@@ -259,7 +331,24 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 	const jobs: Array<{ label: string; asset: string }> = [];
 	const entries = new Map<string, BoundaryResource>();
 	const useCache = process.env.DATA_BUILD_NO_CACHE !== "1";
+	const archives = await mapResourceArchives();
+	const shared = new Map<string, string>();
 	for (const { key: label, asset } of releases) {
+		const archive = archives.get(label);
+		if (archive !== undefined) {
+			const path = join(ROOT, "data/build", archive);
+			entries.set(label, {
+				method: "shared-arcs",
+				href: asset.replace(/\.topojson$/, ".pmtiles"),
+				bytes: (await stat(path)).size,
+			});
+			shared.set(label, path);
+			continue;
+		}
+		if (!(label in COMPILED_POLYGON_RELEASES))
+			throw new Error(
+				`${label}: the map-resource stage built no tiles for it. Rebuild map-resource, or see artifacts/map-resources.json for why it was left out.`,
+			);
 		const relativeDirectory = dirname(asset.replace(/^\/data\//, ""));
 		const directory = join(ROOT, "data/build", relativeDirectory);
 		const descriptorPath = join(directory, "resource.json");
@@ -322,6 +411,32 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 		for (const { key } of releases)
 			manifest.releases[key] = entries.get(key)!;
 		assertCompleteBoundaryResources(manifest);
+		// Check every shared archive before publishing any of them.
+		for (const [label, path] of shared) {
+			const source = byLabel.get(label);
+			if (!source) throw new Error(`Missing source metadata for ${label}`);
+			const asset = releases.find(({ key }) => key === label)!.asset;
+			const properties: { features: Record<string, unknown>[] } =
+				await readJson(
+					join(
+						INTERMEDIATES,
+						dirname(asset.replace(/^\/data\//, "")),
+						"properties.json",
+					),
+				);
+			// A publisher file can list one area in several rows, as ONS's
+			// 2022 wards do Hunmanby & Sherburn; the tiles draw it once.
+			const propertyCodes = [
+				...new Set(
+					properties.features.map((feature) => feature[source.codeKey]),
+				),
+			].sort();
+			const tileCodes = (await mapResourceCodes(label)).sort();
+			if (JSON.stringify(propertyCodes) !== JSON.stringify(tileCodes))
+				throw new Error(
+					`${label}: the map resource at ${path} draws different areas from the properties sidecar.`,
+				);
+		}
 		const jobIndexes = new Map(
 			jobs.map((job, index) => [job.label, index]),
 		);
@@ -347,7 +462,18 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 			}
 			const index = jobIndexes.get(label);
 			const entry = entries.get(label)!;
-			if (index !== undefined) {
+			const archive = shared.get(label);
+			if (archive !== undefined) {
+				const target = join(directory, TILES_FILENAME);
+				const temporary = `${target}.${randomUUID()}.tmp`;
+				try {
+					await link(archive, temporary);
+					await rename(temporary, target);
+				} finally {
+					await rm(temporary, { force: true });
+				}
+				await rm(join(directory, "resource.json"), { force: true });
+			} else if (index !== undefined) {
 				await rename(
 					join(staging, String(index)),
 					join(directory, TILES_FILENAME),
@@ -358,7 +484,12 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 				);
 			}
 			buildLog.artifact("tiles", label, {
-				status: index === undefined ? "cached" : entry.method,
+				status:
+					archive !== undefined
+						? "linked map resource"
+						: index === undefined
+							? "cached"
+							: entry.method,
 				bytes: entry.bytes,
 			});
 		}

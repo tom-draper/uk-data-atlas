@@ -442,12 +442,27 @@ test("--only builds a stage and its prerequisites without unrelated or downstrea
 	const build = fixture(context);
 	assert.deepEqual(stages(build.run(["--only", "boundary-tiles"])), [
 		...(await expectedStages(["sources"])),
+		"boundary-registry",
+		"derived-boundaries",
+		"area-inventory",
+		"geometry-source-registry",
+		"geometry-store",
 		"boundaries",
+		"map-resource",
 		"boundary-tiles",
 	]);
 	assert.deepEqual(build.commands(), [
 		...((await sourcesMatchRelease()) ? [] : [["data:download"]]),
+		["pipeline/src/stages/build-boundary-registry.ts"],
+		["pipeline/src/stages/build-derived-boundaries.ts"],
+		["pipeline/src/stages/build-area-inventory.ts"],
+		["pipeline/src/stages/build-geometry-source-registry.ts"],
+		[
+			"--max-old-space-size=3072",
+			"pipeline/src/stages/build-geometry-store.ts",
+		],
 		["pipeline/src/stages/compile-boundaries.ts"],
+		["pipeline/src/stages/build-map-resource.ts"],
 		[
 			"--max-old-space-size=3072",
 			"pipeline/src/stages/compile-boundary-tiles.ts",
