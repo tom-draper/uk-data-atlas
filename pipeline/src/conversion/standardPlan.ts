@@ -146,6 +146,11 @@ export const planStandardReleases = (
 	>,
 	pinned: readonly PlanEntry[] = CONVERTED_PLAN,
 	targets: readonly string[] = STANDARD_RELEASES,
+	/**
+	 * Hops allowed beyond the standard limit, as a planned release lies one
+	 * crosswalk past the release it is based on.
+	 */
+	extraHops = 0,
 ): StandardPlan => {
 	const entries = new Map<string, PlanEntry>();
 	const skips: PlanSkip[] = [];
@@ -176,10 +181,11 @@ export const planStandardReleases = (
 		const source = releaseName(group.releaseId);
 		// The eleven unchanged NI districts need eight steps from 2021 to 2026.
 		const maxHops =
-			NATION_CENSUS_DATASETS.has(group.dataset) &&
+			extraHops +
+			(NATION_CENSUS_DATASETS.has(group.dataset) &&
 			source === "localAuthority:2021-12-uk-bgc"
 				? 8
-				: MAX_ROUTE_HOPS;
+				: MAX_ROUTE_HOPS);
 		const groupTargets =
 			targets === STANDARD_RELEASES &&
 			NATION_CENSUS_DATASETS.has(group.dataset)

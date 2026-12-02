@@ -228,3 +228,29 @@ test("a planned target is offered like a standard one, and a measure with no rou
 		["no-route", "refused-measure"],
 	);
 });
+
+test("a planned target may take hops beyond the standard limit", () => {
+	const limits: number[] = [];
+	const counting = {
+		...resolver,
+		router: {
+			...resolver.router,
+			routes: (from: number, to: number, maxHops: number) => {
+				limits.push(maxHops);
+				return resolver.router.routes(from, to, maxHops);
+			},
+		},
+	} as unknown as Resolver;
+	planStandardReleases(database, counting, measures, [], ["ward:2026-05"]);
+	const standard = Math.max(...limits);
+	limits.length = 0;
+	planStandardReleases(
+		database,
+		counting,
+		measures,
+		[],
+		["ward:2026-05"],
+		1,
+	);
+	assert.equal(Math.max(...limits), standard + 1);
+});
