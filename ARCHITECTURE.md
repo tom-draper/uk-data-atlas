@@ -44,12 +44,12 @@ website data in `public/data/`.
 
 ## Where the data lives
 
-| Where                   | What                                                               | In git      | Made by                                                                                            |
-| ----------------------- | ------------------------------------------------------------------ | ----------- | -------------------------------------------------------------------------------------------------- |
-| `data/source/`          | Raw files as publishers supplied them                              | No          | `pnpm data:download`, from the release pinned in `data-release.json`                               |
-| `data/build/`           | Shared generated datasets, `atlas.sqlite`, `website-assets.sqlite` | README only | `pnpm data:build`                                                                                  |
-| `data/build/artifacts/` | Remaining generated API catalogues and downloads                   | No          | `pnpm data:build`                                                                                  |
-| `public/data/`          | The atlas's compiled datasets, boundary properties and PMTiles     | No          | `pnpm data:build`, `pnpm data:build --only boundaries` and `pnpm data:build --only boundary-tiles` |
+| Where                   | What                                                               | In git      | Made by                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------- |
+| `data/source/`          | Raw files as publishers supplied them                              | No          | `pnpm data:download`, from the release pinned in `data-release.json`                                        |
+| `data/build/`           | Shared generated datasets, `atlas.sqlite`, `website-assets.sqlite` | README only | `pnpm data:build`                                                                                           |
+| `data/build/artifacts/` | Remaining generated API catalogues and downloads                   | No          | `pnpm data:build`                                                                                           |
+| `public/data/`          | The atlas's compiled datasets, boundary properties and PMTiles     | No          | `pnpm data:build`, `pnpm data:build --only boundary-properties` and `pnpm data:build --only boundary-tiles` |
 
 Raw release archives keep their paths relative to the source root. The existing
 pinned release restores into `data/source/` without republishing. For an existing
@@ -95,14 +95,16 @@ website reads for each dataset is generated from those rows, checked against
 the compiled dataset by value, and cached in `data/build/atlas-cache.sqlite`.
 The API catalogue
 compiler and atlas pages read it directly through the server-only reader in
-`packages/catalogue/src/node/atlasPayloads.ts`. The `boundaries` stage compiles
-boundary assets under `data/build/website-boundaries/` for the website and the
-API build. The `boundary-tiles` stage then hard-links each release's API map
-resource archive from `data/build/map-resources/` as the website's tiles, so
-the map draws the same shapes the API's GeoParquet and GeoJSON downloads hold,
-and only releases the API cannot tile are compiled from the website's
-TopoJSON. The `api-datasets` stage reads those assets to build gazetteer core
-under `data/build/artifacts/source-data/` for named locations. The Next.js
+`packages/catalogue/src/node/atlasPayloads.ts`. Every area's code, name, area,
+extent and centre come from the area inventory and the geometry store. The
+`boundary-properties` stage writes the website's properties sidecars from them,
+and the `api-datasets` stage builds gazetteer core from them under
+`data/build/artifacts/source-data/` for named locations. The `boundary-tiles`
+stage hard-links each release's API map resource archive from
+`data/build/map-resources/` as the website's tiles, so the map draws the same
+shapes the API's GeoParquet and GeoJSON downloads hold. Only the two releases
+the API cannot tile, ward 2017 and LSOA 2001, are drawn from TopoJSON, which
+the `boundaries` stage compiles under `data/build/website-boundaries/`. The Next.js
 server also reads SQLite and passes dataset URLs containing their payload
 SHA-256 to the browser. Its
 `/data/catalogue/<sha256>/<output>.json` route serves exact JSON with one-year

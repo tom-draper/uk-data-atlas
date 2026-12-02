@@ -336,8 +336,9 @@ The `documents` stage depends on `atlas-sqlite` because it loads API catalogues.
 the shared SQLite writer. The API terrain loader
 no longer reads it. The API catalogue compiler, API atlas pages and website SEO compilers read
 dataset payloads from SQLite.
-Gazetteer core and boundary assets remain API build intermediates under
-`data/build/artifacts/source-data/`. Legacy provenance artifact labels in API
+Gazetteer core remains an API build intermediate under
+`data/build/artifacts/source-data/`, built from the area inventory and the
+geometry store. Legacy provenance artifact labels in API
 responses remain unchanged for byte compatibility.
 
 The Next.js atlas pages pass a map of output names to hash-versioned URLs into
@@ -1021,9 +1022,10 @@ compilation use the polygons previously drawn from the compiled topology, with
 no further generalisation. This is restricted to ward 2017 and LSOA 2001 with their expected counts of over-shared edges. The manifest records this method and its reason;
 the API's strict coverage policy is unchanged.
 
-Website TopoJSON and its properties intermediates live in
-`data/build/website-boundaries/`. Gazetteer and matching builds read that private
-directory. Only PMTiles, properties sidecars, and the manifest are published to
+`data/build/website-boundaries/` holds only the TopoJSON for ward 2017 and
+LSOA 2001, the two releases drawn as polygons. Properties sidecars are built
+in `data/build/boundary-properties/` from the area inventory and the geometry
+store, which the gazetteer and the match index also read. Only PMTiles, properties sidecars, and the manifest are published to
 `public/data/boundaries/`; regional topology chunks are no longer built.
 
 Only the small `tiles.json` manifest is copied. See `deploy/README.md` for
