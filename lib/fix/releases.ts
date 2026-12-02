@@ -18,12 +18,20 @@ export function compareReleasesNewestFirst(a: string, b: string): number {
 	return byDate !== 0 ? byDate : b.localeCompare(a);
 }
 
+/**
+ * The releases of a geography a file can be checked against, newest first.
+ * A planned release is left out: no file holds its provisional codes, and
+ * listing it first would offer boundaries that are not yet in force.
+ */
 export function releasesOf(
 	releases: BoundaryRelease[],
 	geography: string,
 ): BoundaryRelease[] {
 	return releases
-		.filter((release) => release.geography === geography)
+		.filter(
+			(release) =>
+				release.geography === geography && release.status !== "planned",
+		)
 		.sort((a, b) => compareReleasesNewestFirst(a.id, b.id));
 }
 

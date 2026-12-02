@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { compareReleasesNewestFirst, latestRelease } from "@/lib/fix/releases";
+import {
+	compareReleasesNewestFirst,
+	latestRelease,
+	releasesOf,
+} from "@/lib/fix/releases";
 import type { BoundaryRelease } from "@/lib/fix/types";
 
 const release = (
@@ -53,5 +57,34 @@ describe("latestRelease", () => {
 		expect(latestRelease(releases, "country")?.boundaryRelease).toBe(
 			"2022-sc-bfc",
 		);
+	});
+});
+
+describe("a planned release", () => {
+	const withPlanned = [
+		...releases,
+		release("lad", "2027-04-en-planned", {
+			status: "planned",
+			temporalCoverage: "2027-04",
+		}),
+	];
+
+	it("is never the release update moves codes to", () => {
+		expect(latestRelease(withPlanned, "lad")?.boundaryRelease).toBe(
+			"2023-05-uk-bgc-v2",
+		);
+		expect(
+			latestRelease(
+				[release("lad", "2027-04-en-planned", { status: "planned" })],
+				"lad",
+			),
+		).toBeNull();
+	});
+
+	it("is not offered as a release to check a file against", () => {
+		expect(releasesOf(withPlanned, "lad").map(({ id }) => id)).toEqual([
+			"2023-05-uk-bgc-v2",
+			"2023-05-uk-bgc",
+		]);
 	});
 });
