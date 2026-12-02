@@ -515,79 +515,33 @@ test("named locations track county shapes and their attributes", async () => {
 	assert.equal(current.lookup(stage, []), null);
 });
 
-test("website boundary stages track geometry, topology and offsets, not archives", async () => {
+// Every release's tiles come from the geometry store through map-resource, so
+// a raw boundary file reaches boundary-tiles only through those stages.
+test("boundary tiles read no raw boundary source", async () => {
 	const { root, write } = fixture();
-	const stages = buildDataStages
-		.filter((stage) =>
-			["boundaries", "boundary-tiles"].includes(stage.name),
-		)
-		.map((stage) => ({ ...stage, outputs: [], requiredOutputs: [] }));
-	assert.equal(stages.length, 2);
-	write(
-		"data/source/boundaries/ward/2017-12-gb-bgc/meta.json",
-		JSON.stringify({
-			files: [{ role: "derived", path: "geometry.geojson" }],
-		}),
-	);
-	write(
-		"data/source/boundaries/ward/2017-12-gb-bgc/geometry.geojson",
-		"geometry",
-	);
-	write("data/source/boundaries/ward/2017-12-gb-bgc/archive.zip", "archive");
+	const stage = {
+		...buildDataStages.find(({ name }) => name === "boundary-tiles")!,
+		outputs: [],
+		requiredOutputs: [],
+	};
 	const cache = () =>
 		createStageCache({
 			root,
 			codeFiles: () => ["code.ts"],
 			environment: {},
 		});
-	let current = cache();
-	for (const stage of stages) {
-		current.begin(stage.name);
-		current.record(stage, []);
-	}
-	const stale = () => {
-		current = cache();
-		return stages.filter((stage) => current.lookup(stage, []) === null)
-			.length;
-	};
-	write(
-		"data/source/boundaries/ward/2017-12-gb-bgc/archive.zip",
-		"changed archive",
-	);
-	assert.equal(stale(), 0);
-	write(
+	const current = cache();
+	current.begin(stage.name);
+	current.record(stage, []);
+	for (const path of [
+		"data/source/boundaries/ward/2017-12-gb-bgc/meta.json",
 		"data/source/boundaries/ward/2017-12-gb-bgc/geometry.geojson",
-		"changed geometry",
-	);
-	assert.equal(stale(), 2);
-	for (const stage of stages) {
-		current.begin(stage.name);
-		current.record(stage, []);
-	}
-	write(
 		"data/source/boundaries/ward/2017-12-gb-bgc/boundaries.topojson",
-		"topology",
-	);
-	assert.equal(stale(), 2);
-	for (const stage of stages) {
-		current.begin(stage.name);
-		current.record(stage, []);
+		"data/source/boundaries/offset.json",
+	]) {
+		write(path, "changed");
+		assert.notEqual(cache().lookup(stage, []), null, path);
 	}
-	write("data/source/boundaries/offset.json", "offset");
-	assert.equal(stale(), 2);
-	for (const stage of stages) {
-		current.begin(stage.name);
-		current.record(stage, []);
-	}
-	// Releases drawn from the geometry store are not compiled to TopoJSON.
-	write(
-		"data/source/boundaries/ward/current/meta.json",
-		JSON.stringify({
-			files: [{ role: "derived", path: "geometry.geojson" }],
-		}),
-	);
-	write("data/source/boundaries/ward/current/geometry.geojson", "geometry");
-	assert.equal(stale(), 0);
 });
 
 test("postcode areas and validation report rely on compiled dependencies", async () => {
@@ -872,12 +826,7 @@ test("dataset updates leave boundary tiles and postcodes cached", async () => {
 		JSON.stringify({ files: [] }),
 	);
 	write("data/source/postcodes/onspd/latest/meta.json", "postcode");
-	const names = [
-		"boundaries",
-		"boundary-tiles",
-		"website-tiles",
-		"postcode-index",
-	];
+	const names = ["boundary-tiles", "website-tiles", "postcode-index"];
 	const selected = buildDataStages
 		.filter((entry) => names.includes(entry.name))
 		.map((entry) => ({
@@ -916,7 +865,6 @@ test("dataset updates leave boundary tiles and postcodes cached", async () => {
 		return ran;
 	};
 	assert.deepEqual(await run(), [
-		"boundaries",
 		"postcode-index",
 		"boundary-tiles",
 		"website-tiles",
@@ -927,11 +875,8 @@ test("dataset updates leave boundary tiles and postcodes cached", async () => {
 		"data/source/boundaries/ward/2017-12-gb-bgc/meta.json",
 		JSON.stringify({ files: [], updated: true }),
 	);
-	assert.deepEqual(await run(), [
-		"boundaries",
-		"boundary-tiles",
-		"website-tiles",
-	]);
+	// A raw boundary change reaches the tiles through map-resource alone.
+	assert.deepEqual(await run(), []);
 	write("data/source/postcodes/onspd/latest/meta.json", "updated postcode");
 	assert.deepEqual(await run(), ["postcode-index"]);
 });

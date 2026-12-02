@@ -401,23 +401,6 @@ test("production builders resolve without UI code and include declared workers a
 			.includes("packages/geography/src/geometryValidity.ts"),
 	);
 	assert.ok(
-		inputs
-			.get("website-datasets")!
-			.includes("pipeline/src/stages/compile-boundaries.ts"),
-	);
-	for (const name of [
-		"boundaryReleaseSources",
-		"boundaryBuildFiles",
-		"correctBoundarySource",
-	]) {
-		assert.ok(
-			inputs
-				.get("website-datasets")!
-				.includes(`pipeline/src/geographies/${name}.ts`),
-			name,
-		);
-	}
-	assert.ok(
 		inputs.get("website-datasets")!.includes("pipeline/src/lib/args.ts"),
 	);
 	assert.ok(
@@ -425,7 +408,9 @@ test("production builders resolve without UI code and include declared workers a
 			.get("website-datasets")!
 			.includes("scripts/profile-atlas-memory.mjs"),
 	);
-	assert.ok(!inputs.get("boundaries")!.includes("services/api/openapi.yaml"));
+	assert.ok(
+		!inputs.get("boundary-tiles")!.includes("services/api/openapi.yaml"),
+	);
 	for (const [stage, configs] of [
 		["derived-boundaries", ["area-source-adapters.json"]],
 		[

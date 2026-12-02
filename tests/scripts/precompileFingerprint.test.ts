@@ -27,7 +27,6 @@ const createRepository = async () => {
 		JSON.stringify({ compilerOptions: { paths: { "@/*": ["./*"] } } }),
 	);
 	for (const file of [
-		"pipeline/src/stages/compile-boundaries.ts",
 		"packages/geography/src/reverseGridOffset.ts",
 		"packages/atlas-db/src/buildTiming.ts",
 		"pipeline/src/stages/compile-boundary-tiles.ts",

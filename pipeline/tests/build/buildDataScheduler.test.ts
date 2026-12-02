@@ -537,25 +537,15 @@ test("worker profiles reserve the memory for the actual worker count", () => {
 	assert.equal(override.workerEnvironment, undefined);
 });
 
-test("boundary tiling uses two workers when the 8 GiB profile has its full budget", () => {
+// It only links archives map-resource built, so it needs no workers.
+test("boundary tiling takes the default reservation", () => {
 	const tiles = buildDataStages.find(
 		({ name }) => name === "boundary-tiles",
 	)!;
-	const full = configureStageMemory(tiles, 5120, {});
-	assert.equal(stageMemoryMb(full), 5120);
-	assert.deepEqual(full.workerEnvironment, { ATLAS_PRECOMPILE_JOBS: "2" });
-
-	const reduced = configureStageMemory(tiles, 5119, {});
-	assert.equal(stageMemoryMb(reduced), 4096);
-	assert.deepEqual(reduced.workerEnvironment, { ATLAS_PRECOMPILE_JOBS: "1" });
-	// Either profile first tries its cached tiles in a small reservation.
-	assert.deepEqual(reduced.trial, { memoryMb: 512 });
-
-	const override = configureStageMemory(tiles, 4096, {
-		ATLAS_PRECOMPILE_JOBS: "2",
-	});
-	assert.equal(stageMemoryMb(override), 5120);
-	assert.equal(override.workerEnvironment, undefined);
+	const configured = configureStageMemory(tiles, 5120, {});
+	assert.equal(stageMemoryMb(configured), 1024);
+	assert.equal(configured.workerEnvironment, undefined);
+	assert.equal(configured.trial, undefined);
 });
 
 test("map workers use the build's job slots and memory reservation", () => {

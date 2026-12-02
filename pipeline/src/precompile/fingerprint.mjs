@@ -33,7 +33,6 @@ const datasetCompilerInputs = [
 /** What builds everything that is not a catalogue dataset. */
 const pipelineInputs = [
 	...baseInputs,
-	"pipeline/src/stages/compile-boundaries.ts",
 	"packages/geography/src/reverseGridOffset.ts",
 	"packages/atlas-db/src/buildTiming.ts",
 	"pipeline/src/stages/compile-boundary-tiles.ts",

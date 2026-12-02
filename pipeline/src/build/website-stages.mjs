@@ -1,9 +1,5 @@
 import { stage } from "./stage.mjs";
-import {
-	areaInventoryInputs,
-	websiteBoundaryInputs,
-	websiteDatasetInputs,
-} from "./inputs.mjs";
+import { areaInventoryInputs, websiteDatasetInputs } from "./inputs.mjs";
 
 const chartRegistryFiles = [
 	"lib/datasets/generated.ts",
@@ -30,30 +26,16 @@ export const websiteStages = [
 	stage(
 		"boundary-tiles",
 		[
-			"boundaries",
 			"boundary-properties",
 			"map-resource",
 			"geometry-store",
 			"area-inventory",
 		],
-		[
-			"--max-old-space-size=3072",
-			"pipeline/src/stages/compile-boundary-tiles.ts",
-		],
+		["pipeline/src/stages/compile-boundary-tiles.ts"],
 		{
-			memoryMb: 5120,
-			// A cached build plans in 135 MB and reuses every release.
-			trial: { memoryMb: 512 },
-			compact: {
-				memoryMb: 4096,
-				variable: "ATLAS_PRECOMPILE_JOBS",
-				workers: 1,
-				normalWorkers: 2,
-				normalBudgetMb: 5120,
-			},
 			writes: ["data/build/boundaries"],
 			outputs: ["data/build/boundaries"],
-			rawInputs: websiteBoundaryInputs,
+			rawInputs: [],
 		},
 	),
 	// Publishes the map resources and properties for the website to serve.
@@ -109,11 +91,6 @@ export const websiteStages = [
 				"packages/geometry/package.json",
 				"packages/geometry/src/tiles",
 				"pipeline/src/precompile",
-				"pipeline/src/stages/compile-boundaries.ts",
-				"pipeline/src/geographies/boundaryReleaseSources.ts",
-				"pipeline/src/geographies/boundaryBuildFiles.ts",
-				"pipeline/src/geographies/correctBoundarySource.ts",
-				"packages/geography/src/reverseGridOffset.ts",
 				"packages/atlas-db/src/buildTiming.ts",
 				"pipeline/src/stages/compile-boundary-tiles.ts",
 				"pipeline/src/lib/args.ts",

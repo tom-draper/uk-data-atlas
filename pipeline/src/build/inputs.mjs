@@ -7,7 +7,6 @@ import {
 	sourceInput,
 } from "../../../packages/datasets/src/declaration/sources.ts";
 import { PLACE_LOOKUPS } from "../../../packages/datasets/src/data/gazetteer/places.ts";
-import { NON_COVERAGE_RELEASES } from "../geographies/nonCoverageReleases.ts";
 
 const sheetInputs = new Set([
 	"xlsxSheet",
@@ -256,57 +255,6 @@ const geometryStoreInputs = (root) => {
 	}
 };
 
-// Only the releases drawn as polygons are compiled to TopoJSON; the stage
-// reads nothing else.
-const polygonReleaseFolders = new Set(
-	Object.keys(NON_COVERAGE_RELEASES).map((label) => {
-		const [geography, release] = label.split("/");
-		const folder = geography.replace(
-			/[A-Z]/g,
-			(c) => `-${c.toLowerCase()}`,
-		);
-		return `boundaries/${folder}/${release}/meta.json`;
-	}),
-);
-
-const websiteBoundaryInputs = (root) => {
-	try {
-		const metadata = boundaryRegistryInputs(root).filter((path) =>
-			polygonReleaseFolders.has(path),
-		);
-		const inputs = metadata.flatMap((metaPath) => {
-			const meta = JSON.parse(
-				readFileSync(join(root, "data/source", metaPath), "utf8"),
-			);
-			if (!Array.isArray(meta.files))
-				throw new Error("Invalid boundary metadata");
-			const sources = meta.files.filter(
-				(file) =>
-					(file?.role === "source" || file?.role === "derived") &&
-					typeof file.path === "string" &&
-					file.path.endsWith(".geojson"),
-			);
-			return [
-				metaPath,
-				join(dirname(metaPath), "boundaries.topojson"),
-				...sources.map((file) => {
-					if (!safeRelativePath(file.path))
-						throw new Error("Invalid boundary source path");
-					return join(dirname(metaPath), file.path);
-				}),
-			];
-		});
-		const offsets = readdirSync(join(root, "data/source/boundaries"), {
-			withFileTypes: true,
-		})
-			.filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
-			.map((entry) => join("boundaries", entry.name));
-		return [...inputs, ...offsets];
-	} catch {
-		return ["boundaries"];
-	}
-};
-
 const boundaryOffsetInputs = (root) => {
 	try {
 		return readdirSync(join(root, "data/source/boundaries"), {
@@ -515,7 +463,6 @@ export {
 	areaInventoryInputs,
 	geometrySourceRegistryInputs,
 	geometryStoreInputs,
-	websiteBoundaryInputs,
 	boundaryOffsetInputs,
 	gazetteerLookupInputs,
 	censusSmallAreaInputs,
