@@ -499,12 +499,13 @@ export const apiStages = [
 		{
 			dependencyOutputs: { "atlas-sqlite": [atlasBase] },
 			memoryMb: 2048,
+			// Two workers peak at 1.6 GB and take 175s, against 280s for one.
 			compact: {
 				variable: "DATA_EXPORT_JOBS",
-				workers: 1,
+				workers: 2,
 				normalWorkers: 2,
 				normalBudgetMb: 5120,
-				memoryMb: 1280,
+				memoryMb: 1792,
 			},
 			outputs: [`${artifacts}/exports`],
 			requiredOutputs: [`${artifacts}/export-manifest.json`],
