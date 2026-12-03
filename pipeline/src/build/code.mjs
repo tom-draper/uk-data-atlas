@@ -210,37 +210,74 @@ export function stageCodeInputs(root, stage, files) {
 	);
 }
 
+// esbuild bundles each entry independently with code splitting off. Recover
+// the source files for an entry by following its edges in the shared graph.
+function entryMetafile(metafile, output) {
+	const inputs = new Map();
+	const pending = [output.entryPoint];
+	while (pending.length) {
+		const path = pending.pop();
+		if (inputs.has(path)) continue;
+		const input = metafile.inputs[path];
+		if (!input) return null;
+		inputs.set(path, input);
+		for (const imported of input.imports)
+			if (!imported.external) pending.push(imported.path);
+	}
+	return {
+		inputs: Object.fromEntries(inputs),
+		outputs: output.cssBundle
+			? [output, metafile.outputs[output.cssBundle]]
+			: [output],
+	};
+}
+
 export async function prepareStageCodeInputs(root, stages, files) {
 	const options = bundleOptions(root);
 	const inputs = new Map();
-	let next = 0;
-	await Promise.all(
-		// Each bundle already uses multiple threads inside esbuild.
-		Array.from({ length: 2 }, async () => {
-			while (next < stages.length) {
-				const stage = stages[next++];
-				try {
-					const { metafile } = await build({
-						...options,
-						entryPoints: [entryPoint(root, stage)],
-					});
-					inputs.set(
-						stage.name,
-						codeInputs(
-							root,
-							stage,
-							files,
-							metafile,
-							options.tsconfigRaw.compilerOptions,
-						),
-					);
-				} catch {
-					// A preceding stage may generate an import before this one runs.
-					// Resolve it again if the stage actually needs a cache key.
-				}
-			}
-		}),
+	let metafile;
+	try {
+		const entries = [
+			...new Set(stages.map((stage) => entryPoint(root, stage))),
+		];
+		({ metafile } = await build({
+			...options,
+			entryPoints: entries.map((entry, index) => ({
+				in: entry,
+				out: String(index),
+			})),
+			outdir: ".cache/data-build-code",
+		}));
+	} catch {
+		// A preceding stage may generate an import before its consumer runs.
+		// Fall back to resolving that stage when it actually needs a key.
+		return inputs;
+	}
+	const outputs = new Map(
+		Object.values(metafile.outputs)
+			.filter((output) => output.entryPoint)
+			.map((output) => [resolve(root, output.entryPoint), output]),
 	);
+	for (const stage of stages) {
+		const output = outputs.get(entryPoint(root, stage));
+		if (!output) continue;
+		const entry = entryMetafile(metafile, output);
+		if (!entry) continue;
+		try {
+			inputs.set(
+				stage.name,
+				codeInputs(
+					root,
+					stage,
+					files,
+					entry,
+					options.tsconfigRaw.compilerOptions,
+				),
+			);
+		} catch {
+			// Defer package resolution errors until the stage needs a key.
+		}
+	}
 	return inputs;
 }
 
