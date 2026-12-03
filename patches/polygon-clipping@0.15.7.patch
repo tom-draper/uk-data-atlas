@@ -1,0 +1,64 @@
+diff --git a/dist/polygon-clipping.cjs.js b/dist/polygon-clipping.cjs.js
+index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..c751561ae7bc3b99759df4acd78945731c1e06a2 100644
+--- a/dist/polygon-clipping.cjs.js
++++ b/dist/polygon-clipping.cjs.js
+@@ -1557,13 +1557,27 @@ class SweepLine {
+     let nextSeg = undefined;
+ 
+     // skip consumed segments still in tree
++    let prevRemaining = this.tree.size;
+     while (prevSeg === undefined) {
++      // Revisiting a consumed node cannot reach a live neighbour.
++      if (prevRemaining-- < 0) {
++        const error = new Error("Sweep traversal revisited a consumed segment.");
++        error.code = "POLYGON_CLIPPING_SWEEP_CYCLE";
++        throw error;
++      }
+       prevNode = this.tree.prev(prevNode);
+       if (prevNode === null) prevSeg = null;else if (prevNode.key.consumedBy === undefined) prevSeg = prevNode.key;
+     }
+ 
+     // skip consumed segments still in tree
++    let nextRemaining = this.tree.size;
+     while (nextSeg === undefined) {
++      // Revisiting a consumed node cannot reach a live neighbour.
++      if (nextRemaining-- < 0) {
++        const error = new Error("Sweep traversal revisited a consumed segment.");
++        error.code = "POLYGON_CLIPPING_SWEEP_CYCLE";
++        throw error;
++      }
+       nextNode = this.tree.next(nextNode);
+       if (nextNode === null) nextSeg = null;else if (nextNode.key.consumedBy === undefined) nextSeg = nextNode.key;
+     }
+diff --git a/dist/polygon-clipping.esm.js b/dist/polygon-clipping.esm.js
+index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..1cb0aec11789d2408f75991f8cd2dbd3379c60fa 100644
+--- a/dist/polygon-clipping.esm.js
++++ b/dist/polygon-clipping.esm.js
+@@ -1286,13 +1286,27 @@ class SweepLine {
+     let nextSeg = undefined;
+ 
+     // skip consumed segments still in tree
++    let prevRemaining = this.tree.size;
+     while (prevSeg === undefined) {
++      // Revisiting a consumed node cannot reach a live neighbour.
++      if (prevRemaining-- < 0) {
++        const error = new Error("Sweep traversal revisited a consumed segment.");
++        error.code = "POLYGON_CLIPPING_SWEEP_CYCLE";
++        throw error;
++      }
+       prevNode = this.tree.prev(prevNode);
+       if (prevNode === null) prevSeg = null;else if (prevNode.key.consumedBy === undefined) prevSeg = prevNode.key;
+     }
+ 
+     // skip consumed segments still in tree
++    let nextRemaining = this.tree.size;
+     while (nextSeg === undefined) {
++      // Revisiting a consumed node cannot reach a live neighbour.
++      if (nextRemaining-- < 0) {
++        const error = new Error("Sweep traversal revisited a consumed segment.");
++        error.code = "POLYGON_CLIPPING_SWEEP_CYCLE";
++        throw error;
++      }
+       nextNode = this.tree.next(nextNode);
+       if (nextNode === null) nextSeg = null;else if (nextNode.key.consumedBy === undefined) nextSeg = nextNode.key;
+     }

@@ -12,3 +12,5 @@ overrides:
 allowBuilds:
   esbuild: true
   sharp: true
+patchedDependencies:
+  polygon-clipping@0.15.7: patches/polygon-clipping@0.15.7.patch
