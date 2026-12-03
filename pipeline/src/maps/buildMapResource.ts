@@ -2,6 +2,7 @@ import { buildArtifactPath } from "@uk-data-atlas/areas";
 import {
 	copyFileSync,
 	existsSync,
+	lstatSync,
 	mkdirSync,
 	mkdtempSync,
 	renameSync,
@@ -282,13 +283,29 @@ export const buildMapResources = async (
 				if ("descriptor" in result) {
 					const descriptor = result.descriptor;
 					if (item.job !== undefined) {
-						const target = join(assets, descriptor.tiles.artifact);
-						const backup = existsSync(target)
-							? join(staging, `backup-${item.job}`)
-							: undefined;
-						if (backup) copyFileSync(target, backup);
-						backups.push({ path: target, backup });
-						renameSync(jobs[item.job]!.path, target);
+						const { artifact, bytes, contentHash } =
+							descriptor.tiles;
+						const target = join(assets, artifact);
+						const path = jobs[item.job]!.path;
+						const current = lstatSync(target, {
+							throwIfNoEntry: false,
+						});
+						// Even in an uncached build, freshly compiled bytes can match
+						// the file on disk. Avoid replacing it or holding a backup.
+						if (
+							current?.isFile() &&
+							current.size === bytes &&
+							sha256(readFileSync(target)) === contentHash
+						) {
+							rmSync(path);
+						} else {
+							const backup = existsSync(target)
+								? join(staging, `backup-${item.job}`)
+								: undefined;
+							if (backup) copyFileSync(target, backup);
+							backups.push({ path: target, backup });
+							renameSync(path, target);
+						}
 						state[item.id] = { key: item.key, descriptor };
 						saveState();
 						log(
