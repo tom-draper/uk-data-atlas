@@ -6,6 +6,11 @@ import type { CrosswalkAdapter } from "@uk-data-atlas/relationships";
 import type { CrosswalkArtifact } from "./crosswalkCompiler.ts";
 import { readStoredText } from "@uk-data-atlas/artifacts";
 
+const bestFitTarget = (adapter?: CrosswalkAdapter) =>
+	adapter?.method === "best-fit"
+		? `${adapter.to.geography}/${adapter.to.boundaryRelease}`
+		: undefined;
+
 export type CrosswalkDependency = { path: string; contentHash: string };
 export type CrosswalkWork = {
 	adapter: CrosswalkAdapter;
@@ -85,6 +90,7 @@ export const compileCrosswalksInWorkers = async ({
 		child: ChildProcess;
 		ready: boolean;
 		task?: CrosswalkAdapter;
+		lastBestFitTarget?: string;
 	}> = [];
 	let settled = false;
 	try {
@@ -100,14 +106,26 @@ export const compileCrosswalksInWorkers = async ({
 				try {
 					for (const slot of slots) {
 						if (!slot.ready || slot.task) continue;
-						const index = pending.findIndex(
+						let index = pending.findIndex(
 							(adapter) =>
 								adapter.method !== "population-overlap" ||
 								available.has(adapter.pairs),
 						);
 						if (index < 0) continue;
+						// A worker can reuse measurements against its previous best-fit
+						// target. Look one task ahead to keep the pool balanced.
+						const target = bestFitTarget(pending[index]);
+						if (
+							slot.lastBestFitTarget &&
+							target &&
+							target !== slot.lastBestFitTarget &&
+							bestFitTarget(pending[index + 1]) ===
+								slot.lastBestFitTarget
+						)
+							index++;
 						const adapter = pending.splice(index, 1)[0]!;
 						slot.task = adapter;
+						slot.lastBestFitTarget = bestFitTarget(adapter);
 						const work: CrosswalkWork = { adapter };
 						if (adapter.method === "population-overlap")
 							work.pairs = available.get(adapter.pairs)!;
