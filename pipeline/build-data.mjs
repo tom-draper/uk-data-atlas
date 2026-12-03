@@ -122,6 +122,7 @@ export async function runBuild({
 			useCache && from === undefined && !adopt
 				? await findCurrentStages(selected)
 				: new Set();
+		if (reuse && !adopt) await cache.prepareCode?.(selected, jobs);
 		const { digests, dependencyDigests, reusableDigest, stagesToRun } =
 			createDigestTracker({ stages, selected, cache, reuse, current });
 		const toRun = adopt ? new Set() : stagesToRun();

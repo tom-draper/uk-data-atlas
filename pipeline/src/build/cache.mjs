@@ -1,4 +1,4 @@
-import { stageCodeInputs } from "./code.mjs";
+import { prepareStageCodeInputs, stageCodeInputs } from "./code.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -100,17 +100,20 @@ function gitCodeFiles(root) {
 		);
 }
 
-function hashCode(root, files) {
+function hashCode(root, files, hashes = new Map()) {
 	const hash = createHash("sha256");
 	for (const path of [...new Set(files)].sort()) {
-		let content;
-		try {
-			content = readFileSync(join(root, path));
-		} catch (error) {
-			if (error?.code === "ENOENT" || error?.code === "EISDIR") continue;
-			throw error;
+		if (!hashes.has(path)) {
+			try {
+				hashes.set(path, sha256Hex(readFileSync(join(root, path))));
+			} catch (error) {
+				if (error?.code !== "ENOENT" && error?.code !== "EISDIR")
+					throw error;
+				hashes.set(path, null);
+			}
 		}
-		hash.update(`${path}\0${sha256Hex(content)}\0`);
+		const content = hashes.get(path);
+		if (content !== null) hash.update(`${path}\0${content}\0`);
 	}
 	return hash.digest("hex");
 }
@@ -273,20 +276,25 @@ export function createStageCache({
 		return digest;
 	};
 
+	const rememberCode = (name, code, hashes) => {
+		stageInputs.set(
+			name,
+			sha256Hex(
+				JSON.stringify({
+					...code,
+					files: hashCode(root, code.files, hashes),
+				}),
+			),
+		);
+	};
 	const codeFor = (stage) => {
 		if (!stageInputs.has(stage.name)) {
 			if (!codeFiles) files ??= gitCodeFiles(root);
-			const code = codeFiles
-				? { files: codeFiles(stage) }
-				: stageCodeInputs(root, stage, files);
-			stageInputs.set(
+			rememberCode(
 				stage.name,
-				sha256Hex(
-					JSON.stringify({
-						...code,
-						files: hashCode(root, code.files),
-					}),
-				),
+				codeFiles
+					? { files: codeFiles(stage) }
+					: stageCodeInputs(root, stage, files),
 			);
 		}
 		return stageInputs.get(stage.name);
@@ -496,6 +504,23 @@ export function createStageCache({
 
 		writeBuildSummary(summary) {
 			writeJson(join(dirname(stateFile), "last-build.json"), summary);
+		},
+
+		async prepareCode(stages, jobs) {
+			if (codeFiles || jobs < 2) return;
+			const candidates = stages.filter(
+				(stage) =>
+					stage.cacheable !== false && state.stages[stage.name]?.key,
+			);
+			if (candidates.length < 2) return;
+			files ??= gitCodeFiles(root);
+			const hashes = new Map();
+			for (const [name, code] of await prepareStageCodeInputs(
+				root,
+				candidates,
+				files,
+			))
+				rememberCode(name, code, hashes);
 		},
 
 		/** Validate every selected stage before writing any adoption records. */
