@@ -1,6 +1,5 @@
-import { sha256 } from "@uk-data-atlas/artifacts";
+import { sha256, stableGzip } from "@uk-data-atlas/artifacts";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { ATLAS_BOUNDARY_VINTAGES } from "@uk-data-atlas/catalogue";
 import { compileAtlasLookups } from "@uk-data-atlas/geography";
@@ -35,7 +34,7 @@ for (const [name, json] of [...lookups].sort(([a], [b]) =>
 )) {
 	const id = name.slice(0, -".json".length);
 	// Stored gzipped: the server sends it as is to a client that accepts it.
-	const gzipped = gzipSync(json, { level: 9 });
+	const gzipped = stableGzip(json, { level: 9 });
 	writeFileSync(join(directory, `${id}.json.gz`), gzipped);
 	manifest.lookups.push({
 		id,
