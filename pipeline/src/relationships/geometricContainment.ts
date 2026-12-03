@@ -68,12 +68,22 @@ export type ContainmentMeasurement = {
 	abandoned?: { after: number; reason: string };
 };
 
-export type BestFitMeasurements = Map<
-	string,
-	{ geometryHash: string; area: ContainedArea }
->;
+export type BestFitMeasurements = {
+	placements: Map<string, { geometryHash: string; area: ContainedArea }>;
+	normalizedAreas: Map<string, number>;
+};
 
 const MAX_REMEMBERED_AREAS = 100_000;
+
+const rememberArea = <Value>(
+	cache: Map<string, Value>,
+	key: string,
+	value: Value,
+) => {
+	if (!cache.has(key) && cache.size === MAX_REMEMBERED_AREAS)
+		cache.delete(cache.keys().next().value!);
+	cache.set(key, value);
+};
 
 /**
  * Judge each child of one release against the parents of another.
@@ -157,10 +167,14 @@ export const measureContainment = (
 			const geometryHash = measurements
 				? sha256(JSON.stringify(geometry))
 				: undefined;
-			const previous = measurements?.get(key);
+			const previous = measurements?.placements.get(key);
 			if (previous && previous.geometryHash === geometryHash)
 				return { area: previous.area, remembered: true };
-			let normalized: BoundedClip | undefined;
+			let normalizedArea =
+				geometryHash === undefined
+					? undefined
+					: measurements?.normalizedAreas.get(geometryHash);
+			let triedNormalization = false;
 			const containment = (parent: string) => {
 				let contain = classify.get(parent);
 				if (!contain) {
@@ -205,29 +219,43 @@ export const measureContainment = (
 				if (relation === "outside") continue;
 				// A child entirely inside the parent still needs the clipper to
 				// normalize its rings. The union normalizes them on their own.
-				const normalizedChild =
-					relation === "interior"
-						? (normalized ??= yield* clipStep(
-								"union",
-								geometry,
-								[],
-							))
-						: undefined;
-				const fullyInside = normalizedChild?.status === "clipped";
-				const overlap = fullyInside
-					? normalizedChild
-					: yield* clip("intersection", parentCode);
-				if (overlap.status !== "clipped")
-					return {
-						area: {
-							code,
-							share: 0,
-							outsideWidthM: 0,
-							relation: "unmeasured",
-							reason: overlap.reason,
-						},
-					};
-				const areaM2 = multiPolygonAreaM2(overlap.geometry);
+				if (
+					relation === "interior" &&
+					normalizedArea === undefined &&
+					!triedNormalization
+				) {
+					triedNormalization = true;
+					const normalized = yield* clipStep("union", geometry, []);
+					if (normalized.status === "clipped") {
+						normalizedArea = multiPolygonAreaM2(
+							normalized.geometry,
+						);
+						if (measurements && geometryHash !== undefined)
+							rememberArea(
+								measurements.normalizedAreas,
+								geometryHash,
+								normalizedArea,
+							);
+					}
+				}
+				const interiorArea =
+					relation === "interior" ? normalizedArea : undefined;
+				const fullyInside = interiorArea !== undefined;
+				let areaM2 = interiorArea;
+				if (areaM2 === undefined) {
+					const overlap = yield* clip("intersection", parentCode);
+					if (overlap.status !== "clipped")
+						return {
+							area: {
+								code,
+								share: 0,
+								outsideWidthM: 0,
+								relation: "unmeasured",
+								reason: overlap.reason,
+							},
+						};
+					areaM2 = multiPolygonAreaM2(overlap.geometry);
+				}
 				if (!best || areaM2 > best.areaM2)
 					best = {
 						code: parentCode,
@@ -306,12 +334,10 @@ export const measureContainment = (
 			}
 			if (measurements && remember) {
 				const key = `${parentKey}/${area.code}`;
-				if (
-					!measurements.has(key) &&
-					measurements.size === MAX_REMEMBERED_AREAS
-				)
-					measurements.delete(measurements.keys().next().value!);
-				measurements.set(key, { geometryHash: remember, area });
+				rememberArea(measurements.placements, key, {
+					geometryHash: remember,
+					area,
+				});
 			}
 			if (
 				area.relation !== "within" &&

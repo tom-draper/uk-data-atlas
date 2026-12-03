@@ -60,7 +60,10 @@ export const createCrosswalkCompiler = (
 	geometrySources?: GeometrySourceLookup,
 ) => {
 	const rawGeometryCache = new RawGeometryCache();
-	const bestFitMeasurements: BestFitMeasurements = new Map();
+	const bestFitMeasurements: BestFitMeasurements = {
+		placements: new Map(),
+		normalizedAreas: new Map(),
+	};
 	const geometryCache = geometrySources
 		? new AreaGeometryCache(repositoryRoot, geometrySources, 2)
 		: undefined;
