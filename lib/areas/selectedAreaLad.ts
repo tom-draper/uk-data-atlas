@@ -10,6 +10,23 @@ export type LadResolver = Partial<
 	Pick<CodeMapper, "getLadForWard" | "getCodeForYear">
 >;
 
+/** ITL charts use the selected region. Other charts use the council at the pointer. */
+export function selectedAreaForChart(
+	selectedArea: SelectedArea | null,
+	boundaryType: string,
+): SelectedArea | null {
+	switch (selectedArea?.type) {
+		case "itl1":
+		case "itl2":
+		case "itl3":
+			return selectedArea.type === boundaryType
+				? selectedArea
+				: (selectedArea.localAuthority ?? null);
+		default:
+			return selectedArea;
+	}
+}
+
 /**
  * The local authority containing the selected area. Wards resolve through the
  * shared ward→LAD mapping first, because the hovered map record only carries

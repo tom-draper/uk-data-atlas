@@ -2,13 +2,15 @@ import type { MapMouseEvent } from "maplibre-gl";
 import type { MapInstance } from "@/lib/types/mapInstance";
 
 import { MapManagerCallbacks, type MapLayerMouseHandler } from "./callbacks";
-import { BoundaryType, ElectionData } from "@/lib/types";
+import type { BoundaryType } from "@/lib/types";
 import {
 	boundaryTypeForCodeKey,
 	boundaryYearForCodeKey,
 	nameKeyForCodeKey,
 } from "@/lib/data/boundaries/catalog";
 import { OUTSIDE_DATASET_STATE, type BoundaryLayerIds } from "./boundaryLayers";
+import { isItlBoundary, type SelectedLocalAuthority } from "@/lib/types/areas";
+import { localAuthorityAt } from "./localAuthorityLookup";
 
 const DEFAULT_IDS: BoundaryLayerIds = {
 	source: "location-wards",
@@ -69,6 +71,7 @@ function rafThrottle<T extends unknown[]>(
 
 export class EventHandler {
 	private lastHoveredFeatureId: string | number | null = null;
+	private lastHoveredLocalAuthorityCode: string | undefined;
 	private currentData: Record<string, unknown> | null = null;
 	private currentCodeProp: string = "";
 	private currentNameProp: string = "";
@@ -102,7 +105,7 @@ export class EventHandler {
 		);
 		// MapLibre deletes `features` from the event once the listener returns,
 		// so a call the throttle defers would see none and read as a leave.
-		this._mouseMoveHandler = (e) => handler(e.features);
+		this._mouseMoveHandler = (e) => handler(e.features, e.point);
 		this._cancelMouseMove = cancel;
 		this._mouseLeaveHandler = this.handleMouseLeave.bind(this);
 		this._clickHandler = this.handleAreaClick.bind(this);
@@ -142,7 +145,10 @@ export class EventHandler {
 		return boundaryTypeForCodeKey(codeProp) ?? "ward";
 	}
 
-	private handleMouseMove(features?: MapFeature[]): void {
+	private handleMouseMove(
+		features: MapFeature[] | undefined,
+		point: MapMouseEvent["point"],
+	): void {
 		if (this.lockedArea) {
 			this.canvas.style.cursor = "";
 			return;
@@ -154,28 +160,40 @@ export class EventHandler {
 		}
 		const featureId = feature.id;
 
-		// Early return if hovering same feature
-		if (featureId === undefined || featureId === this.lastHoveredFeatureId)
+		if (featureId === undefined) return;
+		const localAuthority = isItlBoundary(this.currentBoundaryType)
+			? localAuthorityAt(this.map, point)
+			: undefined;
+		const sameFeature = featureId === this.lastHoveredFeatureId;
+		if (
+			sameFeature &&
+			localAuthority?.code === this.lastHoveredLocalAuthorityCode
+		)
 			return;
 
 		// Set cursor immediately for instant feedback
 		this.canvas.style.cursor = "pointer";
 
 		// Trigger callback immediately (perceived performance boost)
-		const area = this.areaForFeature(feature);
+		const area = this.areaForFeature(feature, localAuthority);
 		if (area) this.callbacks.onAreaHover?.(area);
 
-		this.setHoveredFeature(featureId);
+		if (!sameFeature) this.setHoveredFeature(featureId);
+		this.lastHoveredLocalAuthorityCode = localAuthority?.code;
 	}
 
-	private areaForFeature(feature: MapFeature) {
+	private areaForFeature(
+		feature: MapFeature,
+		localAuthority?: SelectedLocalAuthority,
+	) {
 		const code =
 			feature.properties?.[this.currentCodeProp] ??
 			feature.properties?.code;
 		if (!code || !this.currentData) return null;
 		const name =
 			feature.properties?.[this.currentNameProp] ??
-			feature.properties?.name;
+			feature.properties?.name ??
+			code;
 		// Type assertion needed: TypeScript can't narrow the discriminated
 		// SelectedArea union from a string variable at runtime.
 		const boundaryYear = boundaryYearForCodeKey(this.currentCodeProp);
@@ -183,8 +201,9 @@ export class EventHandler {
 			type: this.currentBoundaryType,
 			code,
 			name,
-			data: (this.currentData[code] ?? null) as ElectionData | null,
+			data: this.currentData[code] ?? null,
 			...(boundaryYear === undefined ? {} : { boundaryYear }),
+			...(localAuthority && { localAuthority }),
 		} as Parameters<NonNullable<MapManagerCallbacks["onAreaClick"]>>[0];
 	}
 
@@ -193,8 +212,12 @@ export class EventHandler {
 	): void {
 		const feature = shownFeature(e.features);
 		if (!feature) return;
-		const area = this.areaForFeature(feature);
+		const localAuthority = isItlBoundary(this.currentBoundaryType)
+			? localAuthorityAt(this.map, e.point)
+			: undefined;
+		const area = this.areaForFeature(feature, localAuthority);
 		if (!area) return;
+		this.lastHoveredLocalAuthorityCode = localAuthority?.code;
 
 		if (this.lockedArea) {
 			if (
@@ -248,11 +271,13 @@ export class EventHandler {
 	}
 
 	private handleMouseLeave(): void {
+		this._cancelMouseMove();
 		if (this.lockedArea) {
 			this.canvas.style.cursor = "";
 			return;
 		}
 		this.unhover();
+		this.lastHoveredLocalAuthorityCode = undefined;
 		this.canvas.style.cursor = "";
 		this.callbacks.onAreaHover?.(null);
 	}

@@ -7,11 +7,84 @@ function createMap() {
 		on: vi.fn(),
 		off: vi.fn(),
 		getSource: vi.fn(),
+		getLayer: vi.fn(),
+		queryRenderedFeatures: vi.fn(),
 		setFeatureState: vi.fn(),
 	};
 }
 
 describe("EventHandler", () => {
+	it("updates the council without changing the hovered ITL region", () => {
+		const map = createMap();
+		map.getSource.mockReturnValue({ type: "vector" });
+		map.getLayer.mockReturnValue({});
+		map.queryRenderedFeatures
+			.mockReturnValueOnce([
+				{ properties: { code: "E08000001", name: "Bolton" } },
+			])
+			.mockReturnValueOnce([
+				{ properties: { code: "E08000002", name: "Bury" } },
+			])
+			.mockReturnValueOnce([
+				{ properties: { code: "E08000002", name: "Bury" } },
+			])
+			.mockReturnValue([]);
+		const onAreaHover = vi.fn();
+		const onAreaClick = vi.fn();
+		const handler = new EventHandler(map as any, {
+			onAreaHover,
+			onAreaClick,
+			onLocationChange: () => {},
+		});
+		const data = { gdpMillionGbp: 120 };
+		handler.setupEventHandlers({ TLD31: data }, "ITL325CD");
+		const features = [
+			{ id: 1, properties: { code: "TLD31", name: "Region" } },
+		];
+		const point = { x: 12, y: 34 };
+		for (let move = 0; move < 3; move += 1)
+			(handler as any).handleMouseMove(features, point);
+		const region = { type: "itl3", code: "TLD31", data };
+		expect(onAreaHover).toHaveBeenCalledTimes(2);
+		expect(onAreaHover).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({
+				...region,
+				localAuthority: expect.objectContaining({ code: "E08000001" }),
+			}),
+		);
+		expect(onAreaHover).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				...region,
+				localAuthority: expect.objectContaining({ code: "E08000002" }),
+			}),
+		);
+		expect(map.setFeatureState).toHaveBeenCalledTimes(1);
+		expect(map.queryRenderedFeatures).toHaveBeenCalledWith(point, {
+			layers: ["atlas-local-authority-lookup"],
+		});
+
+		(handler as any).handleMouseMove(features, point);
+		expect(onAreaHover).toHaveBeenCalledTimes(3);
+		expect(onAreaHover.mock.lastCall?.[0]).not.toHaveProperty(
+			"localAuthority",
+		);
+
+		map.queryRenderedFeatures.mockReturnValue([
+			{ properties: { code: "E08000002" } },
+		]);
+		const click = map.on.mock.calls.find(
+			([event]) => event === "click",
+		)?.[2];
+		click({ features, point });
+		expect(onAreaClick).toHaveBeenCalledWith(
+			expect.objectContaining({
+				...region,
+				localAuthority: expect.objectContaining({ code: "E08000002" }),
+			}),
+		);
+	});
+
 	it("selects a tile by its code and name and addresses its source layer", () => {
 		const map = createMap();
 		map.getSource.mockReturnValue({ type: "vector" });
