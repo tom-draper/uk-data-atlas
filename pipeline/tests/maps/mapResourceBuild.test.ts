@@ -6,6 +6,7 @@ import {
 	readFileSync,
 	readdirSync,
 	rmSync,
+	statSync,
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
@@ -223,11 +224,19 @@ test("map builds retain tiles, remove obsolete variants and reuse completed rele
 	const state = readFileSync(
 		join(root, "data/build/map-resources/build-state.json"),
 	);
+	const tilePath = join(root, "data/build/map-resources/ward-test.pmtiles");
+	const originalInode = statSync(tilePath).ino;
 	process.env.DATA_BUILD_NO_CACHE = "1";
 	const rebuilt = await buildMapResources(root, (line) => logs.push(line));
 	assert.deepEqual(rebuilt.resources, first.resources);
 	assert.deepEqual(rebuilt.unavailable, first.unavailable);
 	assert.equal(logs.length, 3);
+	assert.equal(statSync(tilePath).ino, originalInode);
+	const corruptArchive = Buffer.from(archive);
+	corruptArchive[0] = corruptArchive[0]! ^ 1;
+	writeFileSync(tilePath, corruptArchive);
+	await buildMapResources(root);
+	assert.deepEqual(readFileSync(tilePath), archive);
 	delete process.env.DATA_BUILD_NO_CACHE;
 	// A trial run of a cached build finishes as the build itself would. Once
 	// the tiles are gone it stops before writing, so the full run can follow.
