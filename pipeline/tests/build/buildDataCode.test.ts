@@ -13,7 +13,11 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished, test } from "vitest";
-import { stageCodeFiles, stageCodeInputs } from "../../src/build/code.mjs";
+import {
+	prepareStageCodeInputs,
+	stageCodeFiles,
+	stageCodeInputs,
+} from "../../src/build/code.mjs";
 import { createStageCache } from "../../src/build/cache.mjs";
 import { runBuild } from "../../build-data.mjs";
 
@@ -190,15 +194,15 @@ test("unresolved local imports fail instead of returning a stale cache hit", asy
 	await assert.rejects(run, /Could not resolve/);
 });
 
-test("parallel code scans reuse serial keys and still detect changed or missing imports", async () => {
+test("batched code scans reuse serial keys and still detect changed or missing imports", async () => {
 	const { root, write, run } = fixture();
 	await run();
-	const parallel = () => run(undefined, 2);
-	assert.deepEqual(await parallel(), []);
+	const batched = () => run(undefined, 2);
+	assert.deepEqual(await batched(), []);
 	write("lib/transitive.ts", "export const value = 3;");
-	assert.deepEqual(await parallel(), ["alpha", "report"]);
+	assert.deepEqual(await batched(), ["alpha", "report"]);
 	unlinkSync(join(root, "lib/transitive.ts"));
-	await assert.rejects(parallel, /Could not resolve/);
+	await assert.rejects(batched, /Could not resolve/);
 });
 
 test("builder discovery does not execute scripts or include generated JSON", async () => {
@@ -326,11 +330,19 @@ test("production builders resolve without UI code and include declared workers a
 	)
 		.trim()
 		.split("\n");
+	const stages = buildDataStages.filter((stage) => stage.cacheable !== false);
+	const batched = await prepareStageCodeInputs(root, stages, files);
 	const inputs = new Map<string, string[]>();
-	for (const stage of buildDataStages.filter(
-		(stage) => stage.cacheable !== false,
-	)) {
-		const code = stageCodeFiles(root, stage, files);
+	for (const stage of stages) {
+		const single = stageCodeInputs(root, stage, files);
+		const combined = batched.get(stage.name);
+		assert.ok(combined, stage.name);
+		assert.deepEqual(
+			{ ...combined, files: [...combined.files].sort() },
+			{ ...single, files: [...single.files].sort() },
+			stage.name,
+		);
+		const code = single.files;
 		assert.ok(
 			!code.some((path) => /^(app|components|hooks)\//.test(path)),
 			stage.name,
