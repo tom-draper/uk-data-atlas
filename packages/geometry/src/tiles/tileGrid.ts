@@ -162,13 +162,17 @@ const clipToTile = (ring: Point[], buffer: number): Point[] => {
 		if (clipped.length === 0) return [];
 		clipped = clipToEdge(clipped, inside, cross);
 	}
+	return tidyTileRing(clipped);
+};
+
+const tidyTileRing = (ring: Point[]): Point[] => {
 	// Consecutive duplicates come from cutting a segment that ends exactly on
-	// the boundary, and say nothing about the shape.
-	const trimmed = clipped.filter(
+	// the boundary or from rounding adjacent vertices to the same point.
+	const trimmed = ring.filter(
 		(point, index) =>
 			index === 0 ||
-			point[0] !== clipped[index - 1]![0] ||
-			point[1] !== clipped[index - 1]![1],
+			point[0] !== ring[index - 1]![0] ||
+			point[1] !== ring[index - 1]![1],
 	);
 	return trimmed.length < 3 ? [] : trimmed;
 };
@@ -314,13 +318,11 @@ export const clipWorldRing = (
 		Math.round((value * scale - tile) * TILE_EXTENT);
 	const low = -buffer;
 	const high = TILE_EXTENT + buffer;
-	if (
-		units(maxX, x) < low ||
-		units(minX, x) > high ||
-		units(maxY, y) < low ||
-		units(minY, y) > high
-	)
-		return [];
+	const left = units(minX, x);
+	const right = units(maxX, x);
+	const top = units(minY, y);
+	const bottom = units(maxY, y);
+	if (right < low || left > high || bottom < low || top > high) return [];
 
 	const vertices = world.length / 2;
 	// As clipRing does, a closing vertex that repeats the first is dropped.
@@ -330,6 +332,15 @@ export const clipWorldRing = (
 		units(world[1]!, y) === units(world[vertices * 2 - 1]!, y)
 			? vertices - 1
 			: vertices;
+	if (left >= low && right <= high && top >= low && bottom <= high) {
+		const points: Point[] = [];
+		for (let index = 0; index < count; index += 1)
+			points.push([
+				units(world[index * 2]!, x),
+				units(world[index * 2 + 1]!, y),
+			]);
+		return tidyTileRing(points);
+	}
 	const runs: Array<{ first: number; last: number; edge: number }> = [];
 	const append = (first: number, last: number, edge: number) => {
 		const previous = runs[runs.length - 1];
