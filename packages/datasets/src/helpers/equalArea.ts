@@ -63,12 +63,18 @@ export const unprojectEqualArea = ([x, y]: Pair): Pair => {
 };
 
 const ringAreaM2 = (ring: Ring) => {
-	const projected = ring.map(projectEqualArea);
+	if (ring.length === 0) return 0;
+	const closing = projectEqualArea(ring[ring.length - 1]!);
+	let [previousX, previousY] = closing;
 	let twiceArea = 0;
-	for (let i = 0, j = projected.length - 1; i < projected.length; j = i++) {
-		twiceArea +=
-			(projected[j][0] - projected[i][0]) *
-			(projected[j][1] + projected[i][1]);
+	for (let index = 0; index < ring.length; index++) {
+		const [x, y] =
+			index === ring.length - 1
+				? closing
+				: projectEqualArea(ring[index]!);
+		twiceArea += (previousX - x) * (previousY + y);
+		previousX = x;
+		previousY = y;
 	}
 	return Math.abs(twiceArea / 2);
 };
