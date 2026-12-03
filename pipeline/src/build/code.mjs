@@ -5,7 +5,7 @@ import { dirname, join, relative, resolve } from "node:path";
 const require = createRequire(
 	new URL("../../../services/api/package.json", import.meta.url),
 );
-const { buildSync } = require("esbuild");
+const { build, buildSync } = require("esbuild");
 
 const runtimeConfig = {
 	"pipeline/src/stages/build-derived-boundaries.ts": [
@@ -38,14 +38,7 @@ const runtimeConfig = {
 const under = (path, directory) =>
 	path === directory || path.startsWith(`${directory}/`);
 
-/** Resolve local imports without executing builders or reading generated data. */
-export function stageCodeInputs(root, stage, files) {
-	const script = stage.args.find((argument) =>
-		/\.(?:[cm]?[jt]sx?)$/.test(argument),
-	);
-	if (!script)
-		throw new Error(`No script entry point for cached stage ${stage.name}`);
-	const entry = resolve(root, script);
+function bundleOptions(root) {
 	// Resolve workspace exports before treating third-party packages as external.
 	const tsconfig = JSON.parse(
 		readFileSync(join(root, "tsconfig.json"), "utf8"),
@@ -77,7 +70,7 @@ export function stageCodeInputs(root, stage, files) {
 			] = [join(path, target)];
 		}
 	}
-	const { metafile } = buildSync({
+	return {
 		tsconfigRaw: {
 			...tsconfig,
 			compilerOptions: {
@@ -87,7 +80,6 @@ export function stageCodeInputs(root, stage, files) {
 			},
 		},
 		absWorkingDir: root,
-		entryPoints: [entry],
 		bundle: true,
 		write: false,
 		metafile: true,
@@ -98,7 +90,19 @@ export function stageCodeInputs(root, stage, files) {
 			join(root, path, "*"),
 		),
 		logLevel: "silent",
-	});
+	};
+}
+
+function entryPoint(root, stage) {
+	const script = stage.args.find((argument) =>
+		/\.(?:[cm]?[jt]sx?)$/.test(argument),
+	);
+	if (!script)
+		throw new Error(`No script entry point for cached stage ${stage.name}`);
+	return resolve(root, script);
+}
+
+function codeInputs(root, stage, files, metafile, options) {
 	const inputs = Object.keys(metafile.inputs).map((path) =>
 		relative(root, resolve(root, path)).replaceAll("\\", "/"),
 	);
@@ -158,7 +162,6 @@ export function stageCodeInputs(root, stage, files) {
 			}
 		}
 	}
-	const options = tsconfig.compilerOptions ?? {};
 	const runtimeOptions = Object.fromEntries(
 		[
 			"target",
@@ -189,6 +192,56 @@ export function stageCodeInputs(root, stage, files) {
 			]),
 		],
 	};
+}
+
+/** Resolve local imports without executing builders or reading generated data. */
+export function stageCodeInputs(root, stage, files) {
+	const options = bundleOptions(root);
+	const { metafile } = buildSync({
+		...options,
+		entryPoints: [entryPoint(root, stage)],
+	});
+	return codeInputs(
+		root,
+		stage,
+		files,
+		metafile,
+		options.tsconfigRaw.compilerOptions,
+	);
+}
+
+export async function prepareStageCodeInputs(root, stages, files) {
+	const options = bundleOptions(root);
+	const inputs = new Map();
+	let next = 0;
+	await Promise.all(
+		// Each bundle already uses multiple threads inside esbuild.
+		Array.from({ length: 2 }, async () => {
+			while (next < stages.length) {
+				const stage = stages[next++];
+				try {
+					const { metafile } = await build({
+						...options,
+						entryPoints: [entryPoint(root, stage)],
+					});
+					inputs.set(
+						stage.name,
+						codeInputs(
+							root,
+							stage,
+							files,
+							metafile,
+							options.tsconfigRaw.compilerOptions,
+						),
+					);
+				} catch {
+					// A preceding stage may generate an import before this one runs.
+					// Resolve it again if the stage actually needs a cache key.
+				}
+			}
+		}),
+	);
+	return inputs;
 }
 
 export function stageCodeFiles(root, stage, files) {

@@ -69,10 +69,11 @@ function fixture() {
 			.map((file) =>
 				join(file.parentPath, file.name).slice(root.length + 1),
 			);
-	const run = async (keyVersion?: number) => {
+	const run = async (keyVersion?: number, jobs = 1) => {
 		const executed: string[] = [];
 		const status = await runBuild({
 			stages,
+			limits: { jobs, memoryMb: Infinity },
 			log: () => {},
 			createCache: () =>
 				createStageCache({
@@ -187,6 +188,17 @@ test("unresolved local imports fail instead of returning a stale cache hit", asy
 	await run();
 	unlinkSync(join(root, "lib/transitive.ts"));
 	await assert.rejects(run, /Could not resolve/);
+});
+
+test("parallel code scans reuse serial keys and still detect changed or missing imports", async () => {
+	const { root, write, run } = fixture();
+	await run();
+	const parallel = () => run(undefined, 2);
+	assert.deepEqual(await parallel(), []);
+	write("lib/transitive.ts", "export const value = 3;");
+	assert.deepEqual(await parallel(), ["alpha", "report"]);
+	unlinkSync(join(root, "lib/transitive.ts"));
+	await assert.rejects(parallel, /Could not resolve/);
 });
 
 test("builder discovery does not execute scripts or include generated JSON", async () => {
