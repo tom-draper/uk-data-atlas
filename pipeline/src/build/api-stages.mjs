@@ -236,7 +236,8 @@ export const apiStages = [
 			compact: {
 				memoryMb: 4096,
 				variable: "ATLAS_GEOMETRY_STORE_JOBS",
-				workers: 1,
+				// Two workers peak at 2.8 GB of the 4 GiB reserved.
+				workers: 2,
 				normalWorkers: 2,
 				memoryVariable: "ATLAS_GEOMETRY_STORE_MEMORY_MB",
 				normalBudgetMb: 4096,
