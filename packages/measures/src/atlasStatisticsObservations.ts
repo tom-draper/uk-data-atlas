@@ -206,20 +206,26 @@ export const selectedStatisticsSeries = (
 	});
 };
 
-const rowsOf = (database: SqlReader, seriesId: number): Row[] =>
-	decodeRows(
-		database
-			.prepare(
-				"SELECT a.code, p.label AS period, o.value, o.lower, o.upper, st.slug AS status FROM observation o JOIN area_version v ON v.id = o.area_version_id JOIN area a ON a.id = v.area_id JOIN period p ON p.id = o.period_id JOIN status st ON st.id = o.status_id WHERE o.series_id = ?",
-			)
-			.all(seriesId),
-	);
+const readRows = (
+	database: SqlReader,
+	sql: string,
+	seriesId: number,
+	areaCodes: readonly string[] = [],
+) => {
+	const statement = database.prepare(sql);
+	statement.setReturnArrays(true);
+	return statement.all(
+		seriesId,
+		...areaCodes,
+	) as unknown as SQLOutputValue[][];
+};
 
-const decodeRows = (rows: Record<string, SQLOutputValue>[]): Row[] =>
-	rows.map((row) => ({
-		...decodeObservation(row),
-		period: String(row.period),
-	}));
+const rowsOf = (database: SqlReader, seriesId: number) =>
+	readRows(
+		database,
+		"SELECT a.code, p.label AS period, o.value, o.lower, o.upper, st.slug AS status FROM observation o JOIN area_version v ON v.id = o.area_version_id JOIN area a ON a.id = v.area_id JOIN period p ON p.id = o.period_id JOIN status st ON st.id = o.status_id WHERE o.series_id = ?",
+		seriesId,
+	);
 
 const decodeObservation = (
 	row: Record<string, SQLOutputValue>,
@@ -319,35 +325,50 @@ const periodRows = (
 		const rows =
 			areaCodes === undefined
 				? rowsOf(database, id)
-				: decodeRows(
-						database
-							.prepare(
-								`SELECT a.code, p.label AS period, o.value, o.lower, o.upper, st.slug AS status
-			FROM area a CROSS JOIN area_version v ON v.area_id = a.id
-			CROSS JOIN observation o ON o.area_version_id = v.id AND o.series_id = ?
-			JOIN period p ON p.id = o.period_id JOIN status st ON st.id = o.status_id
-			WHERE a.code IN (${areaCodes.map(() => "?").join(", ")})`,
-							)
-							.all(id, ...areaCodes),
+				: readRows(
+						database,
+						`SELECT a.code, p.label AS period, o.value, o.lower, o.upper, st.slug AS status
+				FROM area a CROSS JOIN area_version v ON v.area_id = a.id
+				CROSS JOIN observation o ON o.area_version_id = v.id AND o.series_id = ?
+				JOIN period p ON p.id = o.period_id JOIN status st ON st.id = o.status_id
+				WHERE a.code IN (${areaCodes.map(() => "?").join(", ")})`,
+						id,
+						areaCodes,
 					);
-		for (const row of rows) {
-			let records = byPeriod.get(row.period);
-			if (!records) byPeriod.set(row.period, (records = new Map()));
-			const held = records.get(row.code);
+		for (const [
+			codeValue,
+			periodValue,
+			value,
+			lower,
+			upper,
+			status,
+		] of rows) {
+			const code = String(codeValue);
+			const period = String(periodValue);
+			let records = byPeriod.get(period);
+			if (!records) byPeriod.set(period, (records = new Map()));
+			const held = records.get(code);
 			if (!held) {
-				records.set(row.code, { ...row });
+				records.set(code, {
+					code,
+					period,
+					value: value === null ? null : Number(value),
+					lower: lower === null ? null : Number(lower),
+					upper: upper === null ? null : Number(upper),
+					status: String(status),
+				});
 				continue;
 			}
 			if (any) continue;
 			if (!selector.sum?.length)
 				throw new Error(
-					`${row.code} has two ${artifact.measureId} values for ${row.period} in the statistics tables.`,
+					`${code} has two ${artifact.measureId} values for ${period} in the statistics tables.`,
 				);
-			if (row.value === null || held.value === null)
+			if (value === null || held.value === null)
 				throw new Error(
-					`${row.code} has a part with no value for ${row.period}, so ${artifact.measureId} cannot be summed.`,
+					`${code} has a part with no value for ${period}, so ${artifact.measureId} cannot be summed.`,
 				);
-			held.value += row.value;
+			held.value += Number(value);
 		}
 	}
 	return byPeriod;
@@ -369,21 +390,15 @@ export function rebuildStatisticsObservationText(
 		type: artifact.sourceGeography.type,
 		boundaryYear: artifact.sourceGeography.boundaryYear,
 	};
-	const contentHash = sha256(
-		JSON.stringify({
-			schemaVersion: 1,
-			measureId: artifact.measureId,
-			sourceGeography,
-			periods,
-		}),
-	);
-	return `${JSON.stringify({
+	const content = JSON.stringify({
 		schemaVersion: 1,
-		contentHash,
 		measureId: artifact.measureId,
 		sourceGeography,
 		periods,
-	})}\n`;
+	});
+	// Keep the published key order while serializing the observation rows once.
+	const afterVersion = content.indexOf(",");
+	return `${content.slice(0, afterVersion)},"contentHash":"${sha256(content)}"${content.slice(afterVersion)}\n`;
 }
 
 /**
@@ -518,25 +533,23 @@ export function rebuildStatisticsPeriods(
 	const heldPeriods = new Set(byPeriod.keys());
 	const periods = artifact.periods.map((period) => {
 		const label = statisticsPeriod(period, heldPeriods);
-		const records = [...(label ? byPeriod.get(label)! : new Map()).values()]
-			.map((row: Row) => {
+		const records = Array.from(
+			label ? byPeriod.get(label)!.values() : [],
+			(row) => {
 				const served = selector.servedCodes?.[row.code];
-				return {
+				return servedRecord(
 					row,
-					served: served?.areaCode ?? row.code,
-					source: served?.sourceAreaCode,
-				};
-			})
-			.sort((left, right) =>
-				left.served < right.served
-					? -1
-					: left.served > right.served
-						? 1
-						: 0,
-			)
-			.map(({ row, served, source }) =>
-				servedRecord(row, served, source),
-			);
+					served?.areaCode ?? row.code,
+					served?.sourceAreaCode,
+				);
+			},
+		).sort((left, right) =>
+			left.areaCode < right.areaCode
+				? -1
+				: left.areaCode > right.areaCode
+					? 1
+					: 0,
+		);
 		return { period, records };
 	});
 	return periods;
@@ -667,7 +680,7 @@ function rebuildTableText(
 	const codes = [
 		...new Set(columns.flatMap((rows) => [...rows.keys()])),
 	].sort((left, right) => (left < right ? -1 : left > right ? 1 : 0));
-	const withoutHash = {
+	const content = JSON.stringify({
 		schemaVersion: 1,
 		kind: "measure-table",
 		id: selector.id,
@@ -679,11 +692,8 @@ function rebuildTableText(
 			code,
 			...columns.map((rows) => rows.get(code)?.value ?? null),
 		]),
-	};
-	return `${JSON.stringify({
-		...withoutHash,
-		contentHash: sha256(JSON.stringify(withoutHash)),
-	})}\n`;
+	});
+	return `${content.slice(0, -1)},"contentHash":"${sha256(content)}"}\n`;
 }
 
 /** Rebuild one artifact, opening the database for the read. */
