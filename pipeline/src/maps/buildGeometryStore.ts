@@ -198,7 +198,7 @@ export const buildGeometryStore = (
 	const memoryMb = Number(process.env.ATLAS_GEOMETRY_STORE_MEMORY_MB ?? 4096);
 	const workers = Math.min(
 		pending.length,
-		memoryMb >= 4096 ? 2 : 1,
+		memoryMb >= 3072 ? 2 : 1,
 		workerCount("ATLAS_GEOMETRY_STORE_JOBS", 1),
 	);
 	const pool =
