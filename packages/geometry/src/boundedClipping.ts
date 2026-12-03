@@ -173,7 +173,10 @@ workerData.port.on("message", ({ register, requestId, operation, first, second, 
 			geometry: clip(operation, first, second, bounds),
 		};
 	} catch (error) {
-		result = { error: error instanceof Error ? error.message : String(error) };
+		// polygon-clipping numbers segments from a counter shared by every
+		// clip in this worker, so the number depends on what ran before.
+		const message = error instanceof Error ? error.message : String(error);
+		result = { error: message.replace(/segment #[0-9]+ /g, "segment ") };
 	}
 	workerData.port.postMessage({ requestId, ...result });
 	Atomics.add(signal, 0, 1);
