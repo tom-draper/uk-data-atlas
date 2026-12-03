@@ -346,31 +346,35 @@ WHERE q.release_id IN (${releases.join(", ") || "NULL"})
   AND m.slug NOT IN (${Object.keys(NOT_COMPARED_OVER_TIME).map(literal).join(", ") || "''"})`);
 	// Probe for a better-ranked observation by its key before sorting periods.
 	// A better-ranked NULL still wins, so the probe must include it.
+	// Read the next and last observation in each ordered series of winners.
+	// Only the first observation can emit a second pair.
 	database.exec(`
-CREATE TEMP TABLE compared_value AS
-SELECT sp.quantity_id, o.area_version_id, o.period_id, o.series_id,
-  row_number() OVER w AS n, count(*) OVER (PARTITION BY sp.quantity_id, o.area_version_id) AS total
-FROM temp.compared_quantity cq
-JOIN series_preference sp ON sp.quantity_id = cq.id
-JOIN observation o ON o.series_id = sp.series_id
-JOIN period p ON p.id = o.period_id
-WHERE o.value IS NOT NULL AND NOT EXISTS (
-  SELECT 1 FROM series_preference better
-  JOIN observation ob ON ob.series_id = better.series_id
-    AND ob.area_version_id = o.area_version_id AND ob.period_id = o.period_id
-  WHERE better.quantity_id = sp.quantity_id AND better.rank < sp.rank)
-WINDOW w AS (PARTITION BY sp.quantity_id, o.area_version_id ORDER BY p.start_date, p.end_date, o.period_id)`);
-	database.exec(`
+WITH compared_value AS (
+  SELECT sp.quantity_id, o.area_version_id, o.period_id, o.series_id,
+    row_number() OVER w AS n,
+    lead(o.period_id) OVER w AS next_period, lead(o.series_id) OVER w AS next_series,
+    last_value(o.period_id) OVER w AS last_period, last_value(o.series_id) OVER w AS last_series
+  FROM temp.compared_quantity cq
+  JOIN series_preference sp ON sp.quantity_id = cq.id
+  JOIN observation o ON o.series_id = sp.series_id
+  JOIN period p ON p.id = o.period_id
+  WHERE o.value IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM series_preference better
+    JOIN observation ob ON ob.series_id = better.series_id
+      AND ob.area_version_id = o.area_version_id AND ob.period_id = o.period_id
+    WHERE better.quantity_id = sp.quantity_id AND better.rank < sp.rank)
+  WINDOW w AS (PARTITION BY sp.quantity_id, o.area_version_id
+    ORDER BY p.start_date, p.end_date, o.period_id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+)
 INSERT INTO area_period_change
-SELECT a.quantity_id, a.area_version_id, a.period_id, b.period_id,
-  a.series_id, b.series_id, b.n = a.n + 1
-FROM temp.compared_value a
-JOIN temp.compared_value b ON b.quantity_id = a.quantity_id
-  AND b.area_version_id = a.area_version_id
-  AND (b.n = a.n + 1 OR (a.n = 1 AND b.n = b.total AND b.total > 2))`);
-	database.exec(
-		"DROP TABLE temp.compared_value; DROP TABLE temp.compared_quantity",
-	);
+SELECT quantity_id, area_version_id, period_id,
+  CASE pair.adjacent WHEN 1 THEN next_period ELSE last_period END,
+  series_id, CASE pair.adjacent WHEN 1 THEN next_series ELSE last_series END, pair.adjacent
+FROM compared_value
+CROSS JOIN (SELECT 1 AS adjacent UNION ALL SELECT 0) AS pair
+WHERE next_period IS NOT NULL AND (pair.adjacent = 1 OR (n = 1 AND next_period <> last_period));
+DROP TABLE temp.compared_quantity`);
 };
 
 /**
