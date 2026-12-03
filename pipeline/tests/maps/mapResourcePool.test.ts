@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
 	mapResourceConcurrency,
+	mapResourceJobMemoryMb,
 	mapResourceMemoryBudget,
 	runMapResourceJobs,
 	type Job,
@@ -20,7 +21,7 @@ const jobs = (ids: string[]): Job[] =>
 		areasPath: "",
 		artifact: "",
 		path: "",
-		large: false,
+		memoryMb: 640,
 	}));
 test("returns results in inventory order despite out-of-order completion", async () => {
 	const results = await runMapResourceJobs(
@@ -60,26 +61,34 @@ test("sizes workers for a 7.6 GiB host and respects memory reservations", () => 
 	assert.equal(mapResourceMemoryBudget(7.6 * gib, 2, 8192), 7 * gib);
 });
 
-test("memory admission prevents a large and small job overlapping", async () => {
-	const pair = jobs(["slow", "fast"]);
-	pair[0]!.large = true;
-	const completed: number[] = [];
-	await runMapResourceJobs(
-		pair,
-		2,
-		fixture,
-		(index) => completed.push(index),
-		5.6 * 1024 ** 3,
-	);
-	assert.deepEqual(completed, [0, 1]);
-	const smallCompleted: number[] = [];
-	pair[0]!.large = false;
-	await runMapResourceJobs(
-		pair,
-		2,
-		fixture,
-		(index) => smallCompleted.push(index),
-		5.6 * 1024 ** 3,
-	);
-	assert.deepEqual(smallCompleted, [1, 0]);
+test("memory admission keeps large releases apart and runs them first", async () => {
+	const budget = 4 * 1024 ** 3;
+	const run = async (sizes: number[]) => {
+		const queue = jobs(
+			sizes.map((_, i) => (i === 0 ? "slow" : `fast${i}`)),
+		);
+		sizes.forEach((memoryMb, i) => (queue[i]!.memoryMb = memoryMb));
+		const completed: number[] = [];
+		await runMapResourceJobs(
+			queue,
+			3,
+			fixture,
+			(index) => completed.push(index),
+			budget,
+		);
+		return completed;
+	};
+	// The slow release fills the budget, so the others wait for it.
+	const alone = await run([4096, 640, 640]);
+	assert.equal(alone[0], 0);
+	assert.deepEqual(alone.slice(1).sort(), [1, 2]);
+	// Small releases share the budget and finish around the slow one.
+	const shared = await run([640, 640, 640]);
+	assert.equal(shared.at(-1), 0);
+	assert.deepEqual(shared.slice(0, 2).sort(), [1, 2]);
+	// One larger than the budget still runs, alone once the others finish.
+	assert.deepEqual(await run([640, 8192]), [0, 1]);
+	assert.equal(mapResourceJobMemoryMb(0), 640);
+	assert.equal(mapResourceJobMemoryMb(7 * 1024 ** 2), 1224);
+	assert.equal(mapResourceJobMemoryMb(60 * 1024 ** 2), 4096);
 });
