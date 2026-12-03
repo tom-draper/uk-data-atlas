@@ -156,6 +156,7 @@ const clip = (operation, first, second, bounds) => {
 		const trimmed = trimBoth(left, right);
 		return trimmed ? polygonClipping.intersection(...trimmed) : [];
 	} catch (error) {
+		if (error.code === "POLYGON_CLIPPING_SWEEP_CYCLE") throw error;
 		const full = resolve(second);
 		if (operation !== "intersection" && right === full) throw error;
 		return polygonClipping[operation](left, full);
@@ -176,7 +177,9 @@ workerData.port.on("message", ({ register, requestId, operation, first, second, 
 		// polygon-clipping numbers segments from a counter shared by every
 		// clip in this worker, so the number depends on what ran before.
 		const message = error instanceof Error ? error.message : String(error);
-		result = { error: message.replace(/segment #[0-9]+ /g, "segment ") };
+		result = error.code === "POLYGON_CLIPPING_SWEEP_CYCLE"
+			? { stalled: true }
+			: { error: message.replace(/segment #[0-9]+ /g, "segment ") };
 	}
 	workerData.port.postMessage({ requestId, ...result });
 	Atomics.add(signal, 0, 1);
@@ -405,15 +408,22 @@ export class BoundedClipper {
 					const busy = slot.busy;
 					if (!busy) continue;
 					let answer: BoundedClip | undefined;
+					let stalled = false;
 					let received;
 					while (
 						!answer &&
 						(received = receiveMessageOnPort(slot.port!)?.message)
 					) {
 						const response = received as { requestId: number } & (
-							{ geometry: MultiPolygon } | { error: string }
+							| { geometry: MultiPolygon }
+							| { error: string }
+							| { stalled: true }
 						);
 						if (response.requestId !== busy.requestId) continue;
+						if ("stalled" in response) {
+							stalled = true;
+							break;
+						}
 						answer =
 							"error" in response
 								? { status: "failed", reason: response.error }
@@ -422,7 +432,10 @@ export class BoundedClipper {
 										geometry: response.geometry,
 									};
 					}
-					if (!answer && performance.now() >= busy.deadline) {
+					if (
+						stalled ||
+						(!answer && performance.now() >= busy.deadline)
+					) {
 						this.stop(slot);
 						answer = {
 							status: "failed",
