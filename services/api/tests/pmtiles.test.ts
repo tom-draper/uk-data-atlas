@@ -128,7 +128,16 @@ test("stores repeated tiles once and runs them together", () => {
 		tile(2, 1, 0, empty),
 		tile(2, 2, 0, "a coast"),
 	];
-	const archive = buildArchive(tiles, details);
+	let emptyTileCompressions = 0;
+	const archive = buildArchive(tiles, {
+		...details,
+		gzip: (bytes) => {
+			if (Buffer.from(bytes).equals(tiles[0]!.body))
+				emptyTileCompressions++;
+			return details.gzip(bytes);
+		},
+	});
+	assert.equal(emptyTileCompressions, 1);
 	const header = readHeader(archive);
 	assert.equal(header.addressedTiles, 5);
 	assert.equal(header.tileContents, 2, "identical tiles stored twice");

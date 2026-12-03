@@ -161,6 +161,7 @@ export type ArchiveDetails = {
 	bounds: [west: number, south: number, east: number, north: number];
 	centre: [longitude: number, latitude: number, zoom: number];
 	metadata: Record<string, unknown>;
+	/** Identical inputs must produce identical gzip bytes. */
 	gzip: Gzip;
 };
 
@@ -190,10 +191,10 @@ export const buildArchive = (
 	const entries: Entry[] = [];
 	let dataLength = 0;
 	for (const tile of ordered) {
-		const body = details.gzip(tile.body);
-		const key = bytesKey(body);
+		const key = bytesKey(tile.body);
 		let stored = storedAt.get(key);
 		if (!stored) {
+			const body = details.gzip(tile.body);
 			stored = { offset: dataLength, length: body.length };
 			storedAt.set(key, stored);
 			blocks.push(body);
