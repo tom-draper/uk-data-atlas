@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { gunzipSync } from "node:zlib";
 import { afterEach, test } from "vitest";
+import { stableGzip } from "@uk-data-atlas/artifacts";
 import { atlasAssetsDirectory } from "@uk-data-atlas/atlas-db";
 import { writeAtlasPages } from "../../src/atlas/writeAtlasPages";
 
@@ -33,7 +34,7 @@ const slowFirst = () => {
 	]);
 };
 
-test("writes every page gzipped at level 9 and lists them in the given order", async () => {
+test("writes every page gzipped at level 9 with a pinned OS byte and lists them in the given order", async () => {
 	const root = scratch();
 	const pages = slowFirst();
 	await writeAtlasPages(root, pages);
@@ -48,7 +49,9 @@ test("writes every page gzipped at level 9 and lists them in the given order", a
 	for (const entry of manifest.pages) {
 		const json = pages.get(entry.id)!;
 		const written = readFileSync(join(directory, entry.artifact));
-		assert.ok(written.equals(gzipSync(json, { level: 9 })), entry.id);
+		assert.ok(written.equals(stableGzip(json, { level: 9 })), entry.id);
+		// The OS byte is pinned, so a macOS build matches a Linux one.
+		assert.equal(written[9], 3, entry.id);
 		assert.equal(gunzipSync(written).toString("utf8"), json);
 		assert.equal(entry.bytes, Buffer.byteLength(json));
 		assert.equal(entry.gzipBytes, written.length);

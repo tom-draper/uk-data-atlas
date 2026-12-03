@@ -1,4 +1,4 @@
-import { sha256 } from "@uk-data-atlas/artifacts";
+import { pinGzipOs, sha256 } from "@uk-data-atlas/artifacts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
@@ -38,9 +38,9 @@ export async function writeAtlasPages(
 		Array.from({ length: COMPRESSING }, async () => {
 			while (next < entries.length) {
 				const position = next++;
-				compressed[position] = await gzip(entries[position]![1], {
-					level: 9,
-				});
+				compressed[position] = pinGzipOs(
+					await gzip(entries[position]![1], { level: 9 }),
+				);
 			}
 		}),
 	);
