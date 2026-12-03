@@ -551,14 +551,14 @@ test("boundary tiling takes the default reservation", () => {
 test("map workers use the build's job slots and memory reservation", () => {
 	const maps = buildDataStages.find(({ name }) => name === "map-resource")!;
 	const compact = configureStageMemory(maps, 5120, {}, 8);
-	assert.equal(compact.cpuSlots, 1);
+	assert.equal(compact.cpuSlots, 3);
 	assert.equal(stageMemoryMb(compact), 5120);
 	assert.deepEqual(compact.workerEnvironment, {
-		ATLAS_MAP_RESOURCE_JOBS: "1",
+		ATLAS_MAP_RESOURCE_JOBS: "3",
 		ATLAS_MAP_RESOURCE_MEMORY_MB: "5120",
 	});
 	const normal = configureStageMemory(maps, 8192, {}, 8);
-	assert.equal(normal.cpuSlots, 2);
+	assert.equal(normal.cpuSlots, 4);
 	assert.equal(stageMemoryMb(normal), 8192);
 	const serial = configureStageMemory(maps, 8192, {}, 1);
 	assert.equal(serial.cpuSlots, 1);
@@ -567,11 +567,11 @@ test("map workers use the build's job slots and memory reservation", () => {
 		maps,
 		12288,
 		{
-			ATLAS_MAP_RESOURCE_JOBS: "4",
+			ATLAS_MAP_RESOURCE_JOBS: "6",
 		},
 		8,
 	);
-	assert.equal(override.cpuSlots, 4);
+	assert.equal(override.cpuSlots, 6);
 	assert.ok(stageMemoryMb(override) > 12288);
 });
 

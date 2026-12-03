@@ -8,15 +8,18 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { releaseKey } from "@uk-data-atlas/geography";
+import { compiledGeometryFile } from "@uk-data-atlas/geometry";
 import type { BoundaryReleaseSummary } from "./compileMapResource.ts";
 import {
 	mapResourceConcurrency,
+	mapResourceJobMemoryMb,
 	mapResourceMemoryBudget,
 	runMapResourceJobs,
 	type Job,
@@ -95,7 +98,6 @@ export const buildMapResources = async (
 			id: string;
 			status: string;
 			artifact: string;
-			recordCount?: number;
 		}>;
 	};
 	// A release with no geometry, as a planned or postcode release, has
@@ -240,7 +242,16 @@ export const buildMapResources = async (
 			release,
 			areasPath,
 			artifact,
-			large: (identity.recordCount ?? 0) >= 100000,
+			memoryMb: mapResourceJobMemoryMb(
+				statSync(
+					join(
+						out,
+						"geometry-store",
+						compiledGeometryFile(geography, boundaryRelease),
+					),
+					{ throwIfNoEntry: false },
+				)?.size ?? 0,
+			),
 		});
 		ordered.push({ id, key, job });
 	}

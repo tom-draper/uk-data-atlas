@@ -713,8 +713,10 @@ export const apiStages = [
 			compact: {
 				memoryMb: 5120,
 				variable: "ATLAS_MAP_RESOURCE_JOBS",
-				workers: 1,
-				normalWorkers: 2,
+				// Workers reserve memory by release size within the budget,
+				// so small releases share it and the largest runs alone.
+				workers: 3,
+				normalWorkers: 4,
 				memoryVariable: "ATLAS_MAP_RESOURCE_MEMORY_MB",
 				normalBudgetMb: 8192,
 			},

@@ -15,12 +15,25 @@ export type Job = {
 	areasPath: string;
 	artifact: string;
 	path: string;
-	large: boolean;
+	/** The memory reserved for compiling it, from {@link mapResourceJobMemoryMb}. */
+	memoryMb: number;
 };
 export type Result =
 	{ descriptor: MapResourceDescriptor } | { unavailable: Unavailable };
 
 const GIB = 1024 ** 3;
+const MIB = 1024 ** 2;
+
+/**
+ * The memory a release's worker is reserved, from the size of its compiled
+ * geometry. Measured peaks are about 120 MB per MB of stored geometry above
+ * a fixed cost, so most releases need well under 1 GiB and several can be
+ * tiled at once.
+ */
+export const mapResourceJobMemoryMb = (geometryBytes: number) =>
+	Math.round(
+		Math.min(4096, Math.max(640, 384 + (120 * geometryBytes) / MIB)),
+	);
 
 export function mapResourceConcurrency(
 	available = process.availableMemory(),
@@ -59,8 +72,8 @@ export async function runMapResourceJobs(
 	const remaining = new Set(jobs.map((_, i) => i));
 	// Leave room for buffers and other native allocations outside the heap.
 	const workerHeapMb = budget <= 4 * GIB ? 2048 : 3072;
-	let activeLarge = false;
 	let activeMemory = 0;
+	const reserved = (index: number) => jobs[index]!.memoryMb * MIB;
 	let completed = 0;
 	let settled = false;
 	try {
@@ -79,13 +92,17 @@ export async function runMapResourceJobs(
 				);
 			};
 			const dispatch = () => {
-				while (!settled && active.size < size) {
-					const index = [...remaining].find(
-						(i) =>
-							(!jobs[i]!.large || !activeLarge) &&
-							activeMemory + (jobs[i]!.large ? 4 : 2) * GIB <=
-								budget,
+				while (!settled && active.size < size && remaining.size) {
+					// The largest release that fits goes first, so the long
+					// ones are not left to run alone at the end. One larger
+					// than the whole budget runs once nothing else is.
+					const pending = [...remaining].sort(
+						(a, b) => reserved(b) - reserved(a) || a - b,
 					);
+					const index =
+						pending.find(
+							(i) => activeMemory + reserved(i) <= budget,
+						) ?? (active.size ? undefined : pending[0]);
 					if (index === undefined) return;
 					remaining.delete(index);
 					// A release can leave a large geometry heap behind. Start
@@ -97,8 +114,7 @@ export async function runMapResourceJobs(
 						},
 					});
 					active.set(worker, index);
-					activeMemory += (jobs[index]!.large ? 4 : 2) * GIB;
-					if (jobs[index]!.large) activeLarge = true;
+					activeMemory += reserved(index);
 					const earlyExit = (code: number) =>
 						fail(index, `stopped early (${code})`);
 					worker.once("error", (error) => fail(index, error));
@@ -128,9 +144,7 @@ export async function runMapResourceJobs(
 								results[index] = message as Result;
 								onResult(index, results[index]!);
 								active.delete(worker);
-								activeMemory -=
-									(jobs[index]!.large ? 4 : 2) * GIB;
-								if (jobs[index]!.large) activeLarge = false;
+								activeMemory -= reserved(index);
 								if (++completed === jobs.length) {
 									settled = true;
 									resolve();
