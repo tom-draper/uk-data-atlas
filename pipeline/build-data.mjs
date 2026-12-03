@@ -16,6 +16,7 @@ import {
 } from "./src/build/digests.mjs";
 import { createStageCache } from "./src/build/cache.mjs";
 import { buildDataStages } from "./src/build/graph.mjs";
+import { EXPECTED_STAGE_SECONDS } from "./src/build/expected-durations.mjs";
 import {
 	configureStageMemory,
 	priorityOrder,
@@ -205,8 +206,8 @@ export async function runBuild({
 
 /**
  * The order stages start in when several can run at once: the one that
- * replays the last build's timings soonest. Without timings to replay, it is
- * longest work first.
+ * replays the last build's timings soonest, using each stage's expected
+ * duration where it has no timing. Without either, it is longest work first.
  */
 async function scheduleOrder({
 	selected,
@@ -220,7 +221,10 @@ async function scheduleOrder({
 	if (jobs <= 1) return selected;
 	const timed = [...toRun].some((name) => {
 		const last = cache?.lastTiming(name);
-		return last && !last.failed;
+		return (
+			(last && !last.failed) ||
+			Object.hasOwn(EXPECTED_STAGE_SECONDS, name)
+		);
 	});
 	if (!timed) return priorityOrder(selected, weightOf);
 	const { order, plainMs, expectedMs } = await searchPriorityOrder({

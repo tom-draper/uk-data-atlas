@@ -1,4 +1,5 @@
-import { DEFAULT_STAGE_WEIGHT_MS, NEEDS_FULL_RUN } from "./scheduler.mjs";
+import { NEEDS_FULL_RUN } from "./scheduler.mjs";
+import { expectedStageMs } from "./expected-durations.mjs";
 import { TRIAL_EXIT_CODE } from "../lib/trialRun.ts";
 import { plural } from "./report.mjs";
 import {
@@ -56,7 +57,7 @@ export function createStageRunner({
 	const weightOf = (stage) => {
 		if (!toRun.has(stage.name)) return 0;
 		const last = cache?.lastTiming(stage.name);
-		if (!last || last.failed) return DEFAULT_STAGE_WEIGHT_MS;
+		if (!last || last.failed) return expectedStageMs(stage.name);
 		return last.totalMs - (last.queueMs ?? 0);
 	};
 	// Handles a stage that needs no command: adopted, unchanged or only
