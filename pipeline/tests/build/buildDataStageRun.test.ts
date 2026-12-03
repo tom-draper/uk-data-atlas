@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { createBuildReport } from "../../src/build/report.mjs";
 import { createDigestTracker } from "../../src/build/digests.mjs";
+import { EXPECTED_STAGE_SECONDS } from "../../src/build/expected-durations.mjs";
+import { DEFAULT_STAGE_WEIGHT_MS } from "../../src/build/scheduler.mjs";
 import {
 	createRunState,
 	createStageRunner,
@@ -84,6 +86,19 @@ test("weightOf excludes the last run's queue time for a stage that runs, else 0"
 	});
 	assert.equal(weightOf(stage("a")), 234);
 	assert.equal(weightOf(stage("b")), 0);
+});
+
+test("weightOf falls back to a stage's expected duration without a timing", () => {
+	const { weightOf } = setup({
+		stages: [stage("crosswalk-inventory"), stage("unlisted")],
+		cache: { lastTiming: () => undefined },
+		toRun: new Set(["crosswalk-inventory", "unlisted"]),
+	});
+	assert.equal(
+		weightOf(stage("crosswalk-inventory")),
+		EXPECTED_STAGE_SECONDS["crosswalk-inventory"] * 1000,
+	);
+	assert.equal(weightOf(stage("unlisted")), DEFAULT_STAGE_WEIGHT_MS);
 });
 
 test("a planned stage that has to run is logged with its estimate", () => {
