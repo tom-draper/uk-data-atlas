@@ -13,20 +13,12 @@ export function useInteractionHandlers({
 	setSelectedLocation,
 	setSelectedArea,
 }: UseInteractionHandlersParams) {
-	const lastHoveredCodeRef = useRef<string | null>(null);
 	const lockedAreaRef = useRef<SelectedArea | null>(null);
 	const [, startTransition] = useTransition();
 
 	const onAreaHover = useCallback(
 		(hoverData: SelectedArea | null) => {
 			if (lockedAreaRef.current) return;
-			if (!hoverData) {
-				lastHoveredCodeRef.current = null;
-				startTransition(() => setSelectedArea(null));
-				return;
-			}
-			if (hoverData.code === lastHoveredCodeRef.current) return;
-			lastHoveredCodeRef.current = hoverData.code;
 			startTransition(() => setSelectedArea(hoverData));
 		},
 		[setSelectedArea, startTransition],
@@ -37,7 +29,6 @@ export function useInteractionHandlers({
 			const lockedArea = lockedAreaRef.current;
 			lockedAreaRef.current =
 				lockedArea && isSameArea(lockedArea, area) ? null : area;
-			lastHoveredCodeRef.current = area.code;
 			startTransition(() => setSelectedArea(area));
 		},
 		[setSelectedArea, startTransition],
@@ -45,7 +36,6 @@ export function useInteractionHandlers({
 
 	const clearAreaLock = useCallback(() => {
 		lockedAreaRef.current = null;
-		lastHoveredCodeRef.current = null;
 		startTransition(() => setSelectedArea(null));
 	}, [setSelectedArea, startTransition]);
 

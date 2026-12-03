@@ -16,6 +16,7 @@ import type { BoundaryData, DatasetTheme } from "@uk-data-atlas/datasets";
 import type { ChartKey } from "@/lib/context/ChartVisibilityContext";
 import type { ChartComponentProps } from "./chartComponentTypes";
 import { ViewportGatedChart } from "./ViewportGatedChart";
+import { selectedAreaForChart } from "@/lib/areas/selectedAreaLad";
 
 export interface ChartCardsProps {
 	theme: DatasetTheme;
@@ -105,7 +106,10 @@ export default function ChartCards({
 			aggregatedData: aggregatedData[definition.type + chart.key],
 			year: chart.year,
 			datasetId: chart.datasetId,
-			selectedArea,
+			selectedArea: selectedAreaForChart(
+				selectedArea,
+				definition.boundaryType,
+			),
 			codeMapper,
 			activeViz,
 			setActiveViz,

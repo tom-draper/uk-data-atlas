@@ -18,6 +18,8 @@ import type { NetworkDataset } from "@/lib/types/network";
 import { MAP_CONFIG } from "@/lib/config/map";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import { gazetteer } from "@lib/data/gazetteer/static";
+import { isItlBoundary } from "@/lib/types/areas";
+import { addLocalAuthorityLookup } from "./manager/localAuthorityLookup";
 
 type MapSessionOptions = {
 	datasets: Datasets;
@@ -94,6 +96,17 @@ export function useMapSession({
 			networkDatasets,
 		],
 	);
+	const needsLocalAuthorityLookup =
+		activeDataset !== null &&
+		"boundaryType" in activeDataset &&
+		typeof activeDataset.boundaryType === "string" &&
+		isItlBoundary(activeDataset.boundaryType);
+	useEffect(() => {
+		const map = mapRef.current;
+		if (map && mapReady && styleReady && needsLocalAuthorityLookup)
+			return addLocalAuthorityLookup(map);
+	}, [mapRef, mapReady, styleReady, needsLocalAuthorityLookup]);
+
 	const { geometry: geojson } = useActiveDatasetGeometry(
 		activeDataset,
 		selectedLocation,

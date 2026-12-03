@@ -68,6 +68,10 @@ export function selectBoundaryTiles(
 	};
 }
 
+export async function fetchBoundaryTiles(type: BoundaryType, path: string) {
+	return selectBoundaryTiles(await fetchManifest(), type, path);
+}
+
 const prefetched = new Set<string>();
 
 /**
@@ -100,8 +104,7 @@ export async function fetchMapBoundaries(
 	path: string,
 	filter: BoundaryFeatureFilter,
 ): Promise<BoundaryGeojson> {
-	const manifest = await fetchManifest();
-	const tiles = selectBoundaryTiles(manifest, filter.type, path);
+	const tiles = await fetchBoundaryTiles(filter.type, path);
 	const properties = await fetchBoundaryProperties(propertiesAsset(path));
 	const ids = featureIds([
 		...new Set(
