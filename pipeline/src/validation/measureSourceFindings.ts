@@ -177,14 +177,16 @@ export const measureSourceFindings = (
 		observationHashes.set(storedArtifact, computedHash);
 	}
 	const contentHash = artifact.contentHash;
-	const repeated = periods.flatMap((period) => {
+	const repeated: string[] = [];
+	const allCodes = new Set<string>();
+	for (const { period, records } of periods) {
 		const seen = new Set<string>();
-		return period.records.flatMap((record) => {
-			const repeat = seen.has(record.areaCode);
-			seen.add(record.areaCode);
-			return repeat ? [`${period.period} ${record.areaCode}`] : [];
-		});
-	});
+		for (const { areaCode } of records) {
+			if (seen.has(areaCode)) repeated.push(`${period} ${areaCode}`);
+			seen.add(areaCode);
+			allCodes.add(areaCode);
+		}
+	}
 	// The catalogue counts the latest period, since coverage can vary by period.
 	const latestCount = periods.at(-1)?.records.length ?? 0;
 	const periodIds = periods.map((period) => period.period);
@@ -220,13 +222,7 @@ export const measureSourceFindings = (
 			: `area codes repeat within a period: ${listed(repeated)}`,
 	].filter((problem) => problem !== undefined);
 
-	const codes = [
-		...new Set(
-			periods.flatMap((period) =>
-				period.records.map((record) => record.areaCode),
-			),
-		),
-	].sort();
+	const codes = [...allCodes].sort();
 	const { type, boundaryYear } = source.sourceGeography;
 	const resolution = inputs.boundaryRegistry.releases
 		.filter(
