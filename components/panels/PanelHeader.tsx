@@ -142,6 +142,15 @@ export function panelHeaderDetails(
 				subtitle: "",
 				code: selectedArea.code,
 			};
+		case "itl1":
+		case "itl2":
+		case "itl3": {
+			const council = selectedArea.localAuthority;
+			return {
+				...fallback,
+				subtitle: council ? `Local figures for ${council.name}` : "",
+			};
+		}
 	}
 
 	return fallback;

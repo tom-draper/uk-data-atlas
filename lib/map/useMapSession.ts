@@ -20,6 +20,8 @@ import type { MapOptions } from "@/lib/types/mapOptions";
 import { gazetteer } from "@lib/data/gazetteer/static";
 import { useBoundaryScale } from "@/lib/conversion/useBoundaryScale";
 import type { ScaleGeography } from "@/lib/conversion/types";
+import { isItlBoundary } from "@/lib/types/areas";
+import { addLocalAuthorityLookup } from "./manager/localAuthorityLookup";
 
 type MapSessionOptions = {
 	datasets: Datasets;
@@ -102,6 +104,17 @@ export function useMapSession({
 		mapOptions,
 		activeViz.view,
 	);
+	const needsLocalAuthorityLookup =
+		activeDataset !== null &&
+		"boundaryType" in activeDataset &&
+		typeof activeDataset.boundaryType === "string" &&
+		isItlBoundary(activeDataset.boundaryType);
+	useEffect(() => {
+		const map = mapRef.current;
+		if (map && mapReady && styleReady && needsLocalAuthorityLookup)
+			return addLocalAuthorityLookup(map);
+	}, [mapRef, mapReady, styleReady, needsLocalAuthorityLookup]);
+
 	const { geometry: geojson } = useActiveDatasetGeometry(
 		activeDataset,
 		selectedLocation,
