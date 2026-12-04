@@ -203,18 +203,38 @@ const readSeries = (
  * series holds one period, and nesting needs the parent the stored member
  * does not carry here.
  */
+/**
+ * The fields of the part the map draws. Fields that vary by part are read for
+ * the part of the year asked for, or, where parts are keyed by something other
+ * than a year (life expectancy's `le` and `hle`), for the first declared part.
+ */
+const fieldsOf = (
+	declaration: DatasetDeclaration,
+	year: number | undefined,
+): readonly DeclaredField[] => {
+	const { fields, payload } = declaration.statistics;
+	if (typeof fields !== "function") return fields;
+	const key = String(year ?? new Date().getFullYear());
+	try {
+		return fields(key, { year: key });
+	} catch {
+		const [first] = payload?.parts?.([]) ?? [];
+		if (!first) return [];
+		try {
+			return fields(first.key, first.header);
+		} catch {
+			return [];
+		}
+	}
+};
+
 const placements = (
 	declaration: DatasetDeclaration,
 	series: readonly ConvertedSeries[],
 	year: number | undefined,
 ): Map<number, string[]> => {
 	const { dimensions } = declaration.statistics;
-	// Fields that vary by part are read for the part of the year asked for.
-	const key = String(year ?? new Date().getFullYear());
-	const fields =
-		typeof declaration.statistics.fields === "function"
-			? declaration.statistics.fields(key, { year: key })
-			: declaration.statistics.fields;
+	const fields = fieldsOf(declaration, year);
 	const keyOf = new Map<string, Map<string, string>>();
 	for (const dimension of dimensions ?? [])
 		if (dimension.members)
@@ -227,7 +247,7 @@ const placements = (
 					]),
 				),
 			);
-	const usable = (fields as readonly DeclaredField[]).filter((field) => {
+	const usable = fields.filter((field) => {
 		const names = bindingsOf(field.path);
 		return (
 			!names.includes("period") && new Set(names).size === names.length
