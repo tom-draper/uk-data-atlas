@@ -1,8 +1,103 @@
 diff --git a/dist/polygon-clipping.cjs.js b/dist/polygon-clipping.cjs.js
-index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..c751561ae7bc3b99759df4acd78945731c1e06a2 100644
+index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..a91ea33a02458391cf114bfea7f1d4a0d4e3bcaa 100644
 --- a/dist/polygon-clipping.cjs.js
 +++ b/dist/polygon-clipping.cjs.js
-@@ -1557,13 +1557,27 @@ class SweepLine {
+@@ -841,29 +841,33 @@ class Segment {
+    *  -1: point lies below the segment (to the right of vertical)
+    */
+   comparePoint(point) {
+-    if (this.isAnEndpoint(point)) return 0;
+     const lPt = this.leftSE.point;
+     const rPt = this.rightSE.point;
+-    const v = this.vector();
++    const px = point.x, py = point.y;
++    const lx = lPt.x, ly = lPt.y;
++    const rx = rPt.x, ry = rPt.y;
++    if ((px === lx && py === ly) || (px === rx && py === ry)) return 0;
+ 
+     // Exactly vertical segments.
+-    if (lPt.x === rPt.x) {
+-      if (point.x === lPt.x) return 0;
+-      return point.x < lPt.x ? 1 : -1;
++    if (lx === rx) {
++      if (px === lx) return 0;
++      return px < lx ? 1 : -1;
+     }
++    const vx = rx - lx;
++    const vy = ry - ly;
+ 
+     // Nearly vertical segments with an intersection.
+     // Check to see where a point on the line with matching Y coordinate is.
+-    const yDist = (point.y - lPt.y) / v.y;
+-    const xFromYDist = lPt.x + yDist * v.x;
+-    if (point.x === xFromYDist) return 0;
++    const yDist = (py - ly) / vy;
++    const xFromYDist = lx + yDist * vx;
++    if (px === xFromYDist) return 0;
+ 
+     // General case.
+     // Check to see where a point on the line with matching X coordinate is.
+-    const xDist = (point.x - lPt.x) / v.x;
+-    const yFromXDist = lPt.y + xDist * v.y;
+-    if (point.y === yFromXDist) return 0;
+-    return point.y < yFromXDist ? -1 : 1;
++    const xDist = (px - lx) / vx;
++    const yFromXDist = ly + xDist * vy;
++    if (py === yFromXDist) return 0;
++    return py < yFromXDist ? -1 : 1;
+   }
+ 
+   /**
+@@ -882,12 +886,6 @@ class Segment {
+    * Else, return null.
+    */
+   getIntersection(other) {
+-    // If bboxes don't overlap, there can't be any intersections
+-    const tBbox = this.bbox();
+-    const oBbox = other.bbox();
+-    const bboxOverlap = getBboxOverlap(tBbox, oBbox);
+-    if (bboxOverlap === null) return null;
+-
+     // We first check to see if the endpoints can be considered intersections.
+     // This will 'snap' intersections to endpoints if possible, and will
+     // handle cases of colinearity.
+@@ -896,14 +894,19 @@ class Segment {
+     const trp = this.rightSE.point;
+     const olp = other.leftSE.point;
+     const orp = other.rightSE.point;
++    const tBottom = tlp.y < trp.y ? tlp.y : trp.y;
++    const oBottom = olp.y < orp.y ? olp.y : orp.y;
++    const tTop = tlp.y > trp.y ? tlp.y : trp.y;
++    const oTop = olp.y > orp.y ? olp.y : orp.y;
++    if (orp.x < tlp.x || trp.x < olp.x || oTop < tBottom || tTop < oBottom) return null;
+ 
+     // does each endpoint touch the other segment?
+     // note that we restrict the 'touching' definition to only allow segments
+     // to touch endpoints that lie forward from where we are in the sweep line pass
+-    const touchesOtherLSE = isInBbox(tBbox, olp) && this.comparePoint(olp) === 0;
+-    const touchesThisLSE = isInBbox(oBbox, tlp) && other.comparePoint(tlp) === 0;
+-    const touchesOtherRSE = isInBbox(tBbox, orp) && this.comparePoint(orp) === 0;
+-    const touchesThisRSE = isInBbox(oBbox, trp) && other.comparePoint(trp) === 0;
++    const touchesOtherLSE = tlp.x <= olp.x && olp.x <= trp.x && tBottom <= olp.y && olp.y <= tTop && this.comparePoint(olp) === 0;
++    const touchesThisLSE = olp.x <= tlp.x && tlp.x <= orp.x && oBottom <= tlp.y && tlp.y <= oTop && other.comparePoint(tlp) === 0;
++    const touchesOtherRSE = tlp.x <= orp.x && orp.x <= trp.x && tBottom <= orp.y && orp.y <= tTop && this.comparePoint(orp) === 0;
++    const touchesThisRSE = olp.x <= trp.x && trp.x <= orp.x && oBottom <= trp.y && trp.y <= oTop && other.comparePoint(trp) === 0;
+ 
+     // do left endpoints match?
+     if (touchesThisLSE && touchesOtherLSE) {
+@@ -952,7 +955,10 @@ class Segment {
+     if (pt === null) return null;
+ 
+     // is the intersection found between the lines not on the segments?
+-    if (!isInBbox(bboxOverlap, pt)) return null;
++    if (!(Math.max(tlp.x, olp.x) <= pt.x &&
++          pt.x <= Math.min(trp.x, orp.x) &&
++          Math.max(tBottom, oBottom) <= pt.y &&
++          pt.y <= Math.min(tTop, oTop))) return null;
+ 
+     // round the the computed point if needed
+     return rounder.round(pt.x, pt.y);
+@@ -1557,13 +1563,27 @@ class SweepLine {
      let nextSeg = undefined;
  
      // skip consumed segments still in tree
@@ -31,10 +126,105 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..c751561ae7bc3b99759df4acd7894573
        if (nextNode === null) nextSeg = null;else if (nextNode.key.consumedBy === undefined) nextSeg = nextNode.key;
      }
 diff --git a/dist/polygon-clipping.esm.js b/dist/polygon-clipping.esm.js
-index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..1cb0aec11789d2408f75991f8cd2dbd3379c60fa 100644
+index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..7dc04af3a510982dd27eb2c8d81d48613b0d8cf7 100644
 --- a/dist/polygon-clipping.esm.js
 +++ b/dist/polygon-clipping.esm.js
-@@ -1286,13 +1286,27 @@ class SweepLine {
+@@ -570,29 +570,33 @@ class Segment {
+    *  -1: point lies below the segment (to the right of vertical)
+    */
+   comparePoint(point) {
+-    if (this.isAnEndpoint(point)) return 0;
+     const lPt = this.leftSE.point;
+     const rPt = this.rightSE.point;
+-    const v = this.vector();
++    const px = point.x, py = point.y;
++    const lx = lPt.x, ly = lPt.y;
++    const rx = rPt.x, ry = rPt.y;
++    if ((px === lx && py === ly) || (px === rx && py === ry)) return 0;
+ 
+     // Exactly vertical segments.
+-    if (lPt.x === rPt.x) {
+-      if (point.x === lPt.x) return 0;
+-      return point.x < lPt.x ? 1 : -1;
++    if (lx === rx) {
++      if (px === lx) return 0;
++      return px < lx ? 1 : -1;
+     }
++    const vx = rx - lx;
++    const vy = ry - ly;
+ 
+     // Nearly vertical segments with an intersection.
+     // Check to see where a point on the line with matching Y coordinate is.
+-    const yDist = (point.y - lPt.y) / v.y;
+-    const xFromYDist = lPt.x + yDist * v.x;
+-    if (point.x === xFromYDist) return 0;
++    const yDist = (py - ly) / vy;
++    const xFromYDist = lx + yDist * vx;
++    if (px === xFromYDist) return 0;
+ 
+     // General case.
+     // Check to see where a point on the line with matching X coordinate is.
+-    const xDist = (point.x - lPt.x) / v.x;
+-    const yFromXDist = lPt.y + xDist * v.y;
+-    if (point.y === yFromXDist) return 0;
+-    return point.y < yFromXDist ? -1 : 1;
++    const xDist = (px - lx) / vx;
++    const yFromXDist = ly + xDist * vy;
++    if (py === yFromXDist) return 0;
++    return py < yFromXDist ? -1 : 1;
+   }
+ 
+   /**
+@@ -611,12 +615,6 @@ class Segment {
+    * Else, return null.
+    */
+   getIntersection(other) {
+-    // If bboxes don't overlap, there can't be any intersections
+-    const tBbox = this.bbox();
+-    const oBbox = other.bbox();
+-    const bboxOverlap = getBboxOverlap(tBbox, oBbox);
+-    if (bboxOverlap === null) return null;
+-
+     // We first check to see if the endpoints can be considered intersections.
+     // This will 'snap' intersections to endpoints if possible, and will
+     // handle cases of colinearity.
+@@ -625,14 +623,19 @@ class Segment {
+     const trp = this.rightSE.point;
+     const olp = other.leftSE.point;
+     const orp = other.rightSE.point;
++    const tBottom = tlp.y < trp.y ? tlp.y : trp.y;
++    const oBottom = olp.y < orp.y ? olp.y : orp.y;
++    const tTop = tlp.y > trp.y ? tlp.y : trp.y;
++    const oTop = olp.y > orp.y ? olp.y : orp.y;
++    if (orp.x < tlp.x || trp.x < olp.x || oTop < tBottom || tTop < oBottom) return null;
+ 
+     // does each endpoint touch the other segment?
+     // note that we restrict the 'touching' definition to only allow segments
+     // to touch endpoints that lie forward from where we are in the sweep line pass
+-    const touchesOtherLSE = isInBbox(tBbox, olp) && this.comparePoint(olp) === 0;
+-    const touchesThisLSE = isInBbox(oBbox, tlp) && other.comparePoint(tlp) === 0;
+-    const touchesOtherRSE = isInBbox(tBbox, orp) && this.comparePoint(orp) === 0;
+-    const touchesThisRSE = isInBbox(oBbox, trp) && other.comparePoint(trp) === 0;
++    const touchesOtherLSE = tlp.x <= olp.x && olp.x <= trp.x && tBottom <= olp.y && olp.y <= tTop && this.comparePoint(olp) === 0;
++    const touchesThisLSE = olp.x <= tlp.x && tlp.x <= orp.x && oBottom <= tlp.y && tlp.y <= oTop && other.comparePoint(tlp) === 0;
++    const touchesOtherRSE = tlp.x <= orp.x && orp.x <= trp.x && tBottom <= orp.y && orp.y <= tTop && this.comparePoint(orp) === 0;
++    const touchesThisRSE = olp.x <= trp.x && trp.x <= orp.x && oBottom <= trp.y && trp.y <= oTop && other.comparePoint(trp) === 0;
+ 
+     // do left endpoints match?
+     if (touchesThisLSE && touchesOtherLSE) {
+@@ -681,7 +684,10 @@ class Segment {
+     if (pt === null) return null;
+ 
+     // is the intersection found between the lines not on the segments?
+-    if (!isInBbox(bboxOverlap, pt)) return null;
++    if (!(Math.max(tlp.x, olp.x) <= pt.x &&
++          pt.x <= Math.min(trp.x, orp.x) &&
++          Math.max(tBottom, oBottom) <= pt.y &&
++          pt.y <= Math.min(tTop, oTop))) return null;
+ 
+     // round the the computed point if needed
+     return rounder.round(pt.x, pt.y);
+@@ -1286,13 +1292,27 @@ class SweepLine {
      let nextSeg = undefined;
  
      // skip consumed segments still in tree
