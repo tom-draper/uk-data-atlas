@@ -157,6 +157,9 @@ export const CENSUS_TABLES = {
 		["census-2021-ts037", "usual-residents"],
 		["census-2021-ts054", "households"],
 		["census-2021-ts066", "usual-residents-16-plus"],
+		["census-2021-ts067", "usual-residents-16-plus"],
+		["census-2021-ts045", "households"],
+		["census-2021-ts061", "people-in-employment"],
 	] as const,
 	nations: CENSUS_NATION_TABLES,
 };

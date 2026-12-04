@@ -50,6 +50,9 @@ const UNDECLARED_DATASET_SOURCES: readonly DatasetSource[] = [
 	["health/health-status/census-2021-ts037", ["census-2021-ts037"]],
 	["housing/housing-stock/census-2021-ts054", ["census-2021-ts054"]],
 	["economy/labour-market/census-2021-ts066", ["census-2021-ts066"]],
+	["education/qualifications/census-2021-ts067", ["census-2021-ts067"]],
+	["transport/vehicles/census-2021-ts045", ["census-2021-ts045"]],
+	["transport/commuting/census-2021-ts061", ["census-2021-ts061"]],
 	[
 		"population/population-estimates/census-2022-scotland-data-zone",
 		[
