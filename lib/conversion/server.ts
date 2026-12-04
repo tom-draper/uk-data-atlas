@@ -3,7 +3,8 @@ import {
 	DATASET_DECLARATIONS,
 	type DatasetDeclaration,
 	type DeclaredField,
-	type DisplayMeasure,
+	type DisplayMapView,
+	calculateTotal,
 } from "@uk-data-atlas/datasets";
 import {
 	openReadOnlyDatabase,
@@ -85,21 +86,84 @@ const bindingsOf = (path: string) =>
 		.split(".")
 		.flatMap((part) => /^\{([a-z0-9-]+)\}$/.exec(part)?.[1] ?? []);
 
+/**
+ * A dataset drawn by a display measure, by one of its map views, or as
+ * election results.
+ */
 const declarationOf = (dataset: string) =>
 	DATASET_DECLARATIONS.find(
-		(
-			declaration,
-		): declaration is DatasetDeclaration & {
-			display: NonNullable<DatasetDeclaration["display"]>;
-		} => declaration.id === dataset && declaration.display !== undefined,
+		(declaration) =>
+			declaration.id === dataset &&
+			(declaration.display !== undefined ||
+				declaration.mapViews !== undefined ||
+				declaration.statistics.election !== undefined),
 	);
 
+/** The id the map asks for when it draws an election's results. */
+export const ELECTION_RESULTS = "results";
+
+/** What the map draws: an id, a label, and whether a record can draw it. */
+type DrawnMeasure = {
+	id: string;
+	label: string;
+	draws: (record: JsonRecord) => boolean;
+};
+
+const ageTotal = (record: JsonRecord, key: string) => {
+	const ages = record[key];
+	return ages && typeof ages === "object" && !Array.isArray(ages)
+		? calculateTotal(ages as Record<string, number>)
+		: 0;
+};
+
+/** A population map view draws from the age totals it reads. */
+const viewDraws =
+	(view: DisplayMapView) =>
+	(record: JsonRecord): boolean =>
+		view.value.computed === "genderBalance"
+			? ageTotal(record, "males") > 0 && ageTotal(record, "females") > 0
+			: ageTotal(record, "total") > 0;
+
+/** Election results draw from the votes each party won in an area. */
+const electionDraws = (record: JsonRecord): boolean => {
+	const votes = record.partyVotes;
+	return (
+		!!votes &&
+		typeof votes === "object" &&
+		!Array.isArray(votes) &&
+		Object.values(votes).some(
+			(value) => typeof value === "number" && value > 0,
+		)
+	);
+};
+
 const measureOf = (
-	declaration: NonNullable<ReturnType<typeof declarationOf>>,
+	declaration: DatasetDeclaration,
 	id: string | undefined,
-): DisplayMeasure =>
-	declaration.display.measures.find((measure) => measure.id === id) ??
-	declaration.display.measures[0];
+): DrawnMeasure => {
+	if (!declaration.display && !declaration.mapViews)
+		return {
+			id: ELECTION_RESULTS,
+			label: "Election results",
+			draws: electionDraws,
+		};
+	if (declaration.display) {
+		const { measures } = declaration.display;
+		const measure =
+			measures.find((candidate) => candidate.id === id) ?? measures[0];
+		return {
+			id: measure.id,
+			label: measure.label,
+			draws: (record) => {
+				const value = valueOf(record, measure.field);
+				return value !== null && Number.isFinite(value);
+			},
+		};
+	}
+	const views = declaration.mapViews!;
+	const view = views.find((candidate) => candidate.id === id) ?? views[0];
+	return { id: view.id, label: view.name, draws: viewDraws(view) };
+};
 
 const readSeries = (
 	database: ReadOnlyDatabase,
@@ -142,9 +206,15 @@ const readSeries = (
 const placements = (
 	declaration: DatasetDeclaration,
 	series: readonly ConvertedSeries[],
+	year: number | undefined,
 ): Map<number, string[]> => {
-	const { fields, dimensions } = declaration.statistics;
-	if (typeof fields === "function") return new Map();
+	const { dimensions } = declaration.statistics;
+	// Fields that vary by part are read for the part of the year asked for.
+	const key = String(year ?? new Date().getFullYear());
+	const fields =
+		typeof declaration.statistics.fields === "function"
+			? declaration.statistics.fields(key, { year: key })
+			: declaration.statistics.fields;
 	const keyOf = new Map<string, Map<string, string>>();
 	for (const dimension of dimensions ?? [])
 		if (dimension.members)
@@ -217,6 +287,17 @@ const compute = (
 	)) {
 		if (pattern.includes("{")) continue;
 		const path = pattern.split(".");
+		// A rule fills a field only where no converted value was placed.
+		if (
+			path.reduce<Json | undefined>(
+				(node, key) =>
+					node && typeof node === "object" && !Array.isArray(node)
+						? node[key]
+						: undefined,
+				record,
+			) !== undefined
+		)
+			continue;
 		let value: number | null | undefined;
 		try {
 			value = rule(record, path, {
@@ -259,8 +340,8 @@ type Built = {
 
 const build = (
 	database: ReadOnlyDatabase,
-	declaration: NonNullable<ReturnType<typeof declarationOf>>,
-	measure: DisplayMeasure,
+	declaration: DatasetDeclaration,
+	measure: DrawnMeasure,
 	target: ScaleTarget,
 	year: number | undefined,
 ): Built | { reason: string } => {
@@ -269,7 +350,7 @@ const build = (
 		return {
 			reason: "The build holds no conversion of this dataset onto these boundaries.",
 		};
-	const placed = placements(declaration, series);
+	const placed = placements(declaration, series, year);
 	const used = series.filter((one) => placed.has(one.id));
 	const period = periodFor(database, used, year);
 	if (used.length === 0 || period === null)
@@ -302,12 +383,11 @@ const build = (
 	const kept: Record<string, JsonRecord> = {};
 	for (const [code, record] of records) {
 		compute(declaration, code, record);
-		const value = valueOf(record, measure.field);
-		if (value !== null && Number.isFinite(value)) kept[code] = record;
+		if (measure.draws(record)) kept[code] = record;
 	}
 	if (Object.keys(kept).length === 0)
 		return {
-			reason: `${measure.label} cannot be rebuilt from the converted series: the parts it needs are not additive or were refused.`,
+			reason: `${measure.label} cannot be rebuilt here: the parts it needs were not converted onto these boundaries.`,
 		};
 	for (const code of Object.keys(estimated))
 		if (!(code in kept)) delete estimated[code];
