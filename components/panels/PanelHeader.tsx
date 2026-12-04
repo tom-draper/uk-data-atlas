@@ -184,9 +184,9 @@ export default function PanelHeader({
 			</div>
 			<div className={`${t.textMuted} text-xs`}>
 				{code ? (
-					<div className="flex justify-between">
+					<div className="flex justify-between gap-2">
 						<span>{subtitle}</span>
-						<span>{code}</span>
+						<span className="text-right">{code}</span>
 					</div>
 				) : (
 					subtitle
