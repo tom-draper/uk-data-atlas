@@ -68,7 +68,14 @@ const OBSERVATION_SQL = `SELECT a.code, o.value
 	JOIN area a ON a.id = v.area_id
 	WHERE o.series_id = ? AND p.label = ? AND o.value IS NOT NULL`;
 
-const ESTIMATE_SQL = `SELECT a.code, e.estimated_share AS share
+const PERIODS_OBSERVATION_SQL = `SELECT a.code, p.label, o.value
+	FROM observation o
+	JOIN period p ON p.id = o.period_id
+	JOIN area_version v ON v.id = o.area_version_id
+	JOIN area a ON a.id = v.area_id
+	WHERE o.series_id = ? AND p.label <= ? AND o.value IS NOT NULL`;
+
+const ESTIMATE_SQL =`SELECT a.code, e.estimated_share AS share
 	FROM series_estimate e
 	JOIN period p ON p.id = e.period_id
 	JOIN area_version v ON v.id = e.area_version_id
@@ -228,12 +235,24 @@ const fieldsOf = (
 	}
 };
 
+const PERIOD_SEGMENT = "{period}";
+
+/** Where a converted series' values go in each record. */
+type Placement = {
+	path: string[];
+	/** For a field keyed by period, the segment written with each period's key. */
+	periodBound?: {
+		at: number;
+		keyOf: (label: string) => string | undefined;
+	};
+};
+
 const placements = (
 	declaration: DatasetDeclaration,
 	series: readonly ConvertedSeries[],
 	year: number | undefined,
-): Map<number, string[]> => {
-	const { dimensions } = declaration.statistics;
+): Map<number, Placement> => {
+	const { dimensions, payload } = declaration.statistics;
 	const fields = fieldsOf(declaration, year);
 	const keyOf = new Map<string, Map<string, string>>();
 	for (const dimension of dimensions ?? [])
@@ -249,15 +268,15 @@ const placements = (
 			);
 	const usable = fields.filter((field) => {
 		const names = bindingsOf(field.path);
-		return (
-			!names.includes("period") && new Set(names).size === names.length
-		);
+		return new Set(names).size === names.length;
 	});
-	const placed = new Map<number, string[]>();
+	const placed = new Map<number, Placement>();
 	for (const one of series) {
 		const fitting = usable.filter((field) => {
 			const fixed = Object.entries(field.members ?? {});
-			const wanted = bindingsOf(field.path);
+			const wanted = bindingsOf(field.path).filter(
+				(name) => name !== "period",
+			);
 			return (
 				field.measure === one.measure &&
 				one.members.size === fixed.length + wanted.length &&
@@ -272,15 +291,30 @@ const placements = (
 				? fitting[0]
 				: fitting.find((candidate) => candidate.wins);
 		if (!field) continue;
-		placed.set(
-			one.id,
-			field.path.split(".").map((part) => {
-				const binding = /^\{([a-z0-9-]+)\}$/.exec(part)?.[1];
-				if (!binding) return part;
-				const member = one.members.get(binding)!;
-				return keyOf.get(binding)?.get(member.code) ?? member.label;
-			}),
-		);
+		const path = field.path.split(".").map((part) => {
+			const binding = /^\{([a-z0-9-]+)\}$/.exec(part)?.[1];
+			if (!binding || binding === "period") return part;
+			const member = one.members.get(binding)!;
+			return keyOf.get(binding)?.get(member.code) ?? member.label;
+		});
+		const periodAt = path.indexOf(PERIOD_SEGMENT);
+		if (periodAt === -1) {
+			placed.set(one.id, { path });
+			continue;
+		}
+		// The key a period label is written under, as the payload names it.
+		const periodKeys = payload?.periodKeys ?? [];
+		const keyOfPeriod = field.period
+			? (label: string) =>
+					periodKeys.find(
+						(candidate) =>
+							field.period!(candidate, {}).label === label,
+					)
+			: (label: string) => label;
+		placed.set(one.id, {
+			path,
+			periodBound: { at: periodAt, keyOf: keyOfPeriod },
+		});
 	}
 	return placed;
 };
@@ -380,15 +414,27 @@ const build = (
 	const records = new Map<string, JsonRecord>();
 	const estimated: Record<string, number> = {};
 	for (const one of used) {
-		const path = placed.get(one.id)!;
-		for (const row of database
-			.prepare(OBSERVATION_SQL)
-			.all(one.id, period)) {
-			const code = String(row.code);
+		const { path, periodBound } = placed.get(one.id)!;
+		const fill = (code: string, at: readonly string[], value: number) => {
 			let record = records.get(code);
 			if (!record) records.set(code, (record = {}));
-			place(record, path, Number(row.value));
-		}
+			place(record, at, value);
+		};
+		if (periodBound) {
+			// A field keyed by period holds every period up to the one drawn.
+			for (const row of database
+				.prepare(PERIODS_OBSERVATION_SQL)
+				.all(one.id, period)) {
+				const key = periodBound.keyOf(String(row.label));
+				if (key === undefined) continue;
+				const at = path.with(periodBound.at, key);
+				fill(String(row.code), at, Number(row.value));
+			}
+		} else
+			for (const row of database
+				.prepare(OBSERVATION_SQL)
+				.all(one.id, period))
+				fill(String(row.code), path, Number(row.value));
 		if (!one.exact)
 			for (const row of database
 				.prepare(ESTIMATE_SQL)
