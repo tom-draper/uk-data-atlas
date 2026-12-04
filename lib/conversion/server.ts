@@ -75,7 +75,7 @@ const PERIODS_OBSERVATION_SQL = `SELECT a.code, p.label, o.value
 	JOIN area a ON a.id = v.area_id
 	WHERE o.series_id = ? AND p.label <= ? AND o.value IS NOT NULL`;
 
-const ESTIMATE_SQL =`SELECT a.code, e.estimated_share AS share
+const ESTIMATE_SQL = `SELECT a.code, e.estimated_share AS share
 	FROM series_estimate e
 	JOIN period p ON p.id = e.period_id
 	JOIN area_version v ON v.id = e.area_version_id
@@ -170,6 +170,20 @@ const measureOf = (
 	const views = declaration.mapViews!;
 	const view = views.find((candidate) => candidate.id === id) ?? views[0];
 	return { id: view.id, label: view.name, draws: viewDraws(view) };
+};
+
+/**
+ * Authority census datasets and the small-area census table that partitions
+ * the same measures. The table's LSOA counts regroup exactly into wards and
+ * other targets the authority figures cannot reach, and its measure slugs
+ * and member codes match the authority dataset's, so its converted series
+ * fill the authority dataset's fields.
+ */
+const SMALL_AREA_SIBLINGS: Readonly<Record<string, string>> = {
+	qualification: "census-2021-ts067",
+	"car-availability": "census-2021-ts045",
+	"travel-to-work": "census-2021-ts061",
+	ethnicity: "census-2021-ts021",
 };
 
 const readSeries = (
@@ -399,12 +413,22 @@ const build = (
 	target: ScaleTarget,
 	year: number | undefined,
 ): Built | { reason: string } => {
-	const series = readSeries(database, declaration.id, target);
-	if (series.length === 0)
+	const sibling = SMALL_AREA_SIBLINGS[declaration.id];
+	const candidates = [
+		readSeries(database, declaration.id, target),
+		...(sibling ? [readSeries(database, sibling, target)] : []),
+	];
+	if (candidates.every((series) => series.length === 0))
 		return {
 			reason: "The build holds no conversion of this dataset onto these boundaries.",
 		};
-	const placed = placements(declaration, series, year);
+	let series: ConvertedSeries[] = [];
+	let placed: ReturnType<typeof placements> = new Map();
+	for (const candidate of candidates) {
+		series = candidate;
+		placed = placements(declaration, candidate, year);
+		if (placed.size > 0) break;
+	}
 	const used = series.filter((one) => placed.has(one.id));
 	const period = periodFor(database, used, year);
 	if (used.length === 0 || period === null)
