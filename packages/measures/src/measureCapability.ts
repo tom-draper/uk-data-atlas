@@ -1,7 +1,7 @@
 import type { ConversionMethod } from "./conversion.ts";
 import { areaMeasureSources } from "./areaResources.ts";
 import { notBuilt, unsupported } from "@uk-data-atlas/areas";
-import { convertObservations } from "./conversion.ts";
+import { observationConversionCoverage } from "./conversion.ts";
 import { isNumericObservation, type DataCatalog } from "./dataCatalog.ts";
 import { measureCoverage } from "./measureCoverage.ts";
 import { observationsFor } from "./observationArtifacts.ts";
@@ -116,18 +116,14 @@ export const conversionCoverageOnto = (
 						period,
 						artifacts,
 					);
-					const records =
-						observations?.records.filter(isNumericObservation) ??
-						[];
+					const records = observations?.records;
 					const result =
-						crosswalk &&
-						observations &&
-						records.length === observations.records.length
-							? convertObservations(crosswalk, records)
+						crosswalk && records?.every(isNumericObservation)
+							? observationConversionCoverage(crosswalk, records)
 							: undefined;
 					cache.set(
 						key,
-						result?.status === "converted"
+						result !== undefined
 							? {
 									path: {
 										crosswalk: {
@@ -170,11 +166,7 @@ export const conversionCoverageOnto = (
 											return `/v1/data/${series.id}/convert?${query}`;
 										})(),
 									},
-									targets: new Set(
-										result.records.map(
-											(record) => record.areaCode,
-										),
-									),
+									targets: result.targets,
 								}
 							: null,
 					);

@@ -199,6 +199,44 @@ export const convertThroughSteps = (
 };
 
 /** Regroup source-exact observations onto one crosswalk's target areas. */
+// Coverage needs mapped target codes and the conversion method.
+const coverageTargets = new WeakMap<
+	CrosswalkArtifact,
+	Map<string, TranslationStep["targets"]>
+>();
+
+export const observationConversionCoverage = (
+	artifact: CrosswalkArtifact,
+	records: ReadonlyArray<Pick<PopulationObservation, "areaCode">>,
+): { method: ConversionMethod; targets: Set<string> } | undefined => {
+	let byCode = coverageTargets.get(artifact);
+	if (!byCode) {
+		byCode = new Map();
+		for (const record of artifact.records)
+			byCode.set(record.source.code, record.targets);
+		coverageTargets.set(artifact, byCode);
+	}
+	let split = false;
+	const targets = new Set<string>();
+	for (const { areaCode } of records) {
+		const reached = byCode.get(areaCode);
+		if (!reached) return undefined;
+		if (reached.length !== 1) {
+			if (reached.some((target) => weightOf(target) === undefined))
+				return undefined;
+			split = true;
+		}
+		for (const target of reached) targets.add(target.code);
+	}
+	const method = !split
+		? "exact"
+		: "basis" in artifact.weighting &&
+			  artifact.weighting.basis === "population"
+			? "population-weighted"
+			: "area-weighted";
+	return { method, targets };
+};
+
 export const convertObservations = (
 	artifact: CrosswalkArtifact,
 	records: PopulationObservation[],
