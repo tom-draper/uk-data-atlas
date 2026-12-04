@@ -42,8 +42,10 @@ const planar = (origin: Coordinate) => {
 };
 
 const segmentDistance = (
-	[startX, startY]: [number, number],
-	[endX, endY]: [number, number],
+	startX: number,
+	startY: number,
+	endX: number,
+	endY: number,
 ) => {
 	const deltaX = endX - startX;
 	const deltaY = endY - startY;
@@ -145,11 +147,18 @@ export const distanceToBoundaryM = (
 	let nearest = Infinity;
 	for (const ring of ringsOf(geometry)) {
 		const projected = ring.map(toPlane);
-		for (let i = 0, j = projected.length - 1; i < projected.length; j = i++)
+		for (
+			let i = 0, j = projected.length - 1;
+			i < projected.length;
+			j = i++
+		) {
+			const [startX, startY] = projected[j]!;
+			const [endX, endY] = projected[i]!;
 			nearest = Math.min(
 				nearest,
-				segmentDistance(projected[j]!, projected[i]!),
+				segmentDistance(startX, startY, endX, endY),
 			);
+		}
 	}
 	return nearest;
 };
@@ -250,11 +259,9 @@ export const boxContainment = (geometry: GeoJsonGeometry) => {
 export const boundaryDistanceFinder = (geometry: GeoJsonGeometry) => {
 	const { segments, root } = indexBoundary(geometry);
 	return (point: Coordinate): number => {
-		const scale = metresPerDegree(point[1]);
-		const toPlane = ([longitude, latitude]: Coordinate): Coordinate => [
-			(longitude - point[0]) * scale.longitude,
-			(latitude - point[1]) * scale.latitude,
-		];
+		const longitude = point[0];
+		const latitude = point[1];
+		const scale = metresPerDegree(latitude);
 		const gapSquared = (bounds: GeometryBounds) => {
 			const x =
 				Math.max(0, bounds[0] - point[0], point[0] - bounds[2]) *
@@ -273,8 +280,10 @@ export const boundaryDistanceFinder = (geometry: GeoJsonGeometry) => {
 					const segment = segments[at]!;
 					if (gapSquared(segment.bounds) > limitSquared) continue;
 					const distance = segmentDistance(
-						toPlane(segment.start),
-						toPlane(segment.end),
+						(segment.start[0] - longitude) * scale.longitude,
+						(segment.start[1] - latitude) * scale.latitude,
+						(segment.end[0] - longitude) * scale.longitude,
+						(segment.end[1] - latitude) * scale.latitude,
 					);
 					if (distance >= nearest) continue;
 					nearest = distance;
@@ -339,10 +348,9 @@ export const boundaryDistanceWithinM = (
 			maxY < point[1] - reachY
 		)
 			continue;
-		const distance = segmentDistance(
-			toPlane(segment.start),
-			toPlane(segment.end),
-		);
+		const [startX, startY] = toPlane(segment.start);
+		const [endX, endY] = toPlane(segment.end);
+		const distance = segmentDistance(startX, startY, endX, endY);
 		if (
 			distance <= withinM &&
 			(nearest === undefined || distance < nearest)
