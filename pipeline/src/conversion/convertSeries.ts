@@ -13,7 +13,7 @@ import type { PlanEntry } from "./convertedPlan.ts";
 import type { ConversionBasis, Step } from "./crosswalkSteps.ts";
 import { boundsOf } from "./errorModel.ts";
 import { stepsOf, type Resolver } from "./pinnedRoutes.ts";
-import type { ConversionRule } from "./rules.ts";
+import { ABSENT_AS_ZERO, type ConversionRule } from "./rules.ts";
 import {
 	membersOfKey,
 	periodsOfSeries,
@@ -605,6 +605,68 @@ function* convertSources(
 		return;
 	}
 
+	// A member of a contest with no row for an area that held the contest,
+	// such as a party that did not stand in one ward, polled nothing there. It
+	// is carried as 0, so the wards it did stand in still add up.
+	const padded =
+		rule.rule === "sum" && ABSENT_AS_ZERO.has(entry.source.measure);
+	const contestants = padded ? seriesOf(entry.source.measure) : [];
+	const contested = new Map<number, ReadonlySet<number>>();
+	const contestAreas = (period: number) => {
+		let areas = contested.get(period);
+		if (!areas) {
+			const held = new Set<number>();
+			for (const series of contestants)
+				for (const [area] of observationReader.values(
+					series.id,
+					period,
+				))
+					held.add(area);
+			contested.set(period, (areas = held));
+		}
+		return areas;
+	};
+	const sumValuesOf = (source: SeriesRow, period: number) => {
+		const values = observedValues(source.id, period);
+		if (!padded) return values;
+		const absent = [...contestAreas(period)]
+			.filter((area) => !values.has(area))
+			.map((area) => [area, 0] as const);
+		for (const [area, carried] of startValues(absent))
+			values.set(area, carried);
+		return values;
+	};
+	// A target is converted for every member of a contest or for none. One
+	// member can pass a split ward that it polled nothing in while the others
+	// cannot, which would leave a contest with that member alone. The contest's
+	// total votes take the same route, so its gaps are every member's gaps.
+	const contestGaps = new Map<number, ReadonlyMap<number, SeriesGapReason>>();
+	const contestGapsOf = (period: PeriodRow, members: string) => {
+		let held = contestGaps.get(period.id);
+		if (!held) {
+			const totals = new Map<number, number>();
+			for (const series of contestants)
+				for (const [area, value] of observationReader.values(
+					series.id,
+					period.id,
+				))
+					totals.set(area, (totals.get(area) ?? 0) + value);
+			for (const area of contestAreas(period.id))
+				if (!totals.has(area)) totals.set(area, 0);
+			const gaps: SeriesGap[] = [];
+			convertSums([period], () => startValues(totals), members, [], gaps);
+			contestGaps.set(
+				period.id,
+				(held = new Map(
+					gaps
+						.filter((gap) => gap.reason !== "not-carried")
+						.map((gap) => [gap.area, gap.reason]),
+				)),
+			);
+		}
+		return held;
+	};
+
 	for (const source of sources) {
 		const observations: ConvertedObservation[] = [];
 		const gaps: SeriesGap[] = [];
@@ -619,11 +681,33 @@ function* convertSources(
 		if (rule.rule === "sum") {
 			convertSums(
 				periods,
-				(period) => observedValues(source.id, period),
+				(period) => sumValuesOf(source, period),
 				source.members,
 				observations,
 				gaps,
 			);
+			// A member that polled nothing across a whole target stays absent,
+			// as it is on the source release, rather than a stored 0.
+			if (padded) {
+				const byId = new Map(
+					periods.map((period) => [period.id, period]),
+				);
+				let kept = 0;
+				for (const row of observations) {
+					const reason = contestGapsOf(
+						byId.get(row.period)!,
+						source.members,
+					).get(row.area);
+					if (reason)
+						gaps.push({
+							area: row.area,
+							period: row.period,
+							reason,
+						});
+					else if (row.value !== 0) observations[kept++] = row;
+				}
+				observations.length = kept;
+			}
 			yield {
 				...base,
 				quality: qualityOf(observations, gaps),

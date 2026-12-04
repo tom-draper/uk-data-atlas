@@ -17,6 +17,12 @@ import type { ConversionBasis } from "./crosswalkSteps.ts";
  *   stored beside the measure.
  */
 
+/**
+ * Measures where an area with no row in a contest polled nothing, such as a
+ * party that did not stand there. Reads and conversions count it as 0.
+ */
+export const ABSENT_AS_ZERO: ReadonlySet<string> = new Set(["party-votes"]);
+
 export type MeasureRow = {
 	id: number;
 	slug: string;
