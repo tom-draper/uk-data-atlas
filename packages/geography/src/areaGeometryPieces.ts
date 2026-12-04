@@ -8,7 +8,7 @@ export type AreaGeometry = {
 	bounds: Bounds;
 	areaM2: number;
 	/** Spatial buckets avoid comparing every offshore island to every source. */
-	pieceBuckets: Map<string, number[]>;
+	pieceBuckets?: Map<string, number[]>;
 };
 
 /** A multipolygon with each coordinate rounded to 1 / precision. */
@@ -69,11 +69,12 @@ export const candidatePieces = (
 	target: AreaGeometry,
 	source: GeometryPiece,
 ) => {
+	const buckets = (target.pieceBuckets ??= indexPieces(target.pieces));
 	const candidates = new Set<number>();
 	const range = bucketRange(source.bounds);
 	for (let x = range.west; x <= range.east; x += 1)
 		for (let y = range.south; y <= range.north; y += 1)
-			for (const index of target.pieceBuckets.get(bucketKey(x, y)) ?? [])
+			for (const index of buckets.get(bucketKey(x, y)) ?? [])
 				candidates.add(index);
 	return [...candidates].map((index) => target.pieces[index]!);
 };
@@ -81,7 +82,9 @@ export const candidatePieces = (
 export const boundsOf = (multiPolygon: MultiPolygon): Bounds => {
 	const bounds: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
 	for (const [outer] of multiPolygon) {
-		for (const [x, y] of outer) {
+		for (const point of outer) {
+			const x = point[0];
+			const y = point[1];
 			bounds[0] = Math.min(bounds[0], x);
 			bounds[1] = Math.min(bounds[1], y);
 			bounds[2] = Math.max(bounds[2], x);
