@@ -5053,6 +5053,28 @@
 			}
 		},
 		{
+			"id": "local-authority-2025-12-uk-bgc-to-itl3-2025-01-uk-bgc-v2-official-lookup",
+			"input": "lookups/local-authority-to-itl/2025-01-uk/ITL125_ITL225_ITL325_LAU125_LAD25_UK_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2025-12-uk-bgc",
+				"codeProperty": "LAD25CD",
+				"nameProperty": "LAD25NM"
+			},
+			"to": {
+				"geography": "itl3",
+				"boundaryRelease": "2025-01-uk-bgc-v2",
+				"codeProperty": "ITL325CD",
+				"nameProperty": "ITL325NM"
+			}
+		},
+		{
 			"id": "itl3-2025-01-uk-bgc-v2-to-itl2-2025-01-uk-bgc-official-lookup",
 			"input": "lookups/local-authority-to-itl/2025-01-uk/ITL125_ITL225_ITL325_LAU125_LAD25_UK_LU.geojson",
 			"method": "clean-containment",
