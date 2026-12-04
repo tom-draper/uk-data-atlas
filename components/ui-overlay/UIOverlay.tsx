@@ -120,7 +120,13 @@ export default function UIOverlay({
 	boundaryScale,
 }: UIOverlayProps) {
 	const isDesktopLayout = useIsDesktopLayout();
-	const panelContextValue = { selectedArea, selectedLocation };
+	const panelContextValue = {
+		selectedArea,
+		selectedLocation,
+		converted:
+			!!boundaryScale &&
+			boundaryScale.current !== boundaryScale.published,
+	};
 	const excludedCategories = useMemo(
 		() => excludedCategoriesForMapOptions(mapOptions),
 		[
