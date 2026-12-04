@@ -23,31 +23,32 @@ const coordinatesOf = (value: unknown): Coordinate[] => {
 export const geometryBounds = (
 	geometry: GeoJsonGeometry,
 ): GeometryBounds | undefined => {
-	const coordinates =
-		geometry.type === "GeometryCollection"
-			? (geometry.geometries ?? []).flatMap((part) => {
-					const bounds = geometryBounds(part);
-					return bounds ? [bounds] : [];
-				})
-			: coordinatesOf(geometry.coordinates).map(
-					([longitude, latitude]) =>
-						[
-							longitude,
-							latitude,
-							longitude,
-							latitude,
-						] as GeometryBounds,
-				);
-	if (coordinates.length === 0) return undefined;
-	return coordinates.reduce<GeometryBounds>(
-		(bounds, [minLongitude, minLatitude, maxLongitude, maxLatitude]) => [
-			Math.min(bounds[0], minLongitude),
-			Math.min(bounds[1], minLatitude),
-			Math.max(bounds[2], maxLongitude),
-			Math.max(bounds[3], maxLatitude),
-		],
-		[Infinity, Infinity, -Infinity, -Infinity],
-	);
+	let west = Infinity;
+	let south = Infinity;
+	let east = -Infinity;
+	let north = -Infinity;
+
+	const include = (value: unknown) => {
+		if (isCoordinate(value)) {
+			const longitude = value[0];
+			const latitude = value[1];
+			west = Math.min(west, longitude);
+			south = Math.min(south, latitude);
+			east = Math.max(east, longitude);
+			north = Math.max(north, latitude);
+		} else if (Array.isArray(value)) {
+			for (const part of value) include(part);
+		}
+	};
+	const visit = (part: GeoJsonGeometry) => {
+		if (part.type === "GeometryCollection") {
+			for (const child of part.geometries ?? []) visit(child);
+		} else {
+			include(part.coordinates);
+		}
+	};
+	visit(geometry);
+	return west === Infinity ? undefined : [west, south, east, north];
 };
 
 export const pointInBounds = (point: Coordinate, bounds: GeometryBounds) =>
@@ -61,9 +62,12 @@ const pointOnSegment = (
 	start: Coordinate,
 	end: Coordinate,
 ) => {
-	const [longitude, latitude] = point;
-	const [startLongitude, startLatitude] = start;
-	const [endLongitude, endLatitude] = end;
+	const longitude = point[0];
+	const latitude = point[1];
+	const startLongitude = start[0];
+	const startLatitude = start[1];
+	const endLongitude = end[0];
+	const endLatitude = end[1];
 	const cross =
 		(longitude - startLongitude) * (endLatitude - startLatitude) -
 		(latitude - startLatitude) * (endLongitude - startLongitude);
@@ -112,32 +116,29 @@ const prepareRing = (
 	let south = Infinity;
 	let east = -Infinity;
 	let north = -Infinity;
-	for (const [longitude, latitude] of coordinates) {
-		west = Math.min(west, longitude);
-		south = Math.min(south, latitude);
-		east = Math.max(east, longitude);
-		north = Math.max(north, latitude);
-	}
 	const latitudeBuckets = new Map<number, number[]>();
 	for (
 		let index = 0, previous = coordinates.length - 1;
 		index < coordinates.length;
 		previous = index++
 	) {
+		const longitude = coordinates[index]![0];
+		const latitude = coordinates[index]![1];
+		const previousLatitude = coordinates[previous]![1];
+		west = Math.min(west, longitude);
+		south = Math.min(south, latitude);
+		east = Math.max(east, longitude);
+		north = Math.max(north, latitude);
 		const minBucket = Math.floor(
-			(Math.min(coordinates[previous]![1], coordinates[index]![1]) -
-				EPSILON) /
-				bucketDegrees,
+			(Math.min(previousLatitude, latitude) - EPSILON) / bucketDegrees,
 		);
 		const maxBucket = Math.floor(
-			(Math.max(coordinates[previous]![1], coordinates[index]![1]) +
-				EPSILON) /
-				bucketDegrees,
+			(Math.max(previousLatitude, latitude) + EPSILON) / bucketDegrees,
 		);
 		for (let bucket = minBucket; bucket <= maxBucket; bucket++) {
-			const indices = latitudeBuckets.get(bucket) ?? [];
-			indices.push(index);
-			latitudeBuckets.set(bucket, indices);
+			const indices = latitudeBuckets.get(bucket);
+			if (indices) indices.push(index);
+			else latitudeBuckets.set(bucket, [index]);
 		}
 	}
 	return {
