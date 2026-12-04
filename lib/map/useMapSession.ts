@@ -100,6 +100,7 @@ export function useMapSession({
 	const { dataset: activeDataset, scale: scaleState } = useBoundaryScale(
 		publishedDataset,
 		mapOptions,
+		activeViz.view,
 	);
 	const { geometry: geojson } = useActiveDatasetGeometry(
 		activeDataset,
