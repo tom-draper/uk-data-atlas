@@ -39,43 +39,48 @@ const boundsOf = (polygon) => {
 	return bounds;
 };
 // Sutherland-Hodgman against one edge of a box.
-const clipRing = (ring, inside, crossing) => {
+const clipRing = (ring, axis, boundary, keepBelow) => {
 	const clipped = [];
-	for (let index = 0; index < ring.length; index += 1) {
-		const point = ring[index];
-		const previous = ring[(index + ring.length - 1) % ring.length];
-		if (inside(point)) {
-			if (!inside(previous)) clipped.push(crossing(previous, point));
-			clipped.push(point);
-		} else if (inside(previous)) clipped.push(crossing(previous, point));
+	let previous = ring[ring.length - 1];
+	let previousValue = previous[axis];
+	let previousInside = keepBelow ? previousValue <= boundary : previousValue >= boundary;
+	for (const point of ring) {
+		const value = point[axis];
+		const inside = keepBelow ? value <= boundary : value >= boundary;
+		if (inside !== previousInside) {
+			const share = (boundary - previousValue) / (value - previousValue);
+			clipped.push([
+				previous[0] + (point[0] - previous[0]) * share,
+				previous[1] + (point[1] - previous[1]) * share,
+			]);
+		}
+		if (inside) clipped.push(point);
+		previous = point;
+		previousValue = value;
+		previousInside = inside;
 	}
 	return clipped;
 };
-const at = (from, to, share) => [
-	from[0] + (to[0] - from[0]) * share,
-	from[1] + (to[1] - from[1]) * share,
-];
 // The part of a polygon within a box, or undefined when its outer ring
-// misses it. A trimmed ring may run back along the box's edge, which the
-// clipper reads as enclosing nothing.
+// misses it. A trimmed ring can run back along a box edge, enclosing nothing.
 const trimPolygon = (polygon, [west, south, east, north]) => {
-	const edges = [
-		[([x]) => x >= west, (a, b) => at(a, b, (west - a[0]) / (b[0] - a[0]))],
-		[([x]) => x <= east, (a, b) => at(a, b, (east - a[0]) / (b[0] - a[0]))],
-		[([, y]) => y >= south, (a, b) => at(a, b, (south - a[1]) / (b[1] - a[1]))],
-		[([, y]) => y <= north, (a, b) => at(a, b, (north - a[1]) / (b[1] - a[1]))],
-	];
 	const trimRing = (ring) => {
 		let current = ring;
-		for (const [inside, crossing] of edges) {
-			if (current.length === 0) break;
-			current = clipRing(current, inside, crossing);
-		}
+		if (current.length) current = clipRing(current, 0, west, false);
+		if (current.length) current = clipRing(current, 0, east, true);
+		if (current.length) current = clipRing(current, 1, south, false);
+		if (current.length) current = clipRing(current, 1, north, true);
 		return current;
 	};
-	const [outer, ...holes] = polygon.map(trimRing);
-	if (!outer || outer.length < 3) return undefined;
-	return [outer, ...holes.filter((hole) => hole.length >= 3)];
+	if (!polygon.length) return undefined;
+	const outer = trimRing(polygon[0]);
+	if (outer.length < 3) return undefined;
+	const rings = [outer];
+	for (let i = 1; i < polygon.length; i += 1) {
+		const hole = trimRing(polygon[i]);
+		if (hole.length >= 3) rings.push(hole);
+	}
+	return rings;
 };
 // Wider than any generalised boundary's edges, so no edge that bounds the
 // result is cut where an operand is trimmed.
