@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { ABSENT_AS_ZERO } from "../conversion/rules.ts";
 import {
 	totalMember,
 	type MeasureSeriesIdentity,
@@ -88,9 +89,6 @@ const HALF_WIDTHS: Record<string, StatisticsSelector["halfWidth"]> = {
 	"unemployment-rate": { measure: "unemployment-rate-interval", digits: 1 },
 	"unemployed-people": { measure: "unemployed-people-interval", digits: 1 },
 };
-
-/** Measures where an area with no row in a contest polled nothing. */
-const ABSENT_AS_ZERO = new Set(["party-votes"]);
 
 /**
  * The codes a dataset serves in place of those its rows are stored under,
