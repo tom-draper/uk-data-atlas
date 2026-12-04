@@ -34,6 +34,36 @@ export type PostcodeShardData = {
 	points: Array<[number, number] | null>;
 };
 
+type LoadedPostcodeShard = PostcodeShard & {
+	storedPoints?: PostcodeShardData["points"];
+};
+
+const centroidAt = (
+	shard: LoadedPostcodeShard,
+	at: number,
+): PostcodeCentroid | null => {
+	const easting = shard.grid[at * 2];
+	const northing = shard.grid[at * 2 + 1];
+	if (easting == null || northing == null) return null;
+	const country = shard.country[at]!;
+	const quality = shard.quality[at]!;
+	const centroid: PostcodeCentroid = {
+		crs: country === "N" ? "EPSG:29902" : "EPSG:27700",
+		easting,
+		northing,
+		positionalQuality: {
+			indicator: Number(quality),
+			...QUALITY[quality]!,
+			...(quality === "8"
+				? { accuracyM: preGridlinkAccuracyM(country) }
+				: {}),
+		},
+	};
+	const point = shard.storedPoints?.[at];
+	if (point) storedPostcodePoints.set(centroid, point);
+	return centroid;
+};
+
 export type PostcodeRecord = {
 	postcode: string;
 	status: "live" | "terminated";
@@ -59,10 +89,7 @@ export type PostcodeLookup =
 
 /** Unit postcodes read through a hash-checked district reader, a few districts at a time. */
 export class PostcodeIndex {
-	private readonly shards = new Map<
-		string,
-		PostcodeShard & { storedPoints?: PostcodeShardData["points"] }
-	>();
+	private readonly shards = new Map<string, LoadedPostcodeShard>();
 	private readonly districts: string[];
 	/** Shards already checked against the manifest; a re-read need not be. */
 	private readonly verified = new Set<string>();
@@ -88,11 +115,7 @@ export class PostcodeIndex {
 		this.districts = artifact.shards.map((shard) => shard.district);
 	}
 
-	private shard(
-		district: string,
-	):
-		| (PostcodeShard & { storedPoints?: PostcodeShardData["points"] })
-		| undefined {
+	private shard(district: string): LoadedPostcodeShard | undefined {
 		const cached = this.shards.get(district);
 		if (cached) {
 			// Most recently used last, so the first entry is evicted first.
@@ -112,9 +135,7 @@ export class PostcodeIndex {
 				);
 			this.verified.add(entry.path);
 		}
-		const shard = JSON.parse(text) as PostcodeShard & {
-			storedPoints?: PostcodeShardData["points"];
-		};
+		const shard = JSON.parse(text) as LoadedPostcodeShard;
 		if (typeof data !== "string") shard.storedPoints = data.points;
 		this.shards.set(district, shard);
 		if (this.shards.size > this.capacity)
@@ -129,6 +150,16 @@ export class PostcodeIndex {
 		if (!shard) return undefined;
 		const at = findSorted(shard.postcodes, postcode);
 		return at === -1 ? undefined : { district, at };
+	}
+
+	/** Includes null centroids so offsets match the stored postcode order. */
+	*centroidsInDistrict(
+		district: string,
+	): IterableIterator<PostcodeCentroid | null> {
+		const shard = this.shard(district);
+		if (!shard) return;
+		for (let at = 0; at < shard.postcodes.length; at++)
+			yield centroidAt(shard, at);
 	}
 
 	lookup(
@@ -150,12 +181,9 @@ export class PostcodeIndex {
 		}
 		const at = findSorted(shard.postcodes, postcode.compact);
 		if (at === -1) return { status: "not-found" };
-		const quality = shard.quality[at]!;
 		const country = shard.country[at]!;
-		const easting = shard.grid[at * 2];
-		const northing = shard.grid[at * 2 + 1];
 		const terminated = shard.terminated[at]!;
-		const result: PostcodeLookup = {
+		return {
 			status: "found",
 			record: {
 				postcode: postcode.display,
@@ -164,34 +192,8 @@ export class PostcodeIndex {
 				...(terminated ? { terminated: month(terminated) } : {}),
 				userType: shard.largeUser[at] === "1" ? "large" : "small",
 				country: COUNTRY_CODES[country]!,
-				centroid:
-					easting == null || northing == null
-						? null
-						: {
-								crs:
-									country === "N"
-										? "EPSG:29902"
-										: "EPSG:27700",
-								easting,
-								northing,
-								positionalQuality: {
-									indicator: Number(quality),
-									...QUALITY[quality]!,
-									...(quality === "8"
-										? {
-												accuracyM:
-													preGridlinkAccuracyM(
-														country,
-													),
-											}
-										: {}),
-								},
-							},
+				centroid: centroidAt(shard, at),
 			},
 		};
-		const point = shard.storedPoints?.[at];
-		if (point && result.record.centroid)
-			storedPostcodePoints.set(result.record.centroid, point);
-		return result;
 	}
 }

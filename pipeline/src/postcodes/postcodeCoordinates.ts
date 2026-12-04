@@ -1,11 +1,7 @@
 import {
-	readSqlitePostcodeShard,
+	postcodeLookupPoint,
 	readSqlitePostcodeIndex as readPostcodeIndex,
 } from "@uk-data-atlas/places/postcodes";
-
-import { parsePostcode } from "@uk-data-atlas/geography";
-import type { PostcodeShard } from "@uk-data-atlas/geography";
-import { postcodeLookupPoint } from "@uk-data-atlas/places/postcodes";
 import { join } from "node:path";
 
 /**
@@ -28,18 +24,11 @@ export const readPostcodeCoordinates = (repositoryRoot: string) => {
 	const lat = new Float64Array(latitudes).fill(Number.NaN);
 	let at = 0;
 	for (const entry of postcodeArtifact.shards) {
-		const shard = JSON.parse(
-			readSqlitePostcodeShard(repositoryRoot, entry, databasePath),
-		) as PostcodeShard;
-		for (const postcode of shard.postcodes) {
-			const found = postcodeIndex.lookup(
-				parsePostcode(postcode) as Extract<
-					ReturnType<typeof parsePostcode>,
-					{ kind: "unit" }
-				>,
-			);
-			if (found.status === "found" && found.record.centroid) {
-				const point = postcodeLookupPoint(found.record.centroid);
+		for (const centroid of postcodeIndex.centroidsInDistrict(
+			entry.district,
+		)) {
+			if (centroid) {
+				const point = postcodeLookupPoint(centroid);
 				lng[at] = point.lng;
 				lat[at] = point.lat;
 			}
