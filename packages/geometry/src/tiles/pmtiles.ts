@@ -33,12 +33,9 @@ const concat = (parts: readonly Uint8Array[]) => {
 };
 
 /** A string standing for some bytes, to find tiles stored already. */
-const bytesKey = (bytes: Uint8Array) => {
-	let key = "";
-	for (let at = 0; at < bytes.length; at += 8192)
-		key += String.fromCharCode(...bytes.subarray(at, at + 8192));
-	return key;
-};
+// Windows-1252 maps each byte to a distinct code point.
+const byteDecoder = new TextDecoder("windows-1252");
+const bytesKey = (bytes: Uint8Array) => byteDecoder.decode(bytes);
 const ROOT_DIRECTORY_TARGET = 16384;
 
 export const TILE_TYPE_MVT = 1;
