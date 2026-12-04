@@ -22,10 +22,11 @@ function computedValue(
 	record: PopulationAgeSexRecord,
 ): number {
 	switch (computed) {
+		// Converted records may hold the all-persons ages alone.
 		case "total":
-			return (
-				calculateTotal(record.males) + calculateTotal(record.females)
-			);
+			return record.total
+				? calculateTotal(record.total)
+				: calculateTotal(record.males) + calculateTotal(record.females);
 		case "medianAge":
 			return calculateMedianAge(record) ?? 0;
 		case "genderBalance": {
@@ -66,11 +67,12 @@ export const populationViewOptions = (
 export function renderPopulationView(
 	ctx: MapRenderContext,
 	geojson: BoundaryGeojson,
-	dataset: PopulationRenderDataset,
+	dataset: PopulationRenderDataset & { boundaryType?: BoundaryCodeScope },
 	mapOptions: MapOptions,
 	view: DisplayMapView,
-	scope: BoundaryCodeScope = "ward",
 ): void {
+	// A converted view is keyed by the boundary set it was moved onto.
+	const scope = dataset.boundaryType ?? "ward";
 	const codeProp = ctx.codeProp(scope, geojson.features);
 	const { colorRange } = populationViewOptions(view, mapOptions);
 

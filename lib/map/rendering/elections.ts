@@ -28,8 +28,9 @@ function renderElection(
 		? mapOptions["local-election"]
 		: mapOptions["general-election"];
 
+	// The boundary scale can redraw local results on another boundary set.
 	const codeProp = ctx.codeProp(
-		isLocal ? "ward" : "constituency",
+		isLocal ? (dataset.boundaryType ?? "ward") : "constituency",
 		geojson.features,
 	);
 
