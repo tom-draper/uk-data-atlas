@@ -16,7 +16,7 @@ import { weightAtomsDirectory, writeStoredAtoms } from "./storedAtoms.ts";
 /**
  * Build the atoms crosswalk weights are summed over (see
  * crosswalk-weights/atoms.ts), keep their measures, and place them in every
- * release needed by a postcode overlap crosswalk, one release at a time.
+ * release needed by a postcode overlap crosswalk.
  * The crosswalk inventory is compiled from these placements. The
  * `crosswalk-weights` stage places any releases other crosswalks still need.
  */
