@@ -3,6 +3,7 @@ import type {
 	CodeYearResolver,
 } from "@/lib/data/boundaries/codeMapper";
 import {
+	selectedAreaCountyCode,
 	selectedAreaLadCode,
 	type LadResolver,
 } from "@/lib/areas/selectedAreaLad";
@@ -30,6 +31,8 @@ export function areaForMeasure(
 				) ?? code)
 			: undefined;
 	}
+	if (geography === "countyAndUnitaryAuthority")
+		return selectedAreaCountyCode(selectedArea, codeMapper);
 	return selectedArea.type === geography ? selectedArea.code : undefined;
 }
 

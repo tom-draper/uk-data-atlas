@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	selectedAreaCountyCode,
 	selectedAreaLadCode,
 	selectedAreaLadRecord,
 } from "@/lib/areas/selectedAreaLad";
@@ -54,6 +55,54 @@ describe("selectedAreaLadCode", () => {
 				{ getLadForWard: () => "E08000001" },
 			),
 		).toBeUndefined();
+	});
+});
+
+describe("county and unitary authorities", () => {
+	const county = (code: string) =>
+		({
+			type: "countyAndUnitaryAuthority",
+			code,
+			name: code,
+			data: null,
+		}) as SelectedArea;
+	const lad = (code: string) =>
+		({
+			type: "localAuthority",
+			code,
+			name: code,
+			data: null,
+		}) as SelectedArea;
+
+	it("treats a unitary authority as its own district", () => {
+		expect(selectedAreaLadCode(county("E06000063"), undefined)).toBe(
+			"E06000063",
+		);
+	});
+
+	it("has no single district for a two-tier county", () => {
+		expect(
+			selectedAreaLadCode(county("E10000003"), undefined),
+		).toBeUndefined();
+	});
+
+	it("places a district or ward in its county", () => {
+		expect(selectedAreaCountyCode(lad("E07000008"), undefined)).toBe(
+			"E10000003",
+		);
+		expect(
+			selectedAreaCountyCode(ward("W1"), {
+				getLadForWard: () => "E07000008",
+			}),
+		).toBe("E10000003");
+	});
+
+	it("maps an older district code into the lookup's vintage", () => {
+		expect(
+			selectedAreaCountyCode(lad("OLD"), {
+				getCodeForYear: () => "E06000063",
+			}),
+		).toBe("E06000063");
 	});
 });
 
