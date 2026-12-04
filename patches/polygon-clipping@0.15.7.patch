@@ -1,5 +1,5 @@
 diff --git a/dist/polygon-clipping.cjs.js b/dist/polygon-clipping.cjs.js
-index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..8745c1bc0479004491bba035ccb9574194f45186 100644
+index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..2dd55a28d07abf042445a15458a9334a92625156 100644
 --- a/dist/polygon-clipping.cjs.js
 +++ b/dist/polygon-clipping.cjs.js
 @@ -506,12 +506,16 @@ const intersection$1 = (pt1, v1, pt2, v2) => {
@@ -197,6 +197,15 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..8745c1bc0479004491bba035ccb95741
  
      // round the the computed point if needed
      return rounder.round(pt.x, pt.y);
+@@ -1536,7 +1551,7 @@ class SweepLine {
+   constructor(queue) {
+     let comparator = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : Segment.compare;
+     this.queue = queue;
+-    this.tree = new SplayTree__default["default"](comparator);
++    this.tree = new SweepTree(comparator);
+     this.segments = [];
+   }
+   process(event) {
 @@ -1557,13 +1572,27 @@ class SweepLine {
      let nextSeg = undefined;
  
@@ -225,11 +234,127 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..8745c1bc0479004491bba035ccb95741
        nextNode = this.tree.next(nextNode);
        if (nextNode === null) nextSeg = null;else if (nextNode.key.consumedBy === undefined) nextSeg = nextNode.key;
      }
-@@ -1676,6 +1705,37 @@ class SweepLine {
+@@ -1676,6 +1705,153 @@ class SweepLine {
  // Limits on iterative processes to prevent infinite loops - usually caused by floating-point math round-off errors.
  const POLYGON_CLIPPING_MAX_QUEUE_SIZE = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE || 1000000;
  const POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS || 1000000;
-+class SweepQueue extends SplayTree__default["default"] {
++class SweepNode {
++  constructor(key) {
++    this.key = key;
++    this.left = null;
++    this.right = null;
++  }
++}
++
++// Use splaytree’s top-down rotations, retaining the final comparison
++// so each sweep operation can act on it without comparing the root again.
++class SweepTree extends SplayTree__default["default"] {
++  constructor(compare) {
++    super(compare);
++    this.temporary = new SweepNode(null);
++    this.comparison = 0;
++  }
++
++  splay(key, node) {
++    const head = this.temporary;
++    let left = head;
++    let right = head;
++    const compare = this._comparator;
++    let comparison = compare(key, node.key);
++    while (comparison !== 0) {
++      if (comparison < 0) {
++        const child = node.left;
++        if (child === null) break;
++        comparison = compare(key, child.key);
++        if (comparison < 0) {
++          node.left = child.right;
++          child.right = node;
++          node = child;
++          if (node.left === null) break;
++          comparison = compare(key, node.left.key);
++        }
++        right.left = node;
++        right = node;
++        node = node.left;
++      } else {
++        const child = node.right;
++        if (child === null) break;
++        comparison = compare(key, child.key);
++        if (comparison > 0) {
++          node.right = child.left;
++          child.left = node;
++          node = child;
++          if (node.right === null) break;
++          comparison = compare(key, node.right.key);
++        }
++        left.right = node;
++        left = node;
++        node = node.right;
++      }
++    }
++    left.right = node.left;
++    right.left = node.right;
++    node.left = head.right;
++    node.right = head.left;
++    head.left = null;
++    head.right = null;
++    this.comparison = comparison;
++    return node;
++  }
++
++  add(key) {
++    return this.insertKey(key, true);
++  }
++
++  insert(key) {
++    return this.insertKey(key, false);
++  }
++
++  insertKey(key, distinct) {
++    const root = this._root;
++    if (root === null) {
++      this._size++;
++      return this._root = new SweepNode(key);
++    }
++    const node = this.splay(key, root);
++    if (distinct && this.comparison === 0) return this._root = node;
++    const added = new SweepNode(key);
++    if (this.comparison < 0) {
++      added.left = node.left;
++      added.right = node;
++      node.left = null;
++    } else {
++      added.right = node.right;
++      added.left = node;
++      node.right = null;
++    }
++    this._size++;
++    return this._root = added;
++  }
++
++  find(key) {
++    if (this._root === null) return null;
++    this._root = this.splay(key, this._root);
++    return this.comparison === 0 ? this._root : null;
++  }
++
++  remove(key) {
++    if (this._root === null) return;
++    const node = this.splay(key, this._root);
++    if (this.comparison !== 0) {
++      this._root = node;
++      return;
++    }
++    if (node.left === null) this._root = node.right;
++    else {
++      this._root = this.splay(key, node.left);
++      this._root.right = node.right;
++    }
++    this._size--;
++  }
++}
++
++class SweepQueue extends SweepTree {
 +  popEvent() {
 +    let node = this._root;
 +    if (node === null) return null;
@@ -263,7 +388,7 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..8745c1bc0479004491bba035ccb95741
  class Operation {
    run(type, geom, moreGeoms) {
      operation.type = type;
-@@ -1716,7 +1776,7 @@ class Operation {
+@@ -1716,7 +1892,7 @@ class Operation {
      }
  
      /* Put segment endpoints in a priority queue */
@@ -272,7 +397,7 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..8745c1bc0479004491bba035ccb95741
      for (let i = 0, iMax = multipolys.length; i < iMax; i++) {
        const sweepEvents = multipolys[i].getSweepEvents();
        for (let j = 0, jMax = sweepEvents.length; j < jMax; j++) {
-@@ -1731,9 +1791,8 @@ class Operation {
+@@ -1731,9 +1907,8 @@ class Operation {
      /* Pass the sweep line over those endpoints */
      const sweepLine = new SweepLine(queue);
      let prevQueueSize = queue.size;
@@ -284,7 +409,7 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..8745c1bc0479004491bba035ccb95741
        if (queue.size === prevQueueSize) {
          // prevents an infinite loop, an otherwise common manifestation of bugs
          const seg = evt.segment;
-@@ -1753,7 +1812,7 @@ class Operation {
+@@ -1753,7 +1928,7 @@ class Operation {
          if (evt.consumedBy === undefined) queue.insert(evt);
        }
        prevQueueSize = queue.size;
@@ -294,7 +419,7 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..8745c1bc0479004491bba035ccb95741
  
      // free some memory we don't need anymore
 diff --git a/dist/polygon-clipping.esm.js b/dist/polygon-clipping.esm.js
-index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..88332115d5dfc35bf856e1616501a366fcb09731 100644
+index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..c79fc4e61146999c528d1fe822263b174c7d675d 100644
 --- a/dist/polygon-clipping.esm.js
 +++ b/dist/polygon-clipping.esm.js
 @@ -235,12 +235,16 @@ const intersection$1 = (pt1, v1, pt2, v2) => {
@@ -492,6 +617,15 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..88332115d5dfc35bf856e1616501a366
  
      // round the the computed point if needed
      return rounder.round(pt.x, pt.y);
+@@ -1265,7 +1280,7 @@ class SweepLine {
+   constructor(queue) {
+     let comparator = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : Segment.compare;
+     this.queue = queue;
+-    this.tree = new SplayTree(comparator);
++    this.tree = new SweepTree(comparator);
+     this.segments = [];
+   }
+   process(event) {
 @@ -1286,13 +1301,27 @@ class SweepLine {
      let nextSeg = undefined;
  
@@ -520,11 +654,127 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..88332115d5dfc35bf856e1616501a366
        nextNode = this.tree.next(nextNode);
        if (nextNode === null) nextSeg = null;else if (nextNode.key.consumedBy === undefined) nextSeg = nextNode.key;
      }
-@@ -1405,6 +1434,37 @@ class SweepLine {
+@@ -1405,6 +1434,153 @@ class SweepLine {
  // Limits on iterative processes to prevent infinite loops - usually caused by floating-point math round-off errors.
  const POLYGON_CLIPPING_MAX_QUEUE_SIZE = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE || 1000000;
  const POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS || 1000000;
-+class SweepQueue extends SplayTree {
++class SweepNode {
++  constructor(key) {
++    this.key = key;
++    this.left = null;
++    this.right = null;
++  }
++}
++
++// Use splaytree’s top-down rotations, retaining the final comparison
++// so each sweep operation can act on it without comparing the root again.
++class SweepTree extends SplayTree {
++  constructor(compare) {
++    super(compare);
++    this.temporary = new SweepNode(null);
++    this.comparison = 0;
++  }
++
++  splay(key, node) {
++    const head = this.temporary;
++    let left = head;
++    let right = head;
++    const compare = this._comparator;
++    let comparison = compare(key, node.key);
++    while (comparison !== 0) {
++      if (comparison < 0) {
++        const child = node.left;
++        if (child === null) break;
++        comparison = compare(key, child.key);
++        if (comparison < 0) {
++          node.left = child.right;
++          child.right = node;
++          node = child;
++          if (node.left === null) break;
++          comparison = compare(key, node.left.key);
++        }
++        right.left = node;
++        right = node;
++        node = node.left;
++      } else {
++        const child = node.right;
++        if (child === null) break;
++        comparison = compare(key, child.key);
++        if (comparison > 0) {
++          node.right = child.left;
++          child.left = node;
++          node = child;
++          if (node.right === null) break;
++          comparison = compare(key, node.right.key);
++        }
++        left.right = node;
++        left = node;
++        node = node.right;
++      }
++    }
++    left.right = node.left;
++    right.left = node.right;
++    node.left = head.right;
++    node.right = head.left;
++    head.left = null;
++    head.right = null;
++    this.comparison = comparison;
++    return node;
++  }
++
++  add(key) {
++    return this.insertKey(key, true);
++  }
++
++  insert(key) {
++    return this.insertKey(key, false);
++  }
++
++  insertKey(key, distinct) {
++    const root = this._root;
++    if (root === null) {
++      this._size++;
++      return this._root = new SweepNode(key);
++    }
++    const node = this.splay(key, root);
++    if (distinct && this.comparison === 0) return this._root = node;
++    const added = new SweepNode(key);
++    if (this.comparison < 0) {
++      added.left = node.left;
++      added.right = node;
++      node.left = null;
++    } else {
++      added.right = node.right;
++      added.left = node;
++      node.right = null;
++    }
++    this._size++;
++    return this._root = added;
++  }
++
++  find(key) {
++    if (this._root === null) return null;
++    this._root = this.splay(key, this._root);
++    return this.comparison === 0 ? this._root : null;
++  }
++
++  remove(key) {
++    if (this._root === null) return;
++    const node = this.splay(key, this._root);
++    if (this.comparison !== 0) {
++      this._root = node;
++      return;
++    }
++    if (node.left === null) this._root = node.right;
++    else {
++      this._root = this.splay(key, node.left);
++      this._root.right = node.right;
++    }
++    this._size--;
++  }
++}
++
++class SweepQueue extends SweepTree {
 +  popEvent() {
 +    let node = this._root;
 +    if (node === null) return null;
@@ -558,7 +808,7 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..88332115d5dfc35bf856e1616501a366
  class Operation {
    run(type, geom, moreGeoms) {
      operation.type = type;
-@@ -1445,7 +1505,7 @@ class Operation {
+@@ -1445,7 +1621,7 @@ class Operation {
      }
  
      /* Put segment endpoints in a priority queue */
@@ -567,7 +817,7 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..88332115d5dfc35bf856e1616501a366
      for (let i = 0, iMax = multipolys.length; i < iMax; i++) {
        const sweepEvents = multipolys[i].getSweepEvents();
        for (let j = 0, jMax = sweepEvents.length; j < jMax; j++) {
-@@ -1460,9 +1520,8 @@ class Operation {
+@@ -1460,9 +1636,8 @@ class Operation {
      /* Pass the sweep line over those endpoints */
      const sweepLine = new SweepLine(queue);
      let prevQueueSize = queue.size;
@@ -579,7 +829,7 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..88332115d5dfc35bf856e1616501a366
        if (queue.size === prevQueueSize) {
          // prevents an infinite loop, an otherwise common manifestation of bugs
          const seg = evt.segment;
-@@ -1482,7 +1541,7 @@ class Operation {
+@@ -1482,7 +1657,7 @@ class Operation {
          if (evt.consumedBy === undefined) queue.insert(evt);
        }
        prevQueueSize = queue.size;
