@@ -10,6 +10,8 @@ export const SCALE_GEOGRAPHIES = [
 	"ward",
 	"constituency",
 	"localAuthority",
+	"countyAndUnitaryAuthority",
+	"itl3",
 ] as const;
 
 export type ScaleGeography = (typeof SCALE_GEOGRAPHIES)[number];
@@ -19,6 +21,11 @@ export const SCALE_TARGETS = {
 	ward: { release: "2026-05-uk-bgc", boundaryYear: 2026 },
 	localAuthority: { release: "2026-05-uk-bgc", boundaryYear: 2026 },
 	constituency: { release: "2024-07-uk-bgc", boundaryYear: 2024 },
+	countyAndUnitaryAuthority: {
+		release: "2025-12-uk-bgc",
+		boundaryYear: 2025,
+	},
+	itl3: { release: "2025-01-uk-bgc-v2", boundaryYear: 2025 },
 } as const satisfies Partial<
 	Record<ScaleGeography, { release: string; boundaryYear: number }>
 >;
