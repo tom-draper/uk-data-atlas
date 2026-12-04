@@ -8,6 +8,7 @@ import {
 	declaredMapView,
 	declaredMeasure,
 } from "@/lib/datasets/declared";
+import { isCategoryDataset } from "@/lib/datasets/categories";
 import {
 	SCALE_GEOGRAPHIES,
 	type ConversionManifest,
@@ -54,9 +55,29 @@ const winners = (records: ConvertedValues["records"]) =>
 		}),
 	);
 
+/** Each area's largest category, read from its groups' counts. */
+const largest = (records: ConvertedValues["records"]) =>
+	Object.fromEntries(
+		Object.entries(records).flatMap(([code, record]) => {
+			let best: string | null = null;
+			let most = -1;
+			for (const group of Object.values(record))
+				if (group && typeof group === "object")
+					for (const [name, entry] of Object.entries(group)) {
+						const count = (entry as { population?: unknown })
+							?.population;
+						if (typeof count === "number" && count > most) {
+							most = count;
+							best = name;
+						}
+					}
+			return best === null ? [] : [[code, best]];
+		}),
+	);
+
 /**
  * The map measure or view drawn, for a dataset with a declared display,
- * declared map views (population), or election results.
+ * declared map views (population), election results, or categories.
  */
 const drawnMeasure = (
 	type: string,
@@ -64,6 +85,7 @@ const drawnMeasure = (
 	view: string | undefined,
 ): string | undefined => {
 	if (ELECTION_TYPES.includes(type)) return "results";
+	if (isCategoryDataset(type)) return "categories";
 	const display = declaredDisplay(type);
 	// Records reached through another geography's lookup cannot be swapped
 	// for converted ones keyed by area.
@@ -172,6 +194,9 @@ export function useBoundaryScale(
 						data: shown.records,
 						...(ELECTION_TYPES.includes(dataset.type) && {
 							results: winners(shown.records),
+						}),
+						...(isCategoryDataset(dataset.type) && {
+							results: largest(shown.records),
 						}),
 					} as Dataset)
 				: dataset,
