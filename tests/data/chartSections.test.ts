@@ -1,6 +1,7 @@
 import { DATASET_THEMES, topicsOfTheme } from "@uk-data-atlas/datasets";
 import { CHART_DATASET_DEFINITIONS, datasetSlug } from "@/lib/datasets";
 import {
+	CHART_PANEL_SECTIONS,
 	CHART_SECTIONS,
 	DEFAULT_CHARTS_BY_THEME,
 	compareChartsByTopic,
@@ -30,6 +31,21 @@ describe("website chart sections", () => {
 				(id) => id !== "politics",
 			),
 		]);
+	});
+
+	it("splits politics into a panel section per topic", () => {
+		expect(
+			CHART_PANEL_SECTIONS.filter(
+				({ theme }) => theme === "politics",
+			).map(({ title }) => title),
+		).toEqual(["General Elections", "Local Elections", "Referendums"]);
+		expect(
+			CHART_PANEL_SECTIONS.filter(({ theme }) => theme !== "politics"),
+		).toEqual(
+			CHART_SECTIONS.filter(({ theme }) => theme !== "politics").map(
+				({ theme, title }) => ({ key: theme, theme, title }),
+			),
+		);
 	});
 
 	it("files every card under the topic of its dataset", () => {

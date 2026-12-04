@@ -6,16 +6,18 @@ value says how it got there.
 
 ## Target releases
 
-Every measure is offered on the four standard releases. They are the
+Every measure is offered on the six standard releases. They are the
 releases the build converts every convertible series onto (see
 [conversion accuracy](conversion-accuracy.md#what-the-atlas-converts)):
 
-| `on=`                           |
-| ------------------------------- |
-| `localAuthority/2026-05-uk-bgc` |
-| `ward/2026-05-uk-bgc`           |
-| `constituency/2024-07-uk-bgc`   |
-| `lsoa/2021-12-ew-bgc-v5`        |
+| `on=`                                      |
+| ------------------------------------------ |
+| `localAuthority/2026-05-uk-bgc`            |
+| `ward/2026-05-uk-bgc`                      |
+| `constituency/2024-07-uk-bgc`              |
+| `lsoa/2021-12-ew-bgc-v5`                   |
+| `countyAndUnitaryAuthority/2025-12-uk-bgc` |
+| `itl3/2025-01-uk-bgc-v2`                   |
 
 Population is also offered on every other ward, local authority and
 constituency release (task 41), as the total of persons of all ages. The
@@ -80,7 +82,10 @@ decides from the measure's declaration:
   pair. A sum over a dimension, such as votes over party or people over age,
   adds the members the area holds, as the source-exact read does. A member
   with no source value, such as a party that did not stand, is absent, not a
-  gap.
+  gap. Converting party votes, a party with no row in a ward that held the
+  contest is carried as 0 there, so the wards it did stand in still add up.
+  A target converts for every party in the contest or for none: where the
+  contest's total votes have a gap, so does each party.
 - **rebuild** (rates, percentages, weighted means): the numerator and
   denominator are each converted, and the ratio is taken again. A ratio is
   never averaged. A rebuilt ratio is kept only where both parts regrouped

@@ -1,0 +1,607 @@
+import { join } from "node:path";
+import {
+	DATASET_DECLARATIONS,
+	type DatasetDeclaration,
+	type DeclaredField,
+	type DisplayMapView,
+	calculateTotal,
+} from "@uk-data-atlas/datasets";
+import {
+	openReadOnlyDatabase,
+	type ReadOnlyDatabase,
+} from "@uk-data-atlas/atlas-db";
+import { valueOf } from "@/lib/datasets/displayValue";
+import {
+	SCALE_TARGETS,
+	type ConversionManifest,
+	type ConvertedValues,
+	type ScaleNotch,
+	type ScaleTarget,
+} from "./types";
+
+/**
+ * A declared dataset's map measure on another boundary set, read from the
+ * converted series the build holds. Each converted series is placed back into
+ * a record by the declaration's own `fields`, the declaration's `computed`
+ * rules fill what the publisher did not publish, and the display measure's
+ * formula is applied to the record, so a share is rebuilt from converted
+ * counts rather than averaged. Server only.
+ */
+
+const databasePath = () => join(process.cwd(), "data/build/atlas.sqlite");
+
+type Json = number | string | boolean | null | Json[] | { [key: string]: Json };
+type JsonRecord = { [key: string]: Json };
+
+type ConvertedSeries = {
+	id: number;
+	measure: string;
+	members: Map<string, { code: string; label: string }>;
+	rule: string;
+	basis: string;
+	exact: boolean;
+	exactShare: number;
+	coverage: number;
+};
+
+const SERIES_SQL = `SELECT s.id, m.slug AS measure, c.rule, c.basis_id AS basis, c.exact, c.exact_share, c.coverage
+	FROM series s
+	JOIN dataset d ON d.id = s.dataset_id
+	JOIN measure m ON m.id = s.measure_id
+	JOIN area_release r ON r.id = s.release_id
+	JOIN series_conversion c ON c.series_id = s.id
+	WHERE d.slug = ? AND r.geography = ? AND r.release = ? AND s.method = 'converted'
+	ORDER BY s.id`;
+
+const MEMBER_SQL = `SELECT d.slug AS dimension, dm.code, dm.label
+	FROM series_member sm
+	JOIN dimension d ON d.id = sm.dimension_id
+	JOIN dimension_member dm ON dm.id = sm.member_id
+	WHERE sm.series_id = ?`;
+
+const PERIOD_SQL = `SELECT DISTINCT p.label FROM observation o JOIN period p ON p.id = o.period_id WHERE o.series_id = ?`;
+
+const OBSERVATION_SQL = `SELECT a.code, o.value
+	FROM observation o
+	JOIN period p ON p.id = o.period_id
+	JOIN area_version v ON v.id = o.area_version_id
+	JOIN area a ON a.id = v.area_id
+	WHERE o.series_id = ? AND p.label = ? AND o.value IS NOT NULL`;
+
+const PERIODS_OBSERVATION_SQL = `SELECT a.code, p.label, o.value
+	FROM observation o
+	JOIN period p ON p.id = o.period_id
+	JOIN area_version v ON v.id = o.area_version_id
+	JOIN area a ON a.id = v.area_id
+	WHERE o.series_id = ? AND p.label <= ? AND o.value IS NOT NULL`;
+
+const ESTIMATE_SQL = `SELECT a.code, e.estimated_share AS share
+	FROM series_estimate e
+	JOIN period p ON p.id = e.period_id
+	JOIN area_version v ON v.id = e.area_version_id
+	JOIN area a ON a.id = v.area_id
+	WHERE e.series_id = ? AND p.label = ? AND e.estimated_share > 0`;
+
+const memberCode = (key: string) =>
+	key
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+
+const bindingsOf = (path: string) =>
+	path
+		.split(".")
+		.flatMap((part) => /^\{([a-z0-9-]+)\}$/.exec(part)?.[1] ?? []);
+
+/**
+ * A dataset drawn by a display measure, by one of its map views, or as
+ * election results.
+ */
+const declarationOf = (dataset: string) =>
+	DATASET_DECLARATIONS.find(
+		(declaration) =>
+			declaration.id === dataset &&
+			(declaration.display !== undefined ||
+				declaration.mapViews !== undefined ||
+				declaration.statistics.election !== undefined),
+	);
+
+/** The id the map asks for when it draws an election's results. */
+export const ELECTION_RESULTS = "results";
+
+/** What the map draws: an id, a label, and whether a record can draw it. */
+type DrawnMeasure = {
+	id: string;
+	label: string;
+	draws: (record: JsonRecord) => boolean;
+};
+
+const ageTotal = (record: JsonRecord, key: string) => {
+	const ages = record[key];
+	return ages && typeof ages === "object" && !Array.isArray(ages)
+		? calculateTotal(ages as Record<string, number>)
+		: 0;
+};
+
+/** A population map view draws from the age totals it reads. */
+const viewDraws =
+	(view: DisplayMapView) =>
+	(record: JsonRecord): boolean =>
+		view.value.computed === "genderBalance"
+			? ageTotal(record, "males") > 0 && ageTotal(record, "females") > 0
+			: ageTotal(record, "total") > 0;
+
+/** Election results draw from the votes each party won in an area. */
+const electionDraws = (record: JsonRecord): boolean => {
+	const votes = record.partyVotes;
+	return (
+		!!votes &&
+		typeof votes === "object" &&
+		!Array.isArray(votes) &&
+		Object.values(votes).some(
+			(value) => typeof value === "number" && value > 0,
+		)
+	);
+};
+
+const measureOf = (
+	declaration: DatasetDeclaration,
+	id: string | undefined,
+): DrawnMeasure => {
+	if (!declaration.display && !declaration.mapViews)
+		return {
+			id: ELECTION_RESULTS,
+			label: "Election results",
+			draws: electionDraws,
+		};
+	if (declaration.display) {
+		const { measures } = declaration.display;
+		const measure =
+			measures.find((candidate) => candidate.id === id) ?? measures[0];
+		return {
+			id: measure.id,
+			label: measure.label,
+			draws: (record) => {
+				const value = valueOf(record, measure.field);
+				return value !== null && Number.isFinite(value);
+			},
+		};
+	}
+	const views = declaration.mapViews!;
+	const view = views.find((candidate) => candidate.id === id) ?? views[0];
+	return { id: view.id, label: view.name, draws: viewDraws(view) };
+};
+
+/**
+ * Authority census datasets and the small-area census table that partitions
+ * the same measures. The table's LSOA counts regroup exactly into wards and
+ * other targets the authority figures cannot reach, and its measure slugs
+ * and member codes match the authority dataset's, so its converted series
+ * fill the authority dataset's fields.
+ */
+const SMALL_AREA_SIBLINGS: Readonly<Record<string, string>> = {
+	qualification: "census-2021-ts067",
+	"car-availability": "census-2021-ts045",
+	"travel-to-work": "census-2021-ts061",
+	ethnicity: "census-2021-ts021",
+};
+
+const readSeries = (
+	database: ReadOnlyDatabase,
+	dataset: string,
+	target: ScaleTarget,
+): ConvertedSeries[] => {
+	const { release } = SCALE_TARGETS[target];
+	return database
+		.prepare(SERIES_SQL)
+		.all(dataset, target, release)
+		.map((row) => ({
+			id: Number(row.id),
+			measure: String(row.measure),
+			members: new Map(
+				database
+					.prepare(MEMBER_SQL)
+					.all(Number(row.id))
+					.map((member) => [
+						String(member.dimension),
+						{
+							code: String(member.code),
+							label: String(member.label),
+						},
+					]),
+			),
+			rule: String(row.rule),
+			basis: String(row.basis),
+			exact: Number(row.exact) === 1,
+			exactShare: Number(row.exact_share),
+			coverage: Number(row.coverage),
+		}));
+};
+
+/**
+ * The record path each series fills, from the declaration's fields. Fields
+ * bound to a period or nesting a dimension twice are left out: a converted
+ * series holds one period, and nesting needs the parent the stored member
+ * does not carry here.
+ */
+/**
+ * The fields of the part the map draws. Fields that vary by part are read for
+ * the part of the year asked for, or, where parts are keyed by something other
+ * than a year (life expectancy's `le` and `hle`), for the first declared part.
+ */
+const fieldsOf = (
+	declaration: DatasetDeclaration,
+	year: number | undefined,
+): readonly DeclaredField[] => {
+	const { fields, payload } = declaration.statistics;
+	if (typeof fields !== "function") return fields;
+	const key = String(year ?? new Date().getFullYear());
+	try {
+		return fields(key, { year: key });
+	} catch {
+		const [first] = payload?.parts?.([]) ?? [];
+		if (!first) return [];
+		try {
+			return fields(first.key, first.header);
+		} catch {
+			return [];
+		}
+	}
+};
+
+const PERIOD_SEGMENT = "{period}";
+
+/** Where a converted series' values go in each record. */
+type Placement = {
+	path: string[];
+	/** For a field keyed by period, the segment written with each period's key. */
+	periodBound?: {
+		at: number;
+		keyOf: (label: string) => string | undefined;
+	};
+};
+
+const placements = (
+	declaration: DatasetDeclaration,
+	series: readonly ConvertedSeries[],
+	year: number | undefined,
+): Map<number, Placement> => {
+	const { dimensions, payload } = declaration.statistics;
+	const fields = fieldsOf(declaration, year);
+	const keyOf = new Map<string, Map<string, string>>();
+	for (const dimension of dimensions ?? [])
+		if (dimension.members)
+			keyOf.set(
+				dimension.slug,
+				new Map(
+					dimension.members.map((member) => [
+						member.code ?? memberCode(member.key),
+						member.key,
+					]),
+				),
+			);
+	const usable = fields.filter((field) => {
+		const names = bindingsOf(field.path);
+		return new Set(names).size === names.length;
+	});
+	const placed = new Map<number, Placement>();
+	for (const one of series) {
+		const fitting = usable.filter((field) => {
+			const fixed = Object.entries(field.members ?? {});
+			const wanted = bindingsOf(field.path).filter(
+				(name) => name !== "period",
+			);
+			return (
+				field.measure === one.measure &&
+				one.members.size === fixed.length + wanted.length &&
+				fixed.every(
+					([slug, code]) => one.members.get(slug)?.code === code,
+				) &&
+				wanted.every((slug) => one.members.has(slug))
+			);
+		});
+		const field =
+			fitting.length === 1
+				? fitting[0]
+				: fitting.find((candidate) => candidate.wins);
+		if (!field) continue;
+		const path = field.path.split(".").map((part) => {
+			const binding = /^\{([a-z0-9-]+)\}$/.exec(part)?.[1];
+			if (!binding || binding === "period") return part;
+			const member = one.members.get(binding)!;
+			return keyOf.get(binding)?.get(member.code) ?? member.label;
+		});
+		const periodAt = path.indexOf(PERIOD_SEGMENT);
+		if (periodAt === -1) {
+			placed.set(one.id, { path });
+			continue;
+		}
+		// The key a period label is written under, as the payload names it.
+		const periodKeys = payload?.periodKeys ?? [];
+		const keyOfPeriod = field.period
+			? (label: string) =>
+					periodKeys.find(
+						(candidate) =>
+							field.period!(candidate, {}).label === label,
+					)
+			: (label: string) => label;
+		placed.set(one.id, {
+			path,
+			periodBound: { at: periodAt, keyOf: keyOfPeriod },
+		});
+	}
+	return placed;
+};
+
+const place = (record: JsonRecord, path: readonly string[], value: number) => {
+	let node = record;
+	for (const key of path.slice(0, -1)) {
+		const child = node[key];
+		if (child === undefined || child === null || typeof child !== "object")
+			node[key] = {};
+		node = node[key] as JsonRecord;
+	}
+	node[path[path.length - 1]] = value;
+};
+
+/** Fills each computed field named by a plain path, in declared order. */
+const compute = (
+	declaration: DatasetDeclaration,
+	code: string,
+	record: JsonRecord,
+) => {
+	for (const [pattern, rule] of Object.entries(
+		declaration.statistics.computed ?? {},
+	)) {
+		if (pattern.includes("{")) continue;
+		const path = pattern.split(".");
+		// A rule fills a field only where no converted value was placed.
+		if (
+			path.reduce<Json | undefined>(
+				(node, key) =>
+					node && typeof node === "object" && !Array.isArray(node)
+						? node[key]
+						: undefined,
+				record,
+			) !== undefined
+		)
+			continue;
+		let value: number | null | undefined;
+		try {
+			value = rule(record, path, {
+				code,
+				header: {},
+				dataset: () => {
+					throw new Error("not available for converted records");
+				},
+			});
+		} catch {
+			continue;
+		}
+		if (typeof value === "number" && Number.isFinite(value))
+			place(record, path, value);
+	}
+};
+
+const periodFor = (
+	database: ReadOnlyDatabase,
+	series: readonly ConvertedSeries[],
+	year: number | undefined,
+): string | null => {
+	const labels = new Set<string>();
+	for (const one of series)
+		for (const row of database.prepare(PERIOD_SQL).all(one.id))
+			labels.add(String(row.label));
+	const sorted = [...labels].sort();
+	if (sorted.length === 0) return null;
+	const wanted =
+		year === undefined
+			? undefined
+			: sorted.findLast((label) => label.startsWith(String(year)));
+	return wanted ?? sorted[sorted.length - 1];
+};
+
+type Built = {
+	values: ConvertedValues;
+	used: ConvertedSeries[];
+};
+
+const build = (
+	database: ReadOnlyDatabase,
+	declaration: DatasetDeclaration,
+	measure: DrawnMeasure,
+	target: ScaleTarget,
+	year: number | undefined,
+): Built | { reason: string } => {
+	const sibling = SMALL_AREA_SIBLINGS[declaration.id];
+	const candidates = [
+		readSeries(database, declaration.id, target),
+		...(sibling ? [readSeries(database, sibling, target)] : []),
+	];
+	if (candidates.every((series) => series.length === 0))
+		return {
+			reason: "The build holds no conversion of this dataset onto these boundaries.",
+		};
+	let series: ConvertedSeries[] = [];
+	let placed: ReturnType<typeof placements> = new Map();
+	for (const candidate of candidates) {
+		series = candidate;
+		placed = placements(declaration, candidate, year);
+		if (placed.size > 0) break;
+	}
+	const used = series.filter((one) => placed.has(one.id));
+	const period = periodFor(database, used, year);
+	if (used.length === 0 || period === null)
+		return {
+			reason: "None of this dataset's converted series fill its map fields.",
+		};
+	const records = new Map<string, JsonRecord>();
+	const estimated: Record<string, number> = {};
+	for (const one of used) {
+		const { path, periodBound } = placed.get(one.id)!;
+		const fill = (code: string, at: readonly string[], value: number) => {
+			let record = records.get(code);
+			if (!record) records.set(code, (record = {}));
+			place(record, at, value);
+		};
+		if (periodBound) {
+			// A field keyed by period holds every period up to the one drawn.
+			for (const row of database
+				.prepare(PERIODS_OBSERVATION_SQL)
+				.all(one.id, period)) {
+				const key = periodBound.keyOf(String(row.label));
+				if (key === undefined) continue;
+				const at = path.with(periodBound.at, key);
+				fill(String(row.code), at, Number(row.value));
+			}
+		} else
+			for (const row of database
+				.prepare(OBSERVATION_SQL)
+				.all(one.id, period))
+				fill(String(row.code), path, Number(row.value));
+		if (!one.exact)
+			for (const row of database
+				.prepare(ESTIMATE_SQL)
+				.all(one.id, period)) {
+				const code = String(row.code);
+				estimated[code] = Math.max(
+					estimated[code] ?? 0,
+					Number(row.share),
+				);
+			}
+	}
+	const kept: Record<string, JsonRecord> = {};
+	for (const [code, record] of records) {
+		compute(declaration, code, record);
+		if (measure.draws(record)) kept[code] = record;
+	}
+	if (Object.keys(kept).length === 0)
+		return {
+			reason: `${measure.label} cannot be rebuilt here: the parts it needs were not converted onto these boundaries.`,
+		};
+	for (const code of Object.keys(estimated))
+		if (!(code in kept)) delete estimated[code];
+	const { release, boundaryYear } = SCALE_TARGETS[target];
+	return {
+		values: {
+			geography: target,
+			release,
+			boundaryYear,
+			period,
+			records: kept,
+			estimated,
+		},
+		used,
+	};
+};
+
+const notchOf = (
+	target: ScaleTarget,
+	built: Built | { reason: string },
+): ScaleNotch => {
+	if ("reason" in built)
+		return {
+			geography: target,
+			state: "unavailable",
+			reason: built.reason,
+		};
+	const { used } = built;
+	const exactShare = Math.min(...used.map((one) => one.exactShare));
+	return {
+		geography: target,
+		state: used.every((one) => one.exact) ? "exact" : "estimated",
+		exactShare,
+		coverage: Math.min(...used.map((one) => one.coverage)),
+		rules: [...new Set(used.map((one) => one.rule))].sort(),
+		bases: used.every((one) => one.exact)
+			? []
+			: [...new Set(used.map((one) => one.basis))].sort(),
+	};
+};
+
+/** Answers kept per database generation. */
+const memo = new Map<string, unknown>();
+let memoGeneration: number | undefined;
+const MAX_MEMO = 128;
+
+const remembered = <T>(
+	database: ReadOnlyDatabase,
+	key: string,
+	compute: () => T,
+): T => {
+	if (memoGeneration !== database.generation) {
+		memo.clear();
+		memoGeneration = database.generation;
+	}
+	if (memo.has(key)) return memo.get(key) as T;
+	const value = compute();
+	memo.set(key, value);
+	if (memo.size > MAX_MEMO) memo.delete(memo.keys().next().value!);
+	return value;
+};
+
+export type ConversionRequest = {
+	dataset: string;
+	measure?: string;
+	year?: number;
+};
+
+const withDatabase = <T>(run: (database: ReadOnlyDatabase) => T): T => {
+	const database = openReadOnlyDatabase(databasePath());
+	try {
+		return run(database);
+	} finally {
+		database.release();
+	}
+};
+
+const builtFor = (
+	database: ReadOnlyDatabase,
+	request: ConversionRequest,
+	target: ScaleTarget,
+) => {
+	const declaration = declarationOf(request.dataset);
+	if (!declaration) return undefined;
+	const measure = measureOf(declaration, request.measure);
+	return remembered(
+		database,
+		JSON.stringify([declaration.id, measure.id, request.year, target]),
+		() => build(database, declaration, measure, target, request.year),
+	);
+};
+
+/** Each converted target's state for a dataset's measure, or undefined for an unknown dataset. */
+export const conversionManifest = (
+	request: ConversionRequest,
+): ConversionManifest | undefined =>
+	withDatabase((database) => {
+		const declaration = declarationOf(request.dataset);
+		if (!declaration) return undefined;
+		const measure = measureOf(declaration, request.measure);
+		const targets = (Object.keys(SCALE_TARGETS) as ScaleTarget[]).filter(
+			(target) => target !== declaration.boundary.type,
+		);
+		const built = targets.map(
+			(target) => [target, builtFor(database, request, target)!] as const,
+		);
+		return {
+			dataset: declaration.id,
+			measure: measure.id,
+			period:
+				built.flatMap(([, one]) =>
+					"values" in one ? [one.values.period] : [],
+				)[0] ?? null,
+			notches: built.map(([target, one]) => notchOf(target, one)),
+		};
+	});
+
+/** A dataset's measure on one converted target, or a reason it has none. */
+export const convertedValues = (
+	request: ConversionRequest,
+	target: ScaleTarget,
+): ConvertedValues | { reason: string } | undefined =>
+	withDatabase((database) => {
+		const built = builtFor(database, request, target);
+		if (!built) return undefined;
+		return "reason" in built ? built : built.values;
+	});

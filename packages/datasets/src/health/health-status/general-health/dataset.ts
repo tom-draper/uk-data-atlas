@@ -126,6 +126,7 @@ export const generalHealth = defineDataset<IndicatorDataset<"general-health">>({
 			coverage: "England & Wales",
 			source: "ONS. Census 2021, TS037. LSOA 2021 boundaries.",
 			hoverRecord: true,
+			summariseLsoas: "localAuthority",
 		},
 		measures: [
 			{

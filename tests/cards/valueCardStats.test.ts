@@ -518,4 +518,58 @@ describe("value card registrations", () => {
 			expect(resolve(card)).toEqual(first);
 		});
 	});
+
+	describe("county and unitary authority datasets", () => {
+		const rateCard = defineValueCard<
+			{ data: Record<string, { rate: number }> },
+			{ rate: number }
+		>({
+			heading: "Rate",
+			source: "Test",
+			maximum: 100,
+			value: (record) => record.rate,
+		});
+		const counties = {
+			boundaryType: "countyAndUnitaryAuthority",
+			boundaryYear: 2025,
+			data: { E10000003: { rate: 12 }, E06000063: { rate: 30 } },
+		};
+		const resolve = (selected: SelectedArea) =>
+			resolveValueCardStats(
+				rateCard,
+				counties,
+				undefined,
+				selected,
+				undefined,
+				false,
+			);
+
+		it("shows a district its county's figures", () => {
+			const resolved = resolve(area("localAuthority", "E07000008"));
+			expect(resolved?.stats.value).toBe(12);
+			expect(resolved?.viaLocalAuthority).toBe(true);
+		});
+
+		it("shows a unitary authority its own figures", () => {
+			expect(
+				resolve(area("localAuthority", "E06000063"))?.stats.value,
+			).toBe(30);
+			expect(
+				resolve(area("countyAndUnitaryAuthority", "E06000063"))
+					?.viaLocalAuthority,
+			).toBe(false);
+		});
+	});
+
+	it("shows a unitary authority a local authority dataset's figures", () => {
+		const resolved = resolveValueCardStats(
+			claimantCard,
+			claimants,
+			undefined,
+			area("countyAndUnitaryAuthority", "E08000001"),
+			undefined,
+			false,
+		);
+		expect(resolved?.stats.value).toBe(4.25);
+	});
 });

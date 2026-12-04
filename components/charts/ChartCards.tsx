@@ -12,13 +12,19 @@ import { aggregateDataset } from "@/lib/datasets/aggregation/aggregateDataset";
 import type { CodeMapper } from "@/lib/data/boundaries/codeMapper";
 import type { DatasetAggregator } from "@/lib/datasets/aggregation";
 import type { ActiveViz, Dataset, Datasets, SelectedArea } from "@/lib/types";
-import type { BoundaryData, DatasetTheme } from "@uk-data-atlas/datasets";
+import type {
+	BoundaryData,
+	DatasetTheme,
+	DatasetTopic,
+} from "@uk-data-atlas/datasets";
 import type { ChartKey } from "@/lib/context/ChartVisibilityContext";
 import type { ChartComponentProps } from "./chartComponentTypes";
 import { ViewportGatedChart } from "./ViewportGatedChart";
 
 export interface ChartCardsProps {
 	theme: DatasetTheme;
+	/** Only cards of this topic, for a section that splits its theme. */
+	topic?: DatasetTopic;
 	visibility: Record<ChartKey, boolean>;
 	activeDataset: Dataset | null;
 	datasets: Datasets;
@@ -34,19 +40,48 @@ export interface ChartCardsProps {
 export function hasVisibleChart(
 	theme: DatasetTheme,
 	visibility: Record<ChartKey, boolean>,
+	topic?: DatasetTopic,
 ) {
-	return getVisibleChartDefinitions(theme, visibility).length > 0;
+	return getVisibleChartDefinitions(theme, visibility, topic).length > 0;
+}
+
+type AvailableDatasets = Datasets[keyof Datasets];
+
+/**
+ * A type's datasets with the active one swapped in where the boundary scale
+ * has moved it onto other boundaries, so a card reads the hovered area from
+ * the records the map draws. Aggregates keep reading the published records.
+ */
+export function withActiveBoundaries(
+	available: AvailableDatasets,
+	activeDataset: Dataset | null,
+): AvailableDatasets {
+	if (!available || !activeDataset) return available;
+	const entries = Object.entries(available) as [string, Dataset][];
+	const match = entries.find(
+		([, dataset]) =>
+			dataset?.type === activeDataset.type &&
+			dataset.id === activeDataset.id,
+	);
+	const boundaryOf = (dataset: Dataset) =>
+		"boundaryType" in dataset ? dataset.boundaryType : undefined;
+	if (!match || boundaryOf(match[1]) === boundaryOf(activeDataset))
+		return available;
+	return { ...available, [match[0]]: activeDataset } as AvailableDatasets;
 }
 
 export function getVisibleChartDefinitions(
 	theme: DatasetTheme,
 	visibility: Record<ChartKey, boolean>,
+	topic?: DatasetTopic,
 ) {
 	return CHART_DATASET_DEFINITIONS.flatMap((definition) =>
 		getChartDefinitions(definition)
 			.filter(
 				(chart) =>
-					themeOfChart(chart) === theme && visibility[chart.key],
+					themeOfChart(chart) === theme &&
+					(topic === undefined || chart.topic === topic) &&
+					visibility[chart.key],
 			)
 			.map((chart) => ({ definition, chart })),
 	).sort((left, right) => compareChartsByTopic(left.chart, right.chart));
@@ -54,6 +89,7 @@ export function getVisibleChartDefinitions(
 
 export default function ChartCards({
 	theme,
+	topic,
 	visibility,
 	activeDataset,
 	datasets,
@@ -66,8 +102,8 @@ export default function ChartCards({
 	location,
 }: ChartCardsProps) {
 	const definitions = useMemo(
-		() => getVisibleChartDefinitions(theme, visibility),
-		[theme, visibility],
+		() => getVisibleChartDefinitions(theme, visibility, topic),
+		[theme, visibility, topic],
 	);
 	const aggregatedData = useMemo(
 		() =>
@@ -101,7 +137,10 @@ export default function ChartCards({
 		const Chart = presentation.component;
 		const props: ChartComponentProps = {
 			activeDataset,
-			availableDatasets: datasets[definition.type],
+			availableDatasets: withActiveBoundaries(
+				datasets[definition.type],
+				activeDataset,
+			),
 			aggregatedData: aggregatedData[definition.type + chart.key],
 			year: chart.year,
 			datasetId: chart.datasetId,

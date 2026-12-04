@@ -1,16 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { DatasetTheme } from "@uk-data-atlas/datasets";
+import type { DatasetTheme, DatasetTopic } from "@uk-data-atlas/datasets";
 import { useChartVisibility } from "@/lib/context/ChartVisibilityContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { CHART_SECTIONS } from "@/lib/datasets/chartSections";
+import { CHART_PANEL_SECTIONS } from "@/lib/datasets/chartSections";
 import ChartCards, {
 	hasVisibleChart,
 	type ChartCardsProps,
 } from "./ChartCards";
 
-type ChartSectionsProps = Omit<ChartCardsProps, "theme" | "visibility"> & {
+type ChartSectionsProps = Omit<
+	ChartCardsProps,
+	"theme" | "topic" | "visibility"
+> & {
 	/**
 	 * Cards that are not registry charts, shown after a section's charts under
 	 * the same heading, such as the transport map layers. `undefined` when
@@ -19,8 +22,12 @@ type ChartSectionsProps = Omit<ChartCardsProps, "theme" | "visibility"> & {
 	extras?: Partial<Record<DatasetTheme, ReactNode>>;
 };
 
-type ChartSectionProps = Omit<ChartCardsProps, "theme" | "visibility"> & {
+type ChartSectionProps = Omit<
+	ChartCardsProps,
+	"theme" | "topic" | "visibility"
+> & {
 	theme: DatasetTheme;
+	topic?: DatasetTopic;
 	title: string;
 	showBorder: boolean;
 	extra?: ReactNode;
@@ -28,6 +35,7 @@ type ChartSectionProps = Omit<ChartCardsProps, "theme" | "visibility"> & {
 
 function ChartSection({
 	theme,
+	topic,
 	title,
 	showBorder,
 	extra,
@@ -35,7 +43,7 @@ function ChartSection({
 }: ChartSectionProps) {
 	const { visibility } = useChartVisibility();
 	const isDark = useIsDark();
-	const hasCharts = hasVisibleChart(theme, visibility);
+	const hasCharts = hasVisibleChart(theme, visibility, topic);
 	if (!hasCharts && !extra) return null;
 
 	return (
@@ -50,7 +58,12 @@ function ChartSection({
 				{title}
 			</h3>
 			{hasCharts && (
-				<ChartCards theme={theme} visibility={visibility} {...props} />
+				<ChartCards
+					theme={theme}
+					topic={topic}
+					visibility={visibility}
+					{...props}
+				/>
 			)}
 			{extra}
 		</div>
@@ -61,13 +74,18 @@ export default function ChartSections({
 	extras,
 	...props
 }: ChartSectionsProps) {
-	return CHART_SECTIONS.map(({ theme, title }, index) => (
+	// A theme's extra cards follow its last section.
+	const lastOfTheme = new Map(
+		CHART_PANEL_SECTIONS.map(({ theme, key }) => [theme, key]),
+	);
+	return CHART_PANEL_SECTIONS.map(({ key, theme, topic, title }, index) => (
 		<ChartSection
-			key={theme}
+			key={key}
 			theme={theme}
+			topic={topic}
 			title={title}
 			showBorder={index > 0}
-			extra={extras?.[theme]}
+			extra={lastOfTheme.get(theme) === key ? extras?.[theme] : undefined}
 			{...props}
 		/>
 	));
