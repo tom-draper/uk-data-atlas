@@ -9,6 +9,8 @@ import {
 } from "@uk-data-atlas/geometry";
 import {
 	boundaryDistanceFinder,
+	boxContainment,
+	geometryBounds,
 	pointContainment,
 	releaseKey,
 	ringsOf,
@@ -147,6 +149,7 @@ export const validateGeometryContainment = (
 		GeoJsonGeometry,
 		{
 			contains: ReturnType<typeof pointContainment>;
+			containsBox?: ReturnType<typeof boxContainment>;
 			distance?: ReturnType<typeof boundaryDistanceFinder>;
 		}
 	>();
@@ -181,7 +184,19 @@ export const validateGeometryContainment = (
 			parentIndex = { contains: pointContainment(parent, 0.0025) };
 			prepared.set(parent, parentIndex);
 		}
-		for (const ring of ringsOf(child)) {
+		const rings = ringsOf(child);
+		const vertices = rings.reduce((count, ring) => count + ring.length, 0);
+		// One envelope check is cheaper for a detailed child wholly inside its parent.
+		const bounds = vertices >= 24 ? geometryBounds(child) : undefined;
+		if (
+			bounds &&
+			(parentIndex.containsBox ??= boxContainment(parent))(bounds) ===
+				"interior"
+		) {
+			testedVertexCount += vertices;
+			continue;
+		}
+		for (const ring of rings) {
 			for (const vertex of ring) {
 				testedVertexCount += 1;
 				const containment = parentIndex.contains(vertex);
