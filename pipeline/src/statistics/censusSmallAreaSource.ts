@@ -49,7 +49,10 @@ export const censusTableRecords = (
 		return index;
 	};
 	const total = columnOf(table.totalColumn);
-	const columns = table.categories.map(([, column]) => columnOf(column));
+	// A category folding several source columns is their sum.
+	const columns = table.categories.map(([, column]) =>
+		(typeof column === "string" ? [column] : column).map(columnOf),
+	);
 	// The leaves are the categories other than the total, which they make up.
 	const leaves = table.categories.flatMap(([, column], index) =>
 		column === table.totalColumn ? [] : [columns[index]!],
@@ -85,15 +88,23 @@ export const censusTableRecords = (
 						);
 					return parsed;
 				};
+				const category = (folded: readonly number[]) =>
+					folded.reduce(
+						(running, column) => running + value(column),
+						0,
+					);
 				const sum = leaves.reduce(
-					(running, column) => running + value(column),
+					(running, folded) => running + category(folded),
 					0,
 				);
 				if (sum !== value(total))
 					throw new Error(
 						`${where}: the categories sum to ${sum}, not the total ${value(total)}`,
 					);
-				return [code, ...columns.map(value)] as [string, ...number[]];
+				return [code, ...columns.map(category)] as [
+					string,
+					...number[],
+				];
 			})
 			// In area code order, as every other observation artifact is, so a
 			// table rebuilt from statistics rows has the same bytes.

@@ -13,7 +13,8 @@ import type { DatasetTopic } from "@uk-data-atlas/datasets";
  */
 export type Category = readonly [
 	suffix: string,
-	column: string,
+	/** The source column, or several whose sum the category is. */
+	column: string | readonly string[],
 	label: string,
 	member?: string,
 ];
