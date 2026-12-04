@@ -2,6 +2,7 @@ import {
 	DATASET_THEMES,
 	DATASET_TOPICS,
 	themeOfTopic,
+	topicsOfTheme,
 	type DatasetTheme,
 	type DatasetTopic,
 } from "@uk-data-atlas/datasets";
@@ -45,6 +46,34 @@ export const CHART_SECTIONS: readonly ChartSection[] = [
 	),
 	...DATASET_THEMES.filter(({ id }) => !LEADING_THEMES.includes(id)),
 ].map(({ id, label }) => ({ theme: id, title: titleCase(label) }));
+
+/** Themes the chart panel splits into a section per topic. */
+const TOPIC_SPLIT_THEMES: readonly DatasetTheme[] = ["politics"];
+
+export interface ChartPanelSection {
+	key: string;
+	theme: DatasetTheme;
+	/** Only cards of this topic, for a theme split by topic. */
+	topic?: DatasetTopic;
+	title: string;
+}
+
+/**
+ * The chart panel's sections: the theme sections, with politics split into
+ * general elections, local elections and referendums, each its own heading.
+ * The settings panel and map list keep one section per theme.
+ */
+export const CHART_PANEL_SECTIONS: readonly ChartPanelSection[] =
+	CHART_SECTIONS.flatMap<ChartPanelSection>(({ theme, title }) =>
+		TOPIC_SPLIT_THEMES.includes(theme)
+			? topicsOfTheme(theme).map(({ id, label }) => ({
+					key: `${theme}:${id}`,
+					theme,
+					topic: id,
+					title: titleCase(label),
+				}))
+			: [{ key: theme, theme, title }],
+	);
 
 /** The theme whose section holds a card. */
 export const themeOfChart = (chart: Pick<ChartDefinition, "topic">) =>

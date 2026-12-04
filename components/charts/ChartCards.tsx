@@ -12,13 +12,19 @@ import { aggregateDataset } from "@/lib/datasets/aggregation/aggregateDataset";
 import type { CodeMapper } from "@/lib/data/boundaries/codeMapper";
 import type { DatasetAggregator } from "@/lib/datasets/aggregation";
 import type { ActiveViz, Dataset, Datasets, SelectedArea } from "@/lib/types";
-import type { BoundaryData, DatasetTheme } from "@uk-data-atlas/datasets";
+import type {
+	BoundaryData,
+	DatasetTheme,
+	DatasetTopic,
+} from "@uk-data-atlas/datasets";
 import type { ChartKey } from "@/lib/context/ChartVisibilityContext";
 import type { ChartComponentProps } from "./chartComponentTypes";
 import { ViewportGatedChart } from "./ViewportGatedChart";
 
 export interface ChartCardsProps {
 	theme: DatasetTheme;
+	/** Only cards of this topic, for a section that splits its theme. */
+	topic?: DatasetTopic;
 	visibility: Record<ChartKey, boolean>;
 	activeDataset: Dataset | null;
 	datasets: Datasets;
@@ -34,8 +40,9 @@ export interface ChartCardsProps {
 export function hasVisibleChart(
 	theme: DatasetTheme,
 	visibility: Record<ChartKey, boolean>,
+	topic?: DatasetTopic,
 ) {
-	return getVisibleChartDefinitions(theme, visibility).length > 0;
+	return getVisibleChartDefinitions(theme, visibility, topic).length > 0;
 }
 
 type AvailableDatasets = Datasets[keyof Datasets];
@@ -66,12 +73,15 @@ export function withActiveBoundaries(
 export function getVisibleChartDefinitions(
 	theme: DatasetTheme,
 	visibility: Record<ChartKey, boolean>,
+	topic?: DatasetTopic,
 ) {
 	return CHART_DATASET_DEFINITIONS.flatMap((definition) =>
 		getChartDefinitions(definition)
 			.filter(
 				(chart) =>
-					themeOfChart(chart) === theme && visibility[chart.key],
+					themeOfChart(chart) === theme &&
+					(topic === undefined || chart.topic === topic) &&
+					visibility[chart.key],
 			)
 			.map((chart) => ({ definition, chart })),
 	).sort((left, right) => compareChartsByTopic(left.chart, right.chart));
@@ -79,6 +89,7 @@ export function getVisibleChartDefinitions(
 
 export default function ChartCards({
 	theme,
+	topic,
 	visibility,
 	activeDataset,
 	datasets,
@@ -91,8 +102,8 @@ export default function ChartCards({
 	location,
 }: ChartCardsProps) {
 	const definitions = useMemo(
-		() => getVisibleChartDefinitions(theme, visibility),
-		[theme, visibility],
+		() => getVisibleChartDefinitions(theme, visibility, topic),
+		[theme, visibility, topic],
 	);
 	const aggregatedData = useMemo(
 		() =>
