@@ -1,3 +1,4 @@
+import { DEGREE_SCALE } from "@uk-data-atlas/geography";
 import type { Coordinate } from "./types.ts";
 import type { GeoJsonGeometry } from "./types.ts";
 
@@ -49,6 +50,18 @@ export type Topology = {
 
 /** Vertices are numbered, and an edge keyed by its two numbers; this bounds how many. */
 const EDGE_SHIFT = 2 ** 24;
+const VERTEX_BAND_SIZE = 2 ** 21;
+
+const vertexKey = ([longitude, latitude]: Coordinate) => {
+	const x = Math.round(longitude * DEGREE_SCALE);
+	const y = Math.round(latitude * DEGREE_SCALE);
+	return longitude === x / DEGREE_SCALE &&
+		latitude === y / DEGREE_SCALE &&
+		Math.abs(x) < 2 ** 31 &&
+		Math.abs(y) < 2 ** 31
+		? ([Math.floor(y / VERTEX_BAND_SIZE), x, y] as const)
+		: undefined;
+};
 
 const polygonsOf = (geometry: GeoJsonGeometry): Coordinate[][][] => {
 	if (geometry.type === "GeometryCollection")
@@ -84,17 +97,28 @@ const polygonsOf = (geometry: GeoJsonGeometry): Coordinate[][][] => {
 export const decomposeArcs = (
 	areas: Map<string, GeoJsonGeometry>,
 ): Topology => {
-	const vertexIds = new Map<string, number>();
+	const vertexBands = new Map<number, Map<number, number>>();
+	const otherVertexIds = new Map<string, number>();
 	const vertices: Coordinate[] = [];
 	const idOf = (coordinate: Coordinate) => {
-		const key = `${coordinate[0]},${coordinate[1]}`;
-		let id = vertexIds.get(key);
-		if (id === undefined) {
-			id = vertices.length;
-			vertices.push(coordinate);
-			vertexIds.set(key, id);
+		// Geometry-store coordinates can be keyed as integers without changing
+		// their equality. Separate latitude bands keep the packed key exact.
+		const packed = vertexKey(coordinate);
+		if (packed) {
+			const [band, x, y] = packed;
+			let ids = vertexBands.get(band);
+			if (!ids) vertexBands.set(band, (ids = new Map()));
+			const key = x * VERTEX_BAND_SIZE + (y - band * VERTEX_BAND_SIZE);
+			const id = ids.get(key);
+			if (id !== undefined) return id;
+			ids.set(key, vertices.length);
+		} else {
+			const key = `${coordinate[0]},${coordinate[1]}`;
+			const id = otherVertexIds.get(key);
+			if (id !== undefined) return id;
+			otherVertexIds.set(key, vertices.length);
 		}
-		return id;
+		return vertices.push(coordinate) - 1;
 	};
 
 	// Rings as vertex numbers, without the repeated closing coordinate, so a
@@ -116,7 +140,8 @@ export const decomposeArcs = (
 		);
 
 	// Both indexes are large; their lifetimes must not overlap.
-	vertexIds.clear();
+	vertexBands.clear();
+	otherVertexIds.clear();
 	const edgeIds = new Map<number, number>();
 	const edgeStart: number[] = [];
 	const edgeEnd: number[] = [];
@@ -131,7 +156,8 @@ export const decomposeArcs = (
 					const from = ring[i]!;
 					const to = ring[(i + 1) % ring.length]!;
 					if (from === to) continue;
-					const [low, high] = from < to ? [from, to] : [to, from];
+					const low = Math.min(from, to);
+					const high = Math.max(from, to);
 					const key = low * EDGE_SHIFT + high;
 					let edge = edgeIds.get(key);
 					if (edge === undefined) {
