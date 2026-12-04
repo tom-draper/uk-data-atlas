@@ -94,8 +94,8 @@ const bindingsOf = (path: string) =>
 		.flatMap((part) => /^\{([a-z0-9-]+)\}$/.exec(part)?.[1] ?? []);
 
 /**
- * A dataset drawn by a display measure, by one of its map views, or as
- * election results.
+ * A dataset drawn by a display measure, by one of its map views, as
+ * election results, or by its largest category.
  */
 const declarationOf = (dataset: string) =>
 	DATASET_DECLARATIONS.find(
@@ -103,11 +103,15 @@ const declarationOf = (dataset: string) =>
 			declaration.id === dataset &&
 			(declaration.display !== undefined ||
 				declaration.mapViews !== undefined ||
-				declaration.statistics.election !== undefined),
+				declaration.statistics.election !== undefined ||
+				declaration.categories !== undefined),
 	);
 
 /** The id the map asks for when it draws an election's results. */
 export const ELECTION_RESULTS = "results";
+
+/** The id the map asks for when it draws a dataset by its categories. */
+export const CATEGORIES = "categories";
 
 /** What the map draws: an id, a label, and whether a record can draw it. */
 type DrawnMeasure = {
@@ -144,10 +148,29 @@ const electionDraws = (record: JsonRecord): boolean => {
 	);
 };
 
+/** Categories draw from the count each one holds, nested under its group. */
+const categoryDraws = (record: JsonRecord): boolean =>
+	Object.values(record).some(
+		(group) =>
+			!!group &&
+			typeof group === "object" &&
+			!Array.isArray(group) &&
+			Object.values(group).some((entry) => {
+				const count = (entry as JsonRecord | null)?.population;
+				return typeof count === "number" && count > 0;
+			}),
+	);
+
 const measureOf = (
 	declaration: DatasetDeclaration,
 	id: string | undefined,
 ): DrawnMeasure => {
+	if (declaration.categories && !declaration.display && !declaration.mapViews)
+		return {
+			id: CATEGORIES,
+			label: declaration.categories.label,
+			draws: categoryDraws,
+		};
 	if (!declaration.display && !declaration.mapViews)
 		return {
 			id: ELECTION_RESULTS,
@@ -269,8 +292,9 @@ const placements = (
 	const { dimensions, payload } = declaration.statistics;
 	const fields = fieldsOf(declaration, year);
 	const keyOf = new Map<string, Map<string, string>>();
+	const parentOf = new Map<string, Map<string, string>>();
 	for (const dimension of dimensions ?? [])
-		if (dimension.members)
+		if (dimension.members) {
 			keyOf.set(
 				dimension.slug,
 				new Map(
@@ -280,17 +304,34 @@ const placements = (
 					]),
 				),
 			);
+			parentOf.set(
+				dimension.slug,
+				new Map(
+					dimension.members.flatMap((member) =>
+						member.parent ? [[member.key, member.parent]] : [],
+					),
+				),
+			);
+		}
+	// A binding repeated in a path names the member's ancestors before it,
+	// as `{ethnic-group}.{ethnic-group}` is a group then its category.
 	const usable = fields.filter((field) => {
 		const names = bindingsOf(field.path);
-		return new Set(names).size === names.length;
+		return names.every(
+			(name, index) =>
+				names.indexOf(name) === index ||
+				(parentOf.get(name)?.size ?? 0) > 0,
+		);
 	});
 	const placed = new Map<number, Placement>();
 	for (const one of series) {
 		const fitting = usable.filter((field) => {
 			const fixed = Object.entries(field.members ?? {});
-			const wanted = bindingsOf(field.path).filter(
-				(name) => name !== "period",
-			);
+			const wanted = [
+				...new Set(
+					bindingsOf(field.path).filter((name) => name !== "period"),
+				),
+			];
 			return (
 				field.measure === one.measure &&
 				one.members.size === fixed.length + wanted.length &&
@@ -305,12 +346,27 @@ const placements = (
 				? fitting[0]
 				: fitting.find((candidate) => candidate.wins);
 		if (!field) continue;
-		const path = field.path.split(".").map((part) => {
-			const binding = /^\{([a-z0-9-]+)\}$/.exec(part)?.[1];
+		const parts = field.path.split(".");
+		const bindingAt = parts.map(
+			(part) => /^\{([a-z0-9-]+)\}$/.exec(part)?.[1],
+		);
+		let unplaced = false;
+		const path = parts.map((part, index) => {
+			const binding = bindingAt[index];
 			if (!binding || binding === "period") return part;
 			const member = one.members.get(binding)!;
-			return keyOf.get(binding)?.get(member.code) ?? member.label;
+			let key: string | undefined =
+				keyOf.get(binding)?.get(member.code) ?? member.label;
+			// Climb one parent for each later slot the same binding fills.
+			const later = bindingAt
+				.slice(index + 1)
+				.filter((name) => name === binding).length;
+			for (let step = 0; step < later && key !== undefined; step++)
+				key = parentOf.get(binding)?.get(key);
+			if (key === undefined) unplaced = true;
+			return key ?? part;
 		});
+		if (unplaced) continue;
 		const periodAt = path.indexOf(PERIOD_SEGMENT);
 		if (periodAt === -1) {
 			placed.set(one.id, { path });
@@ -471,8 +527,12 @@ const build = (
 			}
 	}
 	const kept: Record<string, JsonRecord> = {};
+	const fixedText = declaration.categories
+		? declaration.statistics.payload?.fill
+		: undefined;
 	for (const [code, record] of records) {
 		compute(declaration, code, record);
+		fixedText?.(record, code, {});
 		if (measure.draws(record)) kept[code] = record;
 	}
 	if (Object.keys(kept).length === 0)
