@@ -14,11 +14,14 @@ import { buildCrosswalkWeights } from "../crosswalk-weights/buildCrosswalkWeight
 
 const scriptPath = fileURLToPath(import.meta.url);
 if (isMainThread && isMainModule(import.meta.url)) {
+	const { values } = parseScriptArgs({
+		rebuild: { type: "boolean" },
+		"stored-atoms": { type: "boolean" },
+	});
 	const { output, summary, skipped, atoms, seconds } =
 		await buildCrosswalkWeights(resolve(dirname(scriptPath), "../../.."), {
-			rebuild:
-				parseScriptArgs({ rebuild: { type: "boolean" } }).values
-					.rebuild === true,
+			rebuild: values.rebuild === true,
+			useStoredAtoms: values["stored-atoms"] === true,
 		});
 	for (const measure of MEASURES)
 		buildLog.info(

@@ -337,10 +337,16 @@ export const apiStages = [
 	// reuse releases that have not changed.
 	stage(
 		"crosswalk-weights",
-		["atlas-sqlite", "geometry-store", "geometry-source-registry"],
+		[
+			"atlas-sqlite",
+			"geometry-store",
+			"geometry-source-registry",
+			"weight-atoms",
+		],
 		[
 			"--max-old-space-size=4096",
 			"pipeline/src/stages/build-crosswalk-weights.ts",
+			"--stored-atoms",
 		],
 		{
 			memoryMb: 1472,
@@ -592,7 +598,11 @@ export const apiStages = [
 			rawInputs: crosswalkWeightInputs,
 			writes: ["data/build/weight-atoms"],
 			outputs: ["data/build/weight-atoms"],
-			requiredOutputs: ["data/build/weight-atoms/atoms.json"],
+			requiredOutputs: [
+				"data/build/weight-atoms/atoms.json",
+				"data/build/weight-atoms/coordinates.f64",
+				"data/build/weight-atoms/measures.f64",
+			],
 		},
 	),
 	stage(
