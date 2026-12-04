@@ -185,10 +185,10 @@ const numericRecords = (
 ) => {
 	const observations = observationsFor(measureId, source, period, artifacts);
 	if (!observations) return undefined;
-	const records = observations.records.filter(isNumericObservation);
+	const records = observations.records;
 	// A partition with a non-numeric record is not summed at all, rather than
 	// summed over the part of it that happens to be numeric.
-	return records.length === observations.records.length ? records : undefined;
+	return records.every(isNumericObservation) ? records : undefined;
 };
 
 /**

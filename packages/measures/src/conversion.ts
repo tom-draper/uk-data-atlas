@@ -88,8 +88,9 @@ export const convertThroughSteps = (
 	path: readonly ConversionStep[],
 	records: ReadonlyArray<Pick<PopulationObservation, "areaCode" | "value">>,
 ): ConversionResult => {
-	let reached = records.map(
-		(record) => new Map<string, number>([[record.areaCode, 1]]),
+	// A value that has reached one area at full weight needs no map.
+	let reached: Array<string | Map<string, number>> = records.map(
+		(record) => record.areaCode,
 	);
 	const splitSteps: ConversionStep[] = [];
 	for (const [index, step] of path.entries()) {
@@ -99,8 +100,22 @@ export const convertThroughSteps = (
 		let split = false;
 		reached = reached.map((distribution, recordIndex) => {
 			const source = records[recordIndex]!.areaCode;
+			if (typeof distribution === "string") {
+				const translated = step.steps.get(distribution);
+				if (!translated) {
+					unmapped.add(source);
+					return distribution;
+				}
+				const { targets } = translated;
+				if (targets.length === 1 && (weightOf(targets[0]!) ?? 1) === 1)
+					return targets[0]!.code;
+			}
 			const next = new Map<string, number>();
-			for (const [code, share] of distribution) {
+			const previous =
+				typeof distribution === "string"
+					? ([[distribution, 1]] as const)
+					: distribution;
+			for (const [code, share] of previous) {
 				const translated = step.steps.get(code);
 				if (!translated) {
 					unmapped.add(source);
@@ -151,15 +166,21 @@ export const convertThroughSteps = (
 				? "population-weighted"
 				: "area-weighted";
 	const totals = new Map<string, { value: number; inputAreaCount: number }>();
-	for (const [recordIndex, distribution] of reached.entries()) {
-		const record = records[recordIndex]!;
-		for (const [code, weight] of distribution) {
-			const running = totals.get(code) ?? { value: 0, inputAreaCount: 0 };
-			running.value +=
-				method === "exact" ? record.value : record.value * weight;
+	const accumulate = (code: string, value: number) => {
+		const running = totals.get(code);
+		if (running) {
+			running.value += value;
 			running.inputAreaCount += 1;
-			totals.set(code, running);
+		} else {
+			totals.set(code, { value: 0 + value, inputAreaCount: 1 });
 		}
+	};
+	for (const [recordIndex, distribution] of reached.entries()) {
+		const { value } = records[recordIndex]!;
+		if (typeof distribution === "string") accumulate(distribution, value);
+		else
+			for (const [code, weight] of distribution)
+				accumulate(code, method === "exact" ? value : value * weight);
 	}
 
 	return {
