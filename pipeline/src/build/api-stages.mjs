@@ -333,8 +333,8 @@ export const apiStages = [
 		},
 	),
 	// Places the postcodes, and the output areas without one, in each release a
-	// crosswalk to weigh joins, one release at a time. The placements are kept
-	// beside the result only to skip releases that have not changed.
+	// crosswalk to weigh joins. The placements are kept beside the result to
+	// reuse releases that have not changed.
 	stage(
 		"crosswalk-weights",
 		["atlas-sqlite", "geometry-store", "geometry-source-registry"],
@@ -343,7 +343,14 @@ export const apiStages = [
 			"pipeline/src/stages/build-crosswalk-weights.ts",
 		],
 		{
-			memoryMb: 1088,
+			memoryMb: 1472,
+			compact: {
+				memoryMb: 1088,
+				variable: "ATLAS_WEIGHT_ATOM_JOBS",
+				workers: 1,
+				normalWorkers: 2,
+				normalBudgetMb: 3584,
+			},
 			rawInputs: crosswalkWeightInputs,
 			writes: ["data/build/crosswalk-weights"],
 			outputs: ["data/build/crosswalk-weights"],
@@ -575,6 +582,13 @@ export const apiStages = [
 		{
 			// Leave room for raw postcode membership and placement arrays.
 			memoryMb: 1920,
+			compact: {
+				memoryMb: 1920,
+				variable: "ATLAS_WEIGHT_ATOM_JOBS",
+				workers: 1,
+				normalWorkers: 2,
+				normalBudgetMb: 3584,
+			},
 			rawInputs: crosswalkWeightInputs,
 			writes: ["data/build/weight-atoms"],
 			outputs: ["data/build/weight-atoms"],

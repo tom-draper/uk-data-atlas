@@ -129,7 +129,7 @@ export const ensurePlacements = async (
 	);
 	latitudes.set(atoms.latitude);
 	mkdirSync(directories[0]!, { recursive: true });
-	for (const release of releases) {
+	const placeRelease = async (release: (typeof releases)[number]) => {
 		const byLookup =
 			postcodeLookupInput(release.geography, release.boundaryRelease) !==
 			undefined;
@@ -148,8 +148,7 @@ export const ensurePlacements = async (
 				expected,
 			)
 		) {
-			onPlaced?.(release, undefined);
-			continue;
+			return undefined;
 		}
 		const result = byLookup
 			? await placeByPostcodeLookup(
@@ -186,7 +185,16 @@ export const ensurePlacements = async (
 				codes: result.codes,
 			}),
 		);
-		onPlaced?.(release, result.seconds);
+		return result.seconds;
+	};
+	const concurrency = process.env.ATLAS_WEIGHT_ATOM_JOBS === "2" ? 2 : 1;
+	for (let start = 0; start < releases.length; start += concurrency) {
+		const batch = releases.slice(start, start + concurrency);
+		const placed = await Promise.allSettled(batch.map(placeRelease));
+		for (const [index, result] of placed.entries()) {
+			if (result.status === "rejected") throw result.reason;
+			onPlaced?.(batch[index]!, result.value);
+		}
 	}
 };
 

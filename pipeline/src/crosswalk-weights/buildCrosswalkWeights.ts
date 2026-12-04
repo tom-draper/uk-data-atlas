@@ -26,9 +26,8 @@ import { weighEdges, type WeighedEdge } from "./weigh.ts";
  * Weight the edges of every crosswalk that is not exact, from the smallest
  * units held (see crosswalk-weights/atoms.ts).
  *
- * Atoms are placed in each release one at a time, in a worker that holds only
- * that release's geometry, and the placement is kept as a small file so a
- * release is placed again only when its geometry or the atoms change. A
+ * Each placement worker holds one release's geometry. Placements are kept
+ * in small files and reused until the geometry or the atoms change. A
  * crosswalk then reads the two placements it needs, one crosswalk at a time,
  * and never its artifact: the edges come from `atlas-base.sqlite`. Only the
  * rows of `crosswalk_weight` are the result, written to
@@ -81,8 +80,7 @@ export const buildCrosswalkWeights = async (
 		);
 		const key = atomsKey(atoms);
 
-		// Place the atoms in each release the crosswalks need, one at a time,
-		// except those `weight-atoms` already placed.
+		// Place the atoms in any release that weight-atoms has yet to place.
 		const skipped: string[] = [];
 		const weighable = crosswalks.filter((crosswalk) => {
 			const ends = [
