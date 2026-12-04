@@ -3,9 +3,9 @@ import { join } from "node:path";
 import type { MultiPolygon, Polygon } from "polygon-clipping";
 import {
 	boundsOf,
-	indexPieces,
 	toPolygons,
 	type AreaGeometry,
+	type Bounds,
 } from "@uk-data-atlas/geography";
 import type { GeometrySourceLookup } from "@uk-data-atlas/geometry";
 import { multiPolygonAreaM2 } from "@uk-data-atlas/geometry/tiles";
@@ -159,15 +159,19 @@ export const readGeometries = (
 	const geometries = new Map<string, AreaGeometry>();
 	for (const code of [...polygonsByCode.keys()].sort()) {
 		const geometry = polygonsByCode.get(code) as MultiPolygon;
-		const pieces = geometry.map((polygon) => ({
-			geometry: polygon,
-			bounds: boundsOf([polygon]),
-		}));
+		const bounds: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
+		const pieces = geometry.map((polygon) => {
+			const pieceBounds = boundsOf([polygon]);
+			bounds[0] = Math.min(bounds[0], pieceBounds[0]);
+			bounds[1] = Math.min(bounds[1], pieceBounds[1]);
+			bounds[2] = Math.max(bounds[2], pieceBounds[2]);
+			bounds[3] = Math.max(bounds[3], pieceBounds[3]);
+			return { geometry: polygon, bounds: pieceBounds };
+		});
 		geometries.set(code, {
 			pieces,
-			bounds: boundsOf(geometry),
+			bounds,
 			areaM2: multiPolygonAreaM2(geometry),
-			pieceBuckets: indexPieces(pieces),
 		});
 	}
 	return {
