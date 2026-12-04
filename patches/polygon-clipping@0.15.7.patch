@@ -1,8 +1,108 @@
 diff --git a/dist/polygon-clipping.cjs.js b/dist/polygon-clipping.cjs.js
-index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..a91ea33a02458391cf114bfea7f1d4a0d4e3bcaa 100644
+index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..8745c1bc0479004491bba035ccb9574194f45186 100644
 --- a/dist/polygon-clipping.cjs.js
 +++ b/dist/polygon-clipping.cjs.js
-@@ -841,29 +841,33 @@ class Segment {
+@@ -506,12 +506,16 @@ const intersection$1 = (pt1, v1, pt2, v2) => {
+ class SweepEvent {
+   // for ordering sweep events in the sweep event queue
+   static compare(a, b) {
+-    // favor event with a point that the sweep line hits first
+-    const ptCmp = SweepEvent.comparePoints(a.point, b.point);
+-    if (ptCmp !== 0) return ptCmp;
+-
+-    // the points are the same, so link them if needed
+-    if (a.point !== b.point) a.link(b);
++    // Favor the event with a point that the sweep line hits first.
++    const aPoint = a.point;
++    const bPoint = b.point;
++    if (aPoint !== bPoint) {
++      if (aPoint.x < bPoint.x) return -1;
++      if (aPoint.x > bPoint.x) return 1;
++      if (aPoint.y < bPoint.y) return -1;
++      if (aPoint.y > bPoint.y) return 1;
++      a.link(b);
++    }
+ 
+     // favor right events over left
+     if (a.isLeft !== b.isLeft) return a.isLeft ? 1 : -1;
+@@ -654,18 +658,23 @@ class Segment {
+    * is directly on the right-more of the two left inputs.
+    */
+   static compare(a, b) {
+-    const alx = a.leftSE.point.x;
+-    const blx = b.leftSE.point.x;
+-    const arx = a.rightSE.point.x;
+-    const brx = b.rightSE.point.x;
++    if (a === b) return 0;
++    const aLeft = a.leftSE.point;
++    const bLeft = b.leftSE.point;
++    const aRight = a.rightSE.point;
++    const bRight = b.rightSE.point;
++    const alx = aLeft.x;
++    const blx = bLeft.x;
++    const arx = aRight.x;
++    const brx = bRight.x;
+ 
+     // check if they're even in the same vertical plane
+     if (brx < alx) return 1;
+     if (arx < blx) return -1;
+-    const aly = a.leftSE.point.y;
+-    const bly = b.leftSE.point.y;
+-    const ary = a.rightSE.point.y;
+-    const bry = b.rightSE.point.y;
++    const aly = aLeft.y;
++    const bly = bLeft.y;
++    const ary = aRight.y;
++    const bry = bRight.y;
+ 
+     // is left endpoint of segment B the right-more?
+     if (alx < blx) {
+@@ -674,12 +683,12 @@ class Segment {
+       if (bly > aly && bly > ary) return -1;
+ 
+       // is the B left endpoint colinear to segment A?
+-      const aCmpBLeft = a.comparePoint(b.leftSE.point);
++      const aCmpBLeft = a.comparePoint(bLeft);
+       if (aCmpBLeft < 0) return 1;
+       if (aCmpBLeft > 0) return -1;
+ 
+       // is the A right endpoint colinear to segment B ?
+-      const bCmpARight = b.comparePoint(a.rightSE.point);
++      const bCmpARight = b.comparePoint(aRight);
+       if (bCmpARight !== 0) return bCmpARight;
+ 
+       // colinear segments, consider the one with left-more
+@@ -693,11 +702,11 @@ class Segment {
+       if (aly > bly && aly > bry) return 1;
+ 
+       // is the A left endpoint colinear to segment B?
+-      const bCmpALeft = b.comparePoint(a.leftSE.point);
++      const bCmpALeft = b.comparePoint(aLeft);
+       if (bCmpALeft !== 0) return bCmpALeft;
+ 
+       // is the B right endpoint colinear to segment A?
+-      const aCmpBRight = a.comparePoint(b.rightSE.point);
++      const aCmpBRight = a.comparePoint(bRight);
+       if (aCmpBRight < 0) return 1;
+       if (aCmpBRight > 0) return -1;
+ 
+@@ -718,13 +727,13 @@ class Segment {
+ 
+     // is the A right endpoint more left-more?
+     if (arx < brx) {
+-      const bCmpARight = b.comparePoint(a.rightSE.point);
++      const bCmpARight = b.comparePoint(aRight);
+       if (bCmpARight !== 0) return bCmpARight;
+     }
+ 
+     // is the B right endpoint more left-more?
+     if (arx > brx) {
+-      const aCmpBRight = a.comparePoint(b.rightSE.point);
++      const aCmpBRight = a.comparePoint(bRight);
+       if (aCmpBRight < 0) return 1;
+       if (aCmpBRight > 0) return -1;
+     }
+@@ -841,29 +850,33 @@ class Segment {
     *  -1: point lies below the segment (to the right of vertical)
     */
    comparePoint(point) {
@@ -48,7 +148,7 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..a91ea33a02458391cf114bfea7f1d4a0
    }
  
    /**
-@@ -882,12 +886,6 @@ class Segment {
+@@ -882,12 +895,6 @@ class Segment {
     * Else, return null.
     */
    getIntersection(other) {
@@ -61,7 +161,7 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..a91ea33a02458391cf114bfea7f1d4a0
      // We first check to see if the endpoints can be considered intersections.
      // This will 'snap' intersections to endpoints if possible, and will
      // handle cases of colinearity.
-@@ -896,14 +894,19 @@ class Segment {
+@@ -896,14 +903,19 @@ class Segment {
      const trp = this.rightSE.point;
      const olp = other.leftSE.point;
      const orp = other.rightSE.point;
@@ -85,7 +185,7 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..a91ea33a02458391cf114bfea7f1d4a0
  
      // do left endpoints match?
      if (touchesThisLSE && touchesOtherLSE) {
-@@ -952,7 +955,10 @@ class Segment {
+@@ -952,7 +964,10 @@ class Segment {
      if (pt === null) return null;
  
      // is the intersection found between the lines not on the segments?
@@ -97,7 +197,7 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..a91ea33a02458391cf114bfea7f1d4a0
  
      // round the the computed point if needed
      return rounder.round(pt.x, pt.y);
-@@ -1557,13 +1563,27 @@ class SweepLine {
+@@ -1557,13 +1572,27 @@ class SweepLine {
      let nextSeg = undefined;
  
      // skip consumed segments still in tree
@@ -125,11 +225,179 @@ index 02c2ab1a6d2fe4ed9137309b33cee23518305f60..a91ea33a02458391cf114bfea7f1d4a0
        nextNode = this.tree.next(nextNode);
        if (nextNode === null) nextSeg = null;else if (nextNode.key.consumedBy === undefined) nextSeg = nextNode.key;
      }
+@@ -1676,6 +1705,37 @@ class SweepLine {
+ // Limits on iterative processes to prevent infinite loops - usually caused by floating-point math round-off errors.
+ const POLYGON_CLIPPING_MAX_QUEUE_SIZE = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE || 1000000;
+ const POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS || 1000000;
++class SweepQueue extends SplayTree__default["default"] {
++  popEvent() {
++    let node = this._root;
++    if (node === null) return null;
++    let rightHead = null;
++    let rightTail = null;
++    // Events at the same coordinate are linked on insertion, and the
++    // left spine is already ordered. Splay the minimum to the root
++    // and remove it without comparing those events again.
++    while (node.left !== null) {
++      const left = node.left;
++      if (left.left !== null) {
++        node.left = left.right;
++        left.right = node;
++        node = left;
++      }
++      if (rightTail === null) rightHead = node;
++      else rightTail.left = node;
++      rightTail = node;
++      node = node.left;
++    }
++    if (rightTail === null) this._root = node.right;
++    else {
++      rightTail.left = node.right;
++      this._root = rightHead;
++    }
++    this._size--;
++    return node.key;
++  }
++}
++
+ class Operation {
+   run(type, geom, moreGeoms) {
+     operation.type = type;
+@@ -1716,7 +1776,7 @@ class Operation {
+     }
+ 
+     /* Put segment endpoints in a priority queue */
+-    const queue = new SplayTree__default["default"](SweepEvent.compare);
++    const queue = new SweepQueue(SweepEvent.compare);
+     for (let i = 0, iMax = multipolys.length; i < iMax; i++) {
+       const sweepEvents = multipolys[i].getSweepEvents();
+       for (let j = 0, jMax = sweepEvents.length; j < jMax; j++) {
+@@ -1731,9 +1791,8 @@ class Operation {
+     /* Pass the sweep line over those endpoints */
+     const sweepLine = new SweepLine(queue);
+     let prevQueueSize = queue.size;
+-    let node = queue.pop();
+-    while (node) {
+-      const evt = node.key;
++    let evt = queue.popEvent();
++    while (evt) {
+       if (queue.size === prevQueueSize) {
+         // prevents an infinite loop, an otherwise common manifestation of bugs
+         const seg = evt.segment;
+@@ -1753,7 +1812,7 @@ class Operation {
+         if (evt.consumedBy === undefined) queue.insert(evt);
+       }
+       prevQueueSize = queue.size;
+-      node = queue.pop();
++      evt = queue.popEvent();
+     }
+ 
+     // free some memory we don't need anymore
 diff --git a/dist/polygon-clipping.esm.js b/dist/polygon-clipping.esm.js
-index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..7dc04af3a510982dd27eb2c8d81d48613b0d8cf7 100644
+index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..88332115d5dfc35bf856e1616501a366fcb09731 100644
 --- a/dist/polygon-clipping.esm.js
 +++ b/dist/polygon-clipping.esm.js
-@@ -570,29 +570,33 @@ class Segment {
+@@ -235,12 +235,16 @@ const intersection$1 = (pt1, v1, pt2, v2) => {
+ class SweepEvent {
+   // for ordering sweep events in the sweep event queue
+   static compare(a, b) {
+-    // favor event with a point that the sweep line hits first
+-    const ptCmp = SweepEvent.comparePoints(a.point, b.point);
+-    if (ptCmp !== 0) return ptCmp;
+-
+-    // the points are the same, so link them if needed
+-    if (a.point !== b.point) a.link(b);
++    // Favor the event with a point that the sweep line hits first.
++    const aPoint = a.point;
++    const bPoint = b.point;
++    if (aPoint !== bPoint) {
++      if (aPoint.x < bPoint.x) return -1;
++      if (aPoint.x > bPoint.x) return 1;
++      if (aPoint.y < bPoint.y) return -1;
++      if (aPoint.y > bPoint.y) return 1;
++      a.link(b);
++    }
+ 
+     // favor right events over left
+     if (a.isLeft !== b.isLeft) return a.isLeft ? 1 : -1;
+@@ -383,18 +387,23 @@ class Segment {
+    * is directly on the right-more of the two left inputs.
+    */
+   static compare(a, b) {
+-    const alx = a.leftSE.point.x;
+-    const blx = b.leftSE.point.x;
+-    const arx = a.rightSE.point.x;
+-    const brx = b.rightSE.point.x;
++    if (a === b) return 0;
++    const aLeft = a.leftSE.point;
++    const bLeft = b.leftSE.point;
++    const aRight = a.rightSE.point;
++    const bRight = b.rightSE.point;
++    const alx = aLeft.x;
++    const blx = bLeft.x;
++    const arx = aRight.x;
++    const brx = bRight.x;
+ 
+     // check if they're even in the same vertical plane
+     if (brx < alx) return 1;
+     if (arx < blx) return -1;
+-    const aly = a.leftSE.point.y;
+-    const bly = b.leftSE.point.y;
+-    const ary = a.rightSE.point.y;
+-    const bry = b.rightSE.point.y;
++    const aly = aLeft.y;
++    const bly = bLeft.y;
++    const ary = aRight.y;
++    const bry = bRight.y;
+ 
+     // is left endpoint of segment B the right-more?
+     if (alx < blx) {
+@@ -403,12 +412,12 @@ class Segment {
+       if (bly > aly && bly > ary) return -1;
+ 
+       // is the B left endpoint colinear to segment A?
+-      const aCmpBLeft = a.comparePoint(b.leftSE.point);
++      const aCmpBLeft = a.comparePoint(bLeft);
+       if (aCmpBLeft < 0) return 1;
+       if (aCmpBLeft > 0) return -1;
+ 
+       // is the A right endpoint colinear to segment B ?
+-      const bCmpARight = b.comparePoint(a.rightSE.point);
++      const bCmpARight = b.comparePoint(aRight);
+       if (bCmpARight !== 0) return bCmpARight;
+ 
+       // colinear segments, consider the one with left-more
+@@ -422,11 +431,11 @@ class Segment {
+       if (aly > bly && aly > bry) return 1;
+ 
+       // is the A left endpoint colinear to segment B?
+-      const bCmpALeft = b.comparePoint(a.leftSE.point);
++      const bCmpALeft = b.comparePoint(aLeft);
+       if (bCmpALeft !== 0) return bCmpALeft;
+ 
+       // is the B right endpoint colinear to segment A?
+-      const aCmpBRight = a.comparePoint(b.rightSE.point);
++      const aCmpBRight = a.comparePoint(bRight);
+       if (aCmpBRight < 0) return 1;
+       if (aCmpBRight > 0) return -1;
+ 
+@@ -447,13 +456,13 @@ class Segment {
+ 
+     // is the A right endpoint more left-more?
+     if (arx < brx) {
+-      const bCmpARight = b.comparePoint(a.rightSE.point);
++      const bCmpARight = b.comparePoint(aRight);
+       if (bCmpARight !== 0) return bCmpARight;
+     }
+ 
+     // is the B right endpoint more left-more?
+     if (arx > brx) {
+-      const aCmpBRight = a.comparePoint(b.rightSE.point);
++      const aCmpBRight = a.comparePoint(bRight);
+       if (aCmpBRight < 0) return 1;
+       if (aCmpBRight > 0) return -1;
+     }
+@@ -570,29 +579,33 @@ class Segment {
     *  -1: point lies below the segment (to the right of vertical)
     */
    comparePoint(point) {
@@ -175,7 +443,7 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..7dc04af3a510982dd27eb2c8d81d4861
    }
  
    /**
-@@ -611,12 +615,6 @@ class Segment {
+@@ -611,12 +624,6 @@ class Segment {
     * Else, return null.
     */
    getIntersection(other) {
@@ -188,7 +456,7 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..7dc04af3a510982dd27eb2c8d81d4861
      // We first check to see if the endpoints can be considered intersections.
      // This will 'snap' intersections to endpoints if possible, and will
      // handle cases of colinearity.
-@@ -625,14 +623,19 @@ class Segment {
+@@ -625,14 +632,19 @@ class Segment {
      const trp = this.rightSE.point;
      const olp = other.leftSE.point;
      const orp = other.rightSE.point;
@@ -212,7 +480,7 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..7dc04af3a510982dd27eb2c8d81d4861
  
      // do left endpoints match?
      if (touchesThisLSE && touchesOtherLSE) {
-@@ -681,7 +684,10 @@ class Segment {
+@@ -681,7 +693,10 @@ class Segment {
      if (pt === null) return null;
  
      // is the intersection found between the lines not on the segments?
@@ -224,7 +492,7 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..7dc04af3a510982dd27eb2c8d81d4861
  
      // round the the computed point if needed
      return rounder.round(pt.x, pt.y);
-@@ -1286,13 +1292,27 @@ class SweepLine {
+@@ -1286,13 +1301,27 @@ class SweepLine {
      let nextSeg = undefined;
  
      // skip consumed segments still in tree
@@ -252,3 +520,71 @@ index c824ce612ffa84b1d84375ae3455cc2dcb0570d2..7dc04af3a510982dd27eb2c8d81d4861
        nextNode = this.tree.next(nextNode);
        if (nextNode === null) nextSeg = null;else if (nextNode.key.consumedBy === undefined) nextSeg = nextNode.key;
      }
+@@ -1405,6 +1434,37 @@ class SweepLine {
+ // Limits on iterative processes to prevent infinite loops - usually caused by floating-point math round-off errors.
+ const POLYGON_CLIPPING_MAX_QUEUE_SIZE = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_QUEUE_SIZE || 1000000;
+ const POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS = typeof process !== "undefined" && process.env.POLYGON_CLIPPING_MAX_SWEEPLINE_SEGMENTS || 1000000;
++class SweepQueue extends SplayTree {
++  popEvent() {
++    let node = this._root;
++    if (node === null) return null;
++    let rightHead = null;
++    let rightTail = null;
++    // Events at the same coordinate are linked on insertion, and the
++    // left spine is already ordered. Splay the minimum to the root
++    // and remove it without comparing those events again.
++    while (node.left !== null) {
++      const left = node.left;
++      if (left.left !== null) {
++        node.left = left.right;
++        left.right = node;
++        node = left;
++      }
++      if (rightTail === null) rightHead = node;
++      else rightTail.left = node;
++      rightTail = node;
++      node = node.left;
++    }
++    if (rightTail === null) this._root = node.right;
++    else {
++      rightTail.left = node.right;
++      this._root = rightHead;
++    }
++    this._size--;
++    return node.key;
++  }
++}
++
+ class Operation {
+   run(type, geom, moreGeoms) {
+     operation.type = type;
+@@ -1445,7 +1505,7 @@ class Operation {
+     }
+ 
+     /* Put segment endpoints in a priority queue */
+-    const queue = new SplayTree(SweepEvent.compare);
++    const queue = new SweepQueue(SweepEvent.compare);
+     for (let i = 0, iMax = multipolys.length; i < iMax; i++) {
+       const sweepEvents = multipolys[i].getSweepEvents();
+       for (let j = 0, jMax = sweepEvents.length; j < jMax; j++) {
+@@ -1460,9 +1520,8 @@ class Operation {
+     /* Pass the sweep line over those endpoints */
+     const sweepLine = new SweepLine(queue);
+     let prevQueueSize = queue.size;
+-    let node = queue.pop();
+-    while (node) {
+-      const evt = node.key;
++    let evt = queue.popEvent();
++    while (evt) {
+       if (queue.size === prevQueueSize) {
+         // prevents an infinite loop, an otherwise common manifestation of bugs
+         const seg = evt.segment;
+@@ -1482,7 +1541,7 @@ class Operation {
+         if (evt.consumedBy === undefined) queue.insert(evt);
+       }
+       prevQueueSize = queue.size;
+-      node = queue.pop();
++      evt = queue.popEvent();
+     }
+ 
+     // free some memory we don't need anymore
