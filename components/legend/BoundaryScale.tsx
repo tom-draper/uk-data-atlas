@@ -11,6 +11,8 @@ import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
 import GlassOverlays from "../panels/GlassOverlays";
 
 const LABELS: Record<ScaleGeography, string> = {
+	countyAndUnitaryAuthority: "County",
+	itl3: "ITL3",
 	localAuthority: "Local authority",
 	constituency: "Constituency",
 	ward: "Ward",
@@ -67,11 +69,6 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 				className={`relative ${theme.section} p-1 text-xs`}
 				style={{ zIndex: 1 }}
 			>
-				<div
-					className={`px-2 pt-0.5 pb-1 text-[10px] uppercase tracking-wide ${theme.textMuted}`}
-				>
-					Larger areas
-				</div>
 				<div className="relative">
 					{/* The track the notches sit on. */}
 					<div
@@ -140,11 +137,6 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 							</button>
 						);
 					})}
-				</div>
-				<div
-					className={`px-2 pt-1 pb-0.5 text-[10px] uppercase tracking-wide ${theme.textMuted}`}
-				>
-					Smaller areas
 				</div>
 			</div>
 		</div>
