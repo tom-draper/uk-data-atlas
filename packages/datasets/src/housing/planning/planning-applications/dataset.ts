@@ -169,7 +169,7 @@ export const planningApplications = defineDataset<
 		measures: [
 			{
 				id: "received",
-				label: "Applications received",
+				label: "Received",
 				field: "value",
 				colorRange: { min: 0, max: 1_500 },
 				legend: {
@@ -181,7 +181,7 @@ export const planningApplications = defineDataset<
 			},
 			{
 				id: "decided",
-				label: "Applications decided",
+				label: "Decided",
 				field: "metrics.decided",
 				colorRange: { min: 0, max: 1_500 },
 				legend: {
@@ -193,7 +193,7 @@ export const planningApplications = defineDataset<
 			},
 			{
 				id: "withdrawn",
-				label: "Applications withdrawn",
+				label: "Withdrawn",
 				field: "metrics.withdrawn",
 				colorRange: { min: 0, max: 1_500 },
 				legend: {
