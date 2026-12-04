@@ -422,17 +422,19 @@ The three worst values of each case and basis.
 ## What the atlas converts
 
 Every published series of a measure whose rule is not `refuse` is offered each
-of four standard releases it is not already on:
+of six standard releases it is not already on:
 
-| Standard release                | Converted series | Values  |
-| ------------------------------- | ---------------- | ------- |
-| `localAuthority:2026-05-uk-bgc` | 692              | 723,722 |
-| `ward:2026-05-uk-bgc`           | 132              | 656,914 |
-| `constituency:2024-07-uk-bgc`   | 198              | 59,922  |
-| `lsoa:2021-12-ew-bgc-v5`        | 1                | 1,859   |
+| Standard release                           | Converted series | Values    |
+| ------------------------------------------ | ---------------- | --------- |
+| `localAuthority:2026-05-uk-bgc`            | 3,169            | 1,650,153 |
+| `ward:2026-05-uk-bgc`                      | 1,005            | 1,807,015 |
+| `constituency:2024-07-uk-bgc`              | 1,081            | 172,110   |
+| `lsoa:2021-12-ew-bgc-v5`                   | 2                | 33,768    |
+| `countyAndUnitaryAuthority:2025-12-uk-bgc` | 3,575            | 1,603,289 |
+| `itl3:2025-01-uk-bgc-v2`                   | 3,651            | 1,250,013 |
 
-That is 1,023 converted series and 1,442,417 values, 1,414,818 derived and
-27,599 estimated, beside the 1,643
+That is 12,483 converted series and 6,516,348 values, 6,488,749 derived and
+27,599 estimated, beside the 4,454
 published series. The full table of what was converted from each source is in
 `data/build/converted-series/converted-series.md`, written by the
 `converted-series` stage.
@@ -562,7 +564,7 @@ the number of published series it would have been:
 | `missing-component`   | 22     | A ratio lacks its numerator, denominator or a weighted mean's weight.  |
 | `better-route`        | 90     | Another source holds every value for the same area and period.         |
 
-A count is per offered source and target, so one published series offered four
+A count is per offered source and target, so one published series offered six
 releases can appear under more than one reason.
 
 ### One converted value for each area and period
