@@ -19,6 +19,7 @@ type AreaMap = {
 	lsoa: LsoaAreaData;
 	dataZone: null;
 	superOutputArea: null;
+	countyAndUnitaryAuthority: null;
 };
 
 export type SelectedArea = {

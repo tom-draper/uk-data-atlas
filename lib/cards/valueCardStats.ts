@@ -1,6 +1,7 @@
 import type { ValueCardConfig, ValueCardStats } from "@/lib/datasets/valueCard";
 import type { SelectedArea } from "@/lib/types/areas";
 import {
+	selectedAreaCountyCode,
 	selectedAreaLadCode,
 	type LadResolver,
 } from "../areas/selectedAreaLad";
@@ -102,6 +103,16 @@ export function resolveValueCardStats(
 			if (stats)
 				return found(stats, selectedArea.type !== "localAuthority");
 		}
+	} else if (dataset.boundaryType === "countyAndUnitaryAuthority") {
+		const countyCode = selectedAreaCountyCode(selectedArea, codeMapper);
+		const stats = countyCode
+			? config.fromRecord(dataset, countyCode)
+			: null;
+		if (stats)
+			return found(
+				stats,
+				selectedArea.type !== "countyAndUnitaryAuthority",
+			);
 	} else if (selectedArea.type === dataset.boundaryType) {
 		const stats = config.fromRecord(dataset, selectedArea.code);
 		if (stats) return found(stats);

@@ -1,5 +1,10 @@
 import type { CodeMapper } from "../data/boundaries/codeMapper";
 import type { SelectedArea } from "../types/areas";
+// ONS LAD25 → CTYUA25 lookup (April 2025, UK, v2).
+import localAuthorityCounty from "../data/boundaries/localAuthorityCounty.json";
+
+const COUNTY_OF_LAD: Record<string, string> = localAuthorityCounty;
+const COUNTY_LOOKUP_YEAR = 2025;
 
 export type LadResolver = Partial<
 	Pick<CodeMapper, "getLadForWard" | "getCodeForYear">
@@ -18,6 +23,12 @@ export function selectedAreaLadCode(
 	switch (selectedArea.type) {
 		case "localAuthority":
 			return selectedArea.code;
+		// A unitary, metropolitan or London authority is its own district;
+		// a two-tier county spans several and has no single one.
+		case "countyAndUnitaryAuthority":
+			return COUNTY_OF_LAD[selectedArea.code] === selectedArea.code
+				? selectedArea.code
+				: undefined;
 		case "ward":
 			return (
 				codeMapper?.getLadForWard?.(selectedArea.code) ??
@@ -26,6 +37,29 @@ export function selectedAreaLadCode(
 		default:
 			return undefined;
 	}
+}
+
+/**
+ * The county or unitary authority containing the selected area. A district
+ * or ward is placed through the 2025 LAD→CTYUA lookup, after mapping its
+ * authority into that vintage.
+ */
+export function selectedAreaCountyCode(
+	selectedArea: SelectedArea | null,
+	codeMapper: LadResolver | undefined,
+): string | undefined {
+	if (!selectedArea) return undefined;
+	if (selectedArea.type === "countyAndUnitaryAuthority")
+		return selectedArea.code;
+	const ladCode = selectedAreaLadCode(selectedArea, codeMapper);
+	if (!ladCode) return undefined;
+	if (COUNTY_OF_LAD[ladCode]) return COUNTY_OF_LAD[ladCode];
+	const mapped = codeMapper?.getCodeForYear?.(
+		"localAuthority",
+		ladCode,
+		COUNTY_LOOKUP_YEAR,
+	);
+	return mapped ? COUNTY_OF_LAD[mapped] : undefined;
 }
 
 /**
