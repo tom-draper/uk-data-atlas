@@ -5,10 +5,7 @@ import { atomsKey } from "./placements.ts";
 import { readJsonSync } from "../lib/json.ts";
 
 /**
- * The measures of the atoms, kept by the `weight-atoms` stage for the
- * `postcode-overlap` crosswalks to be compiled from, with the key of the
- * atoms they belong to. Coordinates are not kept: the placements hold where
- * each atom lies.
+ * The atoms built for postcode-overlap crosswalks and later weight builds.
  */
 export const weightAtomsDirectory = (root: string) =>
 	join(root, "data/build/weight-atoms");
@@ -38,6 +35,17 @@ export const writeStoredAtoms = (root: string, atoms: WeightAtoms) => {
 		join(directory, "measures.f64.tmp"),
 		join(directory, "measures.f64"),
 	);
+	const coordinates = new Float64Array(atoms.count * 2);
+	coordinates.set(atoms.longitude);
+	coordinates.set(atoms.latitude, atoms.count);
+	writeFileSync(
+		join(directory, "coordinates.f64.tmp"),
+		new Uint8Array(coordinates.buffer),
+	);
+	renameSync(
+		join(directory, "coordinates.f64.tmp"),
+		join(directory, "coordinates.f64"),
+	);
 	writeFileSync(
 		join(directory, "atoms.json.tmp"),
 		JSON.stringify({
@@ -52,6 +60,26 @@ export const writeStoredAtoms = (root: string, atoms: WeightAtoms) => {
 		join(directory, "atoms.json.tmp"),
 		join(directory, "atoms.json"),
 	);
+};
+
+export const readStoredWeightAtoms = (root: string): WeightAtoms => {
+	const atoms = readStoredAtoms(root);
+	const bytes = readFileSync(
+		join(weightAtomsDirectory(root), "coordinates.f64"),
+	);
+	const coordinates = new Float64Array(
+		bytes.buffer.slice(
+			bytes.byteOffset,
+			bytes.byteOffset + bytes.byteLength,
+		),
+	);
+	if (coordinates.length !== atoms.count * 2)
+		throw new Error("The stored weight atom coordinates are incomplete");
+	const longitude = coordinates.subarray(0, atoms.count);
+	const latitude = coordinates.subarray(atoms.count);
+	if (atomsKey({ longitude, latitude }) !== atoms.key)
+		throw new Error("The stored coordinates do not match the weight atoms");
+	return { ...atoms, longitude, latitude };
 };
 
 export const readStoredAtoms = (root: string): StoredAtoms => {

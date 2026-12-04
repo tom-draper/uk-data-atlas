@@ -19,7 +19,7 @@ import {
 	placementInputs,
 	readPlacement,
 } from "./placements.ts";
-import { weightAtomsDirectory } from "./storedAtoms.ts";
+import { readStoredWeightAtoms, weightAtomsDirectory } from "./storedAtoms.ts";
 import { weighEdges, type WeighedEdge } from "./weigh.ts";
 
 /**
@@ -37,7 +37,7 @@ import { weighEdges, type WeighedEdge } from "./weigh.ts";
 
 export const buildCrosswalkWeights = async (
 	root: string,
-	options: { rebuild?: boolean } = {},
+	options: { rebuild?: boolean; useStoredAtoms?: boolean } = {},
 ) => {
 	const started = performance.now();
 	const base = new DatabaseSync(join(root, "data/build/atlas-base.sqlite"), {
@@ -74,7 +74,9 @@ export const buildCrosswalkWeights = async (
 			toRelease: string;
 		}>;
 		const inputHash = placementInputs(root);
-		const atoms = await readWeightAtoms(root);
+		const atoms = options.useStoredAtoms
+			? readStoredWeightAtoms(root)
+			: await readWeightAtoms(root);
 		buildLog.info(
 			`Weight atoms: ${formatCount(atoms.postcodes)} postcodes and ${formatCount(atoms.count - atoms.postcodes)} output areas without one`,
 		);
