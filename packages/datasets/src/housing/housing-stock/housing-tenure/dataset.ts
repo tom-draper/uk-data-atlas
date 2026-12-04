@@ -127,6 +127,7 @@ export const housingTenure = defineDataset<IndicatorDataset<"housing-tenure">>({
 			coverage: "England & Wales",
 			source: "ONS. Census 2021, TS054. LSOA 2021 boundaries.",
 			hoverRecord: true,
+			summariseLsoas: "localAuthority",
 		},
 		measures: [
 			{
