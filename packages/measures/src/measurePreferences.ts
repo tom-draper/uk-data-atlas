@@ -304,7 +304,11 @@ export const MEASURE_PREFERENCES: Readonly<Record<string, MeasurePreference>> =
 		},
 		"usual-residents-16-plus": {
 			datasets: {
-				order: ["qualification", "census-2021-ts066"],
+				order: [
+					"qualification",
+					"census-2021-ts067",
+					"census-2021-ts066",
+				],
 				reason: "qualification is the dataset the API already serves for this measure. Both are census tables for the same residents.",
 			},
 			apiDefaultMembers: { "highest-qualification": "total" },
@@ -321,6 +325,7 @@ export const MEASURE_PREFERENCES: Readonly<Record<string, MeasurePreference>> =
 					"census-2021-ni-e01",
 					"fuel-poverty",
 					"car-availability",
+					"census-2021-ts045",
 				],
 				reason: `census-2021-ts054 (tenure) is the households series the API already serves, and housing-tenure repeats its figures. ${CENSUS_DISCLOSURE}`,
 			},

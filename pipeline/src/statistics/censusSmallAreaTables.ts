@@ -329,6 +329,176 @@ export const CENSUS_SMALL_AREA_TABLES: readonly CensusTable[] = [
 		],
 	},
 	{
+		table: "ts067",
+		topic: "qualifications",
+		measurePrefix: "qualification",
+		measure: "usual-residents-16-plus",
+		dimension: "highest-qualification",
+		unit: "usual residents aged 16 and over",
+		universe:
+			"Usual residents aged 16 and over. Residents under 16, whom the table records as 'Does not apply', are excluded.",
+		totalColumn:
+			"Highest level of qualification: Total: All usual residents aged 16 years and over",
+		extendsExistingMeasures: true,
+		categories: [
+			[
+				"none",
+				"Highest level of qualification: No qualifications",
+				"No qualifications",
+			],
+			[
+				"level-1",
+				"Highest level of qualification: Level 1 and entry level qualifications",
+				"Highest qualification: level 1 and entry level",
+			],
+			[
+				"level-2",
+				"Highest level of qualification: Level 2 qualifications",
+				"Highest qualification: level 2",
+			],
+			[
+				"apprenticeship",
+				"Highest level of qualification: Apprenticeship",
+				"Highest qualification: apprenticeship",
+			],
+			[
+				"level-3",
+				"Highest level of qualification: Level 3 qualifications",
+				"Highest qualification: level 3",
+			],
+			[
+				"level-4-plus",
+				"Highest level of qualification: Level 4 qualifications and above",
+				"Highest qualification: level 4 or above",
+			],
+			[
+				"other",
+				"Highest level of qualification: Other qualifications",
+				"Highest qualification: other",
+			],
+			[
+				"total",
+				"Highest level of qualification: Total: All usual residents aged 16 years and over",
+				"Usual residents aged 16 and over",
+			],
+		],
+		notes: [
+			"Each resident is counted once, at their highest qualification.",
+		],
+	},
+	{
+		table: "ts045",
+		topic: "vehicles",
+		measurePrefix: "car-availability",
+		measure: "households",
+		dimension: "cars-or-vans",
+		unit: "households",
+		universe:
+			"Households, not people. A household with four residents and one car counts once.",
+		totalColumn: "Number of cars or vans: Total: All households",
+		extendsExistingMeasures: true,
+		categories: [
+			[
+				"none",
+				"Number of cars or vans: No cars or vans in household",
+				"Households with no car or van",
+			],
+			[
+				"one",
+				"Number of cars or vans: 1 car or van in household",
+				"Households with one car or van",
+			],
+			[
+				"two",
+				"Number of cars or vans: 2 cars or vans in household",
+				"Households with two cars or vans",
+			],
+			[
+				"three-or-more",
+				"Number of cars or vans: 3 or more cars or vans in household",
+				"Households with three or more cars or vans",
+			],
+			[
+				"total",
+				"Number of cars or vans: Total: All households",
+				"Households",
+			],
+		],
+		notes: [
+			"The top category is open-ended, so the table gives no count of vehicles.",
+		],
+	},
+	{
+		table: "ts061",
+		topic: "commuting",
+		measurePrefix: "travel-to-work",
+		measure: "people-in-employment",
+		dimension: "travel-method",
+		unit: "people in employment",
+		universe:
+			"Usual residents aged 16 and over in employment in the week before the census.",
+		totalColumn:
+			"Method of travel to workplace: Total: All usual residents aged 16 years and over in employment the week before the census",
+		extendsExistingMeasures: true,
+		categories: [
+			[
+				"car",
+				[
+					"Method of travel to workplace: Driving a car or van",
+					"Method of travel to workplace: Passenger in a car or van",
+				],
+				"Travel to work by car or van",
+			],
+			[
+				"home",
+				"Method of travel to workplace: Work mainly at or from home",
+				"Work mainly at or from home",
+			],
+			[
+				"public-transport",
+				[
+					"Method of travel to workplace: Underground, metro, light rail, tram",
+					"Method of travel to workplace: Train",
+					"Method of travel to workplace: Bus, minibus or coach",
+				],
+				"Travel to work by public transport",
+			],
+			[
+				"on-foot",
+				"Method of travel to workplace: On foot",
+				"Travel to work on foot",
+			],
+			[
+				"bicycle",
+				"Method of travel to workplace: Bicycle",
+				"Travel to work by bicycle",
+			],
+			[
+				"taxi",
+				"Method of travel to workplace: Taxi",
+				"Travel to work by taxi",
+			],
+			[
+				"motorcycle",
+				"Method of travel to workplace: Motorcycle, scooter or moped",
+				"Travel to work by motorcycle",
+			],
+			[
+				"other",
+				"Method of travel to workplace: Other method of travel to work",
+				"Travel to work by another method",
+			],
+			[
+				"total",
+				"Method of travel to workplace: Total: All usual residents aged 16 years and over in employment the week before the census",
+				"People in employment",
+			],
+		],
+		notes: [
+			"Driving and being a passenger are one category here, and the three kinds of public transport are one, matching the local authority dataset; the census counts them apart.",
+		],
+	},
+	{
 		table: "ts021",
 		topic: "ethnicity-and-identity",
 		measurePrefix: "ethnicity",

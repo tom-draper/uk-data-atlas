@@ -88,6 +88,27 @@ const UNDECLARED_GUIDES: Readonly<Record<string, DatasetGuide>> = {
 		summary:
 			"Census 2021 counts of residents aged 16 and over in England and Wales by economic activity, for lower and middle layer super output areas.",
 	},
+	"census-2021-ts067": {
+		title: "Census 2021 highest level of qualification",
+		topic: "qualifications",
+		about: "How many residents aged 16 and over in small areas of England and Wales held each level of qualification as their highest on Census Day 2021.",
+		summary:
+			"Census 2021 counts of residents aged 16 and over in England and Wales by highest level of qualification, for lower and middle layer super output areas.",
+	},
+	"census-2021-ts045": {
+		title: "Census 2021 car or van availability",
+		topic: "vehicles",
+		about: "How many households in small areas of England and Wales had no car or van, one, two, or three or more on Census Day 2021.",
+		summary:
+			"Census 2021 counts of households in England and Wales by number of cars or vans, for lower and middle layer super output areas.",
+	},
+	"census-2021-ts061": {
+		title: "Census 2021 method of travel to work",
+		topic: "commuting",
+		about: "How residents in employment in small areas of England and Wales travelled to work, or worked from home, in the week before Census Day 2021.",
+		summary:
+			"Census 2021 counts of people in employment in England and Wales by method of travel to work, for lower and middle layer super output areas.",
+	},
 	"census-2022-scotland-uv101b": {
 		title: "Scotland's Census 2022 usual residents by residence type",
 		topic: "population-estimates",
