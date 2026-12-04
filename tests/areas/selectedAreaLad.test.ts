@@ -1,9 +1,33 @@
 import { describe, expect, it } from "vitest";
 import {
+	selectedAreaForChart,
 	selectedAreaLadCode,
 	selectedAreaLadRecord,
 } from "@/lib/areas/selectedAreaLad";
 import type { SelectedArea } from "@/lib/types";
+
+describe("selectedAreaForChart", () => {
+	it("uses the ITL selection for regional figures and the pointer's council for local figures", () => {
+		const region = {
+			type: "itl3",
+			code: "TLD31",
+			name: "Region",
+			data: null,
+		} as const;
+		const council = {
+			type: "localAuthority",
+			code: "E08000002",
+			name: "Bury",
+			data: null,
+		} as const;
+		const hover = { ...region, localAuthority: council };
+		expect(selectedAreaForChart(hover, "itl3")).toBe(hover);
+		expect(selectedAreaForChart(hover, "localAuthority")).toBe(council);
+		expect(selectedAreaForChart(hover, "ward")).toBe(council);
+		expect(selectedAreaForChart(region, "localAuthority")).toBeNull();
+		expect(selectedAreaForChart(council, "ward")).toBe(council);
+	});
+});
 
 const ward = (code: string, ladCode?: string): SelectedArea =>
 	({
