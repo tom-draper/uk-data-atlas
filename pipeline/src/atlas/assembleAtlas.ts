@@ -279,7 +279,11 @@ export function assembleAtlas(
 					)
 					.get()
 			) {
-				writeDefaultObservation(database);
+				// Validate row uniqueness after rebuilding rates, on the view
+				// that will be published.
+				writeDefaultObservation(database, undefined, {
+					checkUniqueRows: false,
+				});
 				// Reads the winning counts and population of the ranking, so
 				// after it, and the ranking is written again to place the
 				// rebuilt rates among the published and converted ones.
