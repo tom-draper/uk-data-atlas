@@ -193,8 +193,13 @@ const summaryOf = (series: ReleaseSeries) => {
 	};
 };
 
-const publicValue = (value: ReleaseSeries["values"][number]) => ({
-	period: value.period,
+/** A converted or native value as served, with its period where it has one. */
+export const publicValue = (
+	value: Omit<ReleaseSeries["values"][number], "period" | "periodId"> & {
+		period?: string;
+	},
+) => ({
+	...(value.period === undefined ? {} : { period: value.period }),
 	value: value.value,
 	status: value.status,
 	// A converted value's bounds come from the conversion error model, not
@@ -223,6 +228,102 @@ const generationKey = (path: string, generation: number) => {
 	return held;
 };
 
+/** What every read of a measure on another release starts from. */
+export type ReleaseReading = {
+	database: ReturnType<typeof openReadOnlyDatabase>;
+	cacheKey: object;
+	releases: ReturnType<typeof convertedReleases>;
+	/** The datasets that can be read, each with its spec. */
+	candidates: Array<[string, ReleaseSeriesSpec]>;
+	label: (stored: string) => string;
+};
+
+/**
+ * Open the statistics database and build the measure's specs, or say why
+ * it cannot be read on another release. The caller releases the database.
+ */
+export const openReleaseReading = ({
+	context,
+	measure,
+	selectedSeries,
+	publicId,
+	datasetId,
+}: {
+	context: Pick<RouteContext, "atlasStatistics">;
+	measure: Measure;
+	selectedSeries: Series | undefined;
+	publicId: string;
+	datasetId: string | null;
+}): ReleaseReading | ApiResponse => {
+	const statistics = context.atlasStatistics;
+	if (!statistics)
+		return problem(
+			503,
+			"Catalogue Unavailable",
+			"Build the atlas database before reading a measure on a boundary release.",
+		);
+	const seriesKey =
+		selectedSeries?.id ??
+		(measure.series ? measureSeriesKey(measure.series) : undefined);
+	if (!seriesKey)
+		return problem(
+			503,
+			"Catalogue Unavailable",
+			`${publicId} has no series identity.`,
+		);
+	const { specs, refusals } = specsFor(
+		statistics.readPath,
+		measure,
+		seriesKey,
+	);
+	const candidates = datasetId
+		? [...specs].filter(([id]) => id === datasetId)
+		: [...specs];
+	if (candidates.length === 0)
+		return problem(
+			422,
+			"Operation Not Supported",
+			refusals.length > 0
+				? `${publicId} cannot be rebuilt on another release: ${refusals.join("; ")}.`
+				: datasetId
+					? `${publicId} has no source in dataset ${datasetId}.`
+					: `${publicId} has no source that can be rebuilt on another release.`,
+		);
+	const database = openReadOnlyDatabase(statistics.databasePath);
+	const supportedKey = `${database.path}:${database.generation}`;
+	if (supported?.key !== supportedKey)
+		supported = {
+			key: supportedKey,
+			releases: convertedReleases(database),
+		};
+	return {
+		database,
+		cacheKey: generationKey(database.path, database.generation),
+		releases: supported.releases,
+		candidates,
+		label: catalogueLabel(measure),
+	};
+};
+
+/** A 422 for a target that holds no converted series, or undefined. */
+export const unsupportedTarget = (
+	releases: ReleaseReading["releases"],
+	target: { geography: string; release: string },
+): ApiResponse | undefined =>
+	releases.some(
+		(release) =>
+			release.geography === target.geography &&
+			release.release === target.release,
+	)
+		? undefined
+		: problem(
+				422,
+				"Operation Not Supported",
+				`Measures are rebuilt only on the boundary releases that hold converted series: ${releases
+					.map((release) => `${release.geography}/${release.release}`)
+					.join(", ")}. Leave out on= for a source's own release.`,
+			);
+
 export const releaseSeriesResponse = ({
 	context,
 	releaseId,
@@ -244,65 +345,19 @@ export const releaseSeriesResponse = ({
 	on: ExactReleaseReference;
 	datasetId: string | null;
 }): ApiResponse => {
-	const statistics = context.atlasStatistics;
-	if (!statistics)
-		return problem(
-			503,
-			"Catalogue Unavailable",
-			"Build the atlas database before retrieving a series on one boundary release.",
-		);
-	const seriesKey =
-		selectedSeries?.id ??
-		(measure.series ? measureSeriesKey(measure.series) : undefined);
-	if (!seriesKey)
-		return problem(
-			503,
-			"Catalogue Unavailable",
-			`${publicId} has no series identity.`,
-		);
-	const database = openReadOnlyDatabase(statistics.databasePath);
+	const reading = openReleaseReading({
+		context,
+		measure,
+		selectedSeries,
+		publicId,
+		datasetId,
+	});
+	if ("status" in reading) return reading;
+	const { database, cacheKey, candidates, label } = reading;
 	try {
-		const cacheKey = generationKey(database.path, database.generation);
-		const supportedKey = `${database.path}:${database.generation}`;
-		if (supported?.key !== supportedKey)
-			supported = {
-				key: supportedKey,
-				releases: convertedReleases(database),
-			};
 		const target = { geography: on.geography, release: on.boundaryRelease };
-		if (
-			!supported.releases.some(
-				(release) =>
-					release.geography === target.geography &&
-					release.release === target.release,
-			)
-		)
-			return problem(
-				422,
-				"Operation Not Supported",
-				`Series are rebuilt only on the boundary releases that hold converted series: ${supported.releases
-					.map((release) => `${release.geography}/${release.release}`)
-					.join(", ")}. Leave out on= for a source's own release.`,
-			);
-		const { specs, refusals } = specsFor(
-			statistics.readPath,
-			measure,
-			seriesKey,
-		);
-		const candidates = datasetId
-			? [...specs].filter(([id]) => id === datasetId)
-			: [...specs];
-		if (candidates.length === 0)
-			return problem(
-				422,
-				"Operation Not Supported",
-				refusals.length > 0
-					? `${publicId} cannot be rebuilt on another release: ${refusals.join("; ")}.`
-					: datasetId
-						? `${publicId} has no source in dataset ${datasetId}.`
-						: `${publicId} has no source that can be rebuilt on another release.`,
-			);
-		const label = catalogueLabel(measure);
+		const refused = unsupportedTarget(reading.releases, target);
+		if (refused) return refused;
 		const read = candidates.flatMap(([id, spec]) => {
 			const series = readReleaseSeries(
 				database,
