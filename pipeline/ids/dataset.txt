@@ -181,3 +181,6 @@ census-2021-ni-i01
 census-2021-ni-i02
 census-2021-ni-i03
 census-2021-ni-i04
+census-2021-ts067
+census-2021-ts045
+census-2021-ts061
