@@ -1,10 +1,13 @@
 // Geometry helpers for building the gazetteer at build time.
+import { outerRings as boundaryOuterRings } from "../../types/geometry.ts";
+
 type Geom = GeoJSON.Geometry;
 
+/** Each polygon part's outer ring; none for a geometry that is not an area. */
 export function outerRings(geom: Geom): number[][][] {
-	if (geom.type === "Polygon") return [geom.coordinates[0]];
-	if (geom.type === "MultiPolygon") return geom.coordinates.map((p) => p[0]);
-	return [];
+	return geom.type === "Polygon" || geom.type === "MultiPolygon"
+		? boundaryOuterRings(geom)
+		: [];
 }
 
 export function bboxOf(geom: Geom): [number, number, number, number] {
