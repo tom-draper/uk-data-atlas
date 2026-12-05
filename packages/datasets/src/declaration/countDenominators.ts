@@ -168,6 +168,11 @@ export const COUNT_DENOMINATORS: Readonly<Record<string, CountDenominator>> = {
 		denominator: of("households", "households"),
 		reason: "A rate of new dwellings is over the dwelling stock, which is not held. The census households measure is the nearest held count.",
 	},
+	"house-price-sales": {
+		kind: "named",
+		denominator: of("households", "households"),
+		reason: "A turnover rate of sales is over the dwelling stock, which is not held. The census households measure is the nearest held count.",
+	},
 	gdp: {
 		kind: "named",
 		denominator: residents(),
