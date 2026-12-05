@@ -43,3 +43,4 @@ export * from "./measureValuesContext.ts";
 export * from "./postcodeAreaReleases.ts";
 export * from "./areaPeriodChange.ts";
 export * from "./releaseSeries.ts";
+export * from "./releaseValues.ts";
