@@ -11,6 +11,7 @@ import {
 	dataConvertContract,
 	dataObservationsContract,
 	dataRankingsContract,
+	dataReleasesContract,
 	dataSeriesContract,
 	dataValueContract,
 } from "./dataContract";
@@ -23,6 +24,7 @@ export const dataFastifyRoutes: FastifyPluginAsync<{
 		[dataObservationsContract, bindings.data],
 		[dataConvertContract, bindings.dataConversion],
 		[dataSeriesContract, bindings.dataSeries],
+		[dataReleasesContract, bindings.dataReleases],
 		[dataRankingsContract, bindings.dataRankings],
 		[dataValueContract, bindings.dataValue],
 		[dataChangeContract, bindings.dataChange],

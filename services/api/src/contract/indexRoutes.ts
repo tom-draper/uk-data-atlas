@@ -44,6 +44,7 @@ export const indexResponse = (releaseId: string): ApiResponse => {
 				"/v1/analysis:plan",
 				"/v1/data/{measure-id}",
 				"/v1/data/{measure-id}/series",
+				"/v1/data/{measure-id}/releases",
 				"/v1/data/{measure-id}/rankings",
 				"/v1/data/{measure-id}/change",
 				"/v1/places",

@@ -185,6 +185,7 @@ x-endpoint-chooser:
     start:
       [
         "/data/{measure-id}/series",
+        "/data/{measure-id}/releases",
         "/data/{measure-id}/rankings",
         "/data/{measure-id}/compare",
         "/data/{measure-id}/change",
@@ -452,6 +453,7 @@ paths:
                     - /v1/measures/{measure-id}
                     - /v1/data/{measure-id}
                     - /v1/data/{measure-id}/series
+                    - /v1/data/{measure-id}/releases
                     - /v1/data/{measure-id}/rankings
                     - /v1/data/{measure-id}/compare
                     - /v1/areas
@@ -5388,8 +5390,9 @@ paths:
               - ward/2026-05-uk-bgc
           description: >
             One `geography/release` pair of a standard boundary release:
-            `localAuthority/2026-05-uk-bgc`, `ward/2026-05-uk-bgc`, `constituency/2024-07-uk-bgc` or
-            `lsoa/2021-12-ew-bgc-v5`. Returns every period of the measure on that release for the area
+            `localAuthority/2026-05-uk-bgc`, `ward/2026-05-uk-bgc`, `constituency/2024-07-uk-bgc`,
+            `lsoa/2021-12-ew-bgc-v5`, `countyAndUnitaryAuthority/2025-12-uk-bgc` or
+            `itl3/2025-01-uk-bgc-v2`. Returns every period of the measure on that release for the area
             `place` names there: the release's own published values (`method: native`) where it has
             them, otherwise the values converted onto it at build time (`exact` where whole source
             areas were regrouped, `weighted` where some were split by a weight). Each converted value
@@ -5408,7 +5411,8 @@ paths:
             ends and the difference between the two (`boundaryEffect`), how much of the area's
             residents and land moved, whether the source dataset or period kind changes, and the
             publisher's method breaks it crosses. Ranks, deciles and measures that are already a
-            change are not compared. Not with `to`.
+            change are not compared. Every area's value on a release, and how the measure stands on
+            each release, is `/v1/data/{measure-id}/releases`. Not with `to`.
         - name: datasetId
           in: query
           required: false
@@ -5533,6 +5537,88 @@ paths:
         - release
         - conversion
         - aggregate
+
+  /data/{measure-id}/releases:
+    get:
+      operationId: getMeasureBoundaryReleases
+      summary: Read a measure on each standard boundary release
+      tags:
+        - Trend
+      description: >
+        Without `on`, lists every standard boundary release that holds converted series, and how the
+        measure stands on each, from the dataset (`datasetId`) held on it in the most periods:
+        `native` where only its own published periods are held, `exact` where every converted period
+        regrouped whole source areas, `estimated` where some split a source area by a weight, and
+        `unavailable` where nothing is held. Each lists its native and converted periods, the rules,
+        bases and source releases of its conversions with the least exact share and coverage, and why
+        any source release was not converted onto it (`reasons`). `href` asks for the release's
+        values.
+
+
+        With `on`, returns every area's value on that release in one period, so a map can be drawn on
+        boundaries the measure was never published on. `periods` counts the native, exact, weighted
+        and missing values of every period held. One area's whole series on a release is
+        `/v1/data/{measure-id}/series?on=`.
+
+
+        A measure with dimensions answers for the members its filters name, such as
+        `?offence=burglary`, as `/series` does.
+      parameters:
+        - $ref: "#/components/parameters/Dimensions"
+        - $ref: "#/components/parameters/MeasureId"
+        - name: on
+          in: query
+          required: false
+          schema:
+            type: string
+            examples:
+              - ward/2026-05-uk-bgc
+              - localAuthority/2026-05-uk-bgc
+          description: >
+            One `geography/release` pair of a standard boundary release, as listed without it. Returns
+            every area's value on that release in one period: the release's own published value
+            (`method: native`) where it has one, otherwise the value converted onto it at build time
+            (`exact` or `weighted`), each with its source, and the areas that cannot be filled in
+            `gaps` with a reason.
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            The period served with `on`, as listed in `periods`. Defaults to the latest period with a
+            value, returned as `defaults`.
+        - name: datasetId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Reads one dataset where several publish the measure. Otherwise each release is read from
+            the dataset held on it in the most periods, named as `datasetId` on each release, and with
+            `on` returned as `defaults`.
+      responses:
+        "200":
+          description: The measure's state on each release, or one release's values in one period.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              x-example-request: /v1/data/population/releases
+        "400":
+          $ref: "#/components/responses/InvalidQuery"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description:
+            "`on` names a release that holds no converted series, or the measure cannot be rebuilt
+            on another release."
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/CatalogueUnavailable"
 
   /data/{measure-id}/rankings:
     get:

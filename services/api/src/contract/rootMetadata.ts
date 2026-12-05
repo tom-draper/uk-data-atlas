@@ -42,6 +42,7 @@ export const rootMetadata = {
 								"/v1/measures/{measure-id}",
 								"/v1/data/{measure-id}",
 								"/v1/data/{measure-id}/series",
+								"/v1/data/{measure-id}/releases",
 								"/v1/data/{measure-id}/rankings",
 								"/v1/data/{measure-id}/compare",
 								"/v1/areas",

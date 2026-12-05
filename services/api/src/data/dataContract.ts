@@ -4,6 +4,7 @@ import { dataCompareMetadata } from "./dataCompareMetadata";
 import { dataConvertMetadata } from "./dataConvertMetadata";
 import { dataObservationsMetadata } from "./dataObservationsMetadata";
 import { dataRankingsMetadata } from "./dataRankingsMetadata";
+import { dataReleasesMetadata } from "./dataReleasesMetadata";
 import { dataSeriesMetadata } from "./dataSeriesMetadata";
 import { dataValueMetadata } from "./dataValueMetadata";
 
@@ -21,6 +22,11 @@ export const dataSeriesContract = route(
 	"get",
 	"/data/:measureId/series",
 	dataSeriesMetadata,
+);
+export const dataReleasesContract = route(
+	"get",
+	"/data/:measureId/releases",
+	dataReleasesMetadata,
 );
 export const dataRankingsContract = route(
 	"get",
