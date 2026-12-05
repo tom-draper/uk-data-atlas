@@ -43,6 +43,14 @@ describe("parseSharedStrings", () => {
 			),
 		).toEqual(["Fish & Chips <2>"]);
 	});
+
+	it("leaves out phonetic guides", () => {
+		expect(
+			parseSharedStrings(
+				'<sst><si><t>東京</t><rPh sb="0" eb="2"><t>トウキョウ</t></rPh><phoneticPr fontId="1"/></si></sst>',
+			),
+		).toEqual(["東京"]);
+	});
 });
 
 describe("findSheetPath", () => {
