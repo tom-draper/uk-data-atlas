@@ -35,13 +35,16 @@ export function columnIndex(reference: string): number {
 /**
  * The workbook's shared strings, in index order. A single entry can be split
  * into several runs when parts of it are styled differently, so every `<t>`
- * inside one `<si>` is joined back together.
+ * inside one `<si>` is joined back together. Phonetic guides (`<rPh>`),
+ * which Excel stores for East Asian text, also hold `<t>` runs but are not part
+ * of the displayed value, so they are dropped first.
  */
 export function parseSharedStrings(xml: string): string[] {
 	const strings: string[] = [];
 	for (const entry of xml.matchAll(/<si>([\s\S]*?)<\/si>/g)) {
+		const shown = entry[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g, "");
 		let text = "";
-		for (const run of entry[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)) {
+		for (const run of shown.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)) {
 			text += run[1];
 		}
 		strings.push(decodeXml(text));
