@@ -136,8 +136,6 @@ const MEASURE_REFUSALS: Readonly<Record<string, string>> = {
 		"The publisher's ratio of the median price of existing dwellings to median gross annual residence-based earnings. A ratio of two medians cannot be rebuilt for other areas, and neither median is held with the sales or workers behind it.",
 	"band-d-council-tax":
 		"An average of the Band D charge in the area. The number of properties it was averaged over is not held.",
-	"house-price-mean":
-		"A mean over the sales in the year. The number of sales is not held.",
 	"mobile-area-coverage":
 		"A percentage of the area's land. The area it is a percentage of is not held beside it.",
 	"pm25-population-weighted":

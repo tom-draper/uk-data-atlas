@@ -104,8 +104,9 @@ export const housePrice = defineDataset<HousePriceDataset>({
 				"Mean house price",
 				"gbp",
 				"mean",
-				"none",
+				"weighted_mean",
 				"Mean price paid for residential property sold in the year.",
+				{ weight: "house-price-sales" },
 			),
 			measure(
 				"house-price-sales",
