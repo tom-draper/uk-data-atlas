@@ -506,4 +506,13 @@ export const MEASURE_UNITS: readonly MeasureUnit[] = [
 		currency: null,
 		symbol: null,
 	},
+	{
+		id: 55,
+		slug: "sales",
+		label: "sales",
+		kind: "count",
+		scale: 1,
+		currency: null,
+		symbol: null,
+	},
 ];

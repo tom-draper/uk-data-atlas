@@ -53,6 +53,10 @@ export const DECLARED_SOURCES = {
 		topic: "prices-and-affordability",
 		folder: "house-price/median-price-by-ward",
 	},
+	"house-price-sales": {
+		topic: "prices-and-affordability",
+		folder: "house-price/sales-by-ward",
+	},
 	"housing-affordability": { topic: "prices-and-affordability" },
 	imd: { topic: "deprivation" },
 	income: { topic: "earnings-and-income" },
@@ -194,6 +198,10 @@ export const DECLARED_DATASET_SOURCES: readonly DatasetSource[] = [
 	],
 	[
 		"housing/prices-and-affordability/house-price/median-price-by-ward",
+		["house-price"],
+	],
+	[
+		"housing/prices-and-affordability/house-price/sales-by-ward",
 		["house-price"],
 	],
 	[

@@ -24,6 +24,7 @@ export const housePrice = defineDataset<HousePriceDataset>({
 			name: "house-price-median",
 			folder: "house-price/median-price-by-ward",
 		},
+		{ name: "house-price-sales", folder: "house-price/sales-by-ward" },
 	],
 	mapName: "House Prices",
 	source: {
@@ -60,8 +61,8 @@ export const housePrice = defineDataset<HousePriceDataset>({
 				["2023"],
 			),
 			code: "wardCode",
-			arrays: ["prices", "meanPrices"],
-			emptyArrays: ["prices", "meanPrices"],
+			arrays: ["prices", "meanPrices", "sales"],
+			emptyArrays: ["prices", "meanPrices", "sales"],
 			relatedRecords: true,
 			sparsePeriods: true,
 			/** A price's key is its index from `priceYearsFrom`. */
@@ -106,11 +107,20 @@ export const housePrice = defineDataset<HousePriceDataset>({
 				"none",
 				"Mean price paid for residential property sold in the year.",
 			),
+			measure(
+				"house-price-sales",
+				"Residential property sales",
+				"sales",
+				"count",
+				"sum",
+				"Number of residential property sales in the year, the sales each mean price is taken over.",
+			),
 		],
 		fields: (_key, header) =>
 			[
 				["prices", "house-price-median"],
 				["meanPrices", "house-price-mean"],
+				["sales", "house-price-sales"],
 			].map(([field, measure]) => ({
 				path: `${field}.{period}`,
 				measure,

@@ -11,7 +11,7 @@
 const YEAR_DATASET_TYPES: ReadonlySet<unknown> = new Set(["house-price"]);
 
 /** The fields of a record that map a year to a price. */
-const YEAR_FIELDS = ["prices", "meanPrices"] as const;
+const YEAR_FIELDS = ["prices", "meanPrices", "sales"] as const;
 
 /** Set on an edition whose year maps are arrays, naming the year at index 0. */
 export const YEARS_FROM_KEY = "priceYearsFrom";

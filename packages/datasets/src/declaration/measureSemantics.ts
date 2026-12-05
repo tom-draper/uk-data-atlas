@@ -155,7 +155,11 @@ const UNIVERSE_MEASURES: Readonly<Record<string, readonly string[]>> = {
 	"residents-16-64": ["claimant-rate"],
 	"residents-16-plus": ["unemployed-people", "unemployed-people-interval"],
 	"economically-active": ["unemployment-rate", "unemployment-rate-interval"],
-	"property-sales": ["house-price-mean", "house-price-median"],
+	"property-sales": [
+		"house-price-mean",
+		"house-price-median",
+		"house-price-sales",
+	],
 	employees: [
 		"ashe-jobs",
 		"gross-annual-pay",
