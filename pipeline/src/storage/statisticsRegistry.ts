@@ -102,15 +102,16 @@ export function registerStatistics(
 		datasetIds.push(datasetId);
 		const context = `dataset ${dataset.slug}`;
 		sources.add(sourceKey(dataset.source), dataset.source);
-		for (const measure of dataset.measures) {
+		for (const measure of dataset.measures)
+			measures.add(measure.slug, measure);
+		// A measure may name one declared after it, such as a mean's weight.
+		for (const measure of dataset.measures)
 			for (const reference of [
 				measure.numerator,
 				measure.denominator,
 				measure.weight,
 			])
 				if (reference !== undefined) measures.id(reference, context);
-			measures.add(measure.slug, measure);
-		}
 		for (const { members: list, ...dimension } of dataset.dimensions ??
 			[]) {
 			const dimensionId = dimensions.add(dimension.slug, dimension);
