@@ -27,7 +27,7 @@ const PARTY_FIELDS: Record<
 
 // The source uses -1 as a "no data" marker in a handful of columns; treat any
 // negative value the same way rather than surfacing an impossible vote count.
-const parseNum = (value: string | undefined): number | null => {
+const parseFigure = (value: string | undefined): number | null => {
 	if (value === undefined) return null;
 	const trimmed = value.trim();
 	if (trimmed === "") return null;
@@ -73,19 +73,19 @@ export const historicalGeneralElectionParts = (
 				...(party ? { members: { "party-group": party } } : {}),
 				value,
 			});
-		add("seats", parseNum(row.seats) ?? 1);
-		add("electorate", parseNum(row.electorate));
+		add("seats", parseFigure(row.seats) ?? 1);
+		add("electorate", parseFigure(row.electorate));
 		for (const [party, fields] of Object.entries(PARTY_FIELDS) as [
 			HistoricalPartyGroup,
 			(typeof PARTY_FIELDS)[HistoricalPartyGroup],
 		][]) {
-			const votes = parseNum(row[fields.votes]);
-			const share = parseNum(row[fields.share]);
+			const votes = parseFigure(row[fields.votes]);
+			const share = parseFigure(row[fields.share]);
 			if (votes !== null) add("party-votes", votes, party);
 			if (share !== null) add("party-vote-share", share * 100, party);
 		}
-		add("valid-votes", parseNum(row.total_votes));
-		const turnout = parseNum(row["turnout "] ?? row.turnout);
+		add("valid-votes", parseFigure(row.total_votes));
+		const turnout = parseFigure(row["turnout "] ?? row.turnout);
 		add("turnout", turnout === null ? null : turnout * 100);
 
 		// A repeated constituency replaces the earlier row.
