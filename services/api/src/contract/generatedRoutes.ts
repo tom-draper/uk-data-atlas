@@ -134,6 +134,7 @@ import {
 	dataCompareContract,
 	dataConvertContract,
 	dataRankingsContract,
+	dataReleasesContract,
 	dataSeriesContract,
 	dataValueContract,
 } from "../data/dataContract";
@@ -144,6 +145,7 @@ import { dataConvertMetadata } from "../data/dataConvertMetadata";
 import { dataObservationsMetadata } from "../data/dataObservationsMetadata";
 import { dataRankingsMetadata } from "../data/dataRankingsMetadata";
 import { dataSeriesMetadata } from "../data/dataSeriesMetadata";
+import { dataReleasesMetadata } from "../data/dataReleasesMetadata";
 import { dataValueMetadata } from "../data/dataValueMetadata";
 import { mapResourcesMetadata } from "../mapResources/mapResourcesMetadata";
 import { mapResourceMetadata } from "../mapResources/mapResourceMetadata";
@@ -454,6 +456,11 @@ export const generatedPaths = async () => {
 			dataConvertContract,
 		],
 		["/data/{measure-id}/series", dataSeriesMetadata, dataSeriesContract],
+		[
+			"/data/{measure-id}/releases",
+			dataReleasesMetadata,
+			dataReleasesContract,
+		],
 		[
 			"/data/{measure-id}/rankings",
 			dataRankingsMetadata,

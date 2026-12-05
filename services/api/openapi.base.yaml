@@ -185,6 +185,7 @@ x-endpoint-chooser:
     start:
       [
         "/data/{measure-id}/series",
+        "/data/{measure-id}/releases",
         "/data/{measure-id}/rankings",
         "/data/{measure-id}/compare",
         "/data/{measure-id}/change",
@@ -387,6 +388,7 @@ paths:
   /data/{measure-id}:
   /data/{measure-id}/convert:
   /data/{measure-id}/series:
+  /data/{measure-id}/releases:
   /data/{measure-id}/rankings:
   /places:
   /postcodes/{postcode}:

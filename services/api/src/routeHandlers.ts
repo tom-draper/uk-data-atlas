@@ -21,6 +21,7 @@ import {
 import { handleCoordinateRoutes } from "./coordinates/coordinateRoutes";
 import { handleDataRoutes } from "./data/dataRoutes";
 import { handleDataSeriesRoutes } from "./data/dataSeriesRoutes";
+import { handleDataReleaseRoutes } from "./data/dataReleaseRoutes";
 import { handleDataRankingRoutes } from "./data/dataRankingRoutes";
 import { handleDataChangeRoutes } from "./data/dataChangeRoutes";
 import { handleDataValueRoutes } from "./data/dataValueRoutes";
@@ -161,6 +162,7 @@ export const bindings = {
 	analysisGeographies: { handle: handleAnalysisGeographyRoutes },
 	data: { handle: handleDataRoutes },
 	dataSeries: { handle: handleDataSeriesRoutes },
+	dataReleases: { handle: handleDataReleaseRoutes },
 	dataRankings: { handle: handleDataRankingRoutes },
 	dataChange: { handle: handleDataChangeRoutes },
 	dataValue: { handle: handleDataValueRoutes },

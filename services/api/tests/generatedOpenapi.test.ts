@@ -81,6 +81,7 @@ test("generated route contracts match the published description", async () => {
 		"/data/{measure-id}",
 		"/data/{measure-id}/convert",
 		"/data/{measure-id}/series",
+		"/data/{measure-id}/releases",
 		"/data/{measure-id}/rankings",
 		"/data/{measure-id}/value",
 		"/data/{measure-id}/change",
