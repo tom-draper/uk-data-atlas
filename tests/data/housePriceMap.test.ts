@@ -70,6 +70,19 @@ describe("aggregateHousePrices", () => {
 		});
 	});
 
+	it("weights each ward's mean by its sales when they are held", () => {
+		const sold = (mean: number, sales: number) =>
+			({
+				prices: { 2023: mean },
+				meanPrices: { 2023: mean },
+				sales: { 2023: sales },
+			}) as never;
+		expect(
+			aggregateHousePrices([sold(200000, 30), sold(400000, 10)])
+				.averageMeanPrice,
+		).toBe(250000);
+	});
+
 	it("reports zero when no ward has a price", () => {
 		expect(aggregateHousePrices([])).toEqual({
 			averagePrice: 0,
