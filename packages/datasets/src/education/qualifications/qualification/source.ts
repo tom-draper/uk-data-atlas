@@ -1,5 +1,6 @@
 import type { DirectPart } from "../../../declaration/statistics.ts";
 import { parseCsv } from "../../../helpers/parseCsv.ts";
+import { pick } from "../../../helpers/pick.ts";
 import { parseNullableInt } from "../../../helpers/parseNumber.ts";
 import { addMergedCountAuthorities } from "../../../data/localAuthority/reorganisations.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
@@ -19,14 +20,6 @@ type QualificationBreakdown = Record<
 	(typeof CATEGORY_MAP)[keyof typeof CATEGORY_MAP] | "total",
 	number
 >;
-
-function pick(row: Record<string, any>, ...keys: string[]): string {
-	for (const k of keys) {
-		const v = row[k];
-		if (v !== undefined && v !== null && v !== "") return String(v).trim();
-	}
-	return "";
-}
 
 const emptyBreakdown = (): QualificationBreakdown => ({
 	noQualifications: 0,

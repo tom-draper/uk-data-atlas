@@ -25,14 +25,6 @@ export const LOCAL_AUTHORITY_CODES: Record<string, string> = {
 	"Merthyr Tydfil": "W06000024",
 };
 
-export function pick(row: Record<string, any>, ...keys: string[]): string {
-	for (const k of keys) {
-		const v = row[k];
-		if (v !== undefined && v !== null && v !== "") return String(v).trim();
-	}
-	return "";
-}
-
 /**
  * The published overall rank and decile, keyed by LSOA code.
  *

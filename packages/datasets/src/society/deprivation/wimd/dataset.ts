@@ -7,8 +7,8 @@ import {
 	publishedWIMDRanks,
 	welshLSOAPopulations,
 	LOCAL_AUTHORITY_CODES,
-	pick,
 } from "./source.ts";
+import { pick } from "../../../helpers/pick.ts";
 import { findHeaderLine, parseCsv } from "../../../helpers/parseCsv.ts";
 import { parseNum } from "../../../helpers/parseNumber.ts";
 import type { DirectRecord } from "../../../declaration/statistics.ts";

@@ -1,6 +1,7 @@
 import type { TravelToWorkBreakdown } from "../../../types/travelToWork.ts";
 import type { DirectPart } from "../../../declaration/statistics.ts";
 import { parseCsv } from "../../../helpers/parseCsv.ts";
+import { pick } from "../../../helpers/pick.ts";
 import { parseNullableInt } from "../../../helpers/parseNumber.ts";
 import { addMergedCountAuthorities } from "../../../data/localAuthority/reorganisations.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
@@ -39,15 +40,6 @@ const emptyBreakdown = (): TravelToWorkBreakdown => ({
 	other: 0,
 	total: 0,
 });
-
-function pick(row: Record<string, unknown>, ...keys: string[]): string {
-	for (const key of keys) {
-		const value = row[key];
-		if (value !== undefined && value !== null && value !== "")
-			return String(value).trim();
-	}
-	return "";
-}
 
 /** Add post-2023 authority records by summing their predecessors. */
 export function addMergedTravelToWorkAuthorities(
