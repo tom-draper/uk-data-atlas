@@ -9,6 +9,7 @@ import type {
 	DirectRecord,
 } from "../../../declaration/statistics.ts";
 import { PARTY_INFO } from "../../parties.ts";
+import { parseNumOrZero } from "../../../helpers/parseNumber.ts";
 import {
 	type ElectionTableSourceConfig,
 	type LeapElectionSourceConfig,
@@ -55,13 +56,6 @@ type SheetRow = ReadonlyMap<number, string>;
 type WardIdentityFields = { code?: string; name: string; ladName: string };
 
 type Candidate = { party: string; votes: number; elected?: boolean };
-
-const parseNumber = (val: string | undefined): number => {
-	if (!val) return 0;
-	const clean = String(val).replace(/,|%/g, "").trim();
-	const num = parseFloat(clean);
-	return isNaN(num) ? 0 : num;
-};
 
 const isWardCode = (code: string) => /^[EW](05|58)\d{6}$/.test(code);
 
@@ -243,7 +237,7 @@ const parseLocalElectionRows = (
 			{
 				name: matchingName(cell(row, candidateSheet.fields.name)),
 				party: cell(row, candidateSheet.fields.party),
-				votes: parseNumber(row[candidateSheet.fields.votes]),
+				votes: parseNumOrZero(row[candidateSheet.fields.votes]),
 			},
 		]);
 	}
@@ -337,8 +331,8 @@ const parseLocalElectionRows = (
 			wardName,
 			ladName,
 			ladCode: cell(row, fields.ladCode) || "Unknown",
-			turnoutPercent: parseNumber(row[fields.turnout]),
-			electorate: parseNumber(row[fields.electorate]),
+			turnoutPercent: parseNumOrZero(row[fields.turnout]),
+			electorate: parseNumOrZero(row[fields.electorate]),
 			totalVotes,
 			partyVotes,
 		};
@@ -399,7 +393,7 @@ export const parseLeapLocalElection = (
 		});
 		ward.candidates.push({
 			party: party?.trim() ?? "",
-			votes: parseNumber(votes),
+			votes: parseNumOrZero(votes),
 			elected: elected === "1",
 		});
 	}
