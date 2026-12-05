@@ -102,16 +102,33 @@ export function registerStatistics(
 		datasetIds.push(datasetId);
 		const context = `dataset ${dataset.slug}`;
 		sources.add(sourceKey(dataset.source), dataset.source);
-		for (const measure of dataset.measures)
-			measures.add(measure.slug, measure);
 		// A measure may name one declared after it, such as a mean's weight.
-		for (const measure of dataset.measures)
-			for (const reference of [
-				measure.numerator,
-				measure.denominator,
-				measure.weight,
-			])
-				if (reference !== undefined) measures.id(reference, context);
+		// Each is added after the measures it names, which the measure
+		// table's foreign keys need.
+		const references = (measure: StatisticsMeasure) =>
+			[measure.numerator, measure.denominator, measure.weight].filter(
+				(reference) => reference !== undefined,
+			);
+		let pending = [...dataset.measures];
+		while (pending.length > 0) {
+			const waiting = new Set(pending.map((measure) => measure.slug));
+			const ready = pending.filter((measure) =>
+				references(measure).every(
+					(reference) =>
+						reference === measure.slug || !waiting.has(reference),
+				),
+			);
+			if (ready.length === 0)
+				throw new Error(
+					`Measures that name each other in ${context}: ${[...waiting].join(", ")}`,
+				);
+			for (const measure of ready) {
+				for (const reference of references(measure))
+					measures.id(reference, context);
+				measures.add(measure.slug, measure);
+			}
+			pending = pending.filter((measure) => !ready.includes(measure));
+		}
 		for (const { members: list, ...dimension } of dataset.dimensions ??
 			[]) {
 			const dimensionId = dimensions.add(dimension.slug, dimension);
