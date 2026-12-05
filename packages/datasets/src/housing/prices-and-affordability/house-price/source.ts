@@ -15,6 +15,10 @@ const MEAN_PRICE_PATH = sourceDir(
 	"house-price-mean",
 	"hpssadataset38meanpricepaidbyward.zip",
 );
+const SALES_PATH = sourceDir(
+	"house-price-sales",
+	"hpssadataset36numberofresidentialpropertysalesbyward.zip",
+);
 
 type XlsSheetRowReader = (
 	path: string,
@@ -125,8 +129,9 @@ const priceValues = (measure: string, prices: Record<number, number>) =>
 	}));
 
 /**
- * Median and mean house prices paid in each ward of England and Wales, for
- * every year of the final ONS ward edition. Salford's wards move onto their
+ * Median and mean house prices paid in each ward of England and Wales, and the
+ * number of sales each mean was taken over, for every year of the final ONS
+ * ward edition. Salford's wards move onto their
  * 2021 codes and keep the code they were published under as a parent.
  */
 export async function housePriceStatisticsParts(
@@ -134,6 +139,7 @@ export async function housePriceStatisticsParts(
 ): Promise<DirectPart[]> {
 	const medianByWard: Record<string, PriceRow> = {};
 	const meanByWard: Record<string, PriceRow> = {};
+	const salesByWard: Record<string, PriceRow> = {};
 	await Promise.all([
 		readPriceRows(
 			readRows,
@@ -151,6 +157,10 @@ export async function housePriceStatisticsParts(
 				if (price) meanByWard[price.wardCode] = price;
 			},
 		),
+		readPriceRows(readRows, SALES_PATH, (row, headers, priceColumns) => {
+			const sales = priceRow(row, headers, priceColumns);
+			if (sales) salesByWard[sales.wardCode] = sales;
+		}),
 	]);
 
 	const records: DirectRecord[] = [];
@@ -176,6 +186,10 @@ export async function housePriceStatisticsParts(
 				...priceValues(
 					"house-price-mean",
 					meanByWard[wardCode]?.prices ?? {},
+				),
+				...priceValues(
+					"house-price-sales",
+					salesByWard[wardCode]?.prices ?? {},
 				),
 			],
 		});

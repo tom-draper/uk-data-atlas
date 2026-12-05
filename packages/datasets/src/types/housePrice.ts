@@ -15,6 +15,11 @@ export interface HousePriceWardData {
 	prices: Record<number, number>;
 	/** Mean price paid, by calendar year. */
 	meanPrices: Record<number, number>;
+	/**
+	 * Residential sales, by calendar year: the count each mean price was
+	 * taken over. Absent from editions compiled before it was read.
+	 */
+	sales?: Record<number, number>;
 }
 
 export type HousePriceYear = 2023;
