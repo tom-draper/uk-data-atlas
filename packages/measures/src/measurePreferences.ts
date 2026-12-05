@@ -313,6 +313,12 @@ export const MEASURE_PREFERENCES: Readonly<Record<string, MeasurePreference>> =
 			},
 			apiDefaultMembers: { "highest-qualification": "total" },
 		},
+		"people-in-employment": {
+			datasets: {
+				order: ["travel-to-work", "census-2021-ts061"],
+				reason: `Both are census table TS061. travel-to-work is published by local authority and is the dataset the API already serves, and census-2021-ts061 is the same table by small area. ${CENSUS_DISCLOSURE}`,
+			},
+		},
 		households: {
 			datasets: {
 				order: [
