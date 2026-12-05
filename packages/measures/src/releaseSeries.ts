@@ -180,7 +180,7 @@ export const convertedReleases = (database: SqlReader) =>
 			release: String(row.release),
 		}));
 
-type SeriesRow = {
+export type SeriesRow = {
 	id: number;
 	key: string;
 	releaseId: number;
@@ -232,7 +232,8 @@ const publishedOf = (database: SqlReader, part: ReleaseSeriesPart) => {
 };
 
 const publishedCache = new WeakMap<object, Map<string, SeriesRow[]>>();
-const cachedPublishedOf = (
+/** The published series a part names, cached for the database generation. */
+export const cachedPublishedOf = (
 	database: SqlReader,
 	cacheKey: object | undefined,
 	part: ReleaseSeriesPart,
@@ -259,7 +260,7 @@ const cachedPublishedOf = (
 
 type PeriodMetadata = { label: string; start: string };
 const periodMetadataCache = new WeakMap<object, Map<number, PeriodMetadata>>();
-const periodMetadataOf = (
+export const periodMetadataOf = (
 	database: SqlReader,
 	cacheKey: object | undefined,
 ) => {
@@ -302,7 +303,11 @@ const num = (value: SQLOutputValue) => (value === null ? null : Number(value));
  * database handle's generation.
  */
 const periodCache = new WeakMap<object, Map<number, number[]>>();
-const periodsOf = (database: SqlReader, cacheKey: object, series: number) => {
+export const periodsOf = (
+	database: SqlReader,
+	cacheKey: object,
+	series: number,
+) => {
 	let cache = periodCache.get(cacheKey);
 	if (!cache) periodCache.set(cacheKey, (cache = new Map()));
 	let periods = cache.get(series);
@@ -318,6 +323,102 @@ const periodsOf = (database: SqlReader, cacheKey: object, series: number) => {
 	return periods;
 };
 
+type Row = Record<string, SQLOutputValue>;
+
+/**
+ * Where the reads below get a series' rows. Each lookup that does not depend
+ * on the area is kept for the life of the source. `wholeRelease` reads each
+ * series' rows for every area at once, for a caller that will ask for every
+ * area of a release, rather than one query per series per area.
+ */
+export type SeriesRows = {
+	observations: (series: number, area: number) => Row[];
+	estimates: (series: number, area: number) => Row[];
+	gaps: (series: number, area: number) => Row[];
+	convertedId: (key: string, release: number) => number | undefined;
+	skips: (series: number, target: number) => Row[];
+	totals: (target: number, part: number) => Row[];
+	conversion: (series: number) => ConversionRow;
+};
+
+const memo = <T>(read: (...key: Array<string | number>) => T) => {
+	const held = new Map<string, T>();
+	return (...key: Array<string | number>) => {
+		const name = key.join("|");
+		if (!held.has(name)) held.set(name, read(...key));
+		return held.get(name)!;
+	};
+};
+
+export const seriesRows = (
+	database: SqlReader,
+	wholeRelease = false,
+): SeriesRows => {
+	const byArea = (sql: string) => {
+		const one = database.prepare(`${sql} AND area_version_id = ?`);
+		if (!wholeRelease)
+			return (series: number, area: number) => one.all(series, area);
+		const all = database.prepare(sql);
+		const loaded = new Map<number, Map<number, Row[]>>();
+		return (series: number, area: number) => {
+			let areas = loaded.get(series);
+			if (!areas) {
+				loaded.set(series, (areas = new Map()));
+				for (const row of all.all(series)) {
+					const id = Number(row.area);
+					const list = areas.get(id);
+					if (list) list.push(row);
+					else areas.set(id, [row]);
+				}
+			}
+			return areas.get(area) ?? [];
+		};
+	};
+	const converted = database.prepare(
+		"SELECT id FROM series WHERE key = ? AND method = 'converted' AND release_id = ?",
+	);
+	const skips = database.prepare(
+		`SELECT k.reason, mc.reason AS note FROM conversion_skip k
+		JOIN series s ON s.dataset_id = k.dataset_id AND s.measure_id = k.measure_id
+			AND s.release_id = k.source_release_id AND s.method = 'published'
+		LEFT JOIN measure_conversion mc ON mc.measure_id = k.measure_id AND k.reason = 'refused-measure'
+		WHERE s.id = ? AND k.target_release_id = ? ORDER BY k.reason`,
+	);
+	const totals = database.prepare(
+		`SELECT s.id, group_concat(si.input_series_id) AS inputs FROM series s
+		JOIN series_input si ON si.series_id = s.id AND si.role = 'value'
+		WHERE s.method = 'converted' AND s.release_id = ?
+			AND s.id IN (SELECT series_id FROM series_input WHERE input_series_id = ? AND role = 'value')
+		GROUP BY s.id HAVING count(*) > 1`,
+	);
+	return {
+		observations: byArea(
+			`SELECT o.area_version_id AS area, o.period_id AS period, o.value, st.slug AS status, o.lower, o.upper
+			FROM observation o JOIN status st ON st.id = o.status_id
+			WHERE o.series_id = ?`,
+		),
+		estimates: byArea(
+			"SELECT area_version_id AS area, period_id AS period, estimated_share AS share FROM series_estimate WHERE series_id = ?",
+		),
+		gaps: byArea(
+			"SELECT area_version_id AS area, period_id AS period, reason FROM series_gap WHERE series_id = ?",
+		),
+		convertedId: memo((key, release) => {
+			const row = converted.get(key, release);
+			return row ? Number(row.id) : undefined;
+		}) as SeriesRows["convertedId"],
+		skips: memo((series, target) =>
+			skips.all(series, target),
+		) as SeriesRows["skips"],
+		totals: memo((target, part) =>
+			totals.all(target, part),
+		) as SeriesRows["totals"],
+		conversion: memo((series) =>
+			conversionOf(database, Number(series)),
+		) as SeriesRows["conversion"],
+	};
+};
+
 type Quantity = {
 	/** By period, then by part signature. */
 	cells: Map<number, Map<string, Cell>>;
@@ -331,6 +432,7 @@ const readQuantity = (
 	parts: ReleaseSeriesPart[],
 	target: { id: number; key: string },
 	area: number,
+	rows: SeriesRows,
 ): Quantity => {
 	const seen = new Set<number>();
 	const published: SeriesRow[] = [];
@@ -359,31 +461,10 @@ const readQuantity = (
 		if (cell.kind === "value") return void held.set(signature, cell);
 		current.sources.push(...cell.sources);
 	};
-	const observations = database.prepare(
-		`SELECT o.period_id AS period, o.value, st.slug AS status, o.lower, o.upper
-		FROM observation o JOIN status st ON st.id = o.status_id
-		WHERE o.series_id = ? AND o.area_version_id = ?`,
-	);
-	const estimates = database.prepare(
-		"SELECT period_id AS period, estimated_share AS share FROM series_estimate WHERE series_id = ? AND area_version_id = ?",
-	);
-	const gaps = database.prepare(
-		"SELECT period_id AS period, reason FROM series_gap WHERE series_id = ? AND area_version_id = ?",
-	);
-	const convertedSeries = database.prepare(
-		"SELECT id FROM series WHERE key = ? AND method = 'converted' AND release_id = ?",
-	);
-	const skips = database.prepare(
-		`SELECT k.reason, mc.reason AS note FROM conversion_skip k
-		JOIN series s ON s.dataset_id = k.dataset_id AND s.measure_id = k.measure_id
-			AND s.release_id = k.source_release_id AND s.method = 'published'
-		LEFT JOIN measure_conversion mc ON mc.measure_id = k.measure_id AND k.reason = 'refused-measure'
-		WHERE s.id = ? AND k.target_release_id = ? ORDER BY k.reason`,
-	);
 	const converted = new Set<number>();
 	for (const series of published) {
 		if (series.releaseId === target.id) {
-			for (const row of observations.all(series.id, area)) {
+			for (const row of rows.observations(series.id, area)) {
 				const value = num(row.value);
 				if (value === null) continue;
 				put(Number(row.period), series.signature, {
@@ -398,20 +479,20 @@ const readQuantity = (
 			}
 			continue;
 		}
-		const made = convertedSeries.get(
+		const made = rows.convertedId(
 			`${series.key}~converted:${target.key}`,
 			target.id,
 		);
 		const reached = new Set<number>();
 		if (made) {
-			const id = Number(made.id);
+			const id = made;
 			converted.add(id);
 			const shares = new Map(
-				estimates
-					.all(id, area)
+				rows
+					.estimates(id, area)
 					.map((row) => [Number(row.period), Number(row.share)]),
 			);
-			for (const row of observations.all(id, area)) {
+			for (const row of rows.observations(id, area)) {
 				const value = num(row.value);
 				if (value === null) continue;
 				const period = Number(row.period);
@@ -428,7 +509,7 @@ const readQuantity = (
 					converted: id,
 				});
 			}
-			for (const row of gaps.all(id, area)) {
+			for (const row of rows.gaps(id, area)) {
 				const period = Number(row.period);
 				reached.add(period);
 				put(period, series.signature, {
@@ -456,9 +537,9 @@ const readQuantity = (
 		const why = made
 			? [{ release: series.release, reason: "no-source-value" }]
 			: (() => {
-					const rows = skips.all(series.id, target.id);
-					return rows.length > 0
-						? rows.map((row) => ({
+					const skipped = rows.skips(series.id, target.id);
+					return skipped.length > 0
+						? skipped.map((row) => ({
 								release: series.release,
 								reason: String(row.reason),
 								...(row.note === null
@@ -474,7 +555,7 @@ const readQuantity = (
 			});
 	}
 	if (parts.some((part) => (part.sum ?? []).length > 0))
-		readTotals(database, published, target, area, cells, converted);
+		readTotals(rows, published, target, area, cells, converted);
 	return { cells, converted };
 };
 
@@ -486,7 +567,7 @@ const readQuantity = (
  * a total of other members never stands in. A native value is never replaced.
  */
 const readTotals = (
-	database: SqlReader,
+	rows: SeriesRows,
 	published: readonly SeriesRow[],
 	target: { id: number; key: string },
 	area: number,
@@ -500,28 +581,10 @@ const readTotals = (
 				...(byRelease.get(series.releaseId) ?? []),
 				series,
 			]);
-	const totalsOf = database.prepare(
-		`SELECT s.id, group_concat(si.input_series_id) AS inputs FROM series s
-		JOIN series_input si ON si.series_id = s.id AND si.role = 'value'
-		WHERE s.method = 'converted' AND s.release_id = ?
-			AND s.id IN (SELECT series_id FROM series_input WHERE input_series_id = ? AND role = 'value')
-		GROUP BY s.id HAVING count(*) > 1`,
-	);
-	const observations = database.prepare(
-		`SELECT o.period_id AS period, o.value, st.slug AS status, o.lower, o.upper,
-			e.estimated_share AS share
-		FROM observation o JOIN status st ON st.id = o.status_id
-		LEFT JOIN series_estimate e ON e.series_id = o.series_id
-			AND e.area_version_id = o.area_version_id AND e.period_id = o.period_id
-		WHERE o.series_id = ? AND o.area_version_id = ?`,
-	);
-	const gaps = database.prepare(
-		"SELECT period_id AS period, reason FROM series_gap WHERE series_id = ? AND area_version_id = ?",
-	);
 	for (const parts of byRelease.values()) {
 		const ids = new Set(parts.map((series) => series.id));
-		const total = totalsOf
-			.all(target.id, parts[0]!.id)
+		const total = rows
+			.totals(target.id, parts[0]!.id)
 			.map((row) => ({
 				id: Number(row.id),
 				inputs: String(row.inputs).split(",").map(Number),
@@ -539,7 +602,12 @@ const readTotals = (
 			if (cell.kind === "value") converted.add(total.id);
 		};
 		const release = parts[0]!.release;
-		for (const row of observations.all(total.id, area)) {
+		const shares = new Map(
+			rows
+				.estimates(total.id, area)
+				.map((row) => [Number(row.period), Number(row.share)]),
+		);
+		for (const row of rows.observations(total.id, area)) {
 			const value = num(row.value);
 			if (value === null) continue;
 			fill(Number(row.period), {
@@ -549,11 +617,12 @@ const readTotals = (
 				lower: num(row.lower),
 				upper: num(row.upper),
 				method: row.status === "estimated" ? "weighted" : "exact",
-				estimated: Number(row.share ?? 0) * Math.abs(value),
+				estimated:
+					(shares.get(Number(row.period)) ?? 0) * Math.abs(value),
 				converted: total.id,
 			});
 		}
-		for (const row of gaps.all(total.id, area))
+		for (const row of rows.gaps(total.id, area))
 			fill(Number(row.period), {
 				kind: "gap",
 				sources: [
@@ -702,6 +771,7 @@ export const readReleaseSeries = (
 	areaCode: string,
 	periodLabel: (stored: string) => string = (stored) => stored,
 	cacheKey?: object,
+	rows: SeriesRows = seriesRows(database),
 ): ReleaseSeries | undefined => {
 	const release = database
 		.prepare(
@@ -728,6 +798,7 @@ export const readReleaseSeries = (
 		spec.parts,
 		targetRelease,
 		area,
+		rows,
 	);
 	const denominator = spec.ratio
 		? readQuantity(
@@ -736,15 +807,11 @@ export const readReleaseSeries = (
 				spec.ratio.parts,
 				targetRelease,
 				area,
+				rows,
 			)
 		: undefined;
 
-	const conversions = new Map<number, ConversionRow>();
-	const conversion = (id: number) => {
-		let held = conversions.get(id);
-		if (!held) conversions.set(id, (held = conversionOf(database, id)));
-		return held;
-	};
+	const conversion = rows.conversion;
 	const onSource = database.prepare(
 		"SELECT 1 FROM area_version WHERE area_id = ? AND release_id = ?",
 	);
