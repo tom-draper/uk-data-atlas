@@ -11,28 +11,3 @@ export const LGD_CODES: Record<string, string> = {
 	"Newry, Mourne and Down": "N09000010",
 	"Ards and North Down": "N09000011",
 };
-
-export function pick(row: Record<string, any>, ...keys: string[]): string {
-	for (const k of keys) {
-		const v = row[k];
-		if (v !== undefined && v !== null && v !== "") return String(v).trim();
-	}
-	return "";
-}
-
-export function pickBySubstring(
-	row: Record<string, any>,
-	substring: string,
-): string {
-	for (const [k, v] of Object.entries(row)) {
-		if (
-			k.replace(/\s+/g, " ").includes(substring) &&
-			v !== undefined &&
-			v !== null &&
-			v !== ""
-		) {
-			return String(v).trim();
-		}
-	}
-	return "";
-}
