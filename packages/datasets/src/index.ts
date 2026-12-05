@@ -216,7 +216,6 @@ export * from "./types/unemployment.ts";
 export * from "./types/wimd.ts";
 export type { BoundaryType } from "./types/boundaries.ts";
 export { outerRings } from "./types/geometry.ts";
-export { outerRings as gazetteerOuterRings } from "./data/gazetteer/geometry.ts";
 
 export * from "./economy/economic-output/regional-gdp/statistics.ts";
 
