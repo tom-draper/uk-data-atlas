@@ -12,7 +12,8 @@ Written 2026-09-29, after putting a set of everyday questions to a local build
 of the API (see [What we tested](#what-we-tested)). Implementation status reviewed
 on 2026-10-20 against the source, tests and a fresh compiled archive, and the
 [Foundations](#foundations) and [Making it easy to reach](#making-it-easy-to-reach)
-lists on 2026-11-29.
+lists on 2026-11-29. The question bank, archive figures and archive gaps were
+re-checked on 2026-12-06 against the 2026-12-04 build.
 
 ## Mission
 
@@ -52,9 +53,13 @@ map tiles.
 **No big gaps means:**
 
 - Every compiled release can be downloaded whole, as GeoJSON and GeoParquet,
-  from one obvious URL. The current build publishes all 104 releases whole.
-- Every release has map tiles (PMTiles). The current build tiles 100 releases;
-  four others have full-detail downloads but fail the topology check.
+  from one obvious URL. The current build holds 119 releases and publishes
+  107 of them whole. The other 12 have no geometry: names-and-codes releases,
+  the planned 2027 Surrey councils and the postcode district and sector
+  releases.
+- Every release has map tiles (PMTiles). The current build tiles 104
+  releases; three others have full-detail downloads but fail the topology
+  check.
 - The archive holds every release ONS (and NISRA, Scottish Government, OS)
   publishes for the core administrative and statistical geographies, not only
   the latest. See [Archive gaps](#archive-gaps).
@@ -119,27 +124,27 @@ fix what's broken, convert it to where you need it, and put it on a map.
 
 These are the acceptance tests. A pillar is done when its questions are
 answered in one or two obvious requests, without reading the README. Add
-questions as they occur to us. Status is from the local run on 2026-09-29,
-updated against a local build on 2026-09-30. Later implementation findings are
-identified below; they do not represent a fresh run of every original question.
+questions as they occur to us. Status is from a re-run on 2026-12-06 against
+the 2026-12-04 build.
 
-| Question                                               | Status         | Notes                                                                                                                                                                                                              |
-| ------------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| What's the population of North Wales?                  | ✅ one request | `/data/population/value?place=north wales` gives 697,115 (2024) and lists the other "North Wales" places it could have meant.                                                                                      |
-| Which measures are about house prices?                 | ✅ one request | `/measures?q=house prices` finds `house-price-median`, and `house-prices` is accepted wherever the id is. `q=deprivation` lists all four national indices rather than choosing one.                                |
-| I have 100 LAD codes; which boundary set are they?     | ✅ one request | `/areas:validate` ranks releases, and 2019-12 matches all 100. The codes can be POSTed as CSV or JSON, and releases that match equally well are named in `likely.tiedWith`.                                        |
-| What replaced Allerdale?                               | ✅             | `history` gives Cumberland (E06000063), April 2023.                                                                                                                                                                |
-| Which wards are in Manchester?                         | ✅             | `children`.                                                                                                                                                                                                        |
-| What's at this postcode?                               | ✅             | `/postcodes/{postcode}`, or `/areas:contains?postcode=` for the geographies you name.                                                                                                                              |
-| What's the history of Lancashire?                      | ⚠️ partial     | Ceremonial and historic definitions, dated membership, alternative definitions and membership comparisons are implemented. Earlier boundary vintages and legally dated reorganisation events remain separate work. |
-| Give me all 2019 ward boundaries as one file           | ✅ one request | `/boundary-releases/ward/2019-12-uk-bgc` links GeoJSON, GeoParquet and PMTiles. All 104 releases download whole; four that are not coverages have no tiles and download at full detail only.                       |
-| Map my CSV of 2019 ward values                         | ✅ one request | `POST /boundary-releases/ward/2019-12-uk-bgc:join` with the CSV returns a join table, the unjoined rows with reasons, and the tiles to draw it on.                                                                 |
-| Convert my 2019 ward counts to 2024 constituencies     | ⚠️             | Supplied counts can be POSTed to a named crosswalk. This particular ward-to-constituency request still depends on a published crosswalk for the exact releases.                                                    |
-| What is Labour's vote share in Holborn and St Pancras? | ✅ one request | `/data/party-vote-share/value?place=constituency/E14001290&party=lab`. `/measures?q=Labour vote share` finds the measure and names `party=lab` in `matchedMembers`.                                                |
-| Every crime type for a place                           | ✅ one request | `/data/recorded-crimes/value?place=...&offence=*` answers all 23 offence groups as `breakdown`; with no `offence`, the total, stated in `defaults`.                                                                |
-| Ethnic groups in an LSOA                               | ✅ one request | `/data/usual-residents/value?place=lsoa/E01000001&ethnic-group=*`. Census tables are perturbed separately, so the groups need not add to the published total exactly.                                              |
-| Does `crime-burglary` still work?                      | ❌             | Retired ids, in a path or a `measure` query parameter, return a 404 naming the canonical measure and members.                                                                                                      |
-| What were the boundaries of X in 2005?                 | ❌             | Nothing earlier than 2008 for LADs, 2011 for wards, 2015 for constituencies.                                                                                                                                       |
+| Question                                               | Status         | Notes                                                                                                                                                                                                               |
+| ------------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What's the population of North Wales?                  | ✅ one request | `/data/population/value?place=north wales` gives 697,115 (2024) and lists the other "North Wales" places it could have meant.                                                                                       |
+| Which measures are about house prices?                 | ✅ one request | `/measures?q=house prices` finds `house-price-median`, and `house-prices` is accepted wherever the id is. `q=deprivation` lists all four national indices rather than choosing one.                                 |
+| I have 100 LAD codes; which boundary set are they?     | ✅ one request | `/areas:validate` ranks releases, and 2019-12 matches all 100. The codes can be POSTed as CSV or JSON, and releases that match equally well are named in `likely.tiedWith`.                                         |
+| What replaced Allerdale?                               | ❌ regressed   | `history` should give Cumberland (E06000063), April 2023. On the 2026-12-04 build every `history` request tried (Allerdale, Cumberland, a ward) ran about a minute and exhausted the 2 GB heap, killing the server. |
+| Which wards are in Manchester?                         | ✅             | `children`.                                                                                                                                                                                                         |
+| What's at this postcode?                               | ✅             | `/postcodes/{postcode}`, or `/areas:contains?postcode=` for the geographies you name.                                                                                                                               |
+| What's the history of Lancashire?                      | ⚠️ partial     | Ceremonial and historic definitions, dated membership, alternative definitions and membership comparisons are implemented. Earlier boundary vintages and legally dated reorganisation events remain separate work.  |
+| Give me all 2019 ward boundaries as one file           | ✅ one request | `/boundary-releases/ward/2019-12-uk-bgc` links GeoJSON, GeoParquet and PMTiles. 107 of 119 releases download whole; three that are not coverages have no tiles and download at full detail only.                    |
+| Map my CSV of 2019 ward values                         | ✅ one request | `POST /boundary-releases/ward/2019-12-uk-bgc:join` with the CSV returns a join table, the unjoined rows with reasons, and the tiles to draw it on.                                                                  |
+| Convert my 2019 ward counts to 2024 constituencies     | ✅ one request | `POST /crosswalks/ward-2019-12-uk-bgc-to-constituency-2024-07-uk-bgc-postcode-overlap:convert?semantics=count` with the CSV. `GET /crosswalks` lists a best-fit and a postcode-overlap crosswalk for each pair.     |
+| What is Labour's vote share in Holborn and St Pancras? | ✅ one request | `/data/party-vote-share/value?place=constituency/E14001290&party=lab`. `/measures?q=Labour vote share` finds the measure and names `party=lab` in `matchedMembers`.                                                 |
+| Every crime type for a place                           | ✅ one request | `/data/recorded-crimes/value?place=manchester&offence=*` answers all 23 offence groups as `breakdown`. A local-authority code is refused with a reason, since recorded crime is published for other areas.          |
+| Ethnic groups in an LSOA                               | ✅ one request | `/data/usual-residents/value?place=lsoa/E01000001&ethnic-group=*`. Census tables are perturbed separately, so the groups need not add to the published total exactly.                                               |
+| Does `crime-burglary` still work?                      | ❌ by design   | Retired ids are a plain 404 `not_found` (UX rule 4). `recorded-crimes` with `offence=burglary` replaces it.                                                                                                         |
+| What were the boundaries of X in 2005?                 | ❌             | Nothing earlier than 2008 for LADs, 2011 for wards, 2015 for constituencies. Constituencies from 1918 to 2005 are held as names and codes, without geometry.                                                        |
+| Population of Cumberland since 2011 on today's map     | ✅ one request | `/data/population/series?place=cumberland&on=localAuthority/2026-05-uk-bgc` gives 2011 to 2024, every period rebuilt exactly from the predecessor councils.                                                         |
 
 ## UX rules
 
@@ -255,13 +260,17 @@ already supports.
 
 ### Now: close the gaps that block the mission
 
-1. **Close the remaining delivery gaps.** All 104 boundary releases have
-   whole-release downloads. Four releases fail
-   the shared-edge topology check: `dataZone/2022-sc-bfc`, `dataZone/2021-ni`,
-   `lsoa/2001-12-ew-bgc` and `ward/2017-12-gb-bgc`. Their full-detail downloads
-   remain available. Investigate the affected geometry before replacing it.
-   `lsoa/2001-12-ew-bgc-v2` replaces the thinned 2001 LSOA release and is
-   tiled; the thinned snapshot stays held unchanged.
+1. **Close the remaining delivery gaps.** Every boundary release with
+   geometry has a whole-release download. Three releases fail the
+   shared-edge topology check: `dataZone/2022-sc-bfc`, `dataZone/2021-ni` and
+   `outputArea/2001-12-ew-bgc`. Their full-detail downloads remain available.
+   Investigate the affected geometry before replacing it.
+   `lsoa/2001-12-ew-bgc` and `ward/2017-12-gb-bgc` are tiled with their
+   known count of over-shared edges (91 and 3), each drawn as an arc every
+   area on it shares (`pipeline/src/geographies/nonCoverageReleases.ts`). A
+   source that gains or loses one fails the build.
+   `lsoa/2001-12-ew-bgc-v2` replaces the thinned 2001 LSOA release; the
+   thinned snapshot stays held unchanged.
 2. **Complete the missing relationships.** The published Northern Irish
    data-zone membership adapter relates the district field to the held 2025
    local-authority release. The candidate inventory still identifies DEA and
@@ -289,13 +298,15 @@ tiled. It carries the old release's continuity to 2011 LSOAs and best fit to
 it. The thinned release is deprecated, with `lsoa/2001-12-ew-bgc-v2` named as
 its replacement; it has no sunset date yet, so it is not scheduled for removal.
 
-The other three delivery failures involve source defects. The 2017 wards
-contain small polygon parts inside neighbouring wards. Northern Irish 2021
+The remaining delivery failures involve source defects. Northern Irish 2021
 data zones have tiny overlapping parts at three junctions. Scottish 2022
 data zones contain near-spikes, which become exact shared edges after
-reprojection rounding. Keep these releases downloads-only until a reviewed
-source revision or explicit correction resolves the defects. Do not silently
-snap, discard, or repair their coordinates to make tiles pass.
+reprojection rounding. The 2001 output areas have one edge on more than two
+areas. Keep these releases downloads-only until a reviewed source revision,
+an explicit correction or a pinned over-shared edge count resolves them. Do
+not silently snap, discard, or repair their coordinates to make tiles pass.
+The 2017 wards, which contain small polygon parts inside neighbouring wards,
+are tiled that way.
 
 The Scottish Government's statistics.gov.scot records relate all 7,392 held
 2022 data zones to December 2024 council areas as clean containment, with a
@@ -324,11 +335,13 @@ compiles them without repairing coordinates, and `include=metrics` and geometry
 responses expose them in source provenance. Reports identify invalid geometry
 and areas not checked, including those above the validator's position limit.
 They do not certify that a release is a valid cross-area coverage. The fresh
-build holds compiled stores for all 104 releases; its archive audit still lists
-the four delivery gaps and two relationship gaps above.
+build's archive audit lists the three downloads-only releases above and 12
+without geometry. Its relationship gaps are `dataZone/2001-sc-bfc` and the
+eight historical constituency releases, which no published crosswalk
+references yet.
 
-Completed since the original question bank: whole-release downloads for all
-104 releases, map tiles for 100, measure discovery by name and alias, request
+Completed since the original question bank: whole-release downloads for every
+release with geometry, map tiles for 104, measure discovery by name and alias, request
 bodies and downloadable match reports, matching with parent hints, and `:join`
 for supplied data. `POST /crosswalks/{crosswalk-id}:convert?semantics=count`
 converts supplied counts with explicit weighting opt-in and coverage. Ceremonial
@@ -455,29 +468,34 @@ until a real user asks.
 
 ## Archive gaps
 
-The compiled archive holds 104 releases across 33 geographies. Many
+The compiled archive holds 119 releases across 36 geographies (2026-12-04
+build). Many
 geographies have only one release, so they can't answer anything historical.
 
-| Geography                                                        | Releases held                      | Gap                                                  |
-| ---------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------- |
-| Local authority                                                  | 19 (2008–2026)                     | Pre-2008, including the 1990s unitary changes        |
-| Ward                                                             | 17 (2011–2026)                     | Pre-2011                                             |
-| Westminster constituency                                         | 9 (2015–2024)                      | 2010 and earlier                                     |
-| Parish                                                           | 7 (2019–2026)                      | Pre-2019                                             |
-| Country                                                          | 6 (2020–2025)                      | Earlier releases                                     |
-| LSOA                                                             | 5 (2001, 2011, 2021)               | —                                                    |
-| MSOA                                                             | 3 (2001, 2011, 2021)               | —                                                    |
-| Output area                                                      | 3 (2001, 2011, 2021)               | —                                                    |
-| Region                                                           | 1 (2025)                           | Every earlier release                                |
-| County and unitary authority                                     | 1 (2025)                           | Every earlier release; the 2009 and 2019–23 changes  |
-| Combined authority                                               | 1 (2025)                           | Earlier releases                                     |
-| Police force area, fire and rescue, community safety partnership | 1 each                             | Earlier releases                                     |
-| Integrated care board                                            | 1 (2026)                           | 2022–2025, and CCGs/STPs before them                 |
-| Senedd constituency                                              | 2 (2022, 2026)                     | —                                                    |
-| Ceremonial county                                                | Sourced named locations            | Historical boundary releases and legal change events |
-| Historic county                                                  | Sourced circa-1888 named locations | Historical boundary releases and legal change events |
-| Built-up areas                                                   | none                               | 2022                                                 |
-| National Landscapes (AONBs)                                      | none                               | Current                                              |
+| Geography                                                        | Releases held                          | Gap                                                  |
+| ---------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------- |
+| Local authority                                                  | 19 (2008–2026), and planned 2027       | Pre-2008, including the 1990s unitary changes        |
+| Ward                                                             | 17 (2011–2026)                         | Pre-2011                                             |
+| Westminster constituency                                         | 9 (2015–2024)                          | 2010 and earlier (1918–2005 held as names only)      |
+| Parish                                                           | 7 (2019–2026)                          | Pre-2019                                             |
+| Country                                                          | 6 (2020–2025)                          | Earlier releases                                     |
+| LSOA                                                             | 5 (2001, 2011, 2021)                   | —                                                    |
+| MSOA                                                             | 3 (2001, 2011, 2021)                   | —                                                    |
+| Output area                                                      | 3 (2001, 2011, 2021)                   | —                                                    |
+| Region                                                           | 1 (2025)                               | Every earlier release                                |
+| County and unitary authority                                     | 1 (2025)                               | Every earlier release; the 2009 and 2019–23 changes  |
+| Combined authority                                               | 1 (2025)                               | Earlier releases                                     |
+| Police force area, fire and rescue, community safety partnership | 1 each                                 | Earlier releases                                     |
+| Integrated care board                                            | 2 (2023, 2026)                         | Other releases since 2022, and CCGs/STPs before them |
+| ITL1, ITL2, ITL3                                                 | 2 each (2021, 2025)                    | —                                                    |
+| Data zone                                                        | 4 (Scotland 2001, 2011, 2022; NI 2021) | —                                                    |
+| County electoral division                                        | 3 (2017 names only, 2023, 2025)        | 2017 geometry                                        |
+| Postcode district and sector                                     | 1 each (2026-08, no geometry)          | Geometry                                             |
+| Senedd constituency                                              | 2 (2022, 2026)                         | —                                                    |
+| Ceremonial county                                                | Sourced named locations                | Historical boundary releases and legal change events |
+| Historic county                                                  | Sourced circa-1888 named locations     | Historical boundary releases and legal change events |
+| Built-up areas                                                   | none                                   | 2022                                                 |
+| National Landscapes (AONBs)                                      | none                                   | Current                                              |
 
 Grow this table as a checklist: a row is done when every published release is
 compiled, related to its neighbours in time, and downloadable whole.
@@ -488,4 +506,5 @@ On 2026-09-29, a fresh local build (`services/api/public`) was served and asked 
 question bank above as a first-time user would, starting from `/places` and
 `/measures` and without the README. The results are the statuses in the
 [question bank](#question-bank). Re-run it after each priority lands, and
-update the statuses here.
+update the statuses here. It was last re-run on 2026-12-06 against the
+2026-12-04 build, served with `pnpm --dir services/api start:dev`.
