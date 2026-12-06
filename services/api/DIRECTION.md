@@ -153,9 +153,10 @@ identified below; they do not represent a fresh run of every original question.
 2. **One question, one request.** If a common question needs three calls and
    an id looked up from a fourth, add a front-door route, a default or an
    alias rather than documenting the dance.
-3. **A small front door.** About twenty routes should answer most questions
-   (see below). Everything else is either folded into those as an option, or
-   kept as an advanced or transparency route, clearly labelled.
+3. **No endpoint without a reason.** Add a route only for a question no
+   existing route can answer with a parameter, a default or an `include=`
+   option. The number of routes is not a target. A route nothing uses, or
+   one that repeats another, is folded in or marked experimental.
 4. **One vocabulary.** Pick one word for each concept and use it everywhere:
    `geography`, `release` (or `date` to let the API pick), `place` for
    anything a person might type, `period` for observation time. Done for
@@ -184,9 +185,9 @@ identified below; they do not represent a fresh run of every original question.
    Serve them as documents linked from the resources they describe, not as a
    parallel set of query routes.
 
-## Surface: 71 paths to a front door
+## Surface
 
-The current contract has 71 paths after aggregation and evidence routes were folded into value and static documents. The front door below answers common questions; advanced operations remain documented separately.
+The front door below answers common questions; advanced operations remain documented separately. Before adding a route, check whether one of these, or an advanced route, can take the job as an option (rule 3).
 
 ### Front door
 
