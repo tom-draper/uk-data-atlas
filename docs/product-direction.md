@@ -115,7 +115,8 @@ That balance should shift towards what users see.
   slow every schema change.
 - **Archive completism.** Pre-2008 backfill, extra resolutions and the four
   topology failures can wait for a user.
-- **A wider API surface.** Freeze at the front door routes.
+- **Endpoints without a reason.** Add a route only for a question no
+  existing route can answer with a parameter or option.
 
 ## AI
 
