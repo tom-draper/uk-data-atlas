@@ -49,6 +49,17 @@ export type AreaRelationshipIndex = Map<string, AreaRelationship[]>;
 const areaId = (geography: string, boundaryRelease: string, code: string) =>
 	areaKey(geography, boundaryRelease, code);
 
+/**
+ * Methods that apportion one area across another by measured or postcode
+ * overlap. They state where an area lies, not what it became, so they never
+ * carry lineage.
+ */
+const isOverlapMethod = (method: CrosswalkArtifact["method"]): boolean =>
+	method === "area-overlap" ||
+	method === "population-overlap" ||
+	method === "postcode-overlap" ||
+	method === "postcode-area-overlap";
+
 const relationFor = (
 	{ method, relationshipPurpose }: CrosswalkArtifact,
 	target: CrosswalkArtifact["records"][number]["targets"][number],
@@ -72,12 +83,7 @@ const relationFor = (
 	) {
 		return direction === "from" ? "within" : "contains";
 	}
-	if (
-		method === "area-overlap" ||
-		method === "population-overlap" ||
-		method === "postcode-overlap"
-	)
-		return "overlaps";
+	if (isOverlapMethod(method)) return "overlaps";
 	// Extent continuity is the only published evidence that two successive
 	// identities have the same extent, so it earns a stronger relation than a
 	// same code or a one-to-one official correspondence.
@@ -130,12 +136,7 @@ export const relationsOf = (
 		relationshipPurpose === "membership"
 	)
 		return side === "from" ? ["within"] : ["contains"];
-	if (
-		method === "area-overlap" ||
-		method === "population-overlap" ||
-		method === "postcode-overlap"
-	)
-		return ["overlaps"];
+	if (isOverlapMethod(method)) return ["overlaps"];
 	if (method === "extent-continuity") return ["equivalent-to"];
 	return side === "from"
 		? ["successor"]
