@@ -398,3 +398,18 @@ test("names the codes of a release that have a relationship without building any
 	}
 	assert.ok(!lazy.relatedCodes("ward", "2024").has("W3"));
 });
+
+test("a postcode area overlap states where an area lies, never its lineage", () => {
+	const postcodeSectors = {
+		...overlap,
+		id: "postcodeSector-to-lad",
+		method: "postcode-area-overlap",
+		from: { geography: "postcodeSector", boundaryRelease: "2024" },
+	} as unknown as AreaOverlapCrosswalkArtifact;
+	for (const side of ["from", "to"] as const)
+		assert.deepEqual(relationsOf(postcodeSectors, side), ["overlaps"]);
+	const index = createAreaRelationshipIndex([postcodeSectors]);
+	for (const relationships of index.values())
+		for (const { relation } of relationships)
+			assert.equal(relation, "overlaps");
+});
