@@ -93,18 +93,14 @@ export default function LegendPanel({
 			({ turnoutPercent }) => turnoutPercent > 0,
 		);
 
-	if (
-		!activeDataset ||
-		((activeDataset.type === "general-election" ||
-			activeDataset.type === "local-election") &&
-			parties.length === 0) ||
-		(isCategoryDataset(activeDataset.type) && categories.length === 0)
-	) {
-		return null;
-	}
+	if (!activeDataset) return null;
+	const waitingForLegend =
+		(controls.electionType && parties.length === 0) ||
+		(isCategoryDataset(activeDataset.type) && categories.length === 0);
+	if (waitingForLegend && !boundaryScale) return null;
 
-	return (
-		<div className="pointer-events-none md:p-2.5 md:pr-0 flex flex-col h-full gap-2.5">
+	const legend = waitingForLegend ? null : (
+		<>
 			<div
 				className={`pointer-events-auto rounded-md w-fit ml-auto relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
 				style={glassStyle(isDark)}
@@ -235,7 +231,12 @@ export default function LegendPanel({
 					onRangeChangeEnd={controls.handleCategoryRangeChangeEnd}
 				/>
 			)}
+		</>
+	);
 
+	return (
+		<div className="pointer-events-none md:p-2.5 md:pr-0 flex flex-col h-full gap-2.5">
+			{legend}
 			{boundaryScale && (
 				<div className="mt-auto">
 					<BoundaryScale scale={boundaryScale} />

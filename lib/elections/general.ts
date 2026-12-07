@@ -1,6 +1,8 @@
 import { PartyVotes, PartyCode, Party } from "@uk-data-atlas/datasets";
 import {
 	AggregatedGeneralElectionData,
+	BoundaryType,
+	DatasetCoverage,
 	GeneralElectionConstituencyData,
 	GeneralElectionDataset,
 	ProcessedPartyData,
@@ -59,9 +61,25 @@ export const processPartyVotes = (
 		.sort((a, b) => b.votes - a.votes);
 };
 
+export type GeneralElectionChartDataset = Pick<
+	GeneralElectionDataset,
+	"type" | "partyInfo"
+> &
+	DatasetCoverage & {
+		boundaryType: BoundaryType;
+		boundaryYear: number;
+		data: Record<
+			string,
+			Pick<
+				GeneralElectionConstituencyData,
+				"partyVotes" | "validVotes" | "invalidVotes" | "electorate"
+			>
+		>;
+	};
+
 export interface ProcessedGeneralElectionYearData {
 	year: number;
-	dataset: GeneralElectionDataset | null;
+	dataset: GeneralElectionChartDataset | null;
 	partyData: ProcessedPartyData[];
 	totalVotes: number;
 	turnout: number | null;
@@ -74,7 +92,7 @@ export interface ProcessedGeneralElectionYearData {
 
 export function computeGeneralElectionYearData(
 	year: number,
-	dataset: GeneralElectionDataset | undefined,
+	dataset: GeneralElectionChartDataset | undefined,
 	aggregatedData: Record<number, AggregatedGeneralElectionData> | null,
 	selectedArea: SelectedArea | null,
 	codeMapper: ConstituencyResolver | undefined,
@@ -104,12 +122,17 @@ export function computeGeneralElectionYearData(
 	let totalSeats: number | null = null;
 
 	if (selectedArea) {
-		const data = selectedAreaConstituencyRecord(
-			dataset.data,
-			selectedArea,
-			codeMapper,
-			dataset.boundaryYear,
-		);
+		const data =
+			dataset.boundaryType === "constituency"
+				? selectedAreaConstituencyRecord(
+						dataset.data,
+						selectedArea,
+						codeMapper,
+						dataset.boundaryYear,
+					)
+				: selectedArea.type === dataset.boundaryType
+					? dataset.data[selectedArea.code]
+					: undefined;
 		if (data) {
 			rawPartyVotes = data.partyVotes;
 			turnout = calculateTurnout(
@@ -178,7 +201,8 @@ export function computeGeneralElectionYearData(
 		seatsSummary,
 		totalSeats,
 		viaConstituency:
-			selectedArea?.type === "ward" && rawPartyVotes !== null,
+			dataset.boundaryType === "constituency" &&
+			selectedArea?.type === "ward",
 		hasData: partyData.length > 0,
 	};
 }

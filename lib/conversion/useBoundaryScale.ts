@@ -48,7 +48,10 @@ const query = ({ measure, year }: Request) =>
 	`measure=${encodeURIComponent(measure)}${year === undefined ? "" : `&year=${year}`}`;
 
 /** Datasets the scale draws as election results, rebuilt from party votes. */
-const ELECTION_TYPES: readonly string[] = ["local-election"];
+const ELECTION_TYPES: readonly string[] = [
+	"local-election",
+	"general-election",
+];
 
 /** Each area's winner: the party with the most converted votes. */
 const winners = (records: ConvertedValues["records"]) =>

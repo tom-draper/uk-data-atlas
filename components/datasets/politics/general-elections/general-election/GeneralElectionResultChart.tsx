@@ -2,7 +2,8 @@
 "use client";
 
 import { formatDatasetCoverage } from "@/lib/datasets/coverage";
-import { ActiveViz, GeneralElectionDataset, SelectedArea } from "@lib/types";
+import { ActiveViz, SelectedArea } from "@lib/types";
+import type { ProcessedGeneralElectionYearData } from "@/lib/elections/general";
 import {
 	ChartContentPlaceholder,
 	useChartsLoading,
@@ -18,19 +19,6 @@ import {
 	VoteBar,
 	type PartyVotes,
 } from "@/components/datasets/politics/PartyVotes";
-
-interface ProcessedYearData {
-	year: number;
-	dataset: GeneralElectionDataset | null;
-	partyData: PartyVotes[];
-	totalVotes: number;
-	turnout: number | null;
-	isAggregated: boolean;
-	seatsSummary: { party: string; count: number; color: string }[] | null;
-	totalSeats: number | null;
-	viaConstituency: boolean;
-	hasData: boolean;
-}
 
 function Legend({
 	partyData,
@@ -83,7 +71,7 @@ export default function GeneralElectionResultChart({
 	isActive,
 	setActiveViz,
 }: {
-	data: ProcessedYearData;
+	data: ProcessedGeneralElectionYearData;
 	selectedArea: SelectedArea | null;
 	isActive: boolean;
 	setActiveViz: (val: ActiveViz) => void;

@@ -3,17 +3,19 @@ import {
 	ActiveViz,
 	AggregatedGeneralElectionData,
 	Dataset,
-	GeneralElectionDataset,
 	SelectedArea,
 } from "@lib/types";
 import { useExcludedCategories } from "@/lib/context/ExcludedCategoriesContext";
-import { computeGeneralElectionYearData } from "@/lib/elections/general";
+import {
+	computeGeneralElectionYearData,
+	type GeneralElectionChartDataset,
+} from "@/lib/elections/general";
 import type { ConstituencyResolver } from "@/lib/areas/selectedAreaConstituency";
 import GeneralElectionResultChart from "./GeneralElectionResultChart";
 
 interface GeneralElectionRegistryChartProps {
 	activeDataset: Dataset | null;
-	availableDatasets: Record<string, GeneralElectionDataset>;
+	availableDatasets: Record<string, GeneralElectionChartDataset>;
 	aggregatedData: Record<number, AggregatedGeneralElectionData> | null;
 	selectedArea: SelectedArea | null;
 	codeMapper?: ConstituencyResolver;

@@ -214,8 +214,27 @@ describe("legend loading", () => {
 	beforeEach(() => {
 		state.aggregates = {};
 	});
-	it("holds the entire election legend while party totals are loading", () => {
-		expect(renderLegend()).toBe("");
+	it("keeps the boundary scale visible while party totals are loading", () => {
+		const html = renderLegend();
+		expect(html).toContain('aria-label="Boundary scale"');
+		expect(html).not.toContain("Turnout");
+	});
+	it("starts General Election on its published constituency boundaries", () => {
+		const html = renderLegend({
+			id: "general-election-2024",
+			type: "general-election",
+			year: 2024,
+			boundaryType: "constituency",
+			boundaryYear: 2024,
+			partyInfo: [],
+			data: {},
+			results: {},
+		});
+		expect(html).toContain('aria-label="Boundary scale" aria-busy="true"');
+		expect(html).toMatch(
+			/aria-checked="true"[^>]*>.*?>Constituency<\/span>/,
+		);
+		expect(html).toMatch(/disabled="".*?>LSOA<\/span>/);
 	});
 	it("shows party items and the metric toggle together once totals are ready", () => {
 		state.aggregates = {
@@ -229,7 +248,9 @@ describe("legend loading", () => {
 		state.aggregates = {
 			"local-election": { 2023: { partyVotes: { LAB: 100 } } },
 		};
-		expect(renderLegend()).toBe("");
+		const html = renderLegend();
+		expect(html).toContain('aria-label="Boundary scale"');
+		expect(html).not.toContain("category-legend-LAB");
 	});
 });
 

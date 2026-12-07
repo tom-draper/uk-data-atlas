@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
 import {
 	renderCustomPoints,
+	renderGeneralElection,
 	renderLocalElection,
 	renderNumericDataset,
 	renderPopulationView,
@@ -161,6 +162,35 @@ describe("renderLocalElection", () => {
 			"local-election:majority:CON",
 		]);
 	});
+});
+
+it("renders converted General Election results using the county code", () => {
+	const { ctx, featureBuilder, eventHandler } = fakeContext("CTYUA25CD");
+	const data = {
+		E10000001: { partyVotes: { LAB: 10 }, turnoutPercent: 65 },
+	};
+	renderGeneralElection(
+		ctx,
+		geojson,
+		{
+			boundaryType: "countyAndUnitaryAuthority",
+			data,
+			results: { E10000001: "LAB" },
+			partyInfo: [{ key: "LAB", name: "Labour" }],
+		} as never,
+		DEFAULT_MAP_OPTIONS,
+	);
+
+	expect(ctx.codeProp).toHaveBeenCalledWith("countyAndUnitaryAuthority", []);
+	expect(featureBuilder.buildElectionWinnerFeatures).toHaveBeenCalledWith(
+		[],
+		"CTYUA25CD",
+		expect.any(Function),
+	);
+	expect(eventHandler.setupEventHandlers).toHaveBeenCalledWith(
+		data,
+		"CTYUA25CD",
+	);
 });
 
 describe("renderPopulationView", () => {

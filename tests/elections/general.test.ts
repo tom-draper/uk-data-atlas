@@ -102,6 +102,43 @@ describe("processPartyVotes", () => {
 });
 
 describe("computeGeneralElectionYearData", () => {
+	it("shows converted votes and turnout when hovering a county", () => {
+		const result = computeGeneralElectionYearData(
+			2024,
+			{
+				type: "general-election",
+				boundaryType: "countyAndUnitaryAuthority",
+				boundaryYear: 2025,
+				partyInfo: [{ key: "LAB", name: "Labour" }],
+				data: {
+					E10000001: {
+						partyVotes: { LAB: 700 },
+						validVotes: 700,
+						invalidVotes: 10,
+						electorate: 1_000,
+					},
+				},
+			},
+			null,
+			{
+				type: "countyAndUnitaryAuthority",
+				code: "E10000001",
+				name: "Example county",
+				data: null,
+			},
+			undefined,
+			undefined,
+			undefined,
+		);
+
+		expect(result).toMatchObject({
+			hasData: true,
+			viaConstituency: false,
+			turnout: 71,
+			partyData: [{ key: "LAB", votes: 700 }],
+		});
+	});
+
 	it("shows the best-fit constituency result for a hovered ward", () => {
 		const dataset: GeneralElectionDataset = {
 			id: "general-election-2024",
