@@ -18,6 +18,7 @@ export type ScaleGeography = (typeof SCALE_GEOGRAPHIES)[number];
 
 /** The release each converted target is built on, and the map year that draws it. */
 export const SCALE_TARGETS = {
+	lsoa: { release: "2021-12-ew-bgc-v5", boundaryYear: 2021 },
 	ward: { release: "2026-05-uk-bgc", boundaryYear: 2026 },
 	localAuthority: { release: "2026-05-uk-bgc", boundaryYear: 2026 },
 	constituency: { release: "2024-07-uk-bgc", boundaryYear: 2024 },

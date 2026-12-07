@@ -1,5 +1,5 @@
 import { conversionManifest, convertedValues } from "@/lib/conversion/server";
-import { isScaleTarget } from "@/lib/conversion/types";
+import { isScaleTarget, SCALE_TARGETS } from "@/lib/conversion/types";
 
 export const runtime = "nodejs";
 
@@ -45,7 +45,7 @@ export async function GET(request: Request, { params }: Context) {
 			return refusal(
 				400,
 				"invalid_query",
-				"geography must be ward, localAuthority or constituency.",
+				`geography must be one of ${Object.keys(SCALE_TARGETS).join(", ")}.`,
 			);
 		const values = convertedValues(query, geography);
 		if (!values) return refusal(404, "unknown_dataset", "No such dataset.");
