@@ -165,7 +165,10 @@ export default function LegendPanel({
 				<DeclaredMeasurePanel
 					measure={declaredMeasure?.id ?? ""}
 					measures={declaredDisplay.measures}
-					groupPay={activeDataset.type === "income"}
+					groupPay={
+						activeDataset.type === "income" ||
+						activeDataset.type === "workplace-income"
+					}
 					onChange={(measure) =>
 						onMapOptionsChange(
 							activeDataset!.type as keyof MapOptions,

@@ -229,15 +229,15 @@ describe("waste legend", () => {
 	});
 });
 
-describe("income legend", () => {
-	const income: Extract<Dataset, { type: "income" }> = {
-		id: "income2025",
-		type: "income",
+describe.each(["income", "workplace-income"] as const)("%s legend", (type) => {
+	const pay = {
+		id: `${type}2025`,
+		type,
 		year: 2025,
 		boundaryType: "localAuthority",
 		boundaryYear: 2025,
 		data: {},
-	};
+	} as const;
 
 	it.each([
 		["annualMedian", "Median", "Annual"],
@@ -245,9 +245,9 @@ describe("income legend", () => {
 		["hourlyMedian", "Median", "Hourly"],
 		["hourlyMean", "Mean", "Hourly"],
 	])("shows independent selections for %s", (measure, statistic, period) => {
-		const html = renderLegend(income, {
+		const html = renderLegend(pay, {
 			...DEFAULT_MAP_OPTIONS,
-			income: { ...DEFAULT_MAP_OPTIONS.income, measure },
+			[type]: { ...DEFAULT_MAP_OPTIONS[type], measure },
 		});
 		expect(html).toContain('role="group" aria-label="Pay statistic"');
 		expect(html).toContain('role="group" aria-label="Pay period"');

@@ -117,7 +117,7 @@ const PAY_PERIODS = [
 	["hourly", "Hourly"],
 ] as const;
 
-function IncomeMeasurePanels({
+function PayMeasurePanels({
 	measure,
 	onChange,
 }: {
@@ -200,7 +200,7 @@ export function DeclaredMeasurePanel({
 	groupPay?: boolean;
 }) {
 	if (groupPay)
-		return <IncomeMeasurePanels measure={measure} onChange={onChange} />;
+		return <PayMeasurePanels measure={measure} onChange={onChange} />;
 	return (
 		<GlassSegmentedMeasurePanel
 			measure={measure}
