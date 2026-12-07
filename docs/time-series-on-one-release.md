@@ -6,7 +6,7 @@ value says how it got there.
 
 ## Target releases
 
-Every measure is offered on the six standard releases. They are the
+Every measure is offered on the eight standard releases. They are the
 releases the build converts every convertible series onto (see
 [conversion accuracy](conversion-accuracy.md#what-the-atlas-converts)):
 
@@ -18,6 +18,8 @@ releases the build converts every convertible series onto (see
 | `lsoa/2021-12-ew-bgc-v5`                   |
 | `countyAndUnitaryAuthority/2025-12-uk-bgc` |
 | `itl3/2025-01-uk-bgc-v2`                   |
+| `itl2/2025-01-uk-bgc`                      |
+| `itl1/2025-01-uk-bgc`                      |
 
 Population is also offered on every other ward, local authority and
 constituency release (task 41), as the total of persons of all ages. The

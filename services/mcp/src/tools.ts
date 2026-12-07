@@ -204,7 +204,8 @@ export const getSeries = defineTool({
 			.describe(
 				"A standard boundary release to rebuild the series on, as `geography/release`: " +
 					"`localAuthority/2026-05-uk-bgc`, `ward/2026-05-uk-bgc`, `constituency/2024-07-uk-bgc`, " +
-					"`lsoa/2021-12-ew-bgc-v5`, `countyAndUnitaryAuthority/2025-12-uk-bgc` or `itl3/2025-01-uk-bgc-v2`. " +
+					"`lsoa/2021-12-ew-bgc-v5`, `countyAndUnitaryAuthority/2025-12-uk-bgc`, `itl3/2025-01-uk-bgc-v2`, " +
+					"`itl2/2025-01-uk-bgc` or `itl1/2025-01-uk-bgc`. " +
 					"`place` must then be an area of that release.",
 			),
 		dimensions: dimensionsInput,
