@@ -430,6 +430,23 @@ const populationRows = (): FixtureSeries[] => {
 			release: "2021-ni",
 			periods: { "2024": { N20000001: 742 } },
 		},
+		{
+			dataset: "population-council-scotland",
+			measure: "population",
+			geography: "localAuthority",
+			release: "2023-12-uk-bgc",
+			periods: {
+				"2023": { S12000033: 227000 },
+				"2024": { S12000033: 228000 },
+			},
+		},
+		{
+			dataset: "population-district-ni",
+			measure: "population",
+			geography: "localAuthority",
+			release: "2023-12-uk-bgc",
+			periods: { "2024": { N09000001: 145000 } },
+		},
 	];
 };
 
@@ -1002,6 +1019,8 @@ const writeSources = (
 				dataset("population-lsoa", 4, 2, 2021),
 				dataset("population-data-zone-scotland", 1, 1, 2022),
 				dataset("population-data-zone-ni", 1, 1, 2021),
+				dataset("population-council-scotland", 2, 2, 2023),
+				dataset("population-district-ni", 1, 1, 2023),
 				dataset("general-election", 4, 2, 2019),
 				dataset("local-election", 7, 2, 2019),
 				dataset("regional-gdp", 12, 6, 2025),
@@ -1015,7 +1034,7 @@ const writeSources = (
 test("publishes source-exact ward and UK local-authority population partitions", () => {
 	const sources = writeSources();
 	const result = compileDataCatalog(sources);
-	assert.equal(result.catalog.datasets.length, 45);
+	assert.equal(result.catalog.datasets.length, 47);
 	assert.deepEqual(result.catalog.measures[0]?.sources, [
 		{
 			datasetId: "population",
@@ -1086,6 +1105,30 @@ test("publishes source-exact ward and UK local-authority population partitions",
 				countries: ["GB-NIR"],
 				recordCount: 1,
 				note: "NISRA small-area estimates for Northern Ireland's 2021 data zones, from mid-2021.",
+			},
+		},
+		{
+			datasetId: "population-council-scotland",
+			periods: ["2023", "2024"],
+			sourceGeography: { type: "localAuthority", boundaryYear: 2023 },
+			observationArtifact: "population-council-scotland-observations",
+			coverage: {
+				kind: "partial",
+				countries: ["GB-SCT"],
+				recordCount: 1,
+				note: "National Records of Scotland estimates for Scotland's councils from mid-1981, including the revised mid-2023 and mid-2024.",
+			},
+		},
+		{
+			datasetId: "population-district-ni",
+			periods: ["2024"],
+			sourceGeography: { type: "localAuthority", boundaryYear: 2023 },
+			observationArtifact: "population-district-ni-observations",
+			coverage: {
+				kind: "partial",
+				countries: ["GB-NIR"],
+				recordCount: 1,
+				note: "NISRA estimates for Northern Ireland's districts from mid-2001.",
 			},
 		},
 	]);

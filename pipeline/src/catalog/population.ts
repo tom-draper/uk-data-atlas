@@ -50,10 +50,11 @@ const localAuthorityPopulationRecords = (rows: CatalogueRows) => {
 };
 
 /**
- * The official small-area estimates each nation publishes. The councils of
- * National Records of Scotland and the districts of NISRA are left out: they
- * share population-uk's 2023 local-authority partition, and two sources on
- * one partition would make every council's value name its dataset.
+ * The estimates each nation publishes for its own areas. The councils of
+ * National Records of Scotland and the districts of NISRA share
+ * population-uk's 2023 local-authority partition. The API chooses between
+ * them by the measure's dataset preference, which puts the nations' own
+ * figures first for their areas and population-uk for the whole partition.
  */
 const NATIONAL_PARTITIONS = [
 	{
@@ -76,6 +77,20 @@ const NATIONAL_PARTITIONS = [
 		boundaryYear: 2021,
 		codePattern: /^N20\d{6}$/,
 		note: "NISRA small-area estimates for Northern Ireland's 2021 data zones, from mid-2021.",
+	},
+	{
+		datasetId: "population-council-scotland",
+		geography: "localAuthority",
+		boundaryYear: 2023,
+		codePattern: /^S12\d{6}$/,
+		note: "National Records of Scotland estimates for Scotland's councils from mid-1981, including the revised mid-2023 and mid-2024.",
+	},
+	{
+		datasetId: "population-district-ni",
+		geography: "localAuthority",
+		boundaryYear: 2023,
+		codePattern: /^N09\d{6}$/,
+		note: "NISRA estimates for Northern Ireland's districts from mid-2001.",
 	},
 ] as const;
 
