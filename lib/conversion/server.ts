@@ -44,12 +44,17 @@ type ConvertedSeries = {
 	coverage: number;
 	/** Set for a model's estimates, which hold no per-area exact share. */
 	modelled?: boolean;
+	/** How the measure combines across areas, and the measure a mean is weighted by. */
+	aggregation?: string;
+	weight?: string;
 };
 
-const SERIES_SQL = `SELECT s.id, m.slug AS measure, c.rule, c.basis_id AS basis, c.exact, c.exact_share, c.coverage
+const SERIES_SQL = `SELECT s.id, m.slug AS measure, m.aggregation, w.slug AS weight,
+		c.rule, c.basis_id AS basis, c.exact, c.exact_share, c.coverage
 	FROM series s
 	JOIN dataset d ON d.id = s.dataset_id
 	JOIN measure m ON m.id = s.measure_id
+	LEFT JOIN measure w ON w.id = m.weight_id
 	JOIN area_release r ON r.id = s.release_id
 	JOIN series_conversion c ON c.series_id = s.id
 	WHERE d.slug = ? AND r.geography = ? AND r.release = ? AND s.method = 'converted'
@@ -262,6 +267,8 @@ const readSeries = (
 			exact: Number(row.exact) === 1,
 			exactShare: Number(row.exact_share),
 			coverage: Number(row.coverage),
+			aggregation: String(row.aggregation),
+			weight: row.weight === null ? undefined : String(row.weight),
 		}));
 };
 
@@ -632,6 +639,348 @@ const coveredOf = (
 };
 
 /**
+ * Local elections are staggered: a council elects all its wards one year, or
+ * a third of its seats each year, and different councils vote in different
+ * years, so a single year's results cover few whole authorities. The latest
+ * view draws each ward's most recent result within an electoral cycle of the
+ * year asked for, and sums those onto the larger areas each ward falls in.
+ */
+const ELECTORAL_CYCLE_YEARS = 4;
+
+/** Authority codes are the same in the 2026 ward lookup and the 2025 one the larger areas hang from. */
+const LOOKUP_AUTHORITIES = "2025-12-uk-bgc";
+
+type Step = readonly [
+	from: readonly [geography: string, release: string],
+	to: readonly [geography: string, release: string],
+];
+
+const WARD_TO_AUTHORITY: Step = [
+	["ward", SCALE_TARGETS.ward.release],
+	["localAuthority", SCALE_TARGETS.localAuthority.release],
+];
+const AUTHORITY_TO = (target: ScaleTarget): Step => [
+	["localAuthority", LOOKUP_AUTHORITIES],
+	[target, SCALE_TARGETS[target].release],
+];
+const ITL3_TO_ITL2: Step = [
+	["itl3", SCALE_TARGETS.itl3.release],
+	["itl2", SCALE_TARGETS.itl2.release],
+];
+const ITL2_TO_ITL1: Step = [
+	["itl2", SCALE_TARGETS.itl2.release],
+	["itl1", SCALE_TARGETS.itl1.release],
+];
+
+/** The lookups that take a 2026 ward to each target, in order. */
+const LATEST_CHAINS: Partial<Record<ScaleTarget, readonly Step[]>> = {
+	ward: [],
+	localAuthority: [WARD_TO_AUTHORITY],
+	countyAndUnitaryAuthority: [
+		WARD_TO_AUTHORITY,
+		AUTHORITY_TO("countyAndUnitaryAuthority"),
+	],
+	itl3: [WARD_TO_AUTHORITY, AUTHORITY_TO("itl3")],
+	itl2: [WARD_TO_AUTHORITY, AUTHORITY_TO("itl3"), ITL3_TO_ITL2],
+	itl1: [WARD_TO_AUTHORITY, AUTHORITY_TO("itl3"), ITL3_TO_ITL2, ITL2_TO_ITL1],
+};
+
+const LINK_SQL = `SELECT ca.code AS child, pa.code AS parent
+	FROM area_hierarchy h
+	JOIN area_version cv ON cv.id = h.child_version_id
+	JOIN area_release cr ON cr.id = cv.release_id
+	JOIN area ca ON ca.id = cv.area_id
+	JOIN area_version pv ON pv.id = h.parent_version_id
+	JOIN area_release pr ON pr.id = pv.release_id
+	JOIN area pa ON pa.id = pv.area_id
+	WHERE cr.geography = ? AND cr.release = ? AND pr.geography = ? AND pr.release = ?`;
+
+const AREA_CODES_SQL = `SELECT a.code
+	FROM area_version v
+	JOIN area_release r ON r.id = v.release_id
+	JOIN area a ON a.id = v.area_id
+	WHERE r.geography = ? AND r.release = ?`;
+
+const WINDOW_OBSERVATION_SQL = `SELECT a.code, p.label, o.value
+	FROM observation o
+	JOIN period p ON p.id = o.period_id
+	JOIN area_version v ON v.id = o.area_version_id
+	JOIN area a ON a.id = v.area_id
+	WHERE o.series_id = ? AND p.label >= ? AND p.label <= ? AND o.value IS NOT NULL`;
+
+const WINDOW_ESTIMATE_SQL = `SELECT a.code, p.label, e.estimated_share AS share
+	FROM series_estimate e
+	JOIN period p ON p.id = e.period_id
+	JOIN area_version v ON v.id = e.area_version_id
+	JOIN area a ON a.id = v.area_id
+	WHERE e.series_id = ? AND p.label >= ? AND p.label <= ? AND e.estimated_share > 0`;
+
+/**
+ * The target area each 2026 ward falls in. A ward reaching more than one,
+ * through an authority split between two, leaves each of them incomplete.
+ */
+const wardTargets = (
+	database: ReadOnlyDatabase,
+	chain: readonly Step[],
+): { targetOf: Map<string, string>; split: Set<string> } => {
+	const wards = database
+		.prepare(AREA_CODES_SQL)
+		.all("ward", SCALE_TARGETS.ward.release)
+		.map((row) => String(row.code));
+	let reached = new Map(wards.map((ward) => [ward, new Set([ward])]));
+	for (const [
+		[fromGeography, fromRelease],
+		[toGeography, toRelease],
+	] of chain) {
+		const parents = new Map<string, string[]>();
+		for (const row of database
+			.prepare(LINK_SQL)
+			.all(fromGeography, fromRelease, toGeography, toRelease)) {
+			const child = String(row.child);
+			parents.set(child, [
+				...(parents.get(child) ?? []),
+				String(row.parent),
+			]);
+		}
+		reached = new Map(
+			[...reached].map(([ward, codes]) => [
+				ward,
+				new Set([...codes].flatMap((code) => parents.get(code) ?? [])),
+			]),
+		);
+	}
+	const targetOf = new Map<string, string>();
+	const split = new Set<string>();
+	for (const [ward, codes] of reached)
+		if (codes.size === 1) targetOf.set(ward, [...codes][0]);
+		else for (const code of codes) split.add(code);
+	return { targetOf, split };
+};
+
+/**
+ * A record path the latest view fills, and how it combines across wards.
+ * Several converted series, one per source ward vintage, fill the same path.
+ */
+type LatestField = {
+	path: string[];
+	aggregation?: string;
+	/** The path of the count a mean is weighted by. */
+	weight?: string;
+};
+
+/** Each ward's values from its latest election in the window, by record path. */
+type WardResult = {
+	period: string;
+	values: Map<string, number>;
+	estimated: number;
+};
+
+const latestWardResults = (
+	database: ReadOnlyDatabase,
+	used: readonly ConvertedSeries[],
+	pathOf: ReadonlyMap<number, string>,
+	from: string,
+	to: string,
+): Map<string, WardResult> => {
+	const byWard = new Map<string, Map<string, Map<string, number>>>();
+	for (const one of used)
+		for (const row of database
+			.prepare(WINDOW_OBSERVATION_SQL)
+			.all(one.id, from, to)) {
+			const code = String(row.code);
+			const label = String(row.label);
+			let periods = byWard.get(code);
+			if (!periods) byWard.set(code, (periods = new Map()));
+			let values = periods.get(label);
+			if (!values) periods.set(label, (values = new Map()));
+			values.set(pathOf.get(one.id)!, Number(row.value));
+		}
+	const results = new Map<string, WardResult>();
+	for (const [code, periods] of byWard) {
+		const period = [...periods.keys()].sort().at(-1)!;
+		results.set(code, {
+			period,
+			values: periods.get(period)!,
+			estimated: 0,
+		});
+	}
+	for (const one of used)
+		if (!one.exact)
+			for (const row of database
+				.prepare(WINDOW_ESTIMATE_SQL)
+				.all(one.id, from, to)) {
+				const result = results.get(String(row.code));
+				if (result?.period === String(row.label))
+					result.estimated = Math.max(
+						result.estimated,
+						Number(row.share),
+					);
+			}
+	return results;
+};
+
+/**
+ * One area's values from its wards' results: counts are summed, and a mean
+ * is weighted by the measure it names, over the wards that hold both.
+ */
+const combine = (
+	fields: ReadonlyMap<string, LatestField>,
+	results: readonly WardResult[],
+): Map<string, number> => {
+	const combined = new Map<string, number>();
+	for (const [key, field] of fields) {
+		if (field.aggregation === "sum") {
+			let total = 0;
+			let any = false;
+			for (const { values } of results) {
+				const value = values.get(key);
+				if (value === undefined) continue;
+				total += value;
+				any = true;
+			}
+			if (any) combined.set(key, total);
+			continue;
+		}
+		if (field.aggregation !== "weighted_mean" || !field.weight) continue;
+		// A rate over the wards that publish it and its weight.
+		let weighted = 0;
+		let weights = 0;
+		for (const { values } of results) {
+			const value = values.get(key);
+			const by = values.get(field.weight);
+			if (value === undefined || by === undefined) continue;
+			weighted += value * by;
+			weights += by;
+		}
+		if (weights > 0) combined.set(key, weighted / weights);
+	}
+	return combined;
+};
+
+/** The weight a ward's estimated share carries in its area's: its votes. */
+const votesOf = (record: JsonRecord) =>
+	typeof record.totalVotes === "number" && record.totalVotes > 0
+		? record.totalVotes
+		: 1;
+
+/**
+ * Each ward's latest local election result up to the year asked for, on the
+ * 2026 wards or summed onto the areas they nest in. An area is drawn only
+ * where every one of its wards has a result.
+ */
+const buildLatest = (
+	database: ReadOnlyDatabase,
+	declaration: DatasetDeclaration,
+	measure: DrawnMeasure,
+	target: ScaleTarget,
+	year: number | undefined,
+): Built | { reason: string } | undefined => {
+	const chain = LATEST_CHAINS[target];
+	if (declaration.statistics.election?.kind !== "local" || !chain)
+		return undefined;
+	const series = readSeries(database, declaration.id, "ward");
+	const placed = placements(declaration, series, year);
+	const used = series.filter(
+		(one) => placed.has(one.id) && !placed.get(one.id)!.periodBound,
+	);
+	if (used.length === 0) return undefined;
+	const pathOf = new Map(
+		used.map((one) => [one.id, placed.get(one.id)!.path.join(".")]),
+	);
+	const fields = new Map<string, LatestField>();
+	for (const one of used) {
+		const weight = used.find(
+			(other) =>
+				other.measure === one.weight &&
+				other.members.size === 0 &&
+				other.aggregation === "sum",
+		);
+		fields.set(pathOf.get(one.id)!, {
+			path: placed.get(one.id)!.path,
+			aggregation: one.aggregation,
+			weight: weight && pathOf.get(weight.id),
+		});
+	}
+	const to = year ?? new Date().getFullYear();
+	const results = latestWardResults(
+		database,
+		used,
+		pathOf,
+		String(to - ELECTORAL_CYCLE_YEARS),
+		`${to}-12-31`,
+	);
+	if (results.size === 0)
+		return {
+			reason: "No ward has a result in the four years to this one.",
+		};
+	const recordOf = (code: string, values: Map<string, number>) => {
+		const record: JsonRecord = {};
+		for (const [key, { path }] of fields) {
+			const value = values.get(key);
+			if (value !== undefined) place(record, path, value);
+		}
+		compute(declaration, code, record);
+		return record;
+	};
+	const wardRecords = new Map(
+		[...results].map(([code, result]) => [
+			code,
+			recordOf(code, result.values),
+		]),
+	);
+	const { targetOf, split } = wardTargets(database, chain);
+	const wardsOf = new Map<string, string[]>();
+	for (const [ward, code] of targetOf)
+		if (!split.has(code))
+			wardsOf.set(code, [...(wardsOf.get(code) ?? []), ward]);
+	const kept: Record<string, JsonRecord> = {};
+	const estimated: Record<string, number> = {};
+	let latest = "";
+	for (const [code, wards] of wardsOf) {
+		if (!wards.every((ward) => results.has(ward))) continue;
+		const record =
+			target === "ward"
+				? wardRecords.get(code)!
+				: recordOf(
+						code,
+						combine(
+							fields,
+							wards.map((ward) => results.get(ward)!),
+						),
+					);
+		if (!measure.draws(record)) continue;
+		kept[code] = record;
+		let votes = 0;
+		let estimatedVotes = 0;
+		for (const ward of wards) {
+			const result = results.get(ward)!;
+			const weight = votesOf(wardRecords.get(ward)!);
+			votes += weight;
+			estimatedVotes += weight * result.estimated;
+			if (result.period > latest) latest = result.period;
+		}
+		if (estimatedVotes > 0) estimated[code] = estimatedVotes / votes;
+	}
+	if (Object.keys(kept).length === 0)
+		return {
+			reason: "No area here has a result in every ward in the four years to this one.",
+		};
+	const { release, boundaryYear } = SCALE_TARGETS[target];
+	return {
+		coverage: coveredOf(database, target, Object.keys(kept).length),
+		values: {
+			geography: target,
+			release,
+			boundaryYear,
+			period: latest,
+			records: kept,
+			estimated,
+		},
+		used: used.map((one) => ({ ...one, rule: "latest" })),
+	};
+};
+
+/**
  * The dataset's converted series, and an open model's estimates where the
  * build holds one. The source covering more areas is drawn, and the other
  * fills the areas it leaves empty for the same period, so areas that regroup
@@ -649,6 +998,13 @@ const build = (
 		readSeries(database, declaration.id, target),
 		...(sibling ? [readSeries(database, sibling, target)] : []),
 	]);
+	const latest = buildLatest(database, declaration, measure, target, year);
+	if (
+		latest &&
+		("reason" in converted ||
+			("values" in latest && latest.coverage > converted.coverage))
+	)
+		return latest;
 	const modelledSeries = readModelled(database, declaration.id, target);
 	if (modelledSeries.length === 0) return converted;
 	const modelled = buildFrom(database, declaration, measure, target, year, [
