@@ -122,9 +122,18 @@ const bindingsOf = (path: string) =>
 		.split(".")
 		.flatMap((part) => /^\{([a-z0-9-]+)\}$/.exec(part)?.[1] ?? []);
 
+/** Referendum results draw each area's Leave share, rebuilt from its votes. */
+const isReferendum = (declaration: DatasetDeclaration) => {
+	const { fields } = declaration.statistics;
+	return (
+		typeof fields !== "function" &&
+		fields.some((field) => field.measure === "referendum-vote-share")
+	);
+};
+
 /**
  * A dataset drawn by a display measure, by one of its map views, as
- * election results, or by its largest category.
+ * election or referendum results, or by its largest category.
  */
 const declarationOf = (dataset: string) =>
 	DATASET_DECLARATIONS.find(
@@ -133,7 +142,8 @@ const declarationOf = (dataset: string) =>
 			(declaration.display !== undefined ||
 				declaration.mapViews !== undefined ||
 				declaration.statistics.election !== undefined ||
-				declaration.categories !== undefined),
+				declaration.categories !== undefined ||
+				isReferendum(declaration)),
 	);
 
 /** The id the map asks for when it draws an election's results. */
@@ -141,6 +151,9 @@ export const ELECTION_RESULTS = "results";
 
 /** The id the map asks for when it draws a dataset by its categories. */
 export const CATEGORIES = "categories";
+
+/** The id the map asks for when it draws a referendum's results. */
+export const REFERENDUM_RESULTS = "referendum";
 
 /** What the map draws: an id, a label, and whether a record can draw it. */
 type DrawnMeasure = {
@@ -190,10 +203,20 @@ const categoryDraws = (record: JsonRecord): boolean =>
 			}),
 	);
 
+/** Referendum results draw from each area's Leave share. */
+const referendumDraws = (record: JsonRecord): boolean =>
+	typeof record.pctLeave === "number" && Number.isFinite(record.pctLeave);
+
 const measureOf = (
 	declaration: DatasetDeclaration,
 	id: string | undefined,
 ): DrawnMeasure => {
+	if (isReferendum(declaration))
+		return {
+			id: REFERENDUM_RESULTS,
+			label: "Referendum results",
+			draws: referendumDraws,
+		};
 	if (declaration.categories && !declaration.display && !declaration.mapViews)
 		return {
 			id: CATEGORIES,

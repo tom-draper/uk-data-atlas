@@ -146,7 +146,10 @@ export function renderBrexit(
 	dataset: BrexitLADDataset,
 	mapOptions: MapOptions,
 ): void {
-	const codeProp = ctx.codeProp("localAuthority", geojson.features);
+	const codeProp = ctx.codeProp(
+		dataset.boundaryType ?? "localAuthority",
+		geojson.features,
+	);
 
 	const features = ctx.featureBuilder.buildBrexitFeatures(
 		geojson.features,

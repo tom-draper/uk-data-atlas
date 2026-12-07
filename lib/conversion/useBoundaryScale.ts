@@ -89,6 +89,27 @@ const winners = (records: ConvertedValues["records"]) =>
 		}),
 	);
 
+/** Each area's referendum result: the answer with more converted votes. */
+const referendumResults = (records: ConvertedValues["records"]) =>
+	Object.fromEntries(
+		Object.entries(records).map(([code, record]) => {
+			const { leave, remain } = record as {
+				leave?: number;
+				remain?: number;
+			};
+			return [
+				code,
+				leave === undefined || remain === undefined
+					? null
+					: leave > remain
+						? "leave"
+						: remain > leave
+							? "remain"
+							: null,
+			];
+		}),
+	);
+
 /** Each area's largest category, read from its groups' counts. */
 const largest = (records: ConvertedValues["records"]) =>
 	Object.fromEntries(
@@ -119,6 +140,7 @@ const drawnMeasure = (
 	view: string | undefined,
 ): string | undefined => {
 	if (ELECTION_TYPES.includes(type)) return "results";
+	if (type === "brexit") return "referendum";
 	if (isCategoryDataset(type)) return "categories";
 	const display = declaredDisplay(type);
 	// Records reached through another geography's lookup cannot be swapped
@@ -285,6 +307,9 @@ export function useBoundaryScale(
 						...(isCategoryDataset(dataset.type) && {
 							results: largest(shown.records),
 						}),
+						...(dataset.type === "brexit" && {
+							results: referendumResults(shown.records),
+						}),
 					} as Dataset)
 				: dataset,
 		[dataset, shown],
@@ -305,12 +330,10 @@ export function useBoundaryScale(
 				: null,
 		[drawnGdp, regionalGdp],
 	);
-	// The official referendum results and constituency estimates are separate
-	// sources. Their map renderers draw only the boundaries each was published on.
+	// The constituency estimates publish only vote shares, which cannot be
+	// regrouped, so they stay on the boundaries they were published on.
 	const referendumBoundary =
-		dataset?.type === "brexit" || dataset?.type === "brexit-constituency"
-			? dataset.boundaryType
-			: null;
+		dataset?.type === "brexit-constituency" ? dataset.boundaryType : null;
 	const scale = useMemo<BoundaryScale | null>(() => {
 		if (regionalGdp) {
 			const publishedAlternatives = GDP_TIERS.filter(

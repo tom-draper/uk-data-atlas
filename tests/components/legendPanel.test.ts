@@ -97,27 +97,37 @@ it("shows the new dataset's published scale before conversions load", () => {
 	}
 });
 
-it.each([
-	{ type: "brexit", boundaryType: "localAuthority", boundaryYear: 2016 },
-	{
+it("keeps the constituency Brexit estimates on their published boundaries", () => {
+	const html = renderLegend({
 		type: "brexit-constituency",
 		boundaryType: "constituency",
 		boundaryYear: 2015,
-	},
-] as const)("shows the published boundary scale for $type", (boundary) => {
-	const html = renderLegend({
-		...boundary,
-		id: boundary.type,
+		id: "brexit-constituency",
 		year: 2016,
 		data: {},
 		results: {},
 	});
 
 	expect(html).toContain('aria-label="Boundary scale"');
+	expect(html).not.toContain('aria-busy="true"');
 	expect(html.match(/role="radio" aria-checked="true"/g)).toHaveLength(1);
 	expect(
 		html.match(/role="radio" aria-checked="false" disabled/g),
 	).toHaveLength(5);
+});
+
+it("checks conversions for the official Brexit results", () => {
+	const html = renderLegend({
+		type: "brexit",
+		boundaryType: "localAuthority",
+		boundaryYear: 2016,
+		id: "brexit",
+		year: 2016,
+		data: {},
+		results: {},
+	});
+
+	expect(html).toContain('aria-label="Boundary scale" aria-busy="true"');
 });
 
 it("switches Regional GDP between published tiers of the same year", () => {
