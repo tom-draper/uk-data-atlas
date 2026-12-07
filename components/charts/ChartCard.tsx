@@ -80,6 +80,15 @@ function useActiveHeightFloor(isActive: boolean) {
 	return { cardRef, heightFloor };
 }
 
+/** How much of the selected area's converted figures is estimated. */
+const areaEstimateNote = (share: number | undefined) => {
+	if (share === undefined) return "";
+	if (share === 0) return " This area's figures carry over exactly.";
+	if (share >= 0.995) return " This area's figures are estimated.";
+	const percent = Math.round(share * 100);
+	return ` ${percent < 1 ? "Under 1" : `About ${percent}`}% of this area's figures are estimated.`;
+};
+
 export function ChartCard({
 	heading,
 	headingClassName,
@@ -100,10 +109,10 @@ export function ChartCard({
 	minHeightClassName = "min-h-20",
 }: ChartCardProps) {
 	const isDark = useIsDark();
-	const { converted } = usePanelContext();
+	const { converted, estimatedShare } = usePanelContext();
 	const conversionNote =
 		isActive && converted
-			? "Figures converted from the published boundaries."
+			? `Figures converted from the published boundaries.${areaEstimateNote(estimatedShare)}`
 			: undefined;
 	const markerNote = [conversionNote, estimateNote].filter(Boolean).join(" ");
 	const { style, onMouseEnter, onMouseLeave, isHovered } = useCardAccent(

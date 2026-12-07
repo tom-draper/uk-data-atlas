@@ -6,6 +6,11 @@ interface PanelContextValue {
 	selectedLocation: string | null;
 	/** True while the map draws a converted boundary set, not the published one. */
 	converted?: boolean;
+	/**
+	 * The share of the selected area's converted figures that is estimated,
+	 * 0 to 1, where the map draws a converted view holding that area.
+	 */
+	estimatedShare?: number;
 }
 
 export const PanelContext = createContext<PanelContextValue>({

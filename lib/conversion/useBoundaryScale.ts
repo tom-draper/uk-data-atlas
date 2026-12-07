@@ -45,6 +45,12 @@ export type BoundaryScale = {
 	/** True while a converted view is being fetched. */
 	loading: boolean;
 	/**
+	 * The share of a drawn converted area's value that is estimated, 0 to 1.
+	 * Undefined for an area the converted view has no value for, or while
+	 * the published boundaries are drawn.
+	 */
+	estimatedShare?: (code: string) => number | undefined;
+	/**
 	 * Moves the map to a geography. `converted` is false for the published
 	 * boundaries and defaults to true for any other geography.
 	 */
@@ -356,6 +362,12 @@ export function useBoundaryScale(
 			notches: notches ?? [],
 			checkingAvailability: notches === null,
 			loading: waiting || (viewKey !== null && values === null),
+			estimatedShare: shown
+				? (code) =>
+						code in shown.records
+							? (shown.estimated[code] ?? 0)
+							: undefined
+				: undefined,
 			select: (geography, converted = geography !== published) =>
 				setTarget(
 					!converted ||
@@ -377,6 +389,7 @@ export function useBoundaryScale(
 		publishedYear,
 		notches,
 		values,
+		shown,
 		viewKey,
 		chosen,
 		wanted,

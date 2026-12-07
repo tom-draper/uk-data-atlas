@@ -124,6 +124,10 @@ export default function UIOverlay({
 		selectedArea,
 		selectedLocation,
 		converted: !!boundaryScale?.converted,
+		estimatedShare:
+			selectedArea && selectedArea.type === boundaryScale?.current
+				? boundaryScale.estimatedShare?.(selectedArea.code)
+				: undefined,
 	};
 	const excludedCategories = useMemo(
 		() => excludedCategoriesForMapOptions(mapOptions),
