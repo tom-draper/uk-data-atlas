@@ -859,6 +859,36 @@ test("an operation that answers one series refuses a breakdown with choices", ()
 	);
 });
 
+test("a series with no match lists choices that drop a dataset they lack", () => {
+	const response = get(
+		"/v1/data/recorded-crimes?offence=burglary&datasetId=general",
+	);
+	assert.equal(response.status, 404);
+	const body = response.body as {
+		code?: string;
+		choices?: Array<{ href: string }>;
+	};
+	assert.equal(body.code, "no_matching_series");
+	assert.deepEqual(
+		body.choices?.map((choice) => choice.href),
+		[
+			"/v1/data/recorded-crimes?offence=total",
+			"/v1/data/recorded-crimes?offence=burglary",
+			"/v1/data/recorded-crimes?offence=robbery",
+		],
+	);
+	const votes = get("/v1/data/party-votes?party=lab&datasetId=crime");
+	assert.deepEqual(
+		(votes.body as { choices?: Array<{ href: string }> }).choices?.map(
+			(choice) => choice.href,
+		),
+		[
+			"/v1/data/party-votes?party=lab&datasetId=local",
+			"/v1/data/party-votes?party=lab&datasetId=general",
+		],
+	);
+});
+
 test("tells two datasets' series apart by the place's geography", () => {
 	const ward = get(
 		"/v1/data/party-votes/value?place=ward/E05000001&party=lab",
