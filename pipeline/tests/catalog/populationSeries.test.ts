@@ -30,6 +30,27 @@ test("population partitions and density use canonical series and matching hashes
 			periods: { "2022": { E14001063: 5 } },
 		},
 		{
+			dataset: "population-lsoa",
+			measure: "population",
+			geography: "lsoa",
+			release: "2021-12-ew-bgc-v5",
+			periods: { "2022": { E01000001: 5 } },
+		},
+		{
+			dataset: "population-data-zone-scotland",
+			measure: "population",
+			geography: "dataZone",
+			release: "2022-sc-bfc",
+			periods: { "2022": { S01013482: 5 } },
+		},
+		{
+			dataset: "population-data-zone-ni",
+			measure: "population",
+			geography: "dataZone",
+			release: "2021-ni",
+			periods: { "2022": { N20000001: 5 } },
+		},
+		{
 			dataset: "land-area",
 			measure: "area",
 			geography: "localAuthority",
@@ -58,6 +79,11 @@ test("population partitions and density use canonical series and matching hashes
 				id: "population-constituency",
 				summary: { dataRecordCount: 1, boundaryYears: [2024] },
 			},
+			...[
+				"population-lsoa",
+				"population-data-zone-scotland",
+				"population-data-zone-ni",
+			].map((id) => ({ id, summary: { dataRecordCount: 1 } })),
 			{ id: "land-area", summary: { boundaryYears: [2024] } },
 		],
 	} as CatalogManifest;
@@ -72,6 +98,7 @@ test("population partitions and density use canonical series and matching hashes
 		result.wardObservations,
 		result.localAuthorityObservations,
 		result.constituencyObservations,
+		...result.nationalObservations.map(({ observations }) => observations),
 		density.artifact,
 	]) {
 		const { contentHash, ...content } = artifact;

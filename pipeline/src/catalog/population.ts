@@ -2,6 +2,7 @@ import type { CatalogManifest } from "./manifest.ts";
 import type {
 	Measure,
 	MeasureObservationArtifact,
+	MeasureSource,
 } from "@uk-data-atlas/catalogue/node";
 import { sha256 } from "./values.ts";
 import { countriesFor } from "@uk-data-atlas/catalogue/node";
@@ -49,8 +50,95 @@ const localAuthorityPopulationRecords = (rows: CatalogueRows) => {
 };
 
 /**
- * The population estimate from its three source partitions: 2022 wards,
- * local authorities for every mid-year, and ONS's own constituency estimates.
+ * The official small-area estimates each nation publishes. The councils of
+ * National Records of Scotland and the districts of NISRA are left out: they
+ * share population-uk's 2023 local-authority partition, and two sources on
+ * one partition would make every council's value name its dataset.
+ */
+const NATIONAL_PARTITIONS = [
+	{
+		datasetId: "population-lsoa",
+		geography: "lsoa",
+		boundaryYear: 2021,
+		codePattern: /^[EW]01\d{6}$/,
+		note: "ONS mid-year estimates for the 2021 lower layer super output areas of England and Wales.",
+	},
+	{
+		datasetId: "population-data-zone-scotland",
+		geography: "dataZone",
+		boundaryYear: 2022,
+		codePattern: /^S01\d{6}$/,
+		note: "National Records of Scotland small-area estimates for Scotland's 2022 data zones.",
+	},
+	{
+		datasetId: "population-data-zone-ni",
+		geography: "dataZone",
+		boundaryYear: 2021,
+		codePattern: /^N20\d{6}$/,
+		note: "NISRA small-area estimates for Northern Ireland's 2021 data zones, from mid-2021.",
+	},
+] as const;
+
+/** A nation's own estimates as a source of the measure, with its observations. */
+const nationalPartition = (
+	{ manifestPath, datasets }: CatalogManifest,
+	rows: CatalogueRows,
+	partition: (typeof NATIONAL_PARTITIONS)[number],
+): { source: MeasureSource; observations: MeasureObservationArtifact } => {
+	const { datasetId, geography, boundaryYear, codePattern, note } = partition;
+	const dataset = datasets.find(({ id }) => id === datasetId);
+	if (!dataset)
+		throw new Error(`${manifestPath} has no ${datasetId} dataset`);
+	const periods = partitionPeriods(
+		rows,
+		{ datasetId, geography, boundaryYear },
+		codePattern,
+	);
+	const recordCount = periods.reduce(
+		(total, period) => total + period.records.length,
+		0,
+	);
+	if (recordCount !== dataset.summary.dataRecordCount)
+		throw new Error(
+			`${datasetId}: expected ${dataset.summary.dataRecordCount} records from the manifest, found ${recordCount}`,
+		);
+	const measureId = measureSeriesKey(populationSeries);
+	const sourceGeography = { type: geography, boundaryYear };
+	const latest = periods.at(-1)!;
+	return {
+		source: {
+			datasetId,
+			periods: periods.map(({ period }) => period),
+			sourceGeography,
+			observationArtifact: `${datasetId}-observations`,
+			coverage: {
+				kind: "partial",
+				countries: countriesFor(latest.records),
+				recordCount: latest.records.length,
+				note,
+			},
+		},
+		observations: {
+			schemaVersion: 1,
+			contentHash: sha256(
+				JSON.stringify({
+					schemaVersion: 1,
+					measureId,
+					sourceGeography,
+					periods,
+				}),
+			),
+			measureId,
+			sourceGeography,
+			periods,
+		},
+	};
+};
+
+/**
+ * The population estimate from its source partitions: 2022 wards, local
+ * authorities for every mid-year, ONS's own constituency estimates, and each
+ * nation's own small-area estimates.
  */
 export const compilePopulation = (
 	{ manifestPath, datasets }: CatalogManifest,
@@ -60,6 +148,10 @@ export const compilePopulation = (
 	wardObservations: MeasureObservationArtifact;
 	localAuthorityObservations: MeasureObservationArtifact;
 	constituencyObservations: MeasureObservationArtifact;
+	nationalObservations: Array<{
+		datasetId: string;
+		observations: MeasureObservationArtifact;
+	}>;
 } => {
 	const seriesKey = measureSeriesKey({ measure: "population" });
 	const population = datasets.find((dataset) => dataset.id === "population");
@@ -146,6 +238,10 @@ export const compilePopulation = (
 			`${manifestPath}: population-uk must declare boundary year 2023`,
 		);
 	}
+	const national = NATIONAL_PARTITIONS.map((partition) => ({
+		datasetId: partition.datasetId,
+		...nationalPartition({ manifestPath, datasets }, rows, partition),
+	}));
 	const measure: Measure = {
 		id: "population",
 		label: "Population estimate",
@@ -192,6 +288,7 @@ export const compilePopulation = (
 					note: "Published by ONS for the constituencies first contested in July 2024, in England and Wales only. These are ONS's own estimates for each constituency, not ward estimates added up: wards do not nest within these constituencies, and the published ward lookup splits some wards between them without weights.",
 				},
 			},
+			...national.map(({ source }) => source),
 		],
 		availability: {
 			sourceExact: true,
@@ -236,5 +333,9 @@ export const compilePopulation = (
 			sourceGeography: { type: "constituency", boundaryYear: 2024 },
 			periods: constituencyPeriods,
 		},
+		nationalObservations: national.map(({ datasetId, observations }) => ({
+			datasetId,
+			observations,
+		})),
 	};
 };
