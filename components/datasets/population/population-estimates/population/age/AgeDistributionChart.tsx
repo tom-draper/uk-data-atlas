@@ -7,6 +7,7 @@ import {
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
 import { formatCount } from "@/lib/utils/formatCount";
+import NoDataText from "@/components/charts/NoDataText";
 
 interface AgeDistributionChartProps {
 	counts: Uint32Array | number[];
@@ -48,7 +49,7 @@ function AgeDistributionChart({
 					<ChartContentPlaceholder className="size-full" />
 				) : (
 					<div className="h-full flex items-center justify-center">
-						{emptyMessage ?? "No data available"}
+						{emptyMessage ?? <NoDataText />}
 					</div>
 				)}
 			</div>

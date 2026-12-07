@@ -1,6 +1,7 @@
 import { useChartsLoading } from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { ChartContentPlaceholder } from "./ChartLoadingPlaceholder";
+import NoDataText from "@/components/charts/NoDataText";
 
 /** The consistent empty/loading state for compact atlas chart cards. */
 export function ChartDataPlaceholder() {
@@ -14,7 +15,7 @@ export function ChartDataPlaceholder() {
 				<div
 					className={`text-xs pt-0.5 text-center ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 				>
-					No data available
+					<NoDataText />
 				</div>
 			)}
 		</div>

@@ -19,6 +19,7 @@ import {
 	VoteBar,
 	type PartyVotes,
 } from "@/components/datasets/politics/PartyVotes";
+import NoDataText from "@/components/charts/NoDataText";
 
 function Legend({
 	partyData,
@@ -125,7 +126,7 @@ export default function GeneralElectionResultChart({
 						<div
 							className={`text-xs pt-0.5 text-center ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 						>
-							No data available
+							<NoDataText />
 						</div>
 					)
 				) : (

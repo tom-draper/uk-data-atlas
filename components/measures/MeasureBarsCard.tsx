@@ -11,6 +11,7 @@ import type { BarsCardConfig } from "@/lib/measures/barsConfig";
 import { requestAreas } from "@/lib/measures/scope";
 import type { MeasureValuesRequest } from "@/lib/measures/types";
 import { useMeasureMembers } from "@/lib/measures/useMeasureMembers";
+import NoDataText from "@/components/charts/NoDataText";
 
 type Props = Pick<BarsCardConfig, "dimension" | "bars" | "combine" | "ramp"> & {
 	/** The measure and the geography it is read at, without dimensions or areas. */
@@ -119,7 +120,7 @@ export function MeasureBarsCard({
 						<div
 							className={`text-xs pt-0.5 text-center ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 						>
-							No data available
+							<NoDataText />
 						</div>
 					)}
 				</div>

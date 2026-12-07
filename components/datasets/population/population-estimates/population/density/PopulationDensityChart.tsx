@@ -27,6 +27,7 @@ import {
 import { loadCouncilDensity } from "@/lib/measures/populationDensity";
 import { useLoaded } from "@/lib/measures/useLoaded";
 import type { BoundaryType } from "@/lib/types";
+import NoDataText from "@/components/charts/NoDataText";
 
 interface PopulationDensityChartProps {
 	dataset: PopulationDataset;
@@ -282,11 +283,15 @@ export default function PopulationDensityChart({
 						<div
 							className={`text-xs text-center pb-2 ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 						>
-							{nation
-								? nation.population
-									? `${nation.nation}'s area is not loaded for this boundary`
-									: nation.note
-								: "No data available"}
+							{nation ? (
+								nation.population ? (
+									`${nation.nation}'s area is not loaded for this boundary`
+								) : (
+									nation.note
+								)
+							) : (
+								<NoDataText />
+							)}
 						</div>
 					)}
 				</div>

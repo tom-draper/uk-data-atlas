@@ -18,6 +18,7 @@ import {
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
 import { formatCount } from "@/lib/utils/formatCount";
+import NoDataText from "@/components/charts/NoDataText";
 
 export interface GenderBalanceByAgeChartProps {
 	dataset: PopulationDataset;
@@ -305,7 +306,7 @@ function GenderBalanceByAgeChart({
 					<ChartContentPlaceholder className="size-full" />
 				) : (
 					<div className="h-full flex items-center justify-center">
-						{emptyMessage ?? "No data available"}
+						{emptyMessage ?? <NoDataText />}
 					</div>
 				)}
 			</div>

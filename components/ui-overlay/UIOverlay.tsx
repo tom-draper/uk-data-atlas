@@ -120,14 +120,21 @@ export default function UIOverlay({
 	boundaryScale,
 }: UIOverlayProps) {
 	const isDesktopLayout = useIsDesktopLayout();
+	// The selected area is one the converted boundaries draw.
+	const convertedArea =
+		!!selectedArea && selectedArea.type === boundaryScale?.current;
+	const estimatedShare = convertedArea
+		? boundaryScale?.estimatedShare?.(selectedArea.code)
+		: undefined;
 	const panelContextValue = {
 		selectedArea,
 		selectedLocation,
 		converted: !!boundaryScale?.converted,
-		estimatedShare:
-			selectedArea && selectedArea.type === boundaryScale?.current
-				? boundaryScale.estimatedShare?.(selectedArea.code)
-				: undefined,
+		estimatedShare,
+		unconvertedArea:
+			!!boundaryScale?.estimatedShare &&
+			convertedArea &&
+			estimatedShare === undefined,
 	};
 	const excludedCategories = useMemo(
 		() => excludedCategoriesForMapOptions(mapOptions),

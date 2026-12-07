@@ -14,6 +14,7 @@ import {
 	VoteBar,
 	type PartyVotes,
 } from "@/components/datasets/politics/PartyVotes";
+import NoDataText from "@/components/charts/NoDataText";
 
 interface ProcessedYearData {
 	year: number;
@@ -93,9 +94,11 @@ export default function LocalElectionResultChart({
 						<div
 							className={`text-xs pt-0.5 text-center ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 						>
-							{data.boundariesChanged
-								? "Ward boundaries changed"
-								: "No data available"}
+							{data.boundariesChanged ? (
+								"Ward boundaries changed"
+							) : (
+								<NoDataText />
+							)}
 						</div>
 					)
 				) : (

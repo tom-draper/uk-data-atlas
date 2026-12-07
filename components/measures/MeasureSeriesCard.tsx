@@ -22,6 +22,7 @@ import type {
 	MeasureValuesRequest,
 } from "@/lib/measures/types";
 import { useMeasureSeries } from "@/lib/measures/useMeasureSeries";
+import NoDataText from "@/components/charts/NoDataText";
 
 type SeriesView = {
 	/** The latest value as text, with the period it is for. */
@@ -238,7 +239,7 @@ export function MeasureSeriesCard({
 						<div
 							className={`text-xs pt-0.5 text-center ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 						>
-							No data available
+							<NoDataText />
 						</div>
 					)}
 				</div>

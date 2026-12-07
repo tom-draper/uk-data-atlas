@@ -11,6 +11,11 @@ interface PanelContextValue {
 	 * 0 to 1, where the map draws a converted view holding that area.
 	 */
 	estimatedShare?: number;
+	/**
+	 * True where the map draws a converted view that holds no value for the
+	 * selected area: its source areas cross the area's boundary.
+	 */
+	unconvertedArea?: boolean;
 }
 
 export const PanelContext = createContext<PanelContextValue>({

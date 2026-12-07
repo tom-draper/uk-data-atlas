@@ -6,6 +6,7 @@ import {
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
+import NoDataText from "@/components/charts/NoDataText";
 
 interface ChartCardValueBarProps {
 	hasData: boolean;
@@ -46,7 +47,7 @@ export function ChartCardValueBar({
 					<div
 						className={`text-xs pt-0.5 text-center ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 					>
-						{emptyMessage ?? "No data available"}
+						{emptyMessage ?? <NoDataText />}
 					</div>
 				)}
 			</div>

@@ -24,6 +24,7 @@ import { useMemo } from "react";
 import { useHeatmapValueColor } from "@/lib/cards/useHeatmapValueColor";
 import type { ActiveViz } from "@/lib/types";
 import type { NumericMapOptionsKey } from "@/lib/types/mapOptions";
+import NoDataText from "@/components/charts/NoDataText";
 
 type CardDataset = {
 	id: string;
@@ -211,9 +212,11 @@ export default function ValueCard({
 								: `text-xs pt-0.5 ${isDark ? "text-gray-400" : "text-gray-400/80"}`
 						}
 					>
-						{value !== undefined
-							? formatValue(card, value)
-							: "No data available"}
+						{value !== undefined ? (
+							formatValue(card, value)
+						) : (
+							<NoDataText />
+						)}
 					</div>
 				</div>
 			) : (

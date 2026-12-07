@@ -15,6 +15,7 @@ import {
 import type { MeasureValuesRequest } from "@/lib/measures/types";
 import { requestAreas } from "@/lib/measures/scope";
 import { useMeasureMembers } from "@/lib/measures/useMeasureMembers";
+import NoDataText from "@/components/charts/NoDataText";
 
 type Props = {
 	/** The measure and the geography it is read at, without dimensions or areas. */
@@ -116,7 +117,7 @@ export function MeasureBreakdownCard({
 						<div
 							className={`text-xs pt-0.5 text-center ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 						>
-							{emptyMessage ?? "No data available"}
+							{emptyMessage ?? <NoDataText />}
 						</div>
 					)}
 				</div>
