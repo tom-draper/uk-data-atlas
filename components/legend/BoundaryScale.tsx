@@ -40,7 +40,9 @@ const describe = (
 	const how = notch.rules.includes("latest")
 		? notch.geography === "ward"
 			? "Each ward's latest result in the four years to this one"
-			: "Each ward's latest result in the four years to this one, summed. Areas with a ward lacking one are left empty"
+			: notch.geography === "itl1"
+				? "Each ward's latest result in the four years to this one, summed. Regions with over 10% of wards lacking one are left empty, the rest are drawn from the wards that have one"
+				: "Each ward's latest result in the four years to this one, summed. Areas with a ward lacking one are left empty"
 		: notch.state === "exact"
 			? "Areas nest exactly, values are summed"
 			: notch.rules.includes("modelled")

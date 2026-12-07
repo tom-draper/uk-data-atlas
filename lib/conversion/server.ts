@@ -647,6 +647,17 @@ const coveredOf = (
  */
 const ELECTORAL_CYCLE_YEARS = 4;
 
+/**
+ * The share of an area's wards that may lack a result before it is left
+ * empty. Every English region and Wales has a few: the City of London, wards
+ * with new boundaries no earlier result regroups into, and Welsh wards
+ * returned unopposed. The region is drawn from the rest, so its shares hold
+ * but its counts fall short.
+ */
+const MISSING_WARDS_ALLOWED: Partial<Record<ScaleTarget, number>> = {
+	itl1: 0.1,
+};
+
 /** Authority codes are the same in the 2026 ward lookup and the 2025 one the larger areas hang from. */
 const LOOKUP_AUTHORITIES = "2025-12-uk-bgc";
 
@@ -866,7 +877,8 @@ const votesOf = (record: JsonRecord) =>
 /**
  * Each ward's latest local election result up to the year asked for, on the
  * 2026 wards or summed onto the areas they nest in. An area is drawn only
- * where every one of its wards has a result.
+ * where every one of its wards has a result, or all but the few its target
+ * allows.
  */
 const buildLatest = (
 	database: ReadOnlyDatabase,
@@ -937,7 +949,12 @@ const buildLatest = (
 	const estimated: Record<string, number> = {};
 	let latest = "";
 	for (const [code, wards] of wardsOf) {
-		if (!wards.every((ward) => results.has(ward))) continue;
+		const resulted = wards.filter((ward) => results.has(ward));
+		if (
+			wards.length - resulted.length >
+			wards.length * (MISSING_WARDS_ALLOWED[target] ?? 0)
+		)
+			continue;
 		const record =
 			target === "ward"
 				? wardRecords.get(code)!
@@ -945,14 +962,14 @@ const buildLatest = (
 						code,
 						combine(
 							fields,
-							wards.map((ward) => results.get(ward)!),
+							resulted.map((ward) => results.get(ward)!),
 						),
 					);
 		if (!measure.draws(record)) continue;
 		kept[code] = record;
 		let votes = 0;
 		let estimatedVotes = 0;
-		for (const ward of wards) {
+		for (const ward of resulted) {
 			const result = results.get(ward)!;
 			const weight = votesOf(wardRecords.get(ward)!);
 			votes += weight;
