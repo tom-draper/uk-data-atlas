@@ -12,6 +12,7 @@ import {
 import { isCategoryDataset } from "@/lib/datasets/categories";
 import {
 	SCALE_GEOGRAPHIES,
+	SCALE_TARGETS,
 	type ConversionManifest,
 	type ConvertedValues,
 	type ScaleGeography,
@@ -23,16 +24,31 @@ import {
 export type BoundaryScale = {
 	/** The geography the dataset is published on. */
 	published: ScaleGeography;
+	/** The vintage of the published boundaries, where known. */
+	publishedYear?: number;
 	/** Other boundary sets with their own published data. */
 	publishedAlternatives?: readonly ScaleGeography[];
 	/** The geography chosen, drawn once its view has loaded. */
 	current: ScaleGeography;
+	/**
+	 * Whether the chosen view is a conversion. A conversion can sit on the
+	 * published geography, on a newer vintage of its boundaries.
+	 */
+	converted: boolean;
+	/**
+	 * Notches for the targets. One on the published geography is a newer
+	 * vintage of the published boundaries.
+	 */
 	notches: ScaleNotch[];
 	/** True while checking which conversions are available. */
 	checkingAvailability?: boolean;
 	/** True while a converted view is being fetched. */
 	loading: boolean;
-	select: (geography: ScaleGeography) => void;
+	/**
+	 * Moves the map to a geography. `converted` is false for the published
+	 * boundaries and defaults to true for any other geography.
+	 */
+	select: (geography: ScaleGeography, converted?: boolean) => void;
 };
 
 const isScaleGeography = (
@@ -226,8 +242,26 @@ export function useBoundaryScale(
 		[dataset, shown],
 	);
 
-	const notches = manifest?.key === key ? manifest.notches : null;
 	const published = request?.published;
+	const publishedYear =
+		dataset && "boundaryYear" in dataset
+			? (dataset.boundaryYear as number | undefined)
+			: undefined;
+	// A conversion onto the published geography is offered only where the
+	// target is a newer vintage than the boundaries the data was drawn on.
+	const notches = useMemo(
+		() =>
+			manifest?.key === key
+				? manifest.notches.filter(
+						(notch) =>
+							notch.geography !== published ||
+							(publishedYear !== undefined &&
+								SCALE_TARGETS[notch.geography].boundaryYear !==
+									publishedYear),
+					)
+				: null,
+		[manifest, key, published, publishedYear],
+	);
 	const regionalGdp = dataset?.type === "regional-gdp" ? dataset : null;
 	const drawnGdp =
 		regionalGdp && gdpTarget?.datasetId === regionalGdp.id
@@ -262,6 +296,7 @@ export function useBoundaryScale(
 				published: regionalGdp.boundaryType,
 				publishedAlternatives,
 				current: drawnGdp?.boundaryType ?? regionalGdp.boundaryType,
+				converted: false,
 				notches: [],
 				loading: false,
 				select: (geography) => {
@@ -278,6 +313,7 @@ export function useBoundaryScale(
 			return {
 				published: referendumBoundary,
 				current: referendumBoundary,
+				converted: false,
 				notches: SCALE_GEOGRAPHIES.filter(
 					(geography) => geography !== referendumBoundary,
 				).map((geography) => ({
@@ -292,13 +328,15 @@ export function useBoundaryScale(
 		// The published geography is known before the conversion request settles.
 		return {
 			published,
+			publishedYear,
 			current: chosen ?? published,
+			converted: chosen !== null,
 			notches: notches ?? [],
 			checkingAvailability: notches === null,
 			loading: viewKey !== null && values === null,
-			select: (geography) =>
+			select: (geography, converted = geography !== published) =>
 				setTarget(
-					geography === published ||
+					!converted ||
 						!notches?.some(
 							(notch) =>
 								notch.geography === geography &&
@@ -311,6 +349,7 @@ export function useBoundaryScale(
 	}, [
 		key,
 		published,
+		publishedYear,
 		notches,
 		values,
 		viewKey,

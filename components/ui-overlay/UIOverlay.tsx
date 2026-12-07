@@ -123,12 +123,7 @@ export default function UIOverlay({
 	const panelContextValue = {
 		selectedArea,
 		selectedLocation,
-		converted:
-			!!boundaryScale &&
-			boundaryScale.current !== boundaryScale.published &&
-			!boundaryScale.publishedAlternatives?.includes(
-				boundaryScale.current,
-			),
+		converted: !!boundaryScale?.converted,
 	};
 	const excludedCategories = useMemo(
 		() => excludedCategoriesForMapOptions(mapOptions),

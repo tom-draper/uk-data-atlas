@@ -3,6 +3,7 @@
 import type { BoundaryScale as Scale } from "@/lib/conversion/useBoundaryScale";
 import {
 	SCALE_GEOGRAPHIES,
+	SCALE_TARGETS,
 	type ScaleGeography,
 	type ScaleNotch,
 } from "@/lib/conversion/types";
@@ -56,14 +57,41 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 		scale.published,
 		...(scale.publishedAlternatives ?? []),
 	]);
-	const rows: ScaleGeography[] = [...SCALE_GEOGRAPHIES, "itl2", "itl1"];
-	const visibleRows = rows
+	const geographies: ScaleGeography[] = [
+		...SCALE_GEOGRAPHIES,
+		"itl2",
+		"itl1",
+	];
+	// A conversion onto the published geography is a newer vintage of its
+	// boundaries, drawn as its own row above the published one.
+	const vintage = notchOf.get(scale.published);
+	const hasVintage =
+		vintage?.state === "exact" || vintage?.state === "estimated";
+	const visibleRows = geographies
 		.reverse()
 		.filter(
 			(geography) =>
 				(geography !== "itl1" && geography !== "itl2") ||
 				published.has(geography),
+		)
+		.flatMap((geography) =>
+			hasVintage && geography === scale.published
+				? [
+						{ geography, converted: true },
+						{ geography, converted: false },
+					]
+				: [{ geography, converted: !published.has(geography) }],
 		);
+	const label = (geography: ScaleGeography, converted: boolean) => {
+		if (!hasVintage || geography !== scale.published)
+			return LABELS[geography];
+		const year = converted
+			? SCALE_TARGETS[vintage.geography].boundaryYear
+			: scale.publishedYear;
+		return year === undefined
+			? LABELS[geography]
+			: `${LABELS[geography]} ${year}`;
+	};
 
 	return (
 		<div
@@ -83,20 +111,24 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 					<div
 						className={`absolute right-[13px] top-3 bottom-3 w-px ${isDark ? "bg-white/20" : "bg-gray-500/30"}`}
 					/>
-					{visibleRows.map((geography) => {
-						const notch = notchOf.get(geography);
-						const isPublished = published.has(geography);
+					{visibleRows.map(({ geography, converted }) => {
+						const isPublished = !converted;
+						const notch = isPublished
+							? undefined
+							: notchOf.get(geography);
 						const disabled =
 							!isPublished &&
 							notch?.state !== "estimated" &&
 							notch?.state !== "exact";
-						const isCurrent = geography === scale.current;
+						const isCurrent =
+							geography === scale.current &&
+							converted === scale.converted;
 						const estimated =
 							notch?.state === "estimated" ? notch : null;
 						return (
 							<button
 								type="button"
-								key={geography}
+								key={`${geography}-${converted}`}
 								role="radio"
 								aria-checked={isCurrent}
 								disabled={disabled}
@@ -105,7 +137,9 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 									notch,
 									scale.checkingAvailability,
 								)}
-								onClick={() => scale.select(geography)}
+								onClick={() =>
+									scale.select(geography, converted)
+								}
 								className={`relative flex w-full items-center justify-end gap-2 rounded-sm py-1 pl-2 pr-1 transition-colors ${disabled ? "cursor-not-allowed opacity-40" : `cursor-pointer ${theme.hover}`} ${isCurrent ? theme.heading : theme.text}`}
 							>
 								<span className="text-right leading-tight">
@@ -114,7 +148,7 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 											isCurrent ? "font-medium" : ""
 										}
 									>
-										{LABELS[geography]}
+										{label(geography, converted)}
 									</span>
 									{(isPublished || estimated) && (
 										<span

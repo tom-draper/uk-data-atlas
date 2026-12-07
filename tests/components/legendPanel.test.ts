@@ -190,6 +190,7 @@ it("keeps LSOA at the bottom when the conversion response omits it", () => {
 			scale: {
 				published: "ward",
 				current: "ward",
+				converted: false,
 				notches: [
 					{
 						geography: "constituency",

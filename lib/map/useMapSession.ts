@@ -137,12 +137,17 @@ export function useMapSession({
 		() =>
 			scaleState && {
 				...scaleState,
-				select: (geography: ScaleGeography) => {
-					if (geography !== scaleState.current) {
+				select: (geography: ScaleGeography, converted?: boolean) => {
+					const convertedView =
+						converted ?? geography !== scaleState.published;
+					if (
+						geography !== scaleState.current ||
+						convertedView !== scaleState.converted
+					) {
 						interactionHandlers.clearAreaLock();
 						mapManager?.eventHandler.clearAreaLock();
 					}
-					scaleState.select(geography);
+					scaleState.select(geography, converted);
 				},
 			},
 		[scaleState, interactionHandlers, mapManager],
