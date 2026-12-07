@@ -25,6 +25,7 @@ import {
 import {
 	canServeAsWgs84,
 	geometryProvenance,
+	restoreEnclosedHoles,
 	toWgs84Geometry,
 } from "@uk-data-atlas/geography";
 import { readShapefileFeatures } from "@uk-data-atlas/geometry/shapefile";
@@ -140,7 +141,9 @@ export const readGeometries = (
 			.filter((offset) => appliesTo(offset, code))
 			.reduce(
 				(geometry, offset) => offsetGeometry(offset, geometry),
-				feature.geometry as { type: string; coordinates?: unknown },
+				restoreEnclosedHoles(
+					feature.geometry as { type: string; coordinates?: unknown },
+				),
 			);
 		const polygons = polygonsByCode.get(code.trim()) ?? [];
 		polygons.push(

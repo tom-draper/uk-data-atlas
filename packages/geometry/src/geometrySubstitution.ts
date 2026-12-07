@@ -15,7 +15,11 @@ import {
 	reverseOffsetGeometry,
 	type GridOffset,
 } from "./gridOffset.ts";
-import { fromWgs84Geometry, toWgs84Geometry } from "@uk-data-atlas/geography";
+import {
+	fromWgs84Geometry,
+	restoreEnclosedHoles,
+	toWgs84Geometry,
+} from "@uk-data-atlas/geography";
 import { sha256 } from "@uk-data-atlas/artifacts";
 
 export type { GeometrySubstitution };
@@ -101,7 +105,7 @@ export const loadSubstitutions = (
 				.filter((offset) => appliesTo(offset, code))
 				.reduce(
 					(geometry, offset) => offsetGeometry(offset, geometry),
-					feature.geometry as GeoJsonGeometry,
+					restoreEnclosedHoles(feature.geometry as GeoJsonGeometry),
 				);
 			geometries.set(code, toWgs84Geometry(corrected, donor.crs));
 		}

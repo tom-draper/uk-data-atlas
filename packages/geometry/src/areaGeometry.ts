@@ -7,6 +7,7 @@ import {
 	canServeAsWgs84,
 	geometryProvenance,
 	isWgs84,
+	restoreEnclosedHoles,
 	toWgs84Geometry,
 	toWgs84Packed,
 	type GeometryProvenance,
@@ -529,6 +530,7 @@ export class AreaGeometryCache {
 					: undefined;
 			if (typeof value !== "string" || !isGeometry(feature.geometry))
 				continue;
+			const geometry = restoreEnclosedHoles(feature.geometry);
 			const existing = geometries.get(value);
 			geometries.set(
 				value,
@@ -539,10 +541,10 @@ export class AreaGeometryCache {
 								...(existing.type === "GeometryCollection"
 									? (existing.geometries ?? [])
 									: [existing]),
-								feature.geometry,
+								geometry,
 							],
 						}
-					: feature.geometry,
+					: geometry,
 			);
 		}
 		if (source.substitutions?.length) {

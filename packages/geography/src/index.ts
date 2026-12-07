@@ -2,6 +2,7 @@ export * from "./areaContainment.ts";
 export * from "./areaLineage.ts";
 export * from "./atlasLookups.ts";
 export * from "./geometrySubstitutions.ts";
+export * from "./enclosedHoles.ts";
 export * from "./gridOffset.ts";
 export * from "./mappings.ts";
 export * from "./geographyKeys.ts";
