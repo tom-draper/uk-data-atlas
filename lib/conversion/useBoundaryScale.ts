@@ -28,6 +28,8 @@ export type BoundaryScale = {
 	/** The geography chosen, drawn once its view has loaded. */
 	current: ScaleGeography;
 	notches: ScaleNotch[];
+	/** True while checking which conversions are available. */
+	checkingAvailability?: boolean;
 	/** True while a converted view is being fetched. */
 	loading: boolean;
 	select: (geography: ScaleGeography) => void;
@@ -166,9 +168,10 @@ export function useBoundaryScale(
 		const controller = new AbortController();
 		fetch(`/data/converted/${key}`, { signal: controller.signal })
 			.then((response) => (response.ok ? response.json() : null))
-			.then((body: ConversionManifest | null) =>
-				setManifest({ key, notches: body?.notches ?? [] }),
-			)
+			.then((body: ConversionManifest | null) => {
+				if (!controller.signal.aborted)
+					setManifest({ key, notches: body?.notches ?? [] });
+			})
 			.catch(() => {
 				if (!controller.signal.aborted)
 					setManifest({ key, notches: [] });
@@ -282,18 +285,18 @@ export function useBoundaryScale(
 				loading: false,
 				select: () => {},
 			};
-		if (!published || !key || !notches) return null;
-		if (!notches.some((notch) => notch.state !== "unavailable"))
-			return null;
+		if (!published || !key) return null;
+		// The published geography is known before the conversion request settles.
 		return {
 			published,
 			current: chosen ?? published,
-			notches,
+			notches: notches ?? [],
+			checkingAvailability: notches === null,
 			loading: viewKey !== null && values === null,
 			select: (geography) =>
 				setTarget(
 					geography === published ||
-						!notches.some(
+						!notches?.some(
 							(notch) =>
 								notch.geography === geography &&
 								notch.state !== "unavailable",

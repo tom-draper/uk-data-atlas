@@ -27,8 +27,10 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 const describe = (
 	isPublished: boolean,
 	notch: ScaleNotch | undefined,
+	checkingAvailability: boolean | undefined,
 ): string => {
 	if (isPublished) return "Published on these boundaries";
+	if (checkingAvailability) return "Checking conversion availability";
 	if (!notch) return "No conversion onto these boundaries";
 	if (notch.state === "unavailable") return notch.reason;
 	const how =
@@ -69,6 +71,7 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 			style={glassStyle(isDark)}
 			role="radiogroup"
 			aria-label="Boundary scale"
+			aria-busy={scale.checkingAvailability || scale.loading || undefined}
 		>
 			<GlassOverlays isDark={isDark} />
 			<div
@@ -97,7 +100,11 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 								role="radio"
 								aria-checked={isCurrent}
 								disabled={disabled}
-								title={describe(isPublished, notch)}
+								title={describe(
+									isPublished,
+									notch,
+									scale.checkingAvailability,
+								)}
 								onClick={() => scale.select(geography)}
 								className={`relative flex w-full items-center justify-end gap-2 rounded-sm py-1 pl-2 pr-1 transition-colors ${disabled ? "cursor-not-allowed opacity-40" : `cursor-pointer ${theme.hover}`} ${isCurrent ? theme.heading : theme.text}`}
 							>

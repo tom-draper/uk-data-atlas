@@ -64,6 +64,39 @@ function renderLegend(
 	return renderToStaticMarkup(createElement(LegendWithBoundaryScale));
 }
 
+it("shows the new dataset's published scale before conversions load", () => {
+	state.aggregates = {
+		"local-election": { 2024: { partyVotes: { LAB: 100 } } },
+	};
+	const wardLegend = renderLegend();
+	const authorityLegend = renderLegend({
+		id: "income2025",
+		type: "income",
+		year: 2025,
+		boundaryType: "localAuthority",
+		boundaryYear: 2025,
+		data: {},
+	});
+
+	for (const [html, label] of [
+		[wardLegend, "Ward"],
+		[authorityLegend, "Local authority"],
+	]) {
+		expect(html).toContain('aria-label="Boundary scale" aria-busy="true"');
+		const rows =
+			html.match(/<button\b[^>]*role="radio".*?<\/button>/g) ?? [];
+		const selected = rows.filter((row) =>
+			row.includes('aria-checked="true"'),
+		);
+		expect(selected).toHaveLength(1);
+		expect(selected[0]).toContain(`>${label}</span>`);
+		expect(selected[0]).not.toContain("disabled");
+		expect(rows.filter((row) => row.includes('disabled=""'))).toHaveLength(
+			5,
+		);
+	}
+});
+
 it.each([
 	{ type: "brexit", boundaryType: "localAuthority", boundaryYear: 2016 },
 	{
@@ -251,8 +284,8 @@ describe.each(["income", "workplace-income"] as const)("%s legend", (type) => {
 		});
 		expect(html).toContain('role="group" aria-label="Pay statistic"');
 		expect(html).toContain('role="group" aria-label="Pay period"');
-		// The colour range and the two pay controls each have a glass panel.
-		expect(html.match(/<filter id="glass-distortion-/g)).toHaveLength(3);
+		// The colour range, both pay controls and the scale each have a glass panel.
+		expect(html.match(/<filter id="glass-distortion-/g)).toHaveLength(4);
 		const pressed = [...html.matchAll(/aria-pressed="true"[^>]*>([^<]+)/g)];
 		expect(pressed.map(([, label]) => label)).toEqual([statistic, period]);
 		expect(html.match(/aria-pressed="false"/g)).toHaveLength(2);
