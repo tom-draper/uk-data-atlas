@@ -78,6 +78,7 @@ export * from "./population/population-estimates/population-constituency/dataset
 export * from "./population/population-estimates/population-uk/dataset.ts";
 export * from "./economy/economic-output/regional-gdp/dataset.ts";
 export * from "./economy/economic-output/regional-gdp/aggregate.ts";
+export { regionalGdpKey } from "./economy/economic-output/regional-gdp/source.ts";
 export * from "./transport/road-safety/road-collisions/dataset.ts";
 export * from "./education/schools/school-performance/aggregate.ts";
 export * from "./education/schools/school-performance/source.ts";

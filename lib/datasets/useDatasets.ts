@@ -19,6 +19,7 @@ import { getChartDefinitions } from "@/lib/datasets/types";
 import { withCDN } from "@/lib/data/cdn";
 import { payloadKeysQuery } from "@/lib/data/payloadKeys";
 import type { ActiveViz } from "@/lib/types";
+import { regionalGdpKey } from "@uk-data-atlas/datasets";
 import {
 	regionChunkPath,
 	regionChunksForLocation,
@@ -97,8 +98,14 @@ export function datasetPayloadKeys(
 	if (!charts.every((chart) => chart.card || chart.cardForOptions))
 		return null;
 	const keys = charts.map((chart) => chart.datasetId ?? String(chart.year));
-	if (activeViz?.datasetType === definition.type)
+	if (activeViz?.datasetType === definition.type) {
 		keys.push(String(activeViz.datasetYear));
+		if (definition.type === "regional-gdp")
+			keys.push(
+				regionalGdpKey("itl1", activeViz.datasetYear),
+				regionalGdpKey("itl2", activeViz.datasetYear),
+			);
+	}
 	return [...new Set(keys)].sort();
 }
 
@@ -135,6 +142,11 @@ export function useDatasets(
 			filter: {
 				location: selectedLocation,
 				boundaryType: definition.boundaryType,
+				additionalBoundaryTypes:
+					definition.type === "regional-gdp" &&
+					activeDatasetType === definition.type
+						? definition.additionalBoundaryTypes
+						: undefined,
 				payloadLayout: definition.payload,
 				includeLocationPopulationSummary:
 					definition.payload?.regionChunks?.populationSummary ===

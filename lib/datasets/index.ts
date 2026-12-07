@@ -51,7 +51,10 @@ export function isChartDatasetPayload(
 		typeof value.id === "string" &&
 		typeof value.year === "number" &&
 		typeof value.boundaryYear === "number" &&
-		value.boundaryType === definition.boundaryType &&
+		(value.boundaryType === definition.boundaryType ||
+			definition.additionalBoundaryTypes?.some(
+				(type) => type === value.boundaryType,
+			) === true) &&
 		isRecord(value.data)
 	);
 }

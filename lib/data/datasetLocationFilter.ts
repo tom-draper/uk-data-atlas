@@ -15,6 +15,7 @@ import { parseBoundaryWardToLad } from "@uk-data-atlas/geography";
 export type DatasetLocationFilter = {
 	location: string;
 	boundaryType: BoundaryType;
+	additionalBoundaryTypes?: readonly BoundaryType[];
 	payloadLayout?: DatasetPayloadLayout;
 	includeLocationPopulationSummary?: boolean;
 };
@@ -291,16 +292,22 @@ export const filterDatasetPayloadForLocation = async (
 
 	// A merged dataset can also carry entries for other geography levels (for
 	// example constituency rows beside local authorities). The chart shows the
-	// declared boundary, so entries for another level are dropped here.
+	// declared boundary and any additional tiers it explicitly requests.
+	const boundaryTypes = [
+		filter.boundaryType,
+		...(filter.additionalBoundaryTypes ?? []),
+	];
 	const ownEntries = Object.entries(
 		payload as Record<string, DatasetRecord>,
-	).filter(
-		([, dataset]) =>
-			typeof dataset?.boundaryType !== "string" ||
-			dataset.boundaryType === filter.boundaryType,
-	);
+	).flatMap(([id, dataset]) => {
+		const boundaryType =
+			typeof dataset?.boundaryType === "string"
+				? boundaryTypes.find((type) => type === dataset.boundaryType)
+				: filter.boundaryType;
+		return boundaryType ? [[id, dataset, boundaryType] as const] : [];
+	});
 	const entries = await Promise.all(
-		ownEntries.map(async ([id, dataset]) => {
+		ownEntries.map(async ([id, dataset, boundaryType]) => {
 			if (
 				!dataset.data ||
 				typeof dataset.data !== "object" ||
@@ -318,7 +325,10 @@ export const filterDatasetPayloadForLocation = async (
 						}),
 					}
 				: dataset;
-			const matcher = await matcherFor(filter, dataset.boundaryYear);
+			const matcher = await matcherFor(
+				{ ...filter, boundaryType },
+				dataset.boundaryYear,
+			);
 			const locationPopulations = filter.includeLocationPopulationSummary
 				? (dataset.locationPopulations ??
 					locationPopulationSummary(dataset.data))

@@ -12,6 +12,8 @@ import GlassOverlays from "../panels/GlassOverlays";
 
 const LABELS: Record<ScaleGeography, string> = {
 	countyAndUnitaryAuthority: "County",
+	itl1: "ITL1",
+	itl2: "ITL2",
 	itl3: "ITL3",
 	localAuthority: "Local authority",
 	constituency: "Constituency",
@@ -23,11 +25,10 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** Hover text explaining how a notch's values were reached. */
 const describe = (
-	geography: ScaleGeography,
-	published: ScaleGeography,
+	isPublished: boolean,
 	notch: ScaleNotch | undefined,
 ): string => {
-	if (geography === published) return "Published on these boundaries";
+	if (isPublished) return "Published on these boundaries";
 	if (!notch) return "No conversion onto these boundaries";
 	if (notch.state === "unavailable") return notch.reason;
 	const how =
@@ -41,8 +42,7 @@ const describe = (
 
 /**
  * A vertical scale beside the legend that moves the map between boundary sets,
- * largest areas at the top. Each notch other than the published one is a
- * conversion from the published boundaries.
+ * largest areas at the top. Notches can show published data or conversions.
  */
 export default function BoundaryScale({ scale }: { scale: Scale }) {
 	const isDark = useIsDark();
@@ -50,7 +50,18 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 	const notchOf = new Map<ScaleGeography, ScaleNotch>(
 		scale.notches.map((notch) => [notch.geography, notch]),
 	);
-	const rows = [...SCALE_GEOGRAPHIES].reverse();
+	const published = new Set([
+		scale.published,
+		...(scale.publishedAlternatives ?? []),
+	]);
+	const rows: ScaleGeography[] = [...SCALE_GEOGRAPHIES, "itl2", "itl1"];
+	const visibleRows = rows
+		.reverse()
+		.filter(
+			(geography) =>
+				(geography !== "itl1" && geography !== "itl2") ||
+				published.has(geography),
+		);
 
 	return (
 		<div
@@ -69,9 +80,9 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 					<div
 						className={`absolute right-[13px] top-3 bottom-3 w-px ${isDark ? "bg-white/20" : "bg-gray-500/30"}`}
 					/>
-					{rows.map((geography) => {
+					{visibleRows.map((geography) => {
 						const notch = notchOf.get(geography);
-						const isPublished = geography === scale.published;
+						const isPublished = published.has(geography);
 						const disabled =
 							!isPublished &&
 							notch?.state !== "estimated" &&
@@ -86,11 +97,7 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 								role="radio"
 								aria-checked={isCurrent}
 								disabled={disabled}
-								title={describe(
-									geography,
-									scale.published,
-									notch,
-								)}
+								title={describe(isPublished, notch)}
 								onClick={() => scale.select(geography)}
 								className={`relative flex w-full items-center justify-end gap-2 rounded-sm py-1 pl-2 pr-1 transition-colors ${disabled ? "cursor-not-allowed opacity-40" : `cursor-pointer ${theme.hover}`} ${isCurrent ? theme.heading : theme.text}`}
 							>

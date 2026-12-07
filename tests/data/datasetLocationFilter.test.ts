@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gazetteer } from "@/lib/data/gazetteer/static";
 import { filterDatasetPayloadForLocation } from "@/lib/data/datasetLocationFilter";
+import { isChartDatasetPayload } from "@/lib/datasets";
 
 const greaterManchester = gazetteer.namedLocation("Greater Manchester")!;
 
@@ -63,6 +64,45 @@ describe("location-scoped chart datasets", () => {
 			boundaryType: "itl3",
 		})) as typeof payload;
 		expect(Object.keys(filtered[2023].data)).toEqual([expectedCode]);
+	});
+
+	it("filters each requested GDP tier by its own boundary type", async () => {
+		const figure = { gdpMillionGbp: 100 };
+		const payload = {
+			"itl1-2023": {
+				boundaryType: "itl1",
+				data: { TLC: figure, TLL: figure },
+			},
+			"itl2-2023": {
+				boundaryType: "itl2",
+				data: { TLC3: figure, TLL1: figure },
+			},
+			2023: {
+				boundaryType: "itl3",
+				data: { TLC31: figure, TLL11: figure },
+			},
+			other: { boundaryType: "localAuthority", data: {} },
+		};
+		const filtered = await filterDatasetPayloadForLocation(payload, {
+			location: "England",
+			boundaryType: "itl3",
+			additionalBoundaryTypes: ["itl1", "itl2"],
+		});
+		expect(filtered).toEqual({
+			"itl1-2023": { boundaryType: "itl1", data: { TLC: figure } },
+			"itl2-2023": { boundaryType: "itl2", data: { TLC3: figure } },
+			2023: { boundaryType: "itl3", data: { TLC31: figure } },
+		});
+		for (const [key, entry] of Object.entries(filtered as typeof payload))
+			expect(
+				isChartDatasetPayload({
+					...entry,
+					id: `regional-gdp-${key}`,
+					type: "regional-gdp",
+					year: 2023,
+					boundaryYear: 2025,
+				}),
+			).toBe(true);
 	});
 
 	it("keeps only local-authority records which cards can hover in the location", async () => {

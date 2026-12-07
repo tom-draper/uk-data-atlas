@@ -147,7 +147,10 @@ export default function ChartCards({
 			datasetId: chart.datasetId,
 			selectedArea: selectedAreaForChart(
 				selectedArea,
-				definition.boundaryType,
+				activeDataset?.type === definition.type &&
+					"boundaryType" in activeDataset
+					? (activeDataset.boundaryType ?? definition.boundaryType)
+					: definition.boundaryType,
 			),
 			codeMapper,
 			activeViz,

@@ -130,6 +130,15 @@ describe("datasetPayloadKeys", () => {
 		).toEqual(["2024"]);
 	});
 
+	it("loads each published Regional GDP tier for the active year", () => {
+		expect(
+			datasetPayloadKeys(definitionFor("regional-gdp"), {
+				datasetType: "regional-gdp",
+				datasetYear: 2019,
+			}),
+		).toEqual(["2019", "2023", "itl1-2019", "itl2-2019"]);
+	});
+
 	it("fetches every year for charts that may read them", () => {
 		for (const type of ["house-price", "unemployment", "general-election"])
 			expect(datasetPayloadKeys(definitionFor(type))).toBeNull();

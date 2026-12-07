@@ -103,6 +103,7 @@ export function useMapSession({
 		publishedDataset,
 		mapOptions,
 		activeViz.view,
+		datasets["regional-gdp"],
 	);
 	const needsLocalAuthorityLookup =
 		activeDataset !== null &&
@@ -152,10 +153,22 @@ export function useMapSession({
 		styleReady,
 		setSelectedLocation,
 	);
-	const normalizedDatasets = useLocalElectionDatasets(
+	const electionNormalizedDatasets = useLocalElectionDatasets(
 		datasets,
 		wardCodes,
 		codeMapper,
+	);
+	const normalizedDatasets = useMemo(
+		() => ({
+			...electionNormalizedDatasets,
+			// The card aggregates ITL3 only. The map can draw any published tier.
+			"regional-gdp": Object.fromEntries(
+				Object.entries(
+					electionNormalizedDatasets["regional-gdp"],
+				).filter(([, dataset]) => dataset.boundaryType === "itl3"),
+			),
+		}),
+		[electionNormalizedDatasets],
 	);
 
 	return {

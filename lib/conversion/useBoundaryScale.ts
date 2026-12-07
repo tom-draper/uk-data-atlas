@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Dataset } from "@lib/types";
+import type { Dataset, Datasets, ItlBoundary } from "@lib/types";
+import { regionalGdpKey } from "@uk-data-atlas/datasets";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import {
 	declaredDisplay,
@@ -22,6 +23,8 @@ import {
 export type BoundaryScale = {
 	/** The geography the dataset is published on. */
 	published: ScaleGeography;
+	/** Other boundary sets with their own published data. */
+	publishedAlternatives?: readonly ScaleGeography[];
 	/** The geography chosen, drawn once its view has loaded. */
 	current: ScaleGeography;
 	notches: ScaleNotch[];
@@ -30,8 +33,12 @@ export type BoundaryScale = {
 	select: (geography: ScaleGeography) => void;
 };
 
-const isScaleGeography = (value: unknown): value is ScaleGeography =>
-	SCALE_GEOGRAPHIES.includes(value as ScaleGeography);
+const isScaleGeography = (
+	value: unknown,
+): value is (typeof SCALE_GEOGRAPHIES)[number] =>
+	SCALE_GEOGRAPHIES.includes(value as (typeof SCALE_GEOGRAPHIES)[number]);
+
+const GDP_TIERS = ["itl1", "itl2", "itl3"] as const;
 
 type Request = { dataset: string; measure: string; year: number | undefined };
 
@@ -102,7 +109,12 @@ const requestFor = (
 	options: MapOptions,
 	view: string | undefined,
 ): (Request & { published: ScaleGeography }) | null => {
-	if (!dataset || dataset.type === "network" || dataset.type === "custom")
+	if (
+		!dataset ||
+		dataset.type === "network" ||
+		dataset.type === "custom" ||
+		dataset.type === "regional-gdp"
+	)
 		return null;
 	if (!isScaleGeography(dataset.boundaryType)) return null;
 	const measure = drawnMeasure(dataset.type, options, view);
@@ -126,6 +138,7 @@ export function useBoundaryScale(
 	options: MapOptions,
 	/** The active map view, for a dataset drawn by declared map views. */
 	view?: string,
+	regionalGdpDatasets?: Datasets["regional-gdp"],
 ): { dataset: Dataset | null; scale: BoundaryScale | null } {
 	const request = requestFor(dataset, options, view);
 	const key = request ? `${request.dataset}?${query(request)}` : null;
@@ -136,6 +149,10 @@ export function useBoundaryScale(
 	const [target, setTarget] = useState<{
 		key: string;
 		geography: ScaleTarget;
+	} | null>(null);
+	const [gdpTarget, setGdpTarget] = useState<{
+		datasetId: string;
+		tier: ItlBoundary;
 	} | null>(null);
 	const [converted, setConverted] = useState<{
 		/** The dataset request the view belongs to. */
@@ -205,6 +222,21 @@ export function useBoundaryScale(
 
 	const notches = manifest?.key === key ? manifest.notches : null;
 	const published = request?.published;
+	const regionalGdp = dataset?.type === "regional-gdp" ? dataset : null;
+	const drawnGdp =
+		regionalGdp && gdpTarget?.datasetId === regionalGdp.id
+			? regionalGdpDatasets?.[
+					regionalGdpKey(gdpTarget.tier, regionalGdp.year)
+				]
+			: null;
+	// Keep the map's chart identity when swapping to another published tier.
+	const drawnGdpDataset = useMemo(
+		() =>
+			drawnGdp && regionalGdp
+				? { ...drawnGdp, id: regionalGdp.id }
+				: null,
+		[drawnGdp, regionalGdp],
+	);
 	// The official referendum results and constituency estimates are separate
 	// sources. Their map renderers draw only the boundaries each was published on.
 	const referendumBoundary =
@@ -212,6 +244,30 @@ export function useBoundaryScale(
 			? dataset.boundaryType
 			: null;
 	const scale = useMemo<BoundaryScale | null>(() => {
+		if (regionalGdp) {
+			const publishedAlternatives = GDP_TIERS.filter(
+				(tier) =>
+					tier !== regionalGdp.boundaryType &&
+					regionalGdpDatasets?.[
+						regionalGdpKey(tier, regionalGdp.year)
+					],
+			);
+			return {
+				published: regionalGdp.boundaryType,
+				publishedAlternatives,
+				current: drawnGdp?.boundaryType ?? regionalGdp.boundaryType,
+				notches: [],
+				loading: false,
+				select: (geography) => {
+					const tier = publishedAlternatives.find(
+						(alternative) => alternative === geography,
+					);
+					setGdpTarget(
+						tier ? { datasetId: regionalGdp.id, tier } : null,
+					);
+				},
+			};
+		}
 		if (referendumBoundary)
 			return {
 				published: referendumBoundary,
@@ -246,7 +302,18 @@ export function useBoundaryScale(
 						: { key, geography: geography as ScaleTarget },
 				),
 		};
-	}, [key, published, notches, values, viewKey, chosen, referendumBoundary]);
+	}, [
+		key,
+		published,
+		notches,
+		values,
+		viewKey,
+		chosen,
+		referendumBoundary,
+		regionalGdp,
+		regionalGdpDatasets,
+		drawnGdp,
+	]);
 
-	return { dataset: drawn, scale };
+	return { dataset: drawnGdpDataset ?? drawn, scale };
 }

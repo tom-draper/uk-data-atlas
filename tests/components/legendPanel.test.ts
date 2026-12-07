@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import BoundaryScale from "@/components/legend/BoundaryScale";
@@ -85,6 +85,70 @@ it.each([
 	expect(
 		html.match(/role="radio" aria-checked="false" disabled/g),
 	).toHaveLength(5);
+});
+
+it("switches Regional GDP between published tiers of the same year", () => {
+	const itl3 = {
+		id: "regional-gdp-itl32023",
+		type: "regional-gdp",
+		year: 2023,
+		boundaryType: "itl3",
+		boundaryYear: 2025,
+		data: {},
+	} as const;
+	const itl1 = {
+		...itl3,
+		id: "regional-gdp-itl12023",
+		boundaryType: "itl1",
+		data: {
+			TLC: {
+				itlCode: "TLC",
+				itlName: "North East",
+				gdpMillionGbp: 120,
+				gvaMillionGbp: 100,
+			},
+		},
+	} as const;
+	const tiers = {
+		2023: itl3,
+		"itl1-2023": itl1,
+		"itl2-2023": {
+			...itl3,
+			id: "regional-gdp-itl22023",
+			boundaryType: "itl2",
+		},
+	} satisfies Datasets["regional-gdp"];
+
+	function Scale({ chooseItl1 }: { chooseItl1: boolean }) {
+		const { dataset: drawn, scale } = useBoundaryScale(
+			itl3,
+			DEFAULT_MAP_OPTIONS,
+			undefined,
+			tiers,
+		);
+		const [selected, setSelected] = useState(false);
+		if (chooseItl1 && !selected) {
+			scale?.select("itl1");
+			setSelected(true);
+		}
+		if (selected) expect(drawn).toEqual({ ...itl1, id: itl3.id });
+		return scale && createElement(BoundaryScale, { scale });
+	}
+
+	const original = renderToStaticMarkup(
+		createElement(Scale, { chooseItl1: false }),
+	);
+	const switched = renderToStaticMarkup(
+		createElement(Scale, { chooseItl1: true }),
+	);
+	const rows = switched.match(/<button\b.*?<\/button>/g);
+	expect(original).toContain('aria-label="Boundary scale"');
+	expect(original).toMatch(/aria-checked="true"[^>]*>.*?ITL3<\/span>/);
+	expect(rows?.[0]).toMatch(/aria-checked="true"[^>]*>.*?ITL1<\/span>/);
+	expect(rows?.[1]).toMatch(
+		/aria-checked="false" title="Published.*?>ITL2<\/span>/,
+	);
+	expect(rows?.at(-1)).toMatch(/disabled="".*?>LSOA<\/span>/);
 });
 
 it("keeps LSOA at the bottom when the conversion response omits it", () => {

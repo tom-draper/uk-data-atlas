@@ -14,7 +14,8 @@ export const SCALE_GEOGRAPHIES = [
 	"itl3",
 ] as const;
 
-export type ScaleGeography = (typeof SCALE_GEOGRAPHIES)[number];
+export type ScaleGeography =
+	(typeof SCALE_GEOGRAPHIES)[number] | "itl1" | "itl2";
 
 /** The release each converted target is built on, and the map year that draws it. */
 export const SCALE_TARGETS = {
