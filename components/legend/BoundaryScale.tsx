@@ -24,6 +24,9 @@ const LABELS: Record<ScaleGeography, string> = {
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
+/** Below this share of target areas covered, a notch is marked partial. */
+const PARTIAL_COVERAGE = 0.5;
+
 /** Hover text explaining how a notch's values were reached. */
 const describe = (
 	isPublished: boolean,
@@ -38,9 +41,11 @@ const describe = (
 		notch.state === "exact"
 			? "Areas nest exactly, values are summed"
 			: `${percent(notch.exactShare)} of the value is carried exactly, the rest is split by ${notch.bases.join(", ") || "population"}`;
-	return notch.coverage < 1
-		? `${how}. ${percent(notch.coverage)} of areas covered`
-		: how;
+	if (notch.coverage >= 1) return how;
+	const covered = `${how}. ${percent(notch.coverage)} of areas covered`;
+	return notch.coverage < PARTIAL_COVERAGE
+		? `${covered}. The rest cross the source boundaries and are left empty`
+		: covered;
 };
 
 /**
@@ -125,6 +130,18 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 							converted === scale.converted;
 						const estimated =
 							notch?.state === "estimated" ? notch : null;
+						const coverage =
+							notch && notch.state !== "unavailable"
+								? notch.coverage
+								: 1;
+						const partial = coverage < PARTIAL_COVERAGE;
+						const note = isPublished
+							? "published"
+							: partial
+								? `partial, ${percent(coverage)} of areas`
+								: estimated
+									? `estimated, ${percent(estimated.exactShare)} exact`
+									: null;
 						return (
 							<button
 								type="button"
@@ -150,13 +167,11 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 									>
 										{label(geography, converted)}
 									</span>
-									{(isPublished || estimated) && (
+									{note && (
 										<span
 											className={`block text-[10px] ${theme.textMuted}`}
 										>
-											{isPublished
-												? "published"
-												: `estimated, ${percent(estimated!.exactShare)} exact`}
+											{note}
 										</span>
 									)}
 								</span>
