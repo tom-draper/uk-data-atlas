@@ -86,8 +86,17 @@ const seriesAttempt = (
 		};
 	}
 	let lastReason = "";
-	for (const source of sources) {
-		const { type, boundaryYear } = source.sourceGeography;
+	// Datasets sharing a partition are one request: the series route chooses
+	// between them by the area and the measure's dataset order.
+	const partitions = [
+		...new Map(
+			sources.map((source) => [
+				source.sourceGeography.boundaryYear,
+				source.sourceGeography,
+			]),
+		).values(),
+	];
+	for (const { type, boundaryYear } of partitions) {
 		const via = `/v1/data/${measure.id}/series?place=${encodeURIComponent(candidate.code)}&geography=${type}&codeYear=${boundaryYear}`;
 		const response = dispatch(via, "series");
 		if (response.status !== 200) {

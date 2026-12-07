@@ -10,7 +10,11 @@ import type {
 } from "@uk-data-atlas/catalogue/node";
 import type { ProblemCode } from "../runtime/index.ts";
 import { problem, type ApiResponse } from "../runtime/index.ts";
-import type { MeasureDimensions } from "@uk-data-atlas/measures";
+import {
+	preferredSource,
+	type HoldsArea,
+	type MeasureDimensions,
+} from "@uk-data-atlas/measures";
 import { seriesCompatibility } from "./seriesCompatibility";
 
 /**
@@ -56,6 +60,12 @@ export type ObservationRequest = {
 	 * one match is ambiguous and is refused rather than chosen.
 	 */
 	datasetId?: string | null;
+	/**
+	 * Whether a source holds the one area the request is about. Where several
+	 * datasets share the partition, the measure's reviewed dataset order then
+	 * prefers one that does.
+	 */
+	holds?: HoldsArea;
 	/** A boundary release to draw the values on, joined by code, never converted. */
 	release?: string | null;
 };
@@ -209,15 +219,26 @@ export const resolveObservations = (
 			alternatives: { partitions: partitionsOf(measure) },
 		});
 	// Taking the first would make the answer depend on the order the catalogue
-	// happens to list its sources in.
-	if (matching.length > 1)
+	// happens to list its sources in, so only a reviewed dataset order chooses
+	// between datasets on one partition.
+	const onePartition =
+		new Set(
+			matching.map(
+				({ sourceGeography }) =>
+					`${sourceGeography.type}@${sourceGeography.boundaryYear}`,
+			),
+		).size === 1;
+	const preferred = onePartition
+		? preferredSource(measure, matching, request.holds)
+		: undefined;
+	if (matching.length > 1 && !preferred)
 		return refuse({
 			status: 400,
 			title: "Ambiguous Source",
 			detail: `${measure.id} publishes ${matching.length} sources${wanted.length > 0 ? ` for ${wanted.join(" and ")}` : ""}; name the geography and boundary year, or the datasetId, to choose one.`,
 			alternatives: { partitions: partitionsOf(measure) },
 		});
-	const source = matching[0]!;
+	const source = preferred ?? matching[0]!;
 
 	const plan: ObservationPlan = { measure, source, periods: wanted };
 	if (request.release == null) return { kind: "plan", plan };
