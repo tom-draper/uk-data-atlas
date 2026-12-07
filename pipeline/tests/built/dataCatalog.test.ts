@@ -380,8 +380,8 @@ const unemploymentSeries = (): FixtureSeries[] => {
 };
 
 /**
- * The ward and constituency estimates. The local-authority ones are the
- * density fixture's, which divides them.
+ * The ward, constituency and small-area estimates. The local-authority ones
+ * are the density fixture's, which divides them.
  */
 const populationRows = (): FixtureSeries[] => {
 	const constituencies = (offset: number) => ({
@@ -405,6 +405,30 @@ const populationRows = (): FixtureSeries[] => {
 				"2021": constituencies(1000),
 				"2022": constituencies(0),
 			},
+		},
+		{
+			dataset: "population-lsoa",
+			measure: "population",
+			geography: "lsoa",
+			release: "2021-12-ew-bgc-v5",
+			periods: {
+				"2023": { E01000001: 1500, W01000001: 1600 },
+				"2024": { E01000001: 1510, W01000001: 1610 },
+			},
+		},
+		{
+			dataset: "population-data-zone-scotland",
+			measure: "population",
+			geography: "dataZone",
+			release: "2022-sc-bfc",
+			periods: { "2024": { S01013482: 970 } },
+		},
+		{
+			dataset: "population-data-zone-ni",
+			measure: "population",
+			geography: "dataZone",
+			release: "2021-ni",
+			periods: { "2024": { N20000001: 742 } },
 		},
 	];
 };
@@ -975,6 +999,9 @@ const writeSources = (
 				dataset("life-expectancy-series", 4, 2, 2025),
 				dataset("life-expectancy", 2, 1, 2025),
 				dataset("population-constituency", 4, 2, 2024),
+				dataset("population-lsoa", 4, 2, 2021),
+				dataset("population-data-zone-scotland", 1, 1, 2022),
+				dataset("population-data-zone-ni", 1, 1, 2021),
 				dataset("general-election", 4, 2, 2019),
 				dataset("local-election", 7, 2, 2019),
 				dataset("regional-gdp", 12, 6, 2025),
@@ -988,7 +1015,7 @@ const writeSources = (
 test("publishes source-exact ward and UK local-authority population partitions", () => {
 	const sources = writeSources();
 	const result = compileDataCatalog(sources);
-	assert.equal(result.catalog.datasets.length, 42);
+	assert.equal(result.catalog.datasets.length, 45);
 	assert.deepEqual(result.catalog.measures[0]?.sources, [
 		{
 			datasetId: "population",
@@ -1023,6 +1050,42 @@ test("publishes source-exact ward and UK local-authority population partitions",
 				countries: ["GB-ENG", "GB-WLS"],
 				recordCount: 2,
 				note: "Published by ONS for the constituencies first contested in July 2024, in England and Wales only. These are ONS's own estimates for each constituency, not ward estimates added up: wards do not nest within these constituencies, and the published ward lookup splits some wards between them without weights.",
+			},
+		},
+		{
+			datasetId: "population-lsoa",
+			periods: ["2023", "2024"],
+			sourceGeography: { type: "lsoa", boundaryYear: 2021 },
+			observationArtifact: "population-lsoa-observations",
+			coverage: {
+				kind: "partial",
+				countries: ["GB-ENG", "GB-WLS"],
+				recordCount: 2,
+				note: "ONS mid-year estimates for the 2021 lower layer super output areas of England and Wales.",
+			},
+		},
+		{
+			datasetId: "population-data-zone-scotland",
+			periods: ["2024"],
+			sourceGeography: { type: "dataZone", boundaryYear: 2022 },
+			observationArtifact: "population-data-zone-scotland-observations",
+			coverage: {
+				kind: "partial",
+				countries: ["GB-SCT"],
+				recordCount: 1,
+				note: "National Records of Scotland small-area estimates for Scotland's 2022 data zones.",
+			},
+		},
+		{
+			datasetId: "population-data-zone-ni",
+			periods: ["2024"],
+			sourceGeography: { type: "dataZone", boundaryYear: 2021 },
+			observationArtifact: "population-data-zone-ni-observations",
+			coverage: {
+				kind: "partial",
+				countries: ["GB-NIR"],
+				recordCount: 1,
+				note: "NISRA small-area estimates for Northern Ireland's 2021 data zones, from mid-2021.",
 			},
 		},
 	]);

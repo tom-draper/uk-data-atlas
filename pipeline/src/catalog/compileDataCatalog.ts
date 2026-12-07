@@ -229,6 +229,9 @@ export const compileDataCatalog = ({
 			population.wardObservations,
 			population.localAuthorityObservations,
 			population.constituencyObservations,
+			...population.nationalObservations.map(
+				({ observations }) => observations,
+			),
 		],
 		regionalGdpObservations: regionalGdp.artifacts,
 		energyConsumptionObservations: energyConsumption.artifacts,
@@ -245,6 +248,10 @@ export const compileDataCatalog = ({
 			[population.wardObservations, "population"],
 			[population.localAuthorityObservations, "population-uk"],
 			[population.constituencyObservations, "population-constituency"],
+			...population.nationalObservations.map(
+				({ datasetId, observations }) =>
+					[observations, datasetId] as const,
+			),
 			[jobs.artifact, "jobs"],
 			[density.artifact, "population-uk"],
 			...housePrices.map(
