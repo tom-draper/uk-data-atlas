@@ -284,6 +284,10 @@ export const SOURCES_SINCE_MIGRATION = [
 	"population/population-estimates/population-council-scotland",
 	"population/population-estimates/population-district-ni",
 	"economy/earnings-and-income/income-history",
+	"housing/prices-and-affordability/house-price/sales-by-ward",
+	"education/qualifications/census-2021-ts067",
+	"transport/vehicles/census-2021-ts045",
+	"transport/commuting/census-2021-ts061",
 ];
 
 /**
