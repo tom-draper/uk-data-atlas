@@ -73,6 +73,20 @@ export const describeChoices = (
 		href: hrefFor(series),
 	}));
 
+/**
+ * A choice reads its own dataset. Where the series is read from several, a
+ * dataset the request named that the series lacks is dropped, so the choice
+ * is not the request that was refused.
+ */
+export const setChoiceDataset = (query: URLSearchParams, series: Series) => {
+	if (series.datasetId) query.set("datasetId", series.datasetId);
+	else {
+		const asked = query.get("datasetId");
+		if (asked !== null && !seriesDatasets(series).includes(asked))
+			query.delete("datasetId");
+	}
+};
+
 /** Where a path names a measure, a choice's request in measure-and-filter form. */
 export const pathChoiceHref =
 	(measure: DimensionalMeasure, url: URL, index: number) =>
@@ -80,7 +94,7 @@ export const pathChoiceHref =
 		const query = new URLSearchParams(url.search);
 		for (const [dimension, code] of Object.entries(series.dimensions))
 			query.set(dimension, code);
-		if (series.datasetId) query.set("datasetId", series.datasetId);
+		setChoiceDataset(query, series);
 		const segments = url.pathname.split("/");
 		segments[index + 1] = measure.id;
 		return `${segments.join("/")}?${query}`;

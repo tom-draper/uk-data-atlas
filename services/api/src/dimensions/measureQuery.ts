@@ -12,6 +12,7 @@ import {
 	readMeasureTerm,
 	selectSeries,
 	seriesDatasets,
+	setChoiceDataset,
 	unknownDimension,
 	type DimensionContext,
 } from "./seriesSelection";
@@ -60,7 +61,7 @@ const choiceHref =
 		}
 		for (const [dimension, code] of Object.entries(series.dimensions))
 			query.set(dimension, code);
-		if (series.datasetId) query.set("datasetId", series.datasetId);
+		setChoiceDataset(query, series);
 		return `${url.pathname}?${query}`;
 	};
 
