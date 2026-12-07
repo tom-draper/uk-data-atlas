@@ -20460,3 +20460,13 @@ census-2021-ts067/usual-residents-16-plus/lsoa:2021-12-ew-bgc-v5/highest-qualifi
 census-2021-ts067/usual-residents-16-plus/lsoa:2021-12-ew-bgc-v5/highest-qualification=level-4-plus~converted:localAuthority:2027-04-en-planned
 census-2021-ts067/usual-residents-16-plus/lsoa:2021-12-ew-bgc-v5/highest-qualification=other~converted:localAuthority:2027-04-en-planned
 census-2021-ts067/usual-residents-16-plus/lsoa:2021-12-ew-bgc-v5/highest-qualification=total~converted:localAuthority:2027-04-en-planned
+local-election/electorate/countyElectoralDivision:2025-05-en-bgc~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=lab~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=con~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=ld~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=green~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=ref~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=ind~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=other~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=ukip~converted:countyAndUnitaryAuthority:2025-12-uk-bgc
+local-election/turnout/countyElectoralDivision:2025-05-en-bgc~converted:countyAndUnitaryAuthority:2025-12-uk-bgc

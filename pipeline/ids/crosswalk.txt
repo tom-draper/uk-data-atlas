@@ -436,3 +436,5 @@ postcode-sector-2026-08-gb-onspd-to-ward-2011-12-ew-bgc-by-postcodes
 postcode-sector-2026-08-gb-onspd-to-ward-2011-12-ew-bgc-by-population
 local-authority-2026-05-uk-bgc-to-local-authority-2027-04-en-planned-official-lookup
 local-authority-2025-12-uk-bgc-to-itl3-2025-01-uk-bgc-v2-official-lookup
+county-electoral-division-2023-05-en-bgc-to-county-and-unitary-authority-2025-12-uk-bgc-geometric-containment
+county-electoral-division-2025-05-en-bgc-to-county-and-unitary-authority-2025-12-uk-bgc-geometric-containment

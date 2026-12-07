@@ -2941,6 +2941,24 @@
 			"sliverWidthM": 100
 		},
 		{
+			"id": "county-electoral-division-2023-05-en-bgc-to-county-and-unitary-authority-2025-12-uk-bgc-geometric-containment",
+			"method": "geometric-containment",
+			"quality": "derived",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2023-05-en-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2025-12-uk-bgc"
+			},
+			"sliverWidthM": 400
+		},
+		{
 			"id": "county-electoral-division-2023-05-en-bgc-to-fire-and-rescue-authority-2021-05-ew-bgc-geometric-containment",
 			"method": "geometric-containment",
 			"quality": "derived",
@@ -2993,6 +3011,24 @@
 				"boundaryRelease": "2023-12-ew-bgc"
 			},
 			"sliverWidthM": 100
+		},
+		{
+			"id": "county-electoral-division-2025-05-en-bgc-to-county-and-unitary-authority-2025-12-uk-bgc-geometric-containment",
+			"method": "geometric-containment",
+			"quality": "derived",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2025-05-en-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2025-12-uk-bgc"
+			},
+			"sliverWidthM": 400
 		},
 		{
 			"id": "county-electoral-division-2017-05-en-names-to-2023-05-en-bgc-postcode-overlap",
