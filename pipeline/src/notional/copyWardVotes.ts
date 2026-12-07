@@ -23,6 +23,8 @@ const TARGETS = [
 	{ geography: "localAuthority", release: AUTHORITIES },
 	{ geography: "countyAndUnitaryAuthority", release: "2025-12-uk-bgc" },
 	{ geography: "itl3", release: "2025-01-uk-bgc-v2" },
+	{ geography: "itl2", release: "2025-01-uk-bgc" },
+	{ geography: "itl1", release: "2025-01-uk-bgc" },
 ] as const;
 
 type Estimate = { ward: string; party: string; votes: number; risk: number };
@@ -93,16 +95,35 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 	for (const ward of wardVersions.keys())
 		if (authorityOf.get(ward)?.length !== 1)
 			throw stale(`ward ${ward} nested in one authority`);
+	/** Each authority's parents on a target. ITL2 and ITL1 are reached through ITL3. */
+	const upOfTarget = (
+		target: (typeof TARGETS)[number],
+	): Map<string, string[]> | undefined => {
+		if (target.geography === "localAuthority") return undefined;
+		if (target.geography === "itl2" || target.geography === "itl1") {
+			const below = TARGETS[TARGETS.findIndex((t) => t === target) - 1]!;
+			const lower = upOfTarget(below)!;
+			const step = parents(
+				[below.geography, below.release],
+				[target.geography, target.release],
+				true,
+			);
+			return new Map(
+				[...lower].map(([code, ups]) => [
+					code,
+					[...new Set(ups.flatMap((up) => step.get(up) ?? []))],
+				]),
+			);
+		}
+		return parents(
+			["localAuthority", LOOKUP_AUTHORITIES],
+			[target.geography, target.release],
+			false,
+		);
+	};
 	/** Each ward's area on a target, and the target areas left incomplete. */
 	const placings = TARGETS.map((target) => {
-		const upOf =
-			target.geography === "localAuthority"
-				? undefined
-				: parents(
-						["localAuthority", LOOKUP_AUTHORITIES],
-						[target.geography, target.release],
-						false,
-					);
+		const upOf = upOfTarget(target);
 		const areaOf = new Map<string, string>();
 		const blocked = new Set<string>();
 		for (const ward of wardVersions.keys()) {
