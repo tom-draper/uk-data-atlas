@@ -19,7 +19,11 @@ import {
 	polygonWidthM,
 } from "@uk-data-atlas/geometry/tiles";
 import { releaseKey } from "@uk-data-atlas/geography";
-import { CLIPPING_VERSION, intersectWithin } from "@uk-data-atlas/geography";
+import {
+	ENCLOSED_HOLES_VERSION,
+	CLIPPING_VERSION,
+	intersectWithin,
+} from "@uk-data-atlas/geography";
 import { readGeometries } from "@uk-data-atlas/areas";
 
 export const round = (value: number, places: number) =>
@@ -391,6 +395,7 @@ export const compileAreaOverlapCrosswalk = (
 				: { coverageExceptions: adapter.coverageExceptions }),
 			areaProjection: "EPSG:6933" as const,
 			clipping: `polygon-clipping@${CLIPPING_VERSION}`,
+			geometryRepair: ENCLOSED_HOLES_VERSION,
 		},
 		validation: {
 			sourceNameConflicts: [],

@@ -120,6 +120,8 @@ export type AreaOverlapCrosswalkArtifact = CrosswalkArtifactBase & {
 		clipping: string;
 		/** Version of the worker protocol used for bounded clipping. */
 		boundedClipping?: number;
+		/** Version of the enclosed-hole repair applied when geometry was read. */
+		geometryRepair?: number;
 	};
 	validation: {
 		sourceNameConflicts: Array<{ code: string; names: string[] }>;
@@ -165,6 +167,8 @@ export type PopulationOverlapCrosswalkArtifact = CrosswalkArtifactBase & {
 		areaProjection: "EPSG:6933";
 		clipping: string;
 		boundedClipping?: number;
+		/** Version of the enclosed-hole repair applied when geometry was read. */
+		geometryRepair?: number;
 		populationAllocationVersion?: number;
 	};
 	validation: {

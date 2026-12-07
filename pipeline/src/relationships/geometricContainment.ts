@@ -11,7 +11,10 @@ import {
 	boxContainment,
 } from "@uk-data-atlas/geography";
 import { labelsFor, round } from "../geographies/areaOverlap.ts";
-import { CLIPPING_VERSION } from "@uk-data-atlas/geography";
+import {
+	ENCLOSED_HOLES_VERSION,
+	CLIPPING_VERSION,
+} from "@uk-data-atlas/geography";
 import { readGeometries } from "@uk-data-atlas/areas";
 import {
 	multiPolygonAreaM2,
@@ -443,6 +446,7 @@ export const compileGeometricContainmentCrosswalk = (
 			],
 			areaProjection: "EPSG:6933" as const,
 			clipping: `polygon-clipping@${CLIPPING_VERSION}`,
+			geometryRepair: ENCLOSED_HOLES_VERSION,
 			boundedClipping: BOUNDED_CLIPPING_VERSION,
 		},
 		validation: {
@@ -579,6 +583,7 @@ export const compileBestFitCrosswalk = (
 			],
 			areaProjection: "EPSG:6933" as const,
 			clipping: `polygon-clipping@${CLIPPING_VERSION}`,
+			geometryRepair: ENCLOSED_HOLES_VERSION,
 			boundedClipping: BOUNDED_CLIPPING_VERSION,
 		},
 		validation: {

@@ -1,3 +1,6 @@
+/** Included in crosswalk provenance so overlays read before the repair are rebuilt. */
+export const ENCLOSED_HOLES_VERSION = 1;
+
 /**
  * Some ONS boundary files store a hole as a separate polygon of the same
  * MultiPolygon: a ring wound the way holes are, lying wholly inside another
@@ -16,7 +19,8 @@ type PolygonRings = Ring[];
 const signedArea = (ring: Ring) => {
 	let sum = 0;
 	for (let i = 0; i < ring.length - 1; i++)
-		sum += ring[i]![0]! * ring[i + 1]![1]! - ring[i + 1]![0]! * ring[i]![1]!;
+		sum +=
+			ring[i]![0]! * ring[i + 1]![1]! - ring[i + 1]![0]! * ring[i]![1]!;
 	return sum / 2;
 };
 

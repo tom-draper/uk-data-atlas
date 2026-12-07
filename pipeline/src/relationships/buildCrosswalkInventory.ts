@@ -43,7 +43,7 @@ import {
 	type RelatedCodesByRelease,
 } from "@uk-data-atlas/relationships";
 import { readGeometrySourceLookup } from "@uk-data-atlas/geometry";
-import { releaseKey } from "@uk-data-atlas/geography";
+import { ENCLOSED_HOLES_VERSION, releaseKey } from "@uk-data-atlas/geography";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import { BOUNDED_CLIPPING_VERSION } from "@uk-data-atlas/geometry";
 import { readStoredText, storedTextExists } from "@uk-data-atlas/artifacts";
@@ -84,6 +84,8 @@ const reusableGeometryCrosswalk = (
 	try {
 		const artifact = JSON.parse(readStoredText(path)) as CrosswalkArtifact;
 		if (artifact.method !== adapter.method) return undefined;
+		if (artifact.provenance.geometryRepair !== ENCLOSED_HOLES_VERSION)
+			return undefined;
 		if (
 			(artifact.method === "extent-continuity" ||
 				artifact.method === "geometric-containment" ||
@@ -202,6 +204,8 @@ const reusablePopulationOverlap = (
 		)
 			return undefined;
 		if (artifact.provenance.boundedClipping !== BOUNDED_CLIPPING_VERSION)
+			return undefined;
+		if (artifact.provenance.geometryRepair !== ENCLOSED_HOLES_VERSION)
 			return undefined;
 		const { contentHash, ...withoutHash } = artifact;
 		const blocks = geometrySources.get(
