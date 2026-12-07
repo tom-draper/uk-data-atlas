@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { IdRegistries } from "../ids/idRegistries.ts";
 import { GENERAL_DAY, NEW_SEATS, OLD_SEATS } from "./inputs.ts";
+import { HIERARCHY_LINKS_SQL } from "../storage/areaHierarchy.ts";
 
 /**
  * General election votes by party on the latest wards, from the ward
@@ -67,7 +68,7 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 		const rows = database
 			.prepare(
 				`SELECT c.code AS child, p.code AS parent
-				FROM area_hierarchy h
+				FROM (${HIERARCHY_LINKS_SQL}) h
 				JOIN area_version cv ON cv.id = h.child_version_id
 				JOIN area c ON c.id = cv.area_id
 				JOIN area_version pv ON pv.id = h.parent_version_id
