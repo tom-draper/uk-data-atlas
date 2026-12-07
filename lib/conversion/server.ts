@@ -203,9 +203,15 @@ const categoryDraws = (record: JsonRecord): boolean =>
 			}),
 	);
 
-/** Referendum results draw from each area's Leave share. */
+/**
+ * Referendum results draw from the votes for each answer. The shares are not
+ * converted, as valid votes are published only as a total, so the map
+ * rebuilds them from the votes.
+ */
 const referendumDraws = (record: JsonRecord): boolean =>
-	typeof record.pctLeave === "number" && Number.isFinite(record.pctLeave);
+	typeof record.leave === "number" &&
+	typeof record.remain === "number" &&
+	record.leave + record.remain > 0;
 
 const measureOf = (
 	declaration: DatasetDeclaration,

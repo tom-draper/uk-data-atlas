@@ -89,14 +89,40 @@ const winners = (records: ConvertedValues["records"]) =>
 		}),
 	);
 
+type ReferendumVotes = {
+	leave?: number;
+	remain?: number;
+	validVotes?: number;
+};
+
+/**
+ * Converted referendum records with each answer's share of the valid votes.
+ * The shares are not converted, as valid votes are published only as a
+ * total, so they are rebuilt here from the converted votes.
+ */
+const withReferendumShares = (records: ConvertedValues["records"]) =>
+	Object.fromEntries(
+		Object.entries(records).map(([code, record]) => {
+			const { leave, remain, validVotes } = record as ReferendumVotes;
+			if (leave === undefined || remain === undefined)
+				return [code, record];
+			const valid = validVotes || leave + remain;
+			return [
+				code,
+				{
+					...record,
+					pctLeave: (leave / valid) * 100,
+					pctRemain: (remain / valid) * 100,
+				},
+			];
+		}),
+	);
+
 /** Each area's referendum result: the answer with more converted votes. */
 const referendumResults = (records: ConvertedValues["records"]) =>
 	Object.fromEntries(
 		Object.entries(records).map(([code, record]) => {
-			const { leave, remain } = record as {
-				leave?: number;
-				remain?: number;
-			};
+			const { leave, remain } = record as ReferendumVotes;
 			return [
 				code,
 				leave === undefined || remain === undefined
@@ -308,6 +334,7 @@ export function useBoundaryScale(
 							results: largest(shown.records),
 						}),
 						...(dataset.type === "brexit" && {
+							data: withReferendumShares(shown.records),
 							results: referendumResults(shown.records),
 						}),
 					} as Dataset)
