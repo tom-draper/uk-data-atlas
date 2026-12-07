@@ -42,6 +42,21 @@ export type PopulationWardRecord = {
 	data: PopulationWardData;
 };
 
+/**
+ * A record already keyed by the selected boundary. Converted population views
+ * have the same age-and-sex shape as ward records, but use the chosen
+ * geography's codes.
+ */
+export function selectedPopulationRecord(
+	dataset: PopulationDataset,
+	selectedArea: SelectedArea | null,
+): PopulationWardData | undefined {
+	const boundaryType = (dataset as { boundaryType: string }).boundaryType;
+	return selectedArea?.type === boundaryType
+		? dataset.data[selectedArea.code]
+		: undefined;
+}
+
 /** Whether a selected area can be resolved without caching a premature miss. */
 export function populationAreaMappingsAvailable(
 	selectedArea: SelectedArea | null,

@@ -11,6 +11,7 @@ import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { areaInYear } from "@/lib/areas/areaInYear";
 import { formatCount } from "@/lib/utils/formatCount";
+import { selectedPopulationRecord } from "@/lib/population/demographicData";
 import {
 	formatNationCoverage,
 	nationAgesMessage,
@@ -66,6 +67,17 @@ function Gender({
 				totalMales: data.populationStats.males,
 				totalFemales: data.populationStats.females,
 			};
+		}
+
+		const converted = selectedPopulationRecord(dataset, selectedArea);
+		if (converted && selectedArea?.type !== "ward") {
+			let totalMales = 0;
+			let totalFemales = 0;
+			for (const value of Object.values(converted.males))
+				totalMales += value;
+			for (const value of Object.values(converted.females))
+				totalFemales += value;
+			return { totalMales, totalFemales };
 		}
 
 		// Handle Ward Selection

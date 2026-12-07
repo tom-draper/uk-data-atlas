@@ -1,4 +1,5 @@
-import { featureAreaSqKm } from "@uk-data-atlas/datasets";
+import { featureAreaSqKm, getProp } from "@uk-data-atlas/datasets";
+import { BOUNDARY_CATALOG } from "@/lib/data/boundaries/catalog";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
 import { calculateTotal } from "@uk-data-atlas/datasets";
 import { detectWardCodeForYear } from "@/lib/map/manager/propertyDetector";
@@ -10,7 +11,7 @@ import type {
 	PopulationDataset,
 	SelectedArea,
 } from "@/lib/types";
-import { getFeatureProp } from "@/lib/types";
+import { getFeatureProp, type BoundaryType } from "@/lib/types";
 import {
 	getAreaCachedValue,
 	getLadCachedValue,
@@ -76,6 +77,32 @@ const densityForWard = (feature: Feature, total: number): PopulationDensity => {
 		areaSqKm,
 		total,
 	};
+};
+
+/** The selected converted boundary's record and geometry, when it is present. */
+const densityForConvertedArea = (
+	dataset: PopulationDataset,
+	boundaryData: BoundaryData,
+	selectedArea: SelectedArea,
+): PopulationDensity | null => {
+	const boundaryType = (dataset as { boundaryType: string }).boundaryType;
+	if (selectedArea.type !== boundaryType || boundaryType === "ward")
+		return null;
+	const boundaryYear = (dataset as { boundaryYear: number }).boundaryYear;
+	const geojson = (
+		boundaryData as Partial<Record<string, Record<number, BoundaryGeojson>>>
+	)[boundaryType]?.[boundaryYear];
+	const codeProps =
+		BOUNDARY_CATALOG[boundaryType as BoundaryType]?.properties.code;
+	const record = dataset.data[selectedArea.code];
+	if (!geojson || !codeProps || !record) return emptyDensity();
+	const feature = geojson.features.find(
+		(candidate) =>
+			getProp(candidate.properties, codeProps) === selectedArea.code,
+	);
+	return feature
+		? densityForWard(feature, calculateTotal(record.total))
+		: emptyDensity();
 };
 
 const densityForWards = (
@@ -149,6 +176,13 @@ export const resolvePopulationDensity = ({
 				}
 			: emptyDensity();
 	}
+
+	const converted = densityForConvertedArea(
+		dataset,
+		boundaryData,
+		selectedArea,
+	);
+	if (converted) return converted;
 
 	const geojson = boundaryData.ward[dataset.boundaryYear];
 	if (!geojson) return emptyDensity();

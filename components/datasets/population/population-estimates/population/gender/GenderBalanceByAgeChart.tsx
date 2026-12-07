@@ -11,6 +11,7 @@ import {
 	getLadCachedValue,
 	populationAreaMappingsAvailable,
 	resolvePopulationAreaWards,
+	selectedPopulationRecord,
 } from "@/lib/population/demographicData";
 import {
 	ChartContentPlaceholder,
@@ -80,6 +81,23 @@ function GenderBalanceByAgeChart({
 			);
 
 			return { ageData: data, percentages: pct };
+		}
+
+		const converted = selectedPopulationRecord(dataset, selectedArea);
+		if (converted && selectedArea?.type !== "ward") {
+			const data = AGE_INDICES.map((age) => ({
+				age,
+				males: converted.males[String(age)] ?? 0,
+				females: converted.females[String(age)] ?? 0,
+			}));
+			return {
+				ageData: data,
+				percentages: data.map(({ males, females }) =>
+					males + females > 0
+						? (males / (males + females)) * 100
+						: 50,
+				),
+			};
 		}
 
 		// Handle Ward Selection

@@ -71,6 +71,36 @@ describe("resolvePopulationDensity", () => {
 		expect(result).toEqual({ density: 150, areaSqKm: 2, total: 300 });
 	});
 
+	it("uses the converted record and boundary area for a selected county", () => {
+		const converted = {
+			...dataset({ C1: ward(300) }),
+			boundaryType: "countyAndUnitaryAuthority",
+			boundaryYear: 2025,
+		} as unknown as PopulationDataset;
+		const result = resolvePopulationDensity({
+			dataset: converted,
+			aggregatedData: null,
+			boundaryData: {
+				countyAndUnitaryAuthority: {
+					2025: {
+						type: "FeatureCollection",
+						crs: { type: "name", properties: { name: "CRS84" } },
+						features: [
+							{
+								type: "Feature",
+								properties: { CTYUA25CD: "C1", areaSqKm: 2 },
+								geometry: null,
+							},
+						],
+					},
+				},
+			} as unknown as BoundaryData,
+			selectedArea: area("countyAndUnitaryAuthority", "C1"),
+		});
+
+		expect(result).toEqual({ density: 150, areaSqKm: 2, total: 300 });
+	});
+
 	it("aggregates ward population and area for a local authority", () => {
 		const result = resolvePopulationDensity({
 			dataset: dataset({ W1: ward(100), W2: ward(300) }),

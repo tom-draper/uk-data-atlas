@@ -15,6 +15,7 @@ import {
 	getLadCachedValue,
 	populationAreaMappingsAvailable,
 	resolvePopulationAreaWards,
+	selectedPopulationRecord,
 } from "@/lib/population/demographicData";
 import { getAgeColor } from "@/lib/population/ageDistribution";
 import {
@@ -167,6 +168,15 @@ function AgeDistribution({
 				maxCount: max,
 			};
 		}
+
+		const converted = selectedPopulationRecord(dataset, selectedArea);
+		if (converted && selectedArea?.type !== "ward")
+			return statsFromAges(
+				Array.from(
+					{ length: 91 },
+					(_, age) => converted.total[String(age)] ?? 0,
+				),
+			);
 
 		// Handle Ward Selection
 		if (selectedArea && selectedArea.type === "ward") {
