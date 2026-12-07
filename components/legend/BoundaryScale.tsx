@@ -64,31 +64,20 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 		scale.published,
 		...(scale.publishedAlternatives ?? []),
 	]);
-	const geographies: ScaleGeography[] = [
-		...SCALE_GEOGRAPHIES,
-		"itl2",
-		"itl1",
-	];
+	const geographies: ScaleGeography[] = [...SCALE_GEOGRAPHIES];
 	// A conversion onto the published geography is a newer vintage of its
 	// boundaries, drawn as its own row above the published one.
 	const vintage = notchOf.get(scale.published);
 	const hasVintage =
 		vintage?.state === "exact" || vintage?.state === "estimated";
-	const visibleRows = geographies
-		.reverse()
-		.filter(
-			(geography) =>
-				(geography !== "itl1" && geography !== "itl2") ||
-				published.has(geography),
-		)
-		.flatMap((geography) =>
-			hasVintage && geography === scale.published
-				? [
-						{ geography, converted: true },
-						{ geography, converted: false },
-					]
-				: [{ geography, converted: !published.has(geography) }],
-		);
+	const visibleRows = geographies.reverse().flatMap((geography) =>
+		hasVintage && geography === scale.published
+			? [
+					{ geography, converted: true },
+					{ geography, converted: false },
+				]
+			: [{ geography, converted: !published.has(geography) }],
+	);
 	const label = (geography: ScaleGeography, converted: boolean) => {
 		if (!hasVintage || geography !== scale.published)
 			return LABELS[geography];

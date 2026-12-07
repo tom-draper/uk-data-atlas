@@ -12,10 +12,11 @@ export const SCALE_GEOGRAPHIES = [
 	"localAuthority",
 	"countyAndUnitaryAuthority",
 	"itl3",
+	"itl2",
+	"itl1",
 ] as const;
 
-export type ScaleGeography =
-	(typeof SCALE_GEOGRAPHIES)[number] | "itl1" | "itl2";
+export type ScaleGeography = (typeof SCALE_GEOGRAPHIES)[number];
 
 /** The release each converted target is built on, and the map year that draws it. */
 export const SCALE_TARGETS = {
@@ -28,6 +29,8 @@ export const SCALE_TARGETS = {
 		boundaryYear: 2025,
 	},
 	itl3: { release: "2025-01-uk-bgc-v2", boundaryYear: 2025 },
+	itl2: { release: "2025-01-uk-bgc", boundaryYear: 2025 },
+	itl1: { release: "2025-01-uk-bgc", boundaryYear: 2025 },
 } as const satisfies Partial<
 	Record<ScaleGeography, { release: string; boundaryYear: number }>
 >;
