@@ -167,8 +167,10 @@ export function useBoundaryScale(
 		key: string;
 		notches: ScaleNotch[];
 	} | null>(null);
+	// The chosen geography is kept per dataset, so moving the year or the
+	// measure keeps the map on it wherever the new request can reach it.
 	const [target, setTarget] = useState<{
-		key: string;
+		dataset: string;
 		geography: ScaleTarget;
 	} | null>(null);
 	const [gdpTarget, setGdpTarget] = useState<{
@@ -176,7 +178,7 @@ export function useBoundaryScale(
 		tier: ItlBoundary;
 	} | null>(null);
 	const [converted, setConverted] = useState<{
-		/** The dataset request the view belongs to. */
+		/** The dataset the view belongs to. */
 		base: string;
 		key: string;
 		values: ConvertedValues;
@@ -198,50 +200,6 @@ export function useBoundaryScale(
 		return () => controller.abort();
 	}, [key]);
 
-	const chosen = target?.key === key ? target.geography : null;
-	const viewKey = key && chosen ? `${key}&geography=${chosen}` : null;
-
-	useEffect(() => {
-		if (!key || !viewKey) return;
-		const controller = new AbortController();
-		fetch(`/data/converted/${viewKey}`, { signal: controller.signal })
-			.then((response) => (response.ok ? response.json() : null))
-			.then((body: ConvertedValues | null) => {
-				if (body)
-					setConverted({ base: key, key: viewKey, values: body });
-				else setTarget(null);
-			})
-			.catch(() => {
-				if (!controller.signal.aborted) setTarget(null);
-			});
-		return () => controller.abort();
-	}, [key, viewKey]);
-
-	const values = converted?.key === viewKey ? converted.values : null;
-	// While the next converted view loads, keep drawing the last one of the
-	// same dataset rather than dropping back to the published boundaries.
-	const shown =
-		values ??
-		(viewKey !== null && converted?.base === key ? converted.values : null);
-	const drawn = useMemo(
-		() =>
-			dataset && shown
-				? ({
-						...dataset,
-						boundaryType: shown.geography,
-						boundaryYear: shown.boundaryYear,
-						data: shown.records,
-						...(ELECTION_TYPES.includes(dataset.type) && {
-							results: winners(shown.records),
-						}),
-						...(isCategoryDataset(dataset.type) && {
-							results: largest(shown.records),
-						}),
-					} as Dataset)
-				: dataset,
-		[dataset, shown],
-	);
-
 	const published = request?.published;
 	const publishedYear =
 		dataset && "boundaryYear" in dataset
@@ -262,6 +220,70 @@ export function useBoundaryScale(
 				: null,
 		[manifest, key, published, publishedYear],
 	);
+
+	const datasetType = request?.dataset;
+	const wanted =
+		datasetType && target?.dataset === datasetType
+			? target.geography
+			: null;
+	const chosen =
+		wanted &&
+		notches?.some(
+			(notch) =>
+				notch.geography === wanted && notch.state !== "unavailable",
+		)
+			? wanted
+			: null;
+	// The wanted geography's availability for this request is not yet known.
+	const waiting = wanted !== null && notches === null;
+	const viewKey = key && chosen ? `${key}&geography=${chosen}` : null;
+
+	useEffect(() => {
+		if (!datasetType || !viewKey) return;
+		const base = datasetType;
+		const controller = new AbortController();
+		fetch(`/data/converted/${viewKey}`, { signal: controller.signal })
+			.then((response) => (response.ok ? response.json() : null))
+			.then((body: ConvertedValues | null) => {
+				if (controller.signal.aborted) return;
+				if (body) setConverted({ base, key: viewKey, values: body });
+				else setTarget(null);
+			})
+			.catch(() => {
+				if (!controller.signal.aborted) setTarget(null);
+			});
+		return () => controller.abort();
+	}, [datasetType, viewKey]);
+
+	const values = converted?.key === viewKey ? converted.values : null;
+	// While the next converted view loads, keep drawing the last one of the
+	// same dataset rather than dropping back to the published boundaries.
+	const shown =
+		values ??
+		((viewKey !== null || waiting) &&
+		converted &&
+		converted.base === datasetType
+			? converted.values
+			: null);
+	const drawn = useMemo(
+		() =>
+			dataset && shown
+				? ({
+						...dataset,
+						boundaryType: shown.geography,
+						boundaryYear: shown.boundaryYear,
+						data: shown.records,
+						...(ELECTION_TYPES.includes(dataset.type) && {
+							results: winners(shown.records),
+						}),
+						...(isCategoryDataset(dataset.type) && {
+							results: largest(shown.records),
+						}),
+					} as Dataset)
+				: dataset,
+		[dataset, shown],
+	);
+
 	const regionalGdp = dataset?.type === "regional-gdp" ? dataset : null;
 	const drawnGdp =
 		regionalGdp && gdpTarget?.datasetId === regionalGdp.id
@@ -324,16 +346,16 @@ export function useBoundaryScale(
 				loading: false,
 				select: () => {},
 			};
-		if (!published || !key) return null;
+		if (!published || !key || !datasetType) return null;
 		// The published geography is known before the conversion request settles.
 		return {
 			published,
 			publishedYear,
-			current: chosen ?? published,
-			converted: chosen !== null,
+			current: chosen ?? (waiting ? wanted : published),
+			converted: chosen !== null || waiting,
 			notches: notches ?? [],
 			checkingAvailability: notches === null,
-			loading: viewKey !== null && values === null,
+			loading: waiting || (viewKey !== null && values === null),
 			select: (geography, converted = geography !== published) =>
 				setTarget(
 					!converted ||
@@ -343,7 +365,10 @@ export function useBoundaryScale(
 								notch.state !== "unavailable",
 						)
 						? null
-						: { key, geography: geography as ScaleTarget },
+						: {
+								dataset: datasetType,
+								geography: geography as ScaleTarget,
+							},
 				),
 		};
 	}, [
@@ -354,6 +379,9 @@ export function useBoundaryScale(
 		values,
 		viewKey,
 		chosen,
+		wanted,
+		waiting,
+		datasetType,
 		referendumBoundary,
 		regionalGdp,
 		regionalGdpDatasets,
