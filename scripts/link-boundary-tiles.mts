@@ -145,7 +145,8 @@ const readJson = async (path: string): Promise<unknown> => {
 	try {
 		return JSON.parse(await readFile(path, "utf8"));
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+		if ((error as NodeJS.ErrnoException).code === "ENOENT")
+			return undefined;
 		throw error;
 	}
 };
@@ -162,11 +163,11 @@ const readJson = async (path: string): Promise<unknown> => {
  * published counts as the previous generation and is kept once more.
  */
 const retainedArchives = async (directory: string, hrefs: string[]) => {
-	const relative = (href: string) => href.replace(/^\/data\/boundaries\//, "");
+	const relative = (href: string) =>
+		href.replace(/^\/data\/boundaries\//, "");
 	const next = hrefs.map(relative).sort();
 	const published = (await readJson(join(directory, "tiles.json"))) as
-		| { releases?: Record<string, { href?: string }> }
-		| undefined;
+		{ releases?: Record<string, { href?: string }> } | undefined;
 	const publishedArchives = Object.values(published?.releases ?? {})
 		.flatMap(({ href }) => (href ? [relative(href)] : []))
 		.sort();
@@ -176,7 +177,8 @@ const retainedArchives = async (directory: string, hrefs: string[]) => {
 		publishedArchives.length === next.length &&
 		publishedArchives.every((path, index) => path === next[index]);
 	let previous: string[];
-	if (publishedArchives.length > 0 && !unchanged) previous = publishedArchives;
+	if (publishedArchives.length > 0 && !unchanged)
+		previous = publishedArchives;
 	else if (Array.isArray(recorded))
 		previous = recorded.filter((path) => typeof path === "string");
 	else

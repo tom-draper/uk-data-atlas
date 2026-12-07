@@ -16,8 +16,7 @@ import {
 	type TimelineEvent,
 } from "@uk-data-atlas/catalogue/place-profile";
 
-const linkClass =
-	"font-medium text-slate-800 link-underline";
+const linkClass = "font-medium text-slate-800 link-underline";
 
 function AreaLink({ area }: { area: AreaRef }) {
 	const href = areaHref(area);

@@ -226,7 +226,10 @@ test("skips a release with no source directory", () => {
 	const root = mkdtempSync(join(tmpdir(), "uk-data-atlas-api-"));
 	try {
 		const inventory = compileRelationshipCandidates(root, [
-			{ ...ladArtifact([{ code: "L1", name: "LAD One" }]), boundaryRelease: "planned" },
+			{
+				...ladArtifact([{ code: "L1", name: "LAD One" }]),
+				boundaryRelease: "planned",
+			},
 		]);
 		assert.deepEqual(inventory.candidates, []);
 	} finally {

@@ -269,9 +269,7 @@
 		{
 			"check": "geometry-servable",
 			"reason": "A planned release is declared from its order before ONS publishes boundaries, so it has no geometry until it is retired for the published release. Remove this waiver when it is.",
-			"resources": [
-				"boundary-releases/localAuthority/2027-04-en-planned"
-			]
+			"resources": ["boundary-releases/localAuthority/2027-04-en-planned"]
 		}
 	]
 }

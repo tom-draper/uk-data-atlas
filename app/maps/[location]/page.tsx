@@ -53,8 +53,7 @@ export async function generateMetadata({
 	});
 }
 
-const linkClass =
-	"link-underline";
+const linkClass = "link-underline";
 
 function Extreme({ label, row }: { label: string; row: RankingRow }) {
 	return (

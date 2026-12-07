@@ -285,7 +285,10 @@ function AsideList({
 								{name}
 							</span>
 						) : (
-							<IntentLink href={sectorHref(name)} className={linkClass}>
+							<IntentLink
+								href={sectorHref(name)}
+								className={linkClass}
+							>
 								{name}
 							</IntentLink>
 						)}

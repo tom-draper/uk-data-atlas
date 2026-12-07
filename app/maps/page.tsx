@@ -29,8 +29,7 @@ const NATIONS = [
 	{ name: "Northern Ireland", slug: "northern-ireland", country: "GB-NIR" },
 ] as const;
 
-const linkClass =
-	"link-underline";
+const linkClass = "link-underline";
 
 const inCountry = (location: AtlasLocation, country: DatasetCountry) =>
 	location.countries.length === 1 && location.countries[0] === country;
