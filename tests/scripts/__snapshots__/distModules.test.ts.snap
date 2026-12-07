@@ -13,7 +13,7 @@ This file is generated from the module manifest. Do not edit it.
 | Release | test |
 | Kind | theme |
 | Always included | No, choose it as needed |
-| Datasets | 12 |
+| Datasets | 14 |
 | Core compatibility | \`atlas-core-2\` |
 | Manifest schema version | 1 |
 | Manifest | \`sqlite/atlas-transport.manifest.json\` |
@@ -28,6 +28,7 @@ Not built yet. The module database \`sqlite/atlas-transport.sqlite\`, its Parque
 
 How people travel to work.
 
+- **Census 2021 method of travel to work** (\`census-2021-ts061\`): How residents in employment in small areas of England and Wales travelled to work, or worked from home, in the week before Census Day 2021.
 - **Northern Ireland Census 2021: Distance travelled to study** (\`census-2021-ni-i04\`): Distance travelled to study among all usual residents of primary school age and over in full-time education. Publisher table MS-I04.
 - **Northern Ireland Census 2021: Distance travelled to work** (\`census-2021-ni-i03\`): Distance travelled to work among all usual residents aged 16 and over (excluding full-time students) in employment. Publisher table MS-I03.
 - **Northern Ireland Census 2021: Method of travel to study** (\`census-2021-ni-i02\`): Method of travel to study among all usual residents of primary school age and over in full-time education. Publisher table MS-I02.
@@ -43,6 +44,7 @@ How people travel to work.
 Cars owned and electric vehicle charging points.
 
 - **Car Availability** (\`car-availability\`): How many cars or vans households have, from the 2021 Census. The Atlas maps the share of households with no car, which is highest in big cities with good public transport.
+- **Census 2021 car or van availability** (\`census-2021-ts045\`): How many households in small areas of England and Wales had no car or van, one, two, or three or more on Census Day 2021.
 - **Public electric vehicle chargers by local authority** (\`electric-vehicle-chargers\`): How many public charging devices for electric vehicles there are in each local authority, counted every quarter by the Department for Transport.
 
 ### Road safety (\`road-safety\`)
@@ -59,6 +61,7 @@ Road collisions and casualties.
 
 | Source | Publisher | Licence |
 | --- | --- | --- |
+| [Source census-2021-ts061](https://example.org/census-2021-ts061) | Publisher census-2021-ts061 | Open Government Licence v3.0 |
 | [Source census-2021-ni-i04](https://example.org/census-2021-ni-i04) | Publisher census-2021-ni-i04 | Open Government Licence v3.0 |
 | [Source census-2021-ni-i03](https://example.org/census-2021-ni-i03) | Publisher census-2021-ni-i03 | Open Government Licence v3.0 |
 | [Source census-2021-ni-i02](https://example.org/census-2021-ni-i02) | Publisher census-2021-ni-i02 | Open Government Licence v3.0 |
@@ -69,6 +72,7 @@ Road collisions and casualties.
 | [Source census-2022-scotland-uv702](https://example.org/census-2022-scotland-uv702) | Publisher census-2022-scotland-uv702 | Open Government Licence v3.0 |
 | [Source travel-to-work](https://example.org/travel-to-work) | Publisher travel-to-work | Open Government Licence v3.0 |
 | [Source car-availability](https://example.org/car-availability) | Publisher car-availability | Open Government Licence v3.0 |
+| [Source census-2021-ts045](https://example.org/census-2021-ts045) | Publisher census-2021-ts045 | Open Government Licence v3.0 |
 | [Source electric-vehicle-chargers](https://example.org/electric-vehicle-chargers) | Publisher electric-vehicle-chargers | Open Government Licence v3.0 |
 | [Source road-collisions](https://example.org/road-collisions) | Publisher road-collisions | Open Government Licence v3.0 |
 
@@ -79,6 +83,8 @@ Road collisions and casualties.
 - Contains data from Publisher census-2021-ni-i02.
 - Contains data from Publisher census-2021-ni-i03.
 - Contains data from Publisher census-2021-ni-i04.
+- Contains data from Publisher census-2021-ts045.
+- Contains data from Publisher census-2021-ts061.
 - Contains data from Publisher census-2022-scotland-uv701.
 - Contains data from Publisher census-2022-scotland-uv702.
 - Contains data from Publisher census-2022-scotland-uv703.
