@@ -50,12 +50,7 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 	const notchOf = new Map<ScaleGeography, ScaleNotch>(
 		scale.notches.map((notch) => [notch.geography, notch]),
 	);
-	const rows = [...SCALE_GEOGRAPHIES]
-		.reverse()
-		.filter(
-			(geography) =>
-				geography === scale.published || notchOf.has(geography),
-		);
+	const rows = [...SCALE_GEOGRAPHIES].reverse();
 
 	return (
 		<div

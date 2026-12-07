@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import BoundaryScale from "@/components/legend/BoundaryScale";
 import LegendPanel from "@/components/legend/LegendPanel";
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
 import { useBoundaryScale } from "@/lib/conversion/useBoundaryScale";
@@ -84,6 +85,32 @@ it.each([
 	expect(
 		html.match(/role="radio" aria-checked="false" disabled/g),
 	).toHaveLength(5);
+});
+
+it("keeps LSOA at the bottom when the conversion response omits it", () => {
+	const html = renderToStaticMarkup(
+		createElement(BoundaryScale, {
+			scale: {
+				published: "ward",
+				current: "ward",
+				notches: [
+					{
+						geography: "constituency",
+						state: "exact",
+						exactShare: 1,
+						coverage: 1,
+						rules: ["sum"],
+						bases: [],
+					},
+				],
+				loading: false,
+				select: () => {},
+			},
+		}),
+	);
+
+	const rows = html.match(/<button\b.*?<\/button>/g);
+	expect(rows?.at(-1)).toMatch(/disabled="".*?>LSOA<\/span>/);
 });
 
 describe("legend loading", () => {
