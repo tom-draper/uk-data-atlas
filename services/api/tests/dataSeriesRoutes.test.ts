@@ -168,6 +168,73 @@ test("reads a table-backed series without materialising every area's records", (
 	assert.equal(seriesFor("E01099999").status, 404);
 });
 
+test("serves a code from an older vintage when no code year is given", () => {
+	const measure = dataCatalog.measures.find(
+		(candidate) => candidate.id === "small-area-fixture",
+	);
+	assert.ok(measure);
+	const vintage = (boundaryYear: number, areaCode: string) => {
+		const source = {
+			...measure.sources[0]!,
+			periods: ["2019"],
+			sourceGeography: { type: "lsoa" as const, boundaryYear },
+		};
+		const observations: MeasureObservationArtifact = {
+			schemaVersion: 1,
+			contentHash: `sha256:vintage-${boundaryYear}`,
+			measureId: measure.id,
+			sourceGeography: source.sourceGeography,
+			periods: [
+				{
+					period: "2019",
+					records: [
+						{ areaCode, value: boundaryYear, status: "observed" },
+					],
+				},
+			],
+		};
+		return { source, observations };
+	};
+	const vintages = [vintage(2011, "E01000001"), vintage(2021, "E01099001")];
+	const catalog = {
+		...dataCatalog,
+		measures: [
+			{ ...measure, sources: vintages.map(({ source }) => source) },
+		],
+	};
+	const artifacts = vintages.map(({ observations }) => observations);
+	registerSeriesObservations(
+		artifacts,
+		new Map(
+			vintages.map(({ source, observations }) => [
+				measureSeriesSourceKey(measure.series!, source),
+				observations,
+			]),
+		),
+	);
+	const seriesFor = (code: string) =>
+		routeWithCatalog(
+			`/v1/data/${measure.id}/series?place=${code}&geography=lsoa`,
+			catalog,
+			artifacts,
+		);
+	for (const [code, codeYear] of [
+		["E01099001", 2021],
+		["E01000001", 2011],
+	] as const) {
+		const response = seriesFor(code);
+		assert.equal(response.status, 200);
+		assert.ok("data" in response.body);
+		const data = response.body.data as {
+			defaults?: Record<string, number>;
+			series: Array<{ value: number }>;
+		};
+		assert.equal(data.defaults?.boundaryYear, codeYear);
+		assert.equal(data.series[0]?.value, codeYear);
+	}
+	assert.equal(seriesFor("E01099999").status, 404);
+});
+
 test("returns a source-exact series without selecting a geometry release", () => {
 	const response = routeWithData(
 		"/v1/data/population/series?place=N09000001&geography=localAuthority&codeYear=2023",

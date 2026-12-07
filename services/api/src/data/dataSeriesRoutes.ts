@@ -1,5 +1,9 @@
 import { publicSeriesMeasure } from "../dimensions/publicSeriesMeasure.ts";
-import { isNumericObservation } from "@uk-data-atlas/catalogue/node";
+import {
+	isNumericObservation,
+	type Measure,
+	type MeasureSource,
+} from "@uk-data-atlas/catalogue/node";
 import { analysisConversion } from "@uk-data-atlas/relationships";
 import {
 	convertThroughSteps,
@@ -25,6 +29,37 @@ import {
 	problem,
 	type ApiResponse,
 } from "../runtime/index.ts";
+
+/**
+ * The newest code vintage that holds the area, when it is not the newest one
+ * the measure is published in on that geography.
+ */
+const vintageHolding = (
+	measure: Measure,
+	geography: string,
+	datasetId: string | null,
+	holds: (source: MeasureSource) => boolean,
+): string | undefined => {
+	const sources = measure.sources.filter(
+		(source) =>
+			source.sourceGeography.type === geography &&
+			(datasetId === null || source.datasetId === datasetId),
+	);
+	const years = [
+		...new Set(
+			sources.map((source) => source.sourceGeography.boundaryYear),
+		),
+	].sort((left, right) => right - left);
+	if (years.length < 2) return undefined;
+	const year = years.find((candidate) =>
+		sources.some(
+			(source) =>
+				source.sourceGeography.boundaryYear === candidate &&
+				holds(source),
+		),
+	);
+	return year === undefined || year === years[0] ? undefined : String(year);
+};
 
 /** One area's source-exact, or explicitly reviewed derived, values over time. */
 export const handleDataSeriesRoutes = ({
@@ -140,13 +175,46 @@ export const handleDataSeriesRoutes = ({
 		boundaryYear: parsedUrl.searchParams.get("codeYear"),
 		datasetId: parsedUrl.searchParams.get("datasetId"),
 	};
-	const partition = selectSourcePartition({
+	// A code from an older vintage is served from that vintage's partition,
+	// as /value does, rather than refused by the newest one.
+	const codeVintage =
+		requested.boundaryYear === null && requested.geography && areaCode
+			? vintageHolding(
+					measure,
+					requested.geography,
+					requested.datasetId,
+					(source) =>
+						source.periods.some(
+							(period) =>
+								observationsFor(measureId, source, period, {
+									measureObservations,
+									seriesKey: selectedSeries?.id,
+									indexed: true,
+								})?.recordFor(areaCode) !== undefined,
+						),
+				)
+			: undefined;
+	if (codeVintage !== undefined) requested.boundaryYear = codeVintage;
+	const selected = selectSourcePartition({
 		context,
 		measure,
 		query: requested,
 		periods: [],
 		includePeriod: false,
 	});
+	const partition =
+		codeVintage === undefined || selected.kind === "refusal"
+			? selected
+			: {
+					...selected,
+					defaults: {
+						...selected.defaults!,
+						defaulted: {
+							...selected.defaults?.defaulted,
+							boundaryYear: Number(codeVintage),
+						},
+					},
+				};
 	const geography = partition.kind === "refusal" ? null : partition.geography;
 	const boundaryYear =
 		partition.kind === "refusal" ? null : partition.boundaryYear;
