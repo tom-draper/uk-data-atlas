@@ -75,6 +75,11 @@ const PERIODS_OBSERVATION_SQL = `SELECT a.code, p.label, o.value
 	JOIN area a ON a.id = v.area_id
 	WHERE o.series_id = ? AND p.label <= ? AND o.value IS NOT NULL`;
 
+const AREA_COUNT_SQL = `SELECT count(*) AS areas
+	FROM area_version v
+	JOIN area_release r ON r.id = v.release_id
+	WHERE r.geography = ? AND r.release = ?`;
+
 const ESTIMATE_SQL = `SELECT a.code, e.estimated_share AS share
 	FROM series_estimate e
 	JOIN period p ON p.id = e.period_id
@@ -467,6 +472,8 @@ const periodFor = (
 type Built = {
 	values: ConvertedValues;
 	used: ConvertedSeries[];
+	/** Share of the target's areas with a drawn record, 0 to 1. */
+	coverage: number;
 };
 
 const build = (
@@ -556,7 +563,11 @@ const build = (
 	for (const code of Object.keys(estimated))
 		if (!(code in kept)) delete estimated[code];
 	const { release, boundaryYear } = SCALE_TARGETS[target];
+	const areas = Number(
+		database.prepare(AREA_COUNT_SQL).get(target, release)?.areas ?? 0,
+	);
 	return {
+		coverage: areas > 0 ? Math.min(1, Object.keys(kept).length / areas) : 0,
 		values: {
 			geography: target,
 			release,
@@ -579,13 +590,15 @@ const notchOf = (
 			state: "unavailable",
 			reason: built.reason,
 		};
-	const { used } = built;
+	const { used, coverage } = built;
 	const exactShare = Math.min(...used.map((one) => one.exactShare));
 	return {
 		geography: target,
 		state: used.every((one) => one.exact) ? "exact" : "estimated",
 		exactShare,
-		coverage: Math.min(...used.map((one) => one.coverage)),
+		// Each series covers only its own members' areas, such as one
+		// party's candidates, so the drawn records give the coverage.
+		coverage,
 		rules: [...new Set(used.map((one) => one.rule))].sort(),
 		bases: used.every((one) => one.exact)
 			? []
