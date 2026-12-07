@@ -439,10 +439,17 @@ const compute = (
 	}
 };
 
+/**
+ * The period drawn for the year asked for. Without an exact match it falls
+ * back to the latest period, unless `exact` is set: a conversion onto a newer
+ * vintage of the dataset's own boundaries holds only the years published on
+ * older vintages, and another year's values there would be wrong.
+ */
 const periodFor = (
 	database: ReadOnlyDatabase,
 	series: readonly ConvertedSeries[],
 	year: number | undefined,
+	exact: boolean,
 ): string | null => {
 	const labels = new Set<string>();
 	for (const one of series)
@@ -454,7 +461,7 @@ const periodFor = (
 		year === undefined
 			? undefined
 			: sorted.findLast((label) => label.startsWith(String(year)));
-	return wanted ?? sorted[sorted.length - 1];
+	return wanted ?? (exact ? null : sorted[sorted.length - 1]);
 };
 
 type Built = {
@@ -486,10 +493,17 @@ const build = (
 		if (placed.size > 0) break;
 	}
 	const used = series.filter((one) => placed.has(one.id));
-	const period = periodFor(database, used, year);
-	if (used.length === 0 || period === null)
+	if (used.length === 0)
 		return {
 			reason: "None of this dataset's converted series fill its map fields.",
+		};
+	const sameType = target === declaration.boundary.type;
+	const period = periodFor(database, used, year, sameType);
+	if (period === null)
+		return {
+			reason: sameType
+				? "This year has no conversion onto these boundaries."
+				: "None of this dataset's converted series fill its map fields.",
 		};
 	const records = new Map<string, JsonRecord>();
 	const estimated: Record<string, number> = {};
@@ -638,9 +652,9 @@ export const conversionManifest = (
 		const declaration = declarationOf(request.dataset);
 		if (!declaration) return undefined;
 		const measure = measureOf(declaration, request.measure);
-		const targets = (Object.keys(SCALE_TARGETS) as ScaleTarget[]).filter(
-			(target) => target !== declaration.boundary.type,
-		);
+		// A target of the dataset's own type is a newer vintage of its
+		// boundaries, reached only for the years published on older ones.
+		const targets = Object.keys(SCALE_TARGETS) as ScaleTarget[];
 		const built = targets.map(
 			(target) => [target, builtFor(database, request, target)!] as const,
 		);
