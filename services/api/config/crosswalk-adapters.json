@@ -616,12 +616,6 @@
 			"sliverWidthM": 100,
 			"minimumCoverage": 0.99,
 			"minimumTargetCoverage": 0,
-			"coverageExceptions": {
-				"S22000035": {
-					"minimumCoverage": 0.98,
-					"reason": "The Orkney Islands TTWA and Orkney Islands council trace the islands' coastlines with different generalisation, so the council covers 99.0% of the TTWA across 215 coastal pieces, and no other authority covers the rest."
-				}
-			},
 			"excludedPairs": {
 				"E30000234": {
 					"E07000073": "The London TTWA and Harlow intersect by 0.012% of the TTWA, split across 22 border pieces up to 160 m wide, where the generalised 2011 TTWA edge and the 2019 council edge diverge. This lies inside the 100 m sliver rule's indeterminate band, so the pair is not published as a relationship."
