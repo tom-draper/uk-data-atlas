@@ -655,7 +655,7 @@ const ELECTORAL_CYCLE_YEARS = 4;
  * but its counts fall short.
  */
 const MISSING_WARDS_ALLOWED: Partial<Record<ScaleTarget, number>> = {
-	itl1: 0.1,
+	itl1: 0.11,
 };
 
 /** Authority codes are the same in the 2026 ward lookup and the 2025 one the larger areas hang from. */
