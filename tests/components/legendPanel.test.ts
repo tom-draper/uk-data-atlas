@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import LegendPanel from "@/components/legend/LegendPanel";
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
+import { useBoundaryScale } from "@/lib/conversion/useBoundaryScale";
 import { EMPTY_BOUNDARY_DATA } from "@/lib/data/boundaries/propertyLoader";
 import type { Dataset, Datasets, LocalElectionDataset } from "@/lib/types";
 import type { LegendAggregates } from "@/components/legend/types";
@@ -41,8 +42,9 @@ function renderLegend(
 	activeDataset: Dataset = dataset,
 	mapOptions = DEFAULT_MAP_OPTIONS,
 ) {
-	return renderToStaticMarkup(
-		createElement(LegendPanel, {
+	function LegendWithBoundaryScale() {
+		const { scale } = useBoundaryScale(activeDataset, mapOptions);
+		return createElement(LegendPanel, {
 			activeDataset,
 			activeViz: {
 				datasetId: activeDataset.id,
@@ -55,9 +57,34 @@ function renderLegend(
 			boundaryData: EMPTY_BOUNDARY_DATA,
 			location: null,
 			datasets: {} as Datasets,
-		}),
-	);
+			boundaryScale: scale,
+		});
+	}
+	return renderToStaticMarkup(createElement(LegendWithBoundaryScale));
 }
+
+it.each([
+	{ type: "brexit", boundaryType: "localAuthority", boundaryYear: 2016 },
+	{
+		type: "brexit-constituency",
+		boundaryType: "constituency",
+		boundaryYear: 2015,
+	},
+] as const)("shows the published boundary scale for $type", (boundary) => {
+	const html = renderLegend({
+		...boundary,
+		id: boundary.type,
+		year: 2016,
+		data: {},
+		results: {},
+	});
+
+	expect(html).toContain('aria-label="Boundary scale"');
+	expect(html.match(/role="radio" aria-checked="true"/g)).toHaveLength(1);
+	expect(
+		html.match(/role="radio" aria-checked="false" disabled/g),
+	).toHaveLength(5);
+});
 
 describe("legend loading", () => {
 	beforeEach(() => {

@@ -205,7 +205,27 @@ export function useBoundaryScale(
 
 	const notches = manifest?.key === key ? manifest.notches : null;
 	const published = request?.published;
+	// The official referendum results and constituency estimates are separate
+	// sources. Their map renderers draw only the boundaries each was published on.
+	const referendumBoundary =
+		dataset?.type === "brexit" || dataset?.type === "brexit-constituency"
+			? dataset.boundaryType
+			: null;
 	const scale = useMemo<BoundaryScale | null>(() => {
+		if (referendumBoundary)
+			return {
+				published: referendumBoundary,
+				current: referendumBoundary,
+				notches: SCALE_GEOGRAPHIES.filter(
+					(geography) => geography !== referendumBoundary,
+				).map((geography) => ({
+					geography,
+					state: "unavailable",
+					reason: "This dataset is only available on its published boundaries.",
+				})),
+				loading: false,
+				select: () => {},
+			};
 		if (!published || !key || !notches) return null;
 		if (!notches.some((notch) => notch.state !== "unavailable"))
 			return null;
@@ -226,7 +246,7 @@ export function useBoundaryScale(
 						: { key, geography: geography as ScaleTarget },
 				),
 		};
-	}, [key, published, notches, values, viewKey, chosen]);
+	}, [key, published, notches, values, viewKey, chosen, referendumBoundary]);
 
 	return { dataset: drawn, scale };
 }
