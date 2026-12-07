@@ -25,7 +25,7 @@ const read = async (
 };
 
 describe("housePriceStatisticsParts", () => {
-	it("starts median and mean workbooks before either finishes", async () => {
+	it("starts the median, mean and sales workbooks before any finishes", async () => {
 		const started: string[] = [];
 		let release: () => void;
 		const gate = new Promise<void>((resolve) => {
@@ -44,7 +44,7 @@ describe("housePriceStatisticsParts", () => {
 
 		const loading = housePriceStatisticsParts(slowRead);
 		try {
-			expect(started).toHaveLength(2);
+			expect(started).toHaveLength(3);
 		} finally {
 			release!();
 		}
