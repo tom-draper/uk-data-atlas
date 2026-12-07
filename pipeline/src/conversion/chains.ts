@@ -1,11 +1,14 @@
 import {
+	advanceGroup,
 	carryOverEdge,
 	convertThroughSteps,
+	landGroup,
 	newTally,
 	settle,
 	startValues,
 	type CarriedValue,
 	type GapReason,
+	type Group,
 } from "./convert.ts";
 import {
 	CONVERSION_BASES,
@@ -77,24 +80,42 @@ export type Chain = {
 /** Which areas, and which of their branches, a step cannot carry on. */
 const throughOne = (steps: readonly Step[], start: number) => {
 	let held = startValues([[start, 1]]);
+	let groups: Group[] = [];
 	const lost: ChainGapReason[] = [];
 	for (const step of steps) {
 		const tallies = new Map<number, ReturnType<typeof newTally>>();
+		const tallyOf = (area: number) => {
+			let tally = tallies.get(area);
+			if (!tally) tallies.set(area, (tally = newTally()));
+			return tally;
+		};
+		const nextGroups: Group[] = [];
+		for (const group of groups) {
+			const { image, lost: reason } = advanceGroup(step, group.members);
+			if (reason) lost.push(reason);
+			else if (image.size === 1) landGroup(tallyOf([...image][0]!), group);
+			else nextGroups.push({ ...group, members: [...image] });
+		}
 		for (const [area, carried] of held) {
 			const edges = step.edges.get(area);
+			const blocked = step.blocked.get(area);
 			if (edges)
-				for (const edge of edges) {
-					let tally = tallies.get(edge.to);
-					if (!tally) tallies.set(edge.to, (tally = newTally()));
-					carryOverEdge(tally, carried, edge);
-				}
-			else
-				lost.push(step.blocked.get(area)?.reason ?? "not-in-crosswalk");
+				for (const edge of edges)
+					carryOverEdge(tallyOf(edge.to), carried, edge);
+			else if (blocked?.reason === "ambiguous-membership")
+				nextGroups.push({
+					carried,
+					members: blocked.targets,
+					owes: new Set(),
+				});
+			else lost.push(blocked?.reason ?? "not-in-crosswalk");
 		}
 		held = new Map<number, CarriedValue>(
 			[...tallies].map(([area, tally]) => [area, settle(tally)]),
 		);
+		groups = nextGroups;
 	}
+	if (groups.length > 0) lost.push("ambiguous-membership");
 	return { reached: held, lost };
 };
 

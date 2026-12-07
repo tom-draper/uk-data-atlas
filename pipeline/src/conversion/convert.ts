@@ -109,33 +109,130 @@ export const settle = (tally: Tally): CarriedValue => ({
 	splits: tally.splits ?? NO_SPLITS,
 });
 
+/**
+ * A value held whole by one of several areas, though which one is not known.
+ * A membership lookup that lists an area under several targets, each as the
+ * whole area, says only that the area lies within them together, so its value
+ * waits on those targets until a later step joins them into one area, and
+ * lands there whole. Until then each member is short by it.
+ */
+export type Group = {
+	carried: CarriedValue;
+	/**
+	 * The areas, at the current step, that together hold the value. Moved on
+	 * in place, so the areas short of the group still name it.
+	 */
+	members: readonly number[];
+	/** Earlier groups the value was itself short of. */
+	owes: ReadonlySet<Group>;
+};
+
+/** Edge for a group landing whole on the one area that holds all its members. */
+const WHOLE: StepEdge = { to: -1, weight: 1, risk: 0, pruned: 0, crosswalk: -1 };
+
+/**
+ * Where a group's members go through a step: the targets they reach, or why
+ * the group can go no further. A member that is blocked for any reason but
+ * ambiguous membership, or that no crosswalk carries, loses the value.
+ */
+export const advanceGroup = (
+	step: Step,
+	members: readonly number[],
+	isGap: (area: number) => boolean = () => false,
+): { image: Set<number>; lost?: BlockReason | "not-in-crosswalk" | GapReason } => {
+	const image = new Set<number>();
+	let lost: BlockReason | "not-in-crosswalk" | GapReason | undefined;
+	for (const member of members) {
+		const edges = step.edges.get(member);
+		const blocked = step.blocked.get(member);
+		if (edges) for (const edge of edges) image.add(edge.to);
+		else if (blocked) {
+			for (const target of blocked.targets) image.add(target);
+			if (blocked.reason !== "ambiguous-membership")
+				lost ??= blocked.reason;
+		} else lost ??= "not-in-crosswalk";
+		if (isGap(member)) lost ??= "missing-input";
+	}
+	return lost ? { image, lost } : { image };
+};
+
+/** Lands a group's value whole on one area's tally. */
+export const landGroup = (tally: Tally, group: Group) =>
+	carryOverEdge(tally, group.carried, WHOLE);
+
 const throughStep = (
 	step: Step,
 	held: Map<number, CarriedValue>,
 	gaps: Map<number, GapReason>,
+	groups: readonly Group[],
+	owed: Map<number, ReadonlySet<Group>>,
 ) => {
 	const next = new Map<number, CarriedValue>();
 	const nextGaps = new Map<number, GapReason>();
+	const nextGroups: Group[] = [];
+	const nextOwed = new Map<number, Set<Group>>();
 	const uncarried: number[] = [];
+	const owe = (area: number, group: Group) => {
+		const owes = nextOwed.get(area);
+		if (owes) owes.add(group);
+		else nextOwed.set(area, new Set([group]));
+	};
 	// A gap is carried forward to everything it would have fed.
 	for (const [area, reason] of gaps)
 		for (const target of step.edges.get(area)?.map((edge) => edge.to) ??
 			step.blocked.get(area)?.targets ??
 			[])
 			nextGaps.set(target, nextGaps.get(target) ?? reason);
-	for (const [area, blocked] of step.blocked)
-		if (held.has(area))
+	for (const [area, blocked] of step.blocked) {
+		const carried = held.get(area);
+		if (!carried) continue;
+		if (blocked.reason === "ambiguous-membership") {
+			const group: Group = {
+				carried,
+				members: blocked.targets,
+				owes: owed.get(area) ?? new Set(),
+			};
+			nextGroups.push(group);
+			for (const target of blocked.targets) owe(target, group);
+		} else
 			for (const target of blocked.targets)
 				nextGaps.set(target, nextGaps.get(target) ?? blocked.reason);
-	const targets = new Set<number>();
+	}
+	const landed = new Map<number, Group[]>();
+	for (const group of groups) {
+		const { image, lost } = advanceGroup(step, group.members, (area) =>
+			gaps.has(area),
+		);
+		if (lost)
+			for (const target of image)
+				nextGaps.set(
+					target,
+					nextGaps.get(target) ?? "ambiguous-membership",
+				);
+		else if (image.size === 1) {
+			const [target] = image as Set<number>;
+			const onTarget = landed.get(target!);
+			if (onTarget) onTarget.push(group);
+			else landed.set(target!, [group]);
+		} else {
+			group.members = [...image];
+			nextGroups.push(group);
+			for (const target of image) owe(target, group);
+		}
+	}
+	const targets = new Set<number>([...nextOwed.keys(), ...landed.keys()]);
 	for (const area of held.keys()) {
 		const edges = step.edges.get(area);
 		if (edges) for (const edge of edges) targets.add(edge.to);
 		else if (!step.blocked.has(area) && !step.partial) uncarried.push(area);
 	}
 	for (const target of targets) {
-		if (nextGaps.has(target)) continue;
+		if (nextGaps.has(target)) {
+			nextOwed.delete(target);
+			continue;
+		}
 		const tally = newTally();
+		const owes = nextOwed.get(target) ?? new Set<Group>();
 		let missing = false;
 		for (const source of step.feeders.get(target) ?? []) {
 			const carried = held.get(source);
@@ -143,13 +240,29 @@ const throughStep = (
 				missing = true;
 				break;
 			}
+			// An ambiguous member's value reaches its targets as a group.
+			if (step.blocked.get(source)?.reason === "ambiguous-membership")
+				continue;
 			for (const edge of step.edges.get(source) ?? [])
 				if (edge.to === target) carryOverEdge(tally, carried, edge);
+			for (const group of owed.get(source) ?? []) owes.add(group);
 		}
-		if (missing) nextGaps.set(target, "missing-input");
-		else next.set(target, settle(tally));
+		const groupsHere = landed.get(target) ?? [];
+		for (const group of groupsHere) {
+			landGroup(tally, group);
+			for (const earlier of group.owes) owes.add(earlier);
+		}
+		for (const group of groupsHere) owes.delete(group);
+		if (missing) {
+			nextGaps.set(target, "missing-input");
+			nextOwed.delete(target);
+			continue;
+		}
+		next.set(target, settle(tally));
+		if (owes.size > 0) nextOwed.set(target, owes);
+		else nextOwed.delete(target);
 	}
-	return { next, nextGaps, uncarried };
+	return { next, nextGaps, nextGroups, nextOwed, uncarried };
 };
 
 /** True where no split or pruned pair touched the value: an exact regrouping. */
@@ -163,12 +276,21 @@ export const convertThroughSteps = (
 ): ConvertedValues => {
 	let held = values;
 	let gaps = new Map<number, GapReason>();
+	let groups: readonly Group[] = [];
+	let owed = new Map<number, ReadonlySet<Group>>();
 	const uncarried: number[][] = [];
 	for (const step of steps) {
-		const result = throughStep(step, held, gaps);
+		const result = throughStep(step, held, gaps, groups, owed);
 		held = result.next;
 		gaps = result.nextGaps;
+		groups = result.nextGroups;
+		owed = result.nextOwed;
 		uncarried.push(result.uncarried);
+	}
+	// An area still short of a group's value has no value of its own.
+	for (const area of owed.keys()) {
+		held.delete(area);
+		if (!gaps.has(area)) gaps.set(area, "ambiguous-membership");
 	}
 	return { values: held, gaps, uncarried };
 };
