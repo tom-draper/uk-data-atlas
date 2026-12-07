@@ -649,12 +649,13 @@ const ELECTORAL_CYCLE_YEARS = 4;
 
 /**
  * The share of an area's wards that may lack a result before it is left
- * empty. Every English region and Wales has a few: the City of London, wards
+ * empty. Most ITL regions have a few: the City of London, wards
  * with new boundaries no earlier result regroups into, and Welsh wards
  * returned unopposed. The region is drawn from the rest, so its shares hold
  * but its counts fall short.
  */
 const MISSING_WARDS_ALLOWED: Partial<Record<ScaleTarget, number>> = {
+	itl2: 0.11,
 	itl1: 0.11,
 };
 
