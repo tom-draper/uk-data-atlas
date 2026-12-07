@@ -95,6 +95,66 @@ test("leaves two datasets on one partition for the caller to choose", () => {
 	);
 });
 
+test("chooses between datasets on one partition by the measure's reviewed order", () => {
+	const national = {
+		...source(
+			"localAuthority",
+			2023,
+			["2024"],
+			"population-council-scotland",
+		),
+		coverage: {
+			kind: "partial" as const,
+			countries: ["GB-SCT" as const],
+			recordCount: 1,
+			note: "",
+		},
+	};
+	const uk = {
+		...source("localAuthority", 2023, ["2024"], "population-uk"),
+		coverage: {
+			kind: "partial" as const,
+			countries: ["GB-ENG", "GB-WLS", "GB-SCT", "GB-NIR"] as Array<
+				"GB-ENG" | "GB-WLS" | "GB-SCT" | "GB-NIR"
+			>,
+			recordCount: 4,
+			note: "",
+		},
+	};
+	const shared = measure(national, uk);
+	const localAuthority = { ...query, geography: "localAuthority" };
+	// The whole partition comes from the source that covers every country.
+	const whole = defaultSource(shared, localAuthority);
+	assert.equal(whole?.source.datasetId, "population-uk");
+	assert.equal(whole?.defaulted.datasetId, "population-uk");
+	// One area comes from the most preferred source that holds it.
+	const scottish = defaultSource(
+		shared,
+		localAuthority,
+		[],
+		true,
+		() => true,
+	);
+	assert.equal(scottish?.source.datasetId, "population-council-scotland");
+	const english = defaultSource(
+		shared,
+		localAuthority,
+		[],
+		true,
+		(candidate) => candidate.datasetId === "population-uk",
+	);
+	assert.equal(english?.source.datasetId, "population-uk");
+	const unheld = defaultSource(shared, localAuthority, [], true, () => false);
+	assert.equal(unheld?.source.datasetId, "population-uk");
+	// A dataset the caller names is never overruled, nor reported as a default.
+	const named = defaultSource(shared, {
+		...localAuthority,
+		datasetId: "population-council-scotland",
+	});
+	assert.equal(named?.source.datasetId, "population-council-scotland");
+	assert.equal(named?.defaulted.datasetId, undefined);
+});
+
 test("measures change to the latest period, from the latest before it that does not overlap", () => {
 	const yearly = source("localAuthority", 2023, ["2011", "2012", "2024"]);
 	assert.deepEqual(defaultChangePeriods(yearly, null, null), {

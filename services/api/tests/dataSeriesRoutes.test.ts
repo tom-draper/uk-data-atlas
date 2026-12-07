@@ -3,6 +3,7 @@ import { test } from "vitest";
 import type { AnalysisGeographyInventory } from "@uk-data-atlas/relationships";
 import type { PropertyCrosswalkArtifact } from "@uk-data-atlas/relationships";
 import type {
+	Country,
 	MeasureObservationArtifact,
 	SourceGeography,
 } from "@uk-data-atlas/catalogue/node";
@@ -233,6 +234,97 @@ test("serves a code from an older vintage when no code year is given", () => {
 		assert.equal(data.series[0]?.value, codeYear);
 	}
 	assert.equal(seriesFor("E01099999").status, 404);
+});
+
+test("serves an area from the preferred dataset of those sharing its partition", () => {
+	const measure = dataCatalog.measures.find(
+		(candidate) => candidate.id === "population",
+	);
+	assert.ok(measure?.series);
+	const partition = (
+		datasetId: string,
+		countries: Country[],
+		records: Record<string, number>,
+	) => {
+		const source = {
+			...measure.sources[0]!,
+			datasetId,
+			periods: ["2024"],
+			sourceGeography: {
+				type: "localAuthority" as const,
+				boundaryYear: 2023,
+			},
+			observationArtifact: `${datasetId}-observations`,
+			coverage: {
+				kind: "partial" as const,
+				countries,
+				recordCount: Object.keys(records).length,
+				note: "",
+			},
+		};
+		const observations: MeasureObservationArtifact = {
+			schemaVersion: 1,
+			contentHash: `sha256:preferred-${datasetId}`,
+			measureId: measure.id,
+			sourceGeography: source.sourceGeography,
+			periods: [
+				{
+					period: "2024",
+					records: Object.entries(records).map(
+						([areaCode, value]) => ({
+							areaCode,
+							value,
+							status: "observed" as const,
+						}),
+					),
+				},
+			],
+		};
+		return { source, observations };
+	};
+	const partitions = [
+		// The route fixtures read population-uk from their own artifact, which
+		// holds these values for 2024.
+		partition("population-uk", ["GB-ENG", "GB-WLS", "GB-SCT", "GB-NIR"], {
+			E06000001: 300,
+			N09000001: 400,
+		}),
+		partition("population-district-ni", ["GB-NIR"], { N09000001: 201 }),
+	];
+	const catalog = {
+		...dataCatalog,
+		measures: [
+			{ ...measure, sources: partitions.map(({ source }) => source) },
+		],
+	};
+	const artifacts = partitions.map(({ observations }) => observations);
+	registerSeriesObservations(
+		artifacts,
+		new Map(
+			partitions.map(({ source, observations }) => [
+				measureSeriesSourceKey(measure.series!, source),
+				observations,
+			]),
+		),
+	);
+	for (const [code, datasetId, value] of [
+		["N09000001", "population-district-ni", 201],
+		["E06000001", "population-uk", 300],
+	] as const) {
+		const response = routeWithCatalog(
+			`/v1/data/population/series?place=${code}&geography=localAuthority&codeYear=2023`,
+			catalog,
+			artifacts,
+		);
+		assert.equal(response.status, 200);
+		assert.ok("data" in response.body);
+		const data = response.body.data as {
+			defaults?: Record<string, unknown>;
+			series: Array<{ value: number }>;
+		};
+		assert.equal(data.defaults?.datasetId, datasetId);
+		assert.equal(data.series.at(-1)?.value, value);
+	}
 });
 
 test("returns a source-exact series without selecting a geometry release", () => {

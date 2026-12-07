@@ -175,23 +175,26 @@ export const handleDataSeriesRoutes = ({
 		boundaryYear: parsedUrl.searchParams.get("codeYear"),
 		datasetId: parsedUrl.searchParams.get("datasetId"),
 	};
+	const holds = areaCode
+		? (source: MeasureSource) =>
+				source.periods.some(
+					(period) =>
+						observationsFor(measureId, source, period, {
+							measureObservations,
+							seriesKey: selectedSeries?.id,
+							indexed: true,
+						})?.recordFor(areaCode) !== undefined,
+				)
+		: undefined;
 	// A code from an older vintage is served from that vintage's partition,
 	// as /value does, rather than refused by the newest one.
 	const codeVintage =
-		requested.boundaryYear === null && requested.geography && areaCode
+		requested.boundaryYear === null && requested.geography && holds
 			? vintageHolding(
 					measure,
 					requested.geography,
 					requested.datasetId,
-					(source) =>
-						source.periods.some(
-							(period) =>
-								observationsFor(measureId, source, period, {
-									measureObservations,
-									seriesKey: selectedSeries?.id,
-									indexed: true,
-								})?.recordFor(areaCode) !== undefined,
-						),
+					holds,
 				)
 			: undefined;
 	if (codeVintage !== undefined) requested.boundaryYear = codeVintage;
@@ -201,6 +204,7 @@ export const handleDataSeriesRoutes = ({
 		query: requested,
 		periods: [],
 		includePeriod: false,
+		holds,
 	});
 	const partition =
 		codeVintage === undefined || selected.kind === "refusal"

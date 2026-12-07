@@ -1,5 +1,6 @@
 import {
 	measureSeriesKeySourceKey,
+	type HoldsArea,
 	type Measure,
 	type MeasureSource,
 } from "@uk-data-atlas/measures";
@@ -63,6 +64,7 @@ export const selectSourcePartition = ({
 	periods = query.period ? [query.period] : [],
 	periodsForResolution,
 	includePeriod = true,
+	holds,
 }: {
 	context: RouteContextFor<never>;
 	measure: Measure;
@@ -71,8 +73,16 @@ export const selectSourcePartition = ({
 	/** Defaults may select a period that the resolver must then verify. */
 	periodsForResolution?: (period: string | null) => string[];
 	includePeriod?: boolean;
+	/** Whether a source holds the one area asked about, so a preferred dataset that does is chosen. */
+	holds?: HoldsArea;
 }): SourcePartitionSelection => {
-	const defaults = defaultSource(measure, query, periods, includePeriod);
+	const defaults = defaultSource(
+		measure,
+		query,
+		periods,
+		includePeriod,
+		holds,
+	);
 	const period = query.period ?? defaults?.period ?? null;
 	const geography = query.geography ?? defaults?.geography ?? null;
 	const boundaryYear = query.boundaryYear ?? defaults?.boundaryYear ?? null;
@@ -91,6 +101,7 @@ export const selectSourcePartition = ({
 		geography,
 		boundaryYear,
 		datasetId: query.datasetId,
+		holds,
 	});
 	return resolution.kind === "refusal"
 		? { kind: "refusal", defaults, resolution }
