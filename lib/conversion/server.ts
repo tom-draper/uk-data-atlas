@@ -42,6 +42,8 @@ type ConvertedSeries = {
 	exact: boolean;
 	exactShare: number;
 	coverage: number;
+	/** Set for a model's estimates, which hold no per-area exact share. */
+	modelled?: boolean;
 };
 
 const SERIES_SQL = `SELECT s.id, m.slug AS measure, c.rule, c.basis_id AS basis, c.exact, c.exact_share, c.coverage
@@ -51,6 +53,23 @@ const SERIES_SQL = `SELECT s.id, m.slug AS measure, c.rule, c.basis_id AS basis,
 	JOIN area_release r ON r.id = s.release_id
 	JOIN series_conversion c ON c.series_id = s.id
 	WHERE d.slug = ? AND r.geography = ? AND r.release = ? AND s.method = 'converted'
+	ORDER BY s.id`;
+
+/**
+ * Openly licensed model estimates on the target, such as notional 2019
+ * general election votes on the 2024 seats. A model splits votes by where
+ * residents live and by local results, which reaches areas a regrouping
+ * cannot. Share-alike models are left out: they ship in an add-on module.
+ */
+const MODELLED_SQL = `SELECT s.id, m.slug AS measure, md.id AS model, md.label AS label
+	FROM series s
+	JOIN dataset d ON d.id = s.dataset_id
+	JOIN measure m ON m.id = s.measure_id
+	JOIN area_release r ON r.id = s.release_id
+	JOIN series_model sm ON sm.series_id = s.id
+	JOIN model md ON md.id = sm.model_id
+	WHERE d.slug = ? AND r.geography = ? AND r.release = ? AND s.method = 'modelled'
+		AND md.licence_id IS NULL
 	ORDER BY s.id`;
 
 const MEMBER_SQL = `SELECT d.slug AS dimension, dm.code, dm.label
@@ -214,6 +233,17 @@ const SMALL_AREA_SIBLINGS: Readonly<Record<string, string>> = {
 	ethnicity: "census-2021-ts021",
 };
 
+const membersOf = (database: ReadOnlyDatabase, id: number) =>
+	new Map(
+		database
+			.prepare(MEMBER_SQL)
+			.all(id)
+			.map((member) => [
+				String(member.dimension),
+				{ code: String(member.code), label: String(member.label) },
+			]),
+	);
+
 const readSeries = (
 	database: ReadOnlyDatabase,
 	dataset: string,
@@ -226,23 +256,35 @@ const readSeries = (
 		.map((row) => ({
 			id: Number(row.id),
 			measure: String(row.measure),
-			members: new Map(
-				database
-					.prepare(MEMBER_SQL)
-					.all(Number(row.id))
-					.map((member) => [
-						String(member.dimension),
-						{
-							code: String(member.code),
-							label: String(member.label),
-						},
-					]),
-			),
+			members: membersOf(database, Number(row.id)),
 			rule: String(row.rule),
 			basis: String(row.basis),
 			exact: Number(row.exact) === 1,
 			exactShare: Number(row.exact_share),
 			coverage: Number(row.coverage),
+		}));
+};
+
+/** A model's estimates on the target, read as series no area carries exactly. */
+const readModelled = (
+	database: ReadOnlyDatabase,
+	dataset: string,
+	target: ScaleTarget,
+): ConvertedSeries[] => {
+	const { release } = SCALE_TARGETS[target];
+	return database
+		.prepare(MODELLED_SQL)
+		.all(dataset, target, release)
+		.map((row) => ({
+			id: Number(row.id),
+			measure: String(row.measure),
+			members: membersOf(database, Number(row.id)),
+			rule: "modelled",
+			basis: String(row.label),
+			exact: false,
+			exactShare: 0,
+			coverage: 1,
+			modelled: true,
 		}));
 };
 
@@ -476,18 +518,15 @@ type Built = {
 	coverage: number;
 };
 
-const build = (
+/** Records from one source of series: the first candidate that fills the map fields. */
+const buildFrom = (
 	database: ReadOnlyDatabase,
 	declaration: DatasetDeclaration,
 	measure: DrawnMeasure,
 	target: ScaleTarget,
 	year: number | undefined,
+	candidates: ConvertedSeries[][],
 ): Built | { reason: string } => {
-	const sibling = SMALL_AREA_SIBLINGS[declaration.id];
-	const candidates = [
-		readSeries(database, declaration.id, target),
-		...(sibling ? [readSeries(database, sibling, target)] : []),
-	];
 	if (candidates.every((series) => series.length === 0))
 		return {
 			reason: "The build holds no conversion of this dataset onto these boundaries.",
@@ -536,7 +575,10 @@ const build = (
 				.prepare(OBSERVATION_SQL)
 				.all(one.id, period))
 				fill(String(row.code), path, Number(row.value));
-		if (!one.exact)
+		if (one.modelled)
+			// A model estimates every area it fills.
+			for (const code of records.keys()) estimated[code] = 1;
+		else if (!one.exact)
 			for (const row of database
 				.prepare(ESTIMATE_SQL)
 				.all(one.id, period)) {
@@ -563,11 +605,8 @@ const build = (
 	for (const code of Object.keys(estimated))
 		if (!(code in kept)) delete estimated[code];
 	const { release, boundaryYear } = SCALE_TARGETS[target];
-	const areas = Number(
-		database.prepare(AREA_COUNT_SQL).get(target, release)?.areas ?? 0,
-	);
 	return {
-		coverage: areas > 0 ? Math.min(1, Object.keys(kept).length / areas) : 0,
+		coverage: coveredOf(database, target, Object.keys(kept).length),
 		values: {
 			geography: target,
 			release,
@@ -577,6 +616,66 @@ const build = (
 			estimated,
 		},
 		used,
+	};
+};
+
+const coveredOf = (
+	database: ReadOnlyDatabase,
+	target: ScaleTarget,
+	drawn: number,
+) => {
+	const { release } = SCALE_TARGETS[target];
+	const areas = Number(
+		database.prepare(AREA_COUNT_SQL).get(target, release)?.areas ?? 0,
+	);
+	return areas > 0 ? Math.min(1, drawn / areas) : 0;
+};
+
+/**
+ * The dataset's converted series, and an open model's estimates where the
+ * build holds one. The source covering more areas is drawn, and the other
+ * fills the areas it leaves empty for the same period, so areas that regroup
+ * exactly keep their summed values beside the model's.
+ */
+const build = (
+	database: ReadOnlyDatabase,
+	declaration: DatasetDeclaration,
+	measure: DrawnMeasure,
+	target: ScaleTarget,
+	year: number | undefined,
+): Built | { reason: string } => {
+	const sibling = SMALL_AREA_SIBLINGS[declaration.id];
+	const converted = buildFrom(database, declaration, measure, target, year, [
+		readSeries(database, declaration.id, target),
+		...(sibling ? [readSeries(database, sibling, target)] : []),
+	]);
+	const modelledSeries = readModelled(database, declaration.id, target);
+	if (modelledSeries.length === 0) return converted;
+	const modelled = buildFrom(database, declaration, measure, target, year, [
+		modelledSeries,
+	]);
+	if ("reason" in modelled) return converted;
+	if ("reason" in converted) return modelled;
+	const [first, second] =
+		modelled.coverage > converted.coverage
+			? [modelled, converted]
+			: [converted, modelled];
+	if (first.values.period !== second.values.period) return first;
+	const records = { ...first.values.records };
+	const estimated = { ...first.values.estimated };
+	let filled = false;
+	for (const [code, record] of Object.entries(second.values.records))
+		if (!(code in records)) {
+			records[code] = record;
+			filled = true;
+			const share = second.values.estimated[code];
+			if (share !== undefined) estimated[code] = share;
+		}
+	if (!filled) return first;
+	return {
+		coverage: coveredOf(database, target, Object.keys(records).length),
+		values: { ...first.values, records, estimated },
+		used: [...first.used, ...second.used],
 	};
 };
 

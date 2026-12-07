@@ -40,7 +40,9 @@ const describe = (
 	const how =
 		notch.state === "exact"
 			? "Areas nest exactly, values are summed"
-			: `${percent(notch.exactShare)} of the value is carried exactly, the rest is split by ${notch.bases.join(", ") || "population"}`;
+			: notch.rules.includes("modelled")
+				? `Estimated by a model: ${notch.bases.join(", ")}`
+				: `${percent(notch.exactShare)} of the value is carried exactly, the rest is split by ${notch.bases.join(", ") || "population"}`;
 	if (notch.coverage >= 1) return how;
 	const covered = `${how}. ${percent(notch.coverage)} of areas covered`;
 	return notch.coverage < PARTIAL_COVERAGE
