@@ -37,15 +37,18 @@ const describe = (
 	if (checkingAvailability) return "Checking conversion availability";
 	if (!notch) return "No conversion onto these boundaries";
 	if (notch.state === "unavailable") return notch.reason;
-	const how =
-		notch.state === "exact"
+	const how = notch.rules.includes("latest")
+		? notch.geography === "ward"
+			? "Each ward's latest result in the four years to this one"
+			: "Each ward's latest result in the four years to this one, summed. Areas with a ward lacking one are left empty"
+		: notch.state === "exact"
 			? "Areas nest exactly, values are summed"
 			: notch.rules.includes("modelled")
 				? `Estimated by a model: ${notch.bases.join(", ")}`
 				: `${percent(notch.exactShare)} of the value is carried exactly, the rest is split by ${notch.bases.join(", ") || "population"}`;
 	if (notch.coverage >= 1) return how;
 	const covered = `${how}. ${percent(notch.coverage)} of areas covered`;
-	return notch.coverage < PARTIAL_COVERAGE
+	return notch.coverage < PARTIAL_COVERAGE && !notch.rules.includes("latest")
 		? `${covered}. The rest cross the source boundaries and are left empty`
 		: covered;
 };
