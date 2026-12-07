@@ -120,9 +120,7 @@ function NamedMembers({
 					</p>
 					<ul className="mt-2 columns-2 gap-x-6 text-[14.5px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 						{former.map((member) => (
-							<li
-								key={member.code}
-							>
+							<li key={member.code}>
 								<PlaceLink href={`/places/${member.code}`}>
 									{member.name}
 								</PlaceLink>{" "}
@@ -159,9 +157,7 @@ function NamedWards({
 					</h3>
 					<ul className="mt-1.5 columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 						{wards.map((ward) => (
-							<li
-								key={ward.code}
-							>
+							<li key={ward.code}>
 								<PlaceLink href={`/places/${ward.code}`}>
 									{ward.name}
 								</PlaceLink>

@@ -244,13 +244,6 @@ test("a planned target may take hops beyond the standard limit", () => {
 	planStandardReleases(database, counting, measures, [], ["ward:2026-05"]);
 	const standard = Math.max(...limits);
 	limits.length = 0;
-	planStandardReleases(
-		database,
-		counting,
-		measures,
-		[],
-		["ward:2026-05"],
-		1,
-	);
+	planStandardReleases(database, counting, measures, [], ["ward:2026-05"], 1);
 	assert.equal(Math.max(...limits), standard + 1);
 });

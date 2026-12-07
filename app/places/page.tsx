@@ -29,8 +29,7 @@ export const metadata: Metadata = pageMetadata({
 	path: "/places",
 });
 
-const linkClass =
-	"text-slate-700 link-underline";
+const linkClass = "text-slate-700 link-underline";
 
 const NAMED_KINDS = [
 	"country",
@@ -55,7 +54,10 @@ function PlaceList({ entries }: { entries: PlaceIndexEntry[] }) {
 				.sort((a, b) => a[1].localeCompare(b[1]))
 				.map(([id, name]) => (
 					<li key={id}>
-						<IntentLink href={`/places/${id}`} className={linkClass}>
+						<IntentLink
+							href={`/places/${id}`}
+							className={linkClass}
+						>
 							{name}
 						</IntentLink>
 					</li>
@@ -310,9 +312,7 @@ export default async function PlacesPage() {
 							</h4>
 							<ul className="columns-2 gap-x-6 text-[13.5px] sm:columns-3 *:break-inside-avoid *:py-px">
 								{wards.map((ward) => (
-									<li
-										key={ward.code}
-									>
+									<li key={ward.code}>
 										<IntentLink
 											href={`/places/${ward.code}`}
 											className={linkClass}

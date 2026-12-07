@@ -18,8 +18,7 @@ import {
 } from "@uk-data-atlas/catalogue/place-profile";
 import { JsonLd, placeJsonLd } from "@/lib/atlas/structuredData";
 
-export const linkClass =
-	"text-slate-800 link-underline";
+export const linkClass = "text-slate-800 link-underline";
 
 export function Section({
 	id,
@@ -150,9 +149,7 @@ export function AreaGroups({ groups }: { groups: AreaGroup[] }) {
 					{group.areas && (
 						<ul className="mt-2 columns-2 gap-x-6 text-[14.5px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 							{group.areas.map((area) => (
-								<li
-									key={area.code}
-								>
+								<li key={area.code}>
 									<PlaceLink href={areaHref(area)}>
 										{area.name}
 									</PlaceLink>

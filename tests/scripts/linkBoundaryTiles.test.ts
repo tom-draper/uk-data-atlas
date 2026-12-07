@@ -199,13 +199,18 @@ test("keeps two generations of archives and deletes anything older", async () =>
 	await linkBoundaryTiles(root);
 	expect(await readFile(hashed(second))).toEqual(second);
 	const previous = JSON.parse(
-		await readFile(join(target, "boundaries/previous-archives.json"), "utf8"),
+		await readFile(
+			join(target, "boundaries/previous-archives.json"),
+			"utf8",
+		),
 	);
 	expect(previous).toContain(
 		hashed(second).slice(join(target, "boundaries/").length),
 	);
 	await publish(bytes);
-	await expect(stat(hashed(second))).rejects.toMatchObject({ code: "ENOENT" });
+	await expect(stat(hashed(second))).rejects.toMatchObject({
+		code: "ENOENT",
+	});
 	expect(await readFile(hashed(third))).toEqual(third);
 	expect(await readFile(hashed(bytes))).toEqual(bytes);
 });
