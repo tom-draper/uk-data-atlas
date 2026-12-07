@@ -181,6 +181,15 @@ export const ENDPOINTS: Record<string, EndpointContent> = {
 			"Add `on=localAuthority/2026-05-uk-bgc` (or a ward, constituency or LSOA standard release) to read the whole series on today's boundaries. Each value says whether it is `native`, `exact` or `weighted`, and where it came from, and a `weighted` value carries the `bounds` its conversion was measured to; `summary.warnings` and `gaps` say what to treat with care and what could not be converted.",
 		],
 	},
+	getMeasureBoundaryReleases: {
+		title: "Read on today's boundaries",
+		intro: "See how a measure stands on each standard boundary release, then read every area's value on one of them, even a release the measure was never published on.",
+		tips: [
+			"Without `on`, each release says whether the measure is `native`, `exact`, `estimated` or `unavailable` there, and its `href` asks for the values.",
+			"Add `on=localAuthority/2026-05-uk-bgc` for every area's value in one period. Each value says whether it is `native`, `exact` or `weighted`, and areas that cannot be filled are listed in `gaps`.",
+			"For one area's whole series on a release, use [Get a time series](/docs/v1/reference/trend/source-exact-measure-series) with `on`.",
+		],
+	},
 	getSourceExactMeasureRankings: {
 		title: "Rank areas",
 		intro: "Rank every area by a measure for one period: the most populous wards, the lowest emissions and so on. Tied areas share a rank, so you'll see 1, 1, 3.",
