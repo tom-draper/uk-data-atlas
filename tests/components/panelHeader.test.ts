@@ -1,6 +1,51 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { panelHeaderDetails } from "@/components/panels/PanelHeader";
+import PanelHeader, {
+	panelHeaderDetails,
+} from "@/components/panels/PanelHeader";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { PanelContext } from "@/lib/context/PanelContext";
 import type { SelectedArea } from "@/lib/types";
+
+it("places the boundary conversion marker on the active chart title", () => {
+	const card = {
+		accent: null,
+		children: null,
+		onClick: () => {},
+	};
+	const markup = renderToStaticMarkup(
+		createElement(
+			PanelContext.Provider,
+			{
+				value: {
+					selectedArea: null,
+					selectedLocation: "Bolton",
+					converted: true,
+				},
+			},
+			createElement(PanelHeader),
+			createElement(ChartCard, {
+				...card,
+				heading: "Population",
+				isActive: true,
+			}),
+			createElement(ChartCard, {
+				...card,
+				heading: "Income",
+				isActive: false,
+				estimateNote: "Ward estimate.",
+			}),
+		),
+	);
+	expect(markup).toMatch(/<h2[^>]*>Bolton<\/h2>/);
+	expect(markup).toMatch(
+		/<h3[^>]*>Population<span[^>]*aria-label="Converted:[^"]*">\*<\/span><\/h3>/,
+	);
+	expect(markup).toMatch(
+		/<h3[^>]*>Income<span[^>]*aria-label="Estimated: Ward estimate\.">\*<\/span><\/h3>/,
+	);
+});
 
 describe("panelHeaderDetails", () => {
 	it("shows a ward's name, authority, and hierarchical codes", () => {

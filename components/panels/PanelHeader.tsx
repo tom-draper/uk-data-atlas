@@ -164,7 +164,7 @@ export default function PanelHeader({
 	/** Draws the chart settings cog. */
 	onToggleSettings?: () => void;
 }) {
-	const { selectedArea, selectedLocation, converted } = usePanelContext();
+	const { selectedArea, selectedLocation } = usePanelContext();
 	const isDark = useIsDark();
 	const t = panelTheme(isDark);
 	const { title, subtitle, code } = panelHeaderDetails(
@@ -179,14 +179,6 @@ export default function PanelHeader({
 					className={`text-sm font-semibold tracking-tight ${t.heading}`}
 				>
 					{title}
-					{converted && (
-						<span
-							className={t.textMuted}
-							title="Converted from the published boundaries, so figures are estimates"
-						>
-							*
-						</span>
-					)}
 				</h2>
 				{onToggleSettings && (
 					<button

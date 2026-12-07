@@ -10,6 +10,7 @@ import {
 } from "react";
 import { ChartLoadingBackground } from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
+import { usePanelContext } from "@/lib/context/PanelContext";
 import {
 	cardClass,
 	chartHeadingClass,
@@ -99,6 +100,12 @@ export function ChartCard({
 	minHeightClassName = "min-h-20",
 }: ChartCardProps) {
 	const isDark = useIsDark();
+	const { converted } = usePanelContext();
+	const conversionNote =
+		isActive && converted
+			? "Figures converted from the published boundaries."
+			: undefined;
+	const markerNote = [conversionNote, estimateNote].filter(Boolean).join(" ");
 	const { style, onMouseEnter, onMouseLeave, isHovered } = useCardAccent(
 		accent,
 		isActive,
@@ -182,11 +189,11 @@ export function ChartCard({
 						title={headingTitle}
 					>
 						{displayHeading}
-						{estimateNote && (
+						{markerNote && (
 							<span
 								className="ml-px"
-								title={estimateNote}
-								aria-label={`Estimated: ${estimateNote}`}
+								title={markerNote}
+								aria-label={`${estimateNote ? "Estimated" : "Converted"}: ${markerNote}`}
 							>
 								*
 							</span>
