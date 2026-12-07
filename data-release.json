@@ -1,38 +1,38 @@
 {
 	"version": 2,
-	"tag": "data-2026-11-29",
-	"commit": "6d5d72acc65f9aea8c66a8f5ebb7a59b0c954295",
+	"tag": "data-2026-12-07",
+	"commit": "4558164a1c6d5fc4ffd6f7f42a7cfa643b7f5b10",
 	"repository": "tom-draper/uk-data-atlas",
 	"assets": [
 		{
-			"name": "data-2026-11-29.1.tar.gz",
+			"name": "data-2026-12-07.1.tar.gz",
 			"bytes": 1777348095,
-			"sha256": "504db66a734fe1a0c7da47f11feb5fff30018c405e4c95a0273a4e0153443a97"
+			"sha256": "4f372cd48d1c2ab7d616f6b3d778cffd6b87e77301d167fab6bc0437619e7f89"
 		},
 		{
-			"name": "data-2026-11-29.2.tar.gz",
+			"name": "data-2026-12-07.2.tar.gz",
 			"bytes": 659597615,
-			"sha256": "9a6b44f8b6e334685b3f559f9e0e7796e27d156567de938c36bb920a57f22baf"
+			"sha256": "8998a1f1c164bcf8452d77a40e485ed90f9bf6ab31647011726f41ccee7a6340"
 		},
 		{
-			"name": "data-2026-11-29.3.tar.gz",
+			"name": "data-2026-12-07.3.tar.gz",
 			"bytes": 446465548,
-			"sha256": "090dac85d6a00e11338ac6f87a559e79e6a7687d3be673d60fef05f0441e38d2"
+			"sha256": "8845d7c078168c5ae7db4055dc644add2ea02c0579d6d69755c3e2bad24598b5"
 		},
 		{
-			"name": "data-2026-11-29.4.tar.gz",
+			"name": "data-2026-12-07.4.tar.gz",
 			"bytes": 586644676,
-			"sha256": "ac66f78efd00e5c19b645f6d2442b541c5539033e7db8ea23573f2a341439164"
+			"sha256": "92a2479e63f5ad9b86c562966fd9f6e25353dac785cf3a1b02c55cfc3e84ca8d"
 		},
 		{
-			"name": "data-2026-11-29.5.tar.gz",
-			"bytes": 1011681796,
-			"sha256": "59ce1bb74f0d54417035e69bc53fa7053d26d2719fea07b72bd93027723b3be5"
+			"name": "data-2026-12-07.5.tar.gz",
+			"bytes": 1009509011,
+			"sha256": "b24d0a5ae9586a9a464a15117985c992d4c6c0a36fa20e61b493b5bc2ff0f223"
 		},
 		{
-			"name": "data-2026-11-29.6.tar.gz",
-			"bytes": 661744341,
-			"sha256": "cb242256c74210e2ff5f0982e2a17d0ff7d12ab8eaf385ddabec3cf9932c518a"
+			"name": "data-2026-12-07.6.tar.gz",
+			"bytes": 683173086,
+			"sha256": "d5e99a25dfbdf06baee711aa418db5f0f12519ad096d668669c671dedbb755f4"
 		}
 	]
 }
