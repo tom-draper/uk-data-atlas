@@ -48,7 +48,7 @@ export type Topology = {
 	overlappingAreaCodes: string[];
 };
 
-/** Vertices are numbered, and an edge keyed by its two numbers; this bounds how many. */
+/** Vertices are numbered, and edges held by their two numbers; this bounds how many. */
 const EDGE_SHIFT = 2 ** 24;
 const VERTEX_BAND_SIZE = 2 ** 21;
 
@@ -148,11 +148,22 @@ export const decomposeArcs = (
 	// Both indexes are large; their lifetimes must not overlap.
 	vertexBands.clear();
 	otherVertexIds.clear();
-	const edgeIds = new Map<number, number>();
-	const edgeStart: number[] = [];
-	const edgeEnd: number[] = [];
-	const firstOwner: number[] = [];
-	const secondOwner: number[] = [];
+	// Edges live in typed arrays, found through an open-addressed table of
+	// their numbers. A release has more than a million edges, and a Map of
+	// them costs several times the arrays.
+	let ringPositions = 0;
+	for (const polygons of ringsByArea)
+		for (const polygon of polygons)
+			for (const ring of polygon) ringPositions += ring.length;
+	let slots = 1;
+	while (slots < ringPositions * 2) slots *= 2;
+	const slotMask = slots - 1;
+	let edgeSlots = new Int32Array(slots);
+	const edgeStart = new Int32Array(ringPositions);
+	const edgeEnd = new Int32Array(ringPositions);
+	const firstOwner = new Int32Array(ringPositions);
+	const secondOwner = new Int32Array(ringPositions);
+	let edgeCount = 0;
 	const overlappingEdges = new Set<number>();
 	const overlappingAreaCodes = new Set<string>();
 	for (const [area, polygons] of ringsByArea.entries()) {
@@ -164,15 +175,28 @@ export const decomposeArcs = (
 					if (from === to) continue;
 					const low = Math.min(from, to);
 					const high = Math.max(from, to);
-					const key = low * EDGE_SHIFT + high;
-					let edge = edgeIds.get(key);
-					if (edge === undefined) {
-						edge = edgeStart.length;
-						edgeIds.set(key, edge);
-						edgeStart.push(low);
-						edgeEnd.push(high);
-						firstOwner.push(area);
-						secondOwner.push(-1);
+					let slot =
+						(Math.imul(low, 0x9e3779b1) ^
+							Math.imul(high, 0x85ebca77)) &
+						slotMask;
+					let edge = -1;
+					for (;;) {
+						const held = edgeSlots[slot]! - 1;
+						if (held === -1) break;
+						if (edgeStart[held] === low && edgeEnd[held] === high) {
+							edge = held;
+							break;
+						}
+						slot = (slot + 1) & slotMask;
+					}
+					if (edge === -1) {
+						edge = edgeCount;
+						edgeCount += 1;
+						edgeSlots[slot] = edge + 1;
+						edgeStart[edge] = low;
+						edgeEnd[edge] = high;
+						firstOwner[edge] = area;
+						secondOwner[edge] = -1;
 						continue;
 					}
 					if (firstOwner[edge] === area || secondOwner[edge] === area)
@@ -189,14 +213,14 @@ export const decomposeArcs = (
 		}
 	}
 
-	edgeIds.clear();
+	edgeSlots = new Int32Array(0);
 
 	// Which pair of areas an edge separates, as one number, and then whether
 	// every edge at a vertex separates the same pair.
 	const degree = new Int32Array(vertices.length);
 	const separates = new Float64Array(vertices.length).fill(-1);
 	const mixed = new Uint8Array(vertices.length);
-	for (let edge = 0; edge < edgeStart.length; edge += 1) {
+	for (let edge = 0; edge < edgeCount; edge += 1) {
 		const pair =
 			firstOwner[edge]! * (codes.length + 1) + secondOwner[edge]!;
 		for (const vertex of [edgeStart[edge]!, edgeEnd[edge]!]) {
