@@ -31,6 +31,19 @@ export const readValidationReport = (
 		"validation report",
 	);
 
+// Most exports repeat one of a few schemas; holding each distinct schema once
+// keeps the parsed manifest a fraction of its size. Schemas are read-only.
+const shareRepeatedSchemas = (exports: ExportManifest["exports"]) => {
+	const shared = new Map<string, ExportManifest["exports"][number]["schema"]>();
+	for (const entry of exports) {
+		if (!entry.schema) continue;
+		const key = JSON.stringify(entry.schema);
+		const existing = shared.get(key);
+		if (existing) entry.schema = existing;
+		else shared.set(key, entry.schema);
+	}
+};
+
 export const readExportManifest = (
 	repositoryRoot: string,
 	release?: AtlasRelease,
@@ -40,6 +53,7 @@ export const readExportManifest = (
 	const manifest = JSON.parse(text) as ExportManifest;
 	if (manifest.schemaVersion !== 1 || !Array.isArray(manifest.exports))
 		throw new Error(`Invalid export manifest at ${path}`);
+	shareRepeatedSchemas(manifest.exports);
 	const expected = release?.artifacts.find(
 		({ id }) => id === "export-manifest",
 	)?.contentHash;
