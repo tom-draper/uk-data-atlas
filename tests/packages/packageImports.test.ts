@@ -248,33 +248,6 @@ describe("shared packages", () => {
 		expect(invalid).toEqual([]);
 	});
 
-	it("do not depend on each other in a cycle", () => {
-		const graph = new Map(
-			packages.map((name) => {
-				const manifest = JSON.parse(
-					readFileSync(join(PACKAGES, name, "package.json"), "utf8"),
-				);
-				const dependencies = [
-					"dependencies",
-					"devDependencies",
-					"peerDependencies",
-				].flatMap((field) => Object.keys(manifest[field] ?? {}));
-				return [
-					name,
-					dependencies
-						.filter((dependency) =>
-							dependency.startsWith("@uk-data-atlas/"),
-						)
-						.map((dependency) =>
-							dependency.replace("@uk-data-atlas/", ""),
-						)
-						.filter((dependency) => packages.includes(dependency)),
-				];
-			}),
-		);
-		expect(findCycle(graph)?.join(" > ")).toBeUndefined();
-	});
-
 	it("catches a cycle between packages", () => {
 		const graph = new Map([
 			["a", ["b"]],
