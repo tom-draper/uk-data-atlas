@@ -131,8 +131,13 @@ export async function precompressTree(tree: PrecompressedTree) {
 		const hash = sha256(bytes);
 		manifest[path] = hash;
 		// The manifest records the source each copy was made from, so a
-		// source replaced by an older file is still recompressed.
-		if (previous[path] === hash) return;
+		// source replaced by an older file is still recompressed. A rebuild
+		// that clears a directory takes the copies with it.
+		if (
+			previous[path] === hash &&
+			ENCODINGS.every((extension) => existsSync(`${source}${extension}`))
+		)
+			return;
 		const [br, gz] = await Promise.all([
 			brotli(bytes, {
 				params: {
