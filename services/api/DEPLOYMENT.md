@@ -123,8 +123,13 @@ moved out of memory, startup used about 780 MB, and under 90 seconds of mixed
 postcode, data, export, location and geometry requests an uncapped worker peaked
 at about 1.8 GB RSS while its live heap stayed under 750 MB: V8 grows the heap
 with garbage when nothing limits it. With `--max-old-space-size=768` each worker
-peaked at about 1.1 GB with unchanged latency. These are single measurements on
-macOS, not a sizing guarantee. The systemd unit sets that cap through
+peaked at about 1.1 GB with unchanged latency. Building a simplified LSOA
+download on request then needed about 525 MB of live heap; it now needs about
+265 MB, and the same load with a 512 MB cap peaked at about 900 MB per worker
+without running out of heap. The unit keeps 768 because full response,
+observation, crosswalk and download caches add about 220 MB to the startup heap
+before such a build. These are single measurements on macOS, not a sizing
+guarantee. The systemd unit sets that cap through
 `NODE_OPTIONS` and bounds the service with `MemoryHigh` and `MemoryMax`, so two
 workers fit a 4 GB host beside the web service. Set `ATLAS_WORKERS=1` to halve
 the footprint at the cost of one slow request blocking the rest.
