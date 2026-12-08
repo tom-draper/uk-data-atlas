@@ -1,3 +1,4 @@
+import { unpackGeometry } from "@uk-data-atlas/geography";
 import { decomposeArcs } from "../../arcs.ts";
 import { compileTiers } from "../../topologyTiers.ts";
 import { featureIds } from "../../featureIds.ts";
@@ -19,22 +20,22 @@ export const buildSimplifiedDownload = (
 	download: SimplifiedDownload,
 ): Buffer | undefined => {
 	const { geography, boundaryRelease } = release;
-	const areas = new Map(
-		cache
-			.codes(geography, boundaryRelease)
-			.filter((code) => names.size === 0 || names.has(code))
-			.flatMap((code) => {
-				const geometry = cache.get(geography, boundaryRelease, code);
-				return geometry ? [[code, geometry] as const] : [];
-			}),
-	);
-	if (!areas.size || release.topology !== "shared-arc") return undefined;
-	const topology = decomposeArcs(areas);
-	if (topology.overlappingEdges) return undefined;
+	if (release.topology !== "shared-arc") return undefined;
+	// Each area is unpacked as the decomposition reaches it and dropped after,
+	// rather than holding the whole release as GeoJSON alongside its topology.
+	const areas = function* () {
+		for (const code of cache.codes(geography, boundaryRelease)) {
+			if (names.size > 0 && !names.has(code)) continue;
+			const packed = cache.packed(geography, boundaryRelease, code);
+			if (packed) yield [code, unpackGeometry(packed)] as const;
+		}
+	};
+	const topology = decomposeArcs(areas());
+	if (!topology.areas.size || topology.overlappingEdges) return undefined;
 	const compiled = compileTiers(topology, [download.tier]).get(
 		download.tier,
 	)!;
-	const numbered = featureIds([...areas.keys()]);
+	const numbered = featureIds([...topology.areas.keys()]);
 	const rows = [...compiled.areas].map(([code, geometry]) => ({
 		id: numbered.get(code)!,
 		code,

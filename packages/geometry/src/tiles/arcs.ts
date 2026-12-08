@@ -95,7 +95,7 @@ const polygonsOf = (geometry: GeoJsonGeometry): Coordinate[][][] => {
  * would belong to neither pair.
  */
 export const decomposeArcs = (
-	areas: Map<string, GeoJsonGeometry>,
+	areas: Iterable<readonly [string, GeoJsonGeometry]>,
 ): Topology => {
 	const vertexBands = new Map<number, Map<number, number>>();
 	const otherVertexIds = new Map<string, number>();
@@ -123,17 +123,23 @@ export const decomposeArcs = (
 
 	// Rings as vertex numbers, without the repeated closing coordinate, so a
 	// ring is a plain cycle from here on.
-	const codes = [...areas.keys()];
-	const ringsByArea = codes.map((code) =>
-		polygonsOf(areas.get(code)!).map((polygon) =>
-			polygon.map((ring) => {
-				const ids = ring.map(idOf);
-				while (ids.length > 1 && ids[0] === ids[ids.length - 1]!)
-					ids.pop();
-				return ids;
-			}),
-		),
-	);
+	// Areas are read one at a time and only their distinct vertices are kept,
+	// so a whole release's GeoJSON need never be held at once.
+	const codes: string[] = [];
+	const ringsByArea: number[][][][] = [];
+	for (const [code, geometry] of areas) {
+		codes.push(code);
+		ringsByArea.push(
+			polygonsOf(geometry).map((polygon) =>
+				polygon.map((ring) => {
+					const ids = ring.map(idOf);
+					while (ids.length > 1 && ids[0] === ids[ids.length - 1]!)
+						ids.pop();
+					return ids;
+				}),
+			),
+		);
+	}
 	if (vertices.length >= EDGE_SHIFT)
 		throw new Error(
 			`A release of ${vertices.length} distinct vertices is too large to decompose; the limit is ${EDGE_SHIFT}.`,
