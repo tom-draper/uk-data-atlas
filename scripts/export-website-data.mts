@@ -20,11 +20,13 @@ import {
 	readStoredAtlasDataset,
 	readVersionedAtlasDataset,
 } from "@uk-data-atlas/catalogue/node";
+import { conversionManifestsDirectory } from "../lib/conversion/manifestFiles.ts";
 import { websiteStaticTree } from "./precompress-public-data.mts";
 
 /**
  * Writes the JSON the catalogue, atlas-pages and atlas-lookups routes serve
- * from SQLite to `data/build/website-static/`, at the URL path each is
+ * from SQLite, and the boundary scale manifests, to
+ * `data/build/website-static/`, at the URL path each is
  * requested by, so Nginx can send it with precompressed copies. Next.js never
  * reads this tree: development and requests Nginx passes on still go through
  * the routes.
@@ -58,6 +60,15 @@ async function exportWebsiteData(root: string) {
 		}
 	} finally {
 		database.release();
+	}
+
+	const manifests = conversionManifestsDirectory(root);
+	for (const name of await readdir(manifests)) {
+		if (!name.endsWith(".json") || name === "stamp.json") continue;
+		files.set(
+			`data/conversion-manifests/${name}`,
+			await readFile(join(manifests, name)),
+		);
 	}
 
 	// Unchanged files keep their modification time, and so their Nginx ETag.

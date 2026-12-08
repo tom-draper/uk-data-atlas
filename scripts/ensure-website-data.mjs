@@ -25,10 +25,15 @@ if (fresh) {
 	if (child.status !== 0) process.exit(child.status ?? 1);
 }
 
-const seo = spawnSync("pnpm", ["exec", "tsx", "scripts/build-seo-data.mts"], {
-	...options,
-	stdio: "inherit",
-});
-if (seo.error) throw seo.error;
-if (seo.signal) process.kill(process.pid, seo.signal);
-else process.exit(seo.status ?? 1);
+for (const script of [
+	"scripts/build-seo-data.mts",
+	"scripts/build-conversion-manifests.mts",
+]) {
+	const step = spawnSync("pnpm", ["exec", "tsx", script], {
+		...options,
+		stdio: "inherit",
+	});
+	if (step.error) throw step.error;
+	if (step.signal) process.kill(process.pid, step.signal);
+	if (step.status !== 0) process.exit(step.status ?? 1);
+}
