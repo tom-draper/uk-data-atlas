@@ -218,9 +218,17 @@ It serves website boundary archives directly at content-hashed URLs and retains
 the stable aliases for one release.
 Other website requests and all API requests retain their proxy routes.
 
+`atlas-static-data.conf` belongs in `/etc/nginx/snippets/atlas-static-data.conf`.
+It serves the browser's JSON data from `/srv/uk-data-atlas/public` with the
+brotli and gzip copies `pnpm build` writes beside each file, and passes files
+it cannot find to Next.js. It needs the brotli static module. Adjust its
+`root` if the checkout lives elsewhere.
+
 ```sh
+apt install libnginx-mod-http-brotli-static
 install -d -m 0755 /etc/nginx/snippets
 install -m 0644 deploy/atlas-pmtiles.conf /etc/nginx/snippets/atlas-pmtiles.conf
+install -m 0644 deploy/atlas-static-data.conf /etc/nginx/snippets/atlas-static-data.conf
 ```
 
 For a new host, install Nginx and Certbot and first serve only the HTTP blocks
@@ -320,9 +328,13 @@ systemctl restart uk-data-atlas-api uk-data-atlas-web
 journalctl -u uk-data-atlas-api -u uk-data-atlas-web -f
 ```
 
-Useful verification commands after deployment:
+Useful verification commands after deployment. The data request should
+report `content-encoding: br`. `pnpm build` fails if a compressed copy does
+not match its source, and `node scripts/precompress-public-data.mts --check`
+repeats that check on a deployed checkout.
 
 ```sh
+curl -sI -H 'Accept-Encoding: br' https://ukdataatlas.com/data/datasets/road-safety.json | grep -i content-encoding
 pnpm --dir services/api smoke https://api.ukdataatlas.com
 curl -f https://ukdataatlas.com/
 certbot renew --dry-run
