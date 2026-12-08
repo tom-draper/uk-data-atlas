@@ -4,7 +4,6 @@ import { HOUSEHOLDS } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { sumMetrics } from "../../../helpers/sumMetrics.ts";
-import { housingTenureStatisticsParts } from "./source.ts";
 
 export const housingTenure = defineDataset<IndicatorDataset<"housing-tenure">>({
 	id: "housing-tenure",
@@ -40,7 +39,10 @@ export const housingTenure = defineDataset<IndicatorDataset<"housing-tenure">>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ csvRows }) => housingTenureStatisticsParts(csvRows),
+			read: async ({ csvRows }) =>
+				(await import("./source.ts")).housingTenureStatisticsParts(
+					csvRows,
+				),
 		},
 		payload: {
 			parts: yearParts(

@@ -9,6 +9,9 @@ import {
 import { parseCsv } from "../../../helpers/parseCsv.ts";
 import { APRIL_2023_LAD_MERGERS } from "../../../data/localAuthority/reorganisations.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
+import { unemploymentPeriod } from "./period.ts";
+
+export { unemploymentPeriod } from "./period.ts";
 
 const WORKBOOK = sourceDir(
 	"unemployment",
@@ -202,12 +205,6 @@ async function readSheet(csv: string): Promise<Sheet> {
 		rows: parsed,
 	};
 }
-
-/** Years to 2003 are April to March; later ones are calendar years. */
-export const unemploymentPeriod = (key: string) =>
-	Number(key) <= 2003
-		? periods.financialYear(Number(key))
-		: periods.year(Number(key));
 
 /**
  * The modelled unemployment of each local authority in each year, its rate

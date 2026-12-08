@@ -3,7 +3,6 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure, per100k } from "../../../declaration/measures.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { aggregateJobs } from "./aggregate.ts";
-import { jobsStatisticsParts } from "./source.ts";
 
 export const jobs = defineDataset<JobsDataset>({
 	id: "jobs",
@@ -61,7 +60,11 @@ export const jobs = defineDataset<JobsDataset>({
 			),
 		],
 		fields: [{ path: "totalJobs", measure: "total-jobs" }],
-		direct: { only: true, read: ({ text }) => jobsStatisticsParts(text) },
+		direct: {
+			only: true,
+			read: async ({ text }) =>
+				(await import("./source.ts")).jobsStatisticsParts(text),
+		},
 		...per100k((record) => record.totalJobs),
 	},
 	display: {

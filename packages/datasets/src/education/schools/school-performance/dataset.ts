@@ -11,7 +11,6 @@ import {
 	latestCopyRules,
 } from "./statistics.ts";
 import { aggregateSchoolPerformance } from "./aggregate.ts";
-import { schoolPerformanceStatisticsParts } from "./source.ts";
 
 const LA_NULLS = [
 	"avgP8score",
@@ -86,7 +85,10 @@ export const schoolPerformance = defineDataset<SchoolPerformanceDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ text }) => schoolPerformanceStatisticsParts(text),
+			read: async ({ text }) =>
+				(await import("./source.ts")).schoolPerformanceStatisticsParts(
+					text,
+				),
 		},
 		payload: {
 			parts: (labels) => [

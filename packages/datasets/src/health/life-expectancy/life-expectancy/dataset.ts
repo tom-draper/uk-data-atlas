@@ -8,7 +8,6 @@ import {
 import { periods } from "../../../declaration/statistics.ts";
 import { APRIL_2023_LAD_MERGERS } from "../../../data/localAuthority/reorganisations.ts";
 import { aggregateLifeExpectancy } from "./aggregate.ts";
-import { lifeExpectancyStatisticsParts } from "./source.ts";
 import { LIFE_EXPECTANCY_TRENDS } from "./trends.ts";
 
 const HEALTHY_LIFE_EXPECTANCY = measure(
@@ -104,8 +103,10 @@ export const lifeExpectancy = defineDataset<LifeExpectancyDataset>({
 		/** Both source workbooks carry their local-area data on sheet 1. */
 		direct: {
 			only: true,
-			read: ({ xlsxSheetSelectedRows }) =>
-				lifeExpectancyStatisticsParts(xlsxSheetSelectedRows),
+			read: async ({ xlsxSheetSelectedRows }) =>
+				(await import("./source.ts")).lifeExpectancyStatisticsParts(
+					xlsxSheetSelectedRows,
+				),
 		},
 		/** The districts a 2023 authority's estimate was built from, one per index. */
 		parents: Array.from({ length: MOST_PREDECESSORS }, (_, index) => ({

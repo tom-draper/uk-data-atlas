@@ -6,7 +6,6 @@ import {
 	CLAIMANTS,
 } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
-import { claimantCountHistoryStatisticsParts } from "./source.ts";
 
 export const claimantCountHistory = defineDataset<ClaimantCountHistoryDataset>({
 	id: "claimant-count-history",
@@ -45,7 +44,10 @@ export const claimantCountHistory = defineDataset<ClaimantCountHistoryDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ text }) => claimantCountHistoryStatisticsParts(text),
+			read: async ({ text }) =>
+				(
+					await import("./source.ts")
+				).claimantCountHistoryStatisticsParts(text),
 		},
 		payload: {
 			parts: (labels) =>

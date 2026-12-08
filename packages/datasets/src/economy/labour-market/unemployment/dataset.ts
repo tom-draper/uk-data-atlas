@@ -4,7 +4,7 @@ import { measure } from "../../../declaration/measures.ts";
 import { type Json, periods } from "../../../declaration/statistics.ts";
 import { APRIL_2023_LAD_MERGERS } from "../../../data/localAuthority/reorganisations.ts";
 import { aggregateUnemployment } from "./aggregate.ts";
-import { unemploymentPeriod, unemploymentStatisticsPart } from "./source.ts";
+import { unemploymentPeriod } from "./period.ts";
 
 /** The most districts any 2023 unitary was formed from. */
 const MOST_PREDECESSORS = Math.max(
@@ -155,7 +155,10 @@ export const unemployment = defineDataset<UnemploymentDataset>({
 		/** The local authority rates and levels sheets of the workbook, which also holds the same pair on 2010 constituencies. */
 		direct: {
 			only: true,
-			read: ({ xlsSheet }) => unemploymentStatisticsPart(xlsSheet),
+			read: async ({ xlsSheet }) =>
+				(await import("./source.ts")).unemploymentStatisticsPart(
+					xlsSheet,
+				),
 		},
 		fields: [
 			["rates", "unemployment-rate"],

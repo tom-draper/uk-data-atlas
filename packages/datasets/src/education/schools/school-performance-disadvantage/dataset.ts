@@ -14,7 +14,6 @@ import {
 	schoolYears,
 } from "../school-performance/statistics.ts";
 import { aggregateSchoolPerformanceGap } from "./aggregate.ts";
-import { schoolPerformanceDisadvantageStatisticsParts } from "./source.ts";
 
 const DISADVANTAGE: DeclaredDimension = {
 	slug: "disadvantage",
@@ -98,8 +97,10 @@ export const schoolPerformanceDisadvantage =
 		statistics: {
 			direct: {
 				only: true,
-				read: ({ text }) =>
-					schoolPerformanceDisadvantageStatisticsParts(text),
+				read: async ({ text }) =>
+					(
+						await import("./source.ts")
+					).schoolPerformanceDisadvantageStatisticsParts(text),
 			},
 			payload: {
 				parts: yearParts(

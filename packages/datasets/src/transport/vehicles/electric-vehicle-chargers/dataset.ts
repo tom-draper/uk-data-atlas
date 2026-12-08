@@ -4,7 +4,6 @@ import { measure, per100k } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { PUBLIC_EV_CHARGERS_PER_10000_RESIDENTS } from "../../../declaration/countDenominators.ts";
 import { aggregateIndicator } from "../../../data/new-datasets/aggregate.ts";
-import { electricVehicleChargerStatisticsPart } from "./source.ts";
 
 export const electricVehicleChargers = defineDataset<
 	IndicatorDataset<"electric-vehicle-chargers">
@@ -68,8 +67,10 @@ export const electricVehicleChargers = defineDataset<
 		...per100k((record) => record.value, 2024),
 		direct: {
 			only: true,
-			read: ({ odsContent }) =>
-				electricVehicleChargerStatisticsPart(odsContent),
+			read: async ({ odsContent }) =>
+				(
+					await import("./source.ts")
+				).electricVehicleChargerStatisticsPart(odsContent),
 		},
 	},
 	catalogue: {

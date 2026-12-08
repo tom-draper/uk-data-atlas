@@ -4,7 +4,6 @@ import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { RECORDED_CRIMES_PER_1000_RESIDENTS } from "../../../declaration/countDenominators.ts";
 import { aggregateCrime } from "./aggregate.ts";
-import { crimeStatisticsParts } from "./source.ts";
 
 const offence = (
 	key: string,
@@ -55,7 +54,8 @@ export const crime = defineDataset<CrimeDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ xlsxSheet }) => crimeStatisticsParts(xlsxSheet),
+			read: async ({ xlsxSheet }) =>
+				(await import("./source.ts")).crimeStatisticsParts(xlsxSheet),
 		},
 		name: {
 			data: "ladName",

@@ -1,6 +1,17 @@
 import type { DatasetReader } from "../../data/catalog/types.ts";
 import type { DirectPart, DirectRecord } from "../../declaration/statistics.ts";
 import { sourceDir } from "../../declaration/sources.ts";
+import {
+	DATA_ZONE_2022_COUNT,
+	DATA_ZONE_NI_2021_COUNT,
+	LSOA_2021_COUNT,
+} from "./smallAreaCounts.ts";
+
+export {
+	DATA_ZONE_2022_COUNT,
+	DATA_ZONE_NI_2021_COUNT,
+	LSOA_2021_COUNT,
+} from "./smallAreaCounts.ts";
 
 /**
  * Mid-year population estimates for the smallest statistical areas of each
@@ -67,9 +78,6 @@ const partsOf = (
 		});
 
 // ONS: Lower layer Super Output Areas, England and Wales.
-
-/** The 2021 LSOAs of England and Wales. */
-export const LSOA_2021_COUNT = 35_672;
 
 const LSOA_CODE = /^[EW]01\d{6}$/;
 
@@ -144,9 +152,6 @@ export async function populationLsoaStatisticsParts(
 
 // NRS: 2022 data zones, Scotland.
 
-/** Scotland's 2022 data zones. */
-export const DATA_ZONE_2022_COUNT = 7_392;
-
 const SCOTTISH_DATA_ZONE = /^S01\d{6}$/;
 
 /** The mid-years NRS publishes on the 2022 data zones, one workbook each. */
@@ -218,9 +223,6 @@ export async function populationDataZoneScotlandStatisticsParts(
 }
 
 // NISRA: 2021 data zones, Northern Ireland.
-
-/** Northern Ireland's 2021 data zones. */
-export const DATA_ZONE_NI_2021_COUNT = 3_780;
 
 const NI_DATA_ZONE = /^N20\d{6}$/;
 

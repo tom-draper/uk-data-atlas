@@ -2,7 +2,6 @@ import type { BrexitConstituencyDataset } from "../../../types/referendum.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { ANSWER, REFERENDUM, referendumDay } from "../brexit/referendum.ts";
-import { brexitConstituencyStatisticsParts } from "./source.ts";
 
 export const brexitConstituency = defineDataset<BrexitConstituencyDataset>({
 	id: "brexit-constituency",
@@ -44,9 +43,9 @@ export const brexitConstituency = defineDataset<BrexitConstituencyDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ xlsxSheet }) =>
-				brexitConstituencyStatisticsParts((path) =>
-					xlsxSheet(path, "DATA"),
+			read: async ({ xlsxSheet }) =>
+				(await import("./source.ts")).brexitConstituencyStatisticsParts(
+					(path) => xlsxSheet(path, "DATA"),
 				),
 		},
 		payload: {

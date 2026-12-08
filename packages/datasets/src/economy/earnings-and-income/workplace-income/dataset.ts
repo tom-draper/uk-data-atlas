@@ -4,7 +4,6 @@ import { yearParts } from "../../../declaration/yearParts.ts";
 import { averagePay } from "../income/aggregate.ts";
 import { meanPayIndicators, payStatistics } from "../income/statistics.ts";
 import { paySeries } from "../income/series.ts";
-import { payStatisticsParts } from "../income/source.ts";
 
 export const workplaceIncome = defineDataset<WorkplaceIncomeDataset>({
 	id: "workplace-income",
@@ -61,8 +60,8 @@ export const workplaceIncome = defineDataset<WorkplaceIncomeDataset>({
 			only: true,
 			// Each workbook holds the same table split by sex and hours; "All" is the
 			// sheet covering every employee job. Editions to 2022 are .xls files.
-			read: ({ xlsSheet, xlsxSheet }) =>
-				payStatisticsParts(
+			read: async ({ xlsSheet, xlsxSheet }) =>
+				(await import("../income/source.ts")).payStatisticsParts(
 					(path) =>
 						path.endsWith(".xls")
 							? xlsSheet(path, "All")

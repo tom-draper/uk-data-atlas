@@ -3,7 +3,6 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { aggregateGhgEmissions } from "./aggregate.ts";
-import { ghgEmissionsStatisticsParts } from "./source.ts";
 
 export const ghgEmissions = defineDataset<GhgEmissionsDataset>({
 	id: "ghg-emissions",
@@ -64,7 +63,8 @@ export const ghgEmissions = defineDataset<GhgEmissionsDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ text }) => ghgEmissionsStatisticsParts(text),
+			read: async ({ text }) =>
+				(await import("./source.ts")).ghgEmissionsStatisticsParts(text),
 		},
 		payload: {
 			parts: yearParts("ghg-emissions", "localAuthority", 2025, {

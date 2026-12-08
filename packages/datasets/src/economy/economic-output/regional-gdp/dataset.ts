@@ -2,11 +2,7 @@ import type { RegionalGdpDataset } from "../../../types/regionalGdp.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import type { DisplayFormat } from "../../../declaration/display.ts";
 import { aggregateRegionalGdp } from "./aggregate.ts";
-import {
-	REGIONAL_GDP_SOURCE,
-	regionalGdpStatisticsParts,
-	regionalGdpDescription,
-} from "./source.ts";
+import { REGIONAL_GDP_SOURCE, regionalGdpDescription } from "./meta.ts";
 import { regionalGdpStatistics } from "./statistics.ts";
 
 const COVERAGE = ["GB-ENG", "GB-WLS", "GB-SCT", "GB-NIR"] as const;
@@ -50,7 +46,8 @@ export const regionalGdp = defineDataset<RegionalGdpDataset>({
 		...regionalGdpStatistics(),
 		direct: {
 			only: true,
-			read: ({ text }) => regionalGdpStatisticsParts(text),
+			read: async ({ text }) =>
+				(await import("./source.ts")).regionalGdpStatisticsParts(text),
 		},
 	},
 	ranking: {

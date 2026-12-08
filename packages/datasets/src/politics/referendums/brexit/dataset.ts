@@ -2,7 +2,6 @@ import type { BrexitLADDataset } from "../../../types/referendum.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { ANSWER, REFERENDUM, referendumDay } from "./referendum.ts";
-import { brexitStatisticsParts } from "./source.ts";
 
 export const brexit = defineDataset<BrexitLADDataset>({
 	id: "brexit",
@@ -41,7 +40,8 @@ export const brexit = defineDataset<BrexitLADDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ csvRows }) => brexitStatisticsParts(csvRows),
+			read: async ({ csvRows }) =>
+				(await import("./source.ts")).brexitStatisticsParts(csvRows),
 		},
 		payload: {
 			parts: yearParts("brexit", "localAuthority", 2016, {}, ["2016"]),

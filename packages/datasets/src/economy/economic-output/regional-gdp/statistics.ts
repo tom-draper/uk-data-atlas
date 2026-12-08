@@ -1,5 +1,5 @@
 import type { DeclaredStatistics } from "../../../declaration/dataset.ts";
-import { regionalGdpId, regionalGdpKey } from "./source.ts";
+import { regionalGdpId, regionalGdpKey } from "./meta.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 

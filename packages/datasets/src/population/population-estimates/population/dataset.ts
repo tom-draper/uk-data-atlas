@@ -3,7 +3,6 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { CENSUS_LICENCE } from "../../../data/census/districts.ts";
-import { populationStatisticsParts } from "./source.ts";
 import { AGE, byAge } from "./statistics.ts";
 
 export const population = defineDataset<PopulationDataset>({
@@ -87,8 +86,10 @@ export const population = defineDataset<PopulationDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ xlsxSheetRows }) =>
-				populationStatisticsParts(xlsxSheetRows),
+			read: async ({ xlsxSheetRows }) =>
+				(await import("./source.ts")).populationStatisticsParts(
+					xlsxSheetRows,
+				),
 		},
 		payload: {
 			parts: yearParts("population", "ward", 2023, {

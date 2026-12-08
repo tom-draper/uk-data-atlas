@@ -3,7 +3,6 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { housePriceStatisticsParts } from "./source.ts";
 import { aggregateHousePrices } from "./aggregate.ts";
 
 export const housePrice = defineDataset<HousePriceDataset>({
@@ -47,7 +46,10 @@ export const housePrice = defineDataset<HousePriceDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ xlsSheetRows }) => housePriceStatisticsParts(xlsSheetRows),
+			read: async ({ xlsSheetRows }) =>
+				(await import("./source.ts")).housePriceStatisticsParts(
+					xlsSheetRows,
+				),
 		},
 		payload: {
 			parts: yearParts(

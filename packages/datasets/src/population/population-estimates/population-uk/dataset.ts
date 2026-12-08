@@ -2,7 +2,6 @@ import type { PopulationUkDataset } from "../../../types/population.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
 import { AGE, byAge, POPULATION_TREND } from "../population/statistics.ts";
-import { populationUkStatisticsParts } from "../population/ukSource.ts";
 
 export const populationUk = defineDataset<PopulationUkDataset>({
 	id: "population-uk",
@@ -41,7 +40,10 @@ export const populationUk = defineDataset<PopulationUkDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ xlsxSheet }) => populationUkStatisticsParts(xlsxSheet),
+			read: async ({ xlsxSheet }) =>
+				(
+					await import("../population/ukSource.ts")
+				).populationUkStatisticsParts(xlsxSheet),
 		},
 		name: "ladName",
 		payload: { arrays: ["total", "males", "females"] },

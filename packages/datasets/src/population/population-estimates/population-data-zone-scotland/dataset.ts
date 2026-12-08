@@ -3,10 +3,7 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import {
-	DATA_ZONE_2022_COUNT,
-	populationDataZoneScotlandStatisticsParts,
-} from "../smallAreaSource.ts";
+import { DATA_ZONE_2022_COUNT } from "../smallAreaCounts.ts";
 
 export const populationDataZoneScotland = defineDataset<
 	IndicatorDataset<"population-data-zone-scotland">
@@ -49,8 +46,10 @@ export const populationDataZoneScotland = defineDataset<
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ xlsxSheetSelectedRows }) =>
-				populationDataZoneScotlandStatisticsParts(
+			read: async ({ xlsxSheetSelectedRows }) =>
+				(
+					await import("../smallAreaSource.ts")
+				).populationDataZoneScotlandStatisticsParts(
 					xlsxSheetSelectedRows,
 				),
 		},

@@ -4,7 +4,6 @@ import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import type { StatisticsPeriod } from "../../../declaration/vocabulary.ts";
 import { averagePublicHealth } from "./aggregate.ts";
-import { publicHealthStatisticsParts } from "./source.ts";
 
 export const publicHealth = defineDataset<PublicHealthDataset>({
 	id: "public-health",
@@ -40,7 +39,10 @@ export const publicHealth = defineDataset<PublicHealthDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ csvRows }) => publicHealthStatisticsParts(csvRows),
+			read: async ({ csvRows }) =>
+				(await import("./source.ts")).publicHealthStatisticsParts(
+					csvRows,
+				),
 		},
 		payload: {
 			parts: () => [

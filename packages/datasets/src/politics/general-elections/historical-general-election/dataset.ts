@@ -15,7 +15,6 @@ import {
 } from "../../../declaration/statistics.ts";
 import { historicalConstituencyCode } from "./constituencies.ts";
 import { GENERAL_POLLING_DAYS, pollingDay } from "../../pollingDays.ts";
-import { historicalGeneralElectionStatisticsParts } from "./source.ts";
 
 /** Polling days of the general elections from 1918 to 2019, by election. */
 const HISTORICAL_POLLING_DAYS: Readonly<Record<string, string>> = {
@@ -140,8 +139,10 @@ export const historicalGeneralElection =
 		statistics: {
 			direct: {
 				only: true,
-				read: ({ text }) =>
-					historicalGeneralElectionStatisticsParts(text),
+				read: async ({ text }) =>
+					(
+						await import("./source.ts")
+					).historicalGeneralElectionStatisticsParts(text),
 			},
 			payload: {
 				parts: () =>

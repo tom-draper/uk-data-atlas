@@ -68,8 +68,10 @@ export const adultSocialCareActivity = defineDataset<
 		fields: [{ path: "value", measure: "long-term-support-clients" }],
 		direct: {
 			only: true,
-			read: (reader) =>
-				directIndicator(reader, {
+			read: async (reader) =>
+				(
+					await import("../../../data/new-datasets/directIndicator.ts")
+				).directIndicator(reader, {
 					id: "adult-social-care-activity",
 					file: "asc-activity-report-england-2024-to-2025-data-tables-updated-june-2026.ods",
 					table: "Table_2",

@@ -1,7 +1,6 @@
 import type { RoadCollisionsDataset } from "../../../types/roadCollisions.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
-import { roadCollisionsStatisticsParts } from "./source.ts";
 
 export const roadCollisions = defineDataset<RoadCollisionsDataset>({
 	id: "road-collisions",
@@ -40,7 +39,10 @@ export const roadCollisions = defineDataset<RoadCollisionsDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ csvRows }) => roadCollisionsStatisticsParts(csvRows),
+			read: async ({ csvRows }) =>
+				(await import("./source.ts")).roadCollisionsStatisticsParts(
+					csvRows,
+				),
 		},
 		payload: {
 			parts: (labels) =>

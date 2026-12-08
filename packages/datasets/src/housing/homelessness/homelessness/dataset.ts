@@ -3,7 +3,6 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { aggregateHomelessness } from "./aggregate.ts";
-import { homelessnessStatisticsParts } from "./source.ts";
 
 export const homelessness = defineDataset<HomelessnessDataset>({
 	id: "homelessness",
@@ -56,8 +55,10 @@ export const homelessness = defineDataset<HomelessnessDataset>({
 		},
 		direct: {
 			only: true,
-			read: ({ odsTableRows }) =>
-				homelessnessStatisticsParts(odsTableRows),
+			read: async ({ odsTableRows }) =>
+				(await import("./source.ts")).homelessnessStatisticsParts(
+					odsTableRows,
+				),
 		},
 		name: "ladName",
 		period: () => periods.quarter(2026, 1),
