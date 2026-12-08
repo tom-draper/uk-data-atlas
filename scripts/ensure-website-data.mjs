@@ -22,7 +22,7 @@ if (fresh) {
 	});
 	if (child.error) throw child.error;
 	if (child.signal) process.kill(process.pid, child.signal);
-	else process.exit(child.status ?? 1);
+	if (child.status !== 0) process.exit(child.status ?? 1);
 }
 
 const seo = spawnSync("pnpm", ["exec", "tsx", "scripts/build-seo-data.mts"], {
