@@ -113,6 +113,7 @@ export * from "./data/spreadsheet/xlsx.ts";
 export * from "./declaration/dataset.ts";
 export * from "./declaration/display.ts";
 export * from "./declaration/guides.ts";
+export * from "./declaration/datasetGuide.ts";
 export * from "./declaration/measures.ts";
 export * from "./declaration/measureUnits.ts";
 export * from "./declaration/measureSemantics.ts";
