@@ -13,6 +13,9 @@ Environment=ATLAS_API_ROOT=/srv/uk-data-atlas/services/api
 Environment=HOST=127.0.0.1
 Environment=PORT=3001
 Environment=ATLAS_WORKERS=2
+# Each worker's live heap settles under 750 MB; without a cap V8 lets
+# garbage grow it past 1.7 GB under load before collecting.
+Environment=NODE_OPTIONS=--max-old-space-size=768
 Environment=ATLAS_TRUSTED_PROXY_HOPS=1
 Environment=ATLAS_USAGE_DIR=/var/lib/uk-data-atlas/usage
 Environment=PATH=/opt/node24/bin:/usr/local/bin:/usr/bin:/bin
@@ -25,6 +28,10 @@ PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 StateDirectory=uk-data-atlas/usage
+# Leave room for the web service on a 4 GB host: throttle the API first and
+# kill it, not the web service, if it still grows.
+MemoryHigh=2600M
+MemoryMax=3G
 
 [Install]
 WantedBy=multi-user.target
