@@ -25,6 +25,19 @@ const ENTRY_OVERHEAD_BYTES = 1024;
 export const MAX_CACHED_BODY_BYTES = 1024 * 1024;
 
 /**
+ * A body in memory of its own. Node hands out small buffers, gzip output
+ * among them, as views into shared 64 KiB slabs, so a kept view would hold
+ * its whole slab alive while being counted at its own length.
+ */
+const ownedBody = (body: string | Buffer) => {
+	if (typeof body === "string" || body.buffer.byteLength === body.length)
+		return body;
+	const owned = Buffer.allocUnsafeSlow(body.length);
+	body.copy(owned);
+	return owned;
+};
+
+/**
  * Finished answers by request, least recently used first, held up to a total
  * size. A response is a function of the Atlas release the server loaded and
  * the request, so a repeat is answered without running its handler, encoding
@@ -99,6 +112,8 @@ export class ResponseCache {
 			bytes > this.maxBytes
 		)
 			return;
+		const body = ownedBody(answer.body);
+		if (body !== answer.body) answer = { ...answer, body };
 		const previous = this.entries.get(key);
 		if (previous) {
 			this.bytes -= previous.bytes;
