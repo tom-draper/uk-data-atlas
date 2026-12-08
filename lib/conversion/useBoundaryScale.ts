@@ -13,7 +13,10 @@ import { isCategoryDataset } from "@/lib/datasets/categories";
 import {
 	SCALE_GEOGRAPHIES,
 	SCALE_TARGETS,
+	conversionManifestsUrl,
+	manifestKey,
 	type ConversionManifest,
+	type ConversionManifests,
 	type ConvertedValues,
 	type ScaleGeography,
 	type ScaleNotch,
@@ -68,6 +71,44 @@ type Request = { dataset: string; measure: string; year: number | undefined };
 
 const query = ({ measure, year }: Request) =>
 	`measure=${encodeURIComponent(measure)}${year === undefined ? "" : `&year=${year}`}`;
+
+/** Each dataset's precomputed manifests, read once per page. */
+const MANIFESTS = new Map<string, Promise<ConversionManifests | null>>();
+
+const manifestsOf = (dataset: string) => {
+	let pending = MANIFESTS.get(dataset);
+	if (!pending) {
+		pending = fetch(conversionManifestsUrl(dataset))
+			.then((response) => (response.ok ? response.json() : null))
+			.catch(() => {
+				// Try again next time rather than keep a network failure.
+				MANIFESTS.delete(dataset);
+				return null;
+			});
+		MANIFESTS.set(dataset, pending);
+	}
+	return pending;
+};
+
+/**
+ * The notches for a request: from the dataset's precomputed manifests, or,
+ * for a measure or year they lack, from the server, which builds every
+ * target's view to work them out.
+ */
+const notchesFor = async (
+	request: Request,
+	key: string,
+	signal: AbortSignal,
+): Promise<ScaleNotch[]> => {
+	const file = await manifestsOf(request.dataset);
+	const found = file?.manifests[manifestKey(request.measure, request.year)];
+	if (found) return found.notches;
+	const response = await fetch(`/data/converted/${key}`, { signal });
+	const body = response.ok
+		? ((await response.json()) as ConversionManifest)
+		: null;
+	return body?.notches ?? [];
+};
 
 /** Datasets the scale draws as election results, rebuilt from party votes. */
 const ELECTION_TYPES: readonly string[] = [
@@ -238,21 +279,30 @@ export function useBoundaryScale(
 		values: ConvertedValues;
 	} | null>(null);
 
+	const requestDataset = request?.dataset;
+	const requestMeasure = request?.measure;
+	const requestYear = request?.year;
 	useEffect(() => {
-		if (!key) return;
+		if (!key || !requestDataset || !requestMeasure) return;
 		const controller = new AbortController();
-		fetch(`/data/converted/${key}`, { signal: controller.signal })
-			.then((response) => (response.ok ? response.json() : null))
-			.then((body: ConversionManifest | null) => {
-				if (!controller.signal.aborted)
-					setManifest({ key, notches: body?.notches ?? [] });
+		notchesFor(
+			{
+				dataset: requestDataset,
+				measure: requestMeasure,
+				year: requestYear,
+			},
+			key,
+			controller.signal,
+		)
+			.then((notches) => {
+				if (!controller.signal.aborted) setManifest({ key, notches });
 			})
 			.catch(() => {
 				if (!controller.signal.aborted)
 					setManifest({ key, notches: [] });
 			});
 		return () => controller.abort();
-	}, [key]);
+	}, [key, requestDataset, requestMeasure, requestYear]);
 
 	const published = request?.published;
 	const publishedYear =
