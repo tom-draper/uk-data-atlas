@@ -9,6 +9,7 @@ import { readAtlasLookups } from "@uk-data-atlas/atlas-db";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
+	ObservationCache,
 	readAtlasStatisticsReadPath,
 	readDataCatalog,
 	readMeasureObservations,
@@ -392,11 +393,14 @@ const readCatalogues = (
 		stage("statistics-read-path", () =>
 			readAtlasStatisticsReadPath(databasePath),
 		);
+	const observationCache = new ObservationCache(
+		options.observationCacheBytes,
+	);
 	const measureObservations = stage("measure-observations", () =>
 		readMeasureObservations(
 			repositoryRoot,
 			dataCatalog,
-			options.observationCacheBytes,
+			observationCache,
 			readPath,
 			!options.statisticsReadPath && exportsMatchRelease
 				? exportManifest.exports
@@ -462,6 +466,8 @@ const readCatalogues = (
 			geographyResolver,
 		),
 		measureObservations,
+		observationCache,
+		crosswalkLookup,
 		atlasStatistics: { databasePath, readPath },
 		measureCompatibilityInventory,
 		analysisGeographyInventory,

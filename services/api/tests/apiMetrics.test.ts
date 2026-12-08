@@ -40,3 +40,34 @@ test("leaves the location projection cache out when there is none", (t) => {
 	t.onTestFinished(() => metrics.close());
 	assert.doesNotMatch(metrics.render(), /location_projection_cache/);
 });
+
+test("exports each bounded cache's bytes and entries", (t) => {
+	const metrics = new ApiMetrics(
+		"release",
+		() => undefined,
+		() => undefined,
+		() => undefined,
+		() => ({
+			observation: { entries: 3, bytes: 1200, maxBytes: 4096 },
+			download: undefined,
+		}),
+	);
+	t.onTestFinished(() => metrics.close());
+	const text = metrics.render();
+	assert.match(
+		text,
+		/^atlas_api_cache_bytes\{cache="observation",kind="used"\} 1200$/m,
+	);
+	assert.match(
+		text,
+		/^atlas_api_cache_bytes\{cache="observation",kind="limit"\} 4096$/m,
+	);
+	assert.match(text, /^atlas_api_cache_entries\{cache="observation"\} 3$/m);
+	assert.doesNotMatch(text, /cache="download"/);
+});
+
+test("leaves cache budgets out when no cache reports one", (t) => {
+	const metrics = new ApiMetrics("release");
+	t.onTestFinished(() => metrics.close());
+	assert.doesNotMatch(metrics.render(), /atlas_api_cache_bytes/);
+});
