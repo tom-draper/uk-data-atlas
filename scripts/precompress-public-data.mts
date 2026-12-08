@@ -8,9 +8,15 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { availableParallelism } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { promisify } from "node:util";
-import { brotliCompress, constants, gzip } from "node:zlib";
+import {
+	brotliCompress,
+	brotliDecompressSync,
+	constants,
+	gunzipSync,
+	gzip,
+} from "node:zlib";
 
 /**
  * Writes `.br` and `.gz` copies beside the JSON files Nginx serves from
@@ -144,14 +150,69 @@ export async function precompressPublicData(root = resolve(".")) {
 	);
 }
 
+/**
+ * Checks every served file over the size threshold has both copies and that
+ * each decompresses to exactly its source. Returns the problems found.
+ */
+export async function checkPrecompressedPublicData(root = resolve(".")) {
+	const publicData = join(root, "public/data");
+	const problems: string[] = [];
+	await forEachLimited(
+		await servedFiles(publicData),
+		availableParallelism(),
+		async (path) => {
+			const source = join(publicData, path);
+			const bytes = await readFile(source);
+			if (bytes.length < MIN_BYTES) return;
+			const hash = sha256(bytes);
+			for (const [extension, decode] of [
+				[".br", brotliDecompressSync],
+				[".gz", gunzipSync],
+			] as const) {
+				let copy: Buffer;
+				try {
+					copy = await readFile(`${source}${extension}`);
+				} catch (error) {
+					if ((error as NodeJS.ErrnoException).code !== "ENOENT")
+						throw error;
+					problems.push(`missing ${path}${extension}`);
+					continue;
+				}
+				if (sha256(decode(copy)) !== hash)
+					problems.push(`stale ${path}${extension}`);
+			}
+		},
+	);
+	return problems.sort();
+}
+
 if (
 	process.argv[1] &&
 	resolve(process.argv[1]) ===
 		resolve(import.meta.dirname, "precompress-public-data.mts")
 ) {
-	if (process.argv.length > 2) {
-		console.error("Usage: node scripts/precompress-public-data.mts");
+	const args = process.argv.slice(2);
+	if (args.length > 1 || (args[0] !== undefined && args[0] !== "--check")) {
+		console.error(
+			"Usage: node scripts/precompress-public-data.mts [--check]",
+		);
 		process.exit(1);
 	}
-	await precompressPublicData(resolve(import.meta.dirname, ".."));
+	const root = resolve(import.meta.dirname, "..");
+	if (args[0] === "--check") {
+		const problems = await checkPrecompressedPublicData(root);
+		if (problems.length) {
+			console.error(
+				`Precompressed public data does not match its sources:\n${problems
+					.map((problem) => `  ${problem}`)
+					.join("\n")}`,
+			);
+			process.exit(1);
+		}
+		console.log(
+			`Precompressed public data matches its sources: ${relative(root, join(root, "public/data"))}.`,
+		);
+	} else {
+		await precompressPublicData(root);
+	}
 }
