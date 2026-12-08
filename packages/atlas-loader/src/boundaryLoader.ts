@@ -3,7 +3,8 @@ import { readStoredAtlasPayload } from "@uk-data-atlas/atlas-db";
 import {
 	readSqlitePostcodeAreas,
 	readSqlitePostcodeAreaShard,
-	readSqlitePostcodeCounts,
+	readSqlitePostcodeCountsForArea,
+	readSqlitePostcodeCountsSummary,
 } from "@uk-data-atlas/places/postcodes";
 import { readGeographyCatalogue } from "@uk-data-atlas/catalogue/node";
 import { readSqliteAreaInventory } from "@uk-data-atlas/areas";
@@ -130,10 +131,11 @@ export const readPostcodeCounts = (
 	postcodeIndex: PostcodeIndex,
 	postcodeAreas: PostcodeAreaIndex,
 ): PostcodeCountsIndex => {
-	const path = atlasDatabasePath(repositoryRoot);
-	const artifact = readSqlitePostcodeCounts(repositoryRoot);
+	const { path, metadata, computedHash } =
+		readSqlitePostcodeCountsSummary(repositoryRoot);
 	const mismatch = postcodeCountsMismatch(
-		artifact,
+		metadata,
+		computedHash,
 		postcodeIndex.artifact,
 		postcodeAreas.artifact,
 	);
@@ -142,7 +144,14 @@ export const readPostcodeCounts = (
 			`The postcode counts at ${path} ${mismatch}. Run pnpm --dir ../.. data:build --only postcode-counts.`,
 		);
 	return new PostcodeCountsIndex(
-		artifact,
+		metadata.releases,
+		(geography, boundaryRelease, code) =>
+			readSqlitePostcodeCountsForArea(
+				path,
+				geography,
+				boundaryRelease,
+				code,
+			),
 		postcodeIndex.artifact.source.edition,
 	);
 };
