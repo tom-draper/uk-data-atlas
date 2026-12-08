@@ -1,4 +1,5 @@
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Upload } from "lucide-react";
 import { ActiveViz, CustomDataset } from "@/lib/types";
 import { AreaBank } from "@lib/data/areaBank";
@@ -13,7 +14,12 @@ import { MapManager } from "@/lib/map/manager/mapManager";
 import type { WardDataResolver } from "@/lib/data/boundaries/codeMapper";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { CustomDatasetCard } from "./CustomDatasetCard";
-import { UploadModal } from "./UploadModal";
+
+// The modal brings the CSV parser, so it loads when first opened.
+const UploadModal = dynamic(
+	() => import("./UploadModal").then((module) => module.UploadModal),
+	{ ssr: false },
+);
 
 export default function CustomSection({
 	customDatasets,
@@ -37,6 +43,9 @@ export default function CustomSection({
 	location: string | null;
 }) {
 	const [isOpen, setIsOpen] = useState(false);
+	// Kept mounted once opened, so a closed modal keeps its state.
+	const [hasOpened, setHasOpened] = useState(false);
+	if (isOpen && !hasOpened) setHasOpened(true);
 	// Match index loads lazily only while the upload modal is open.
 	const { areaBank } = useMatchIndex(isOpen);
 	const isDark = useIsDark();
@@ -125,12 +134,14 @@ export default function CustomSection({
 				</button>
 			</div>
 
-			<UploadModal
-				isOpen={isOpen}
-				onClose={() => setIsOpen(false)}
-				onUpload={handleCustomDatasetApply}
-				areaBank={areaBank}
-			/>
+			{hasOpened && (
+				<UploadModal
+					isOpen={isOpen}
+					onClose={() => setIsOpen(false)}
+					onUpload={handleCustomDatasetApply}
+					areaBank={areaBank}
+				/>
+			)}
 		</>
 	);
 }
