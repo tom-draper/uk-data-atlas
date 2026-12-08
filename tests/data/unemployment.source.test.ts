@@ -3,7 +3,7 @@ import { APRIL_2023_LAD_MERGERS } from "@uk-data-atlas/datasets";
 import {
 	annualPeriod,
 	unemploymentStatisticsPart,
-} from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets/build";
 
 // The loader builds the April 2023 authorities, so their districts are needed.
 const districts = Object.values(APRIL_2023_LAD_MERGERS).flatMap(

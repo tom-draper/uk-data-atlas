@@ -3,7 +3,7 @@ import {
 	COUNCIL_AREA_CURRENT_CODE,
 	populationCouncilScotlandStatisticsParts,
 	populationDistrictNiStatisticsParts,
-} from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets/build";
 
 const AGES = Array.from({ length: 90 }, (_, age) => String(age));
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { airQualityStatisticsParts } from "@uk-data-atlas/datasets";
+import { airQualityStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 const areaMeans = `ladCode,ladName,gridCells,no2Mean,pm10Mean,pm25Mean
 E09000001,"City of London",3,33.22,17.96,11.00

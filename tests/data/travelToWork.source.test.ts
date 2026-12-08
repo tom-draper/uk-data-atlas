@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { travelToWorkStatisticsParts } from "@uk-data-atlas/datasets";
+import { travelToWorkStatisticsParts } from "@uk-data-atlas/datasets/build";
 import { aggregateTravelToWork } from "@uk-data-atlas/datasets";
 import { collectBoundaryRecords } from "@/lib/datasets/aggregation/numeric";
 import { APRIL_2023_LAD_MERGERS } from "@uk-data-atlas/datasets";

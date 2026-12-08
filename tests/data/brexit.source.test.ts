@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brexitStatisticsParts } from "@uk-data-atlas/datasets";
+import { brexitStatisticsParts } from "@uk-data-atlas/datasets/build";
 import type { DatasetReader } from "@uk-data-atlas/datasets";
 
 const row = (code: string, region = "North East") => ({

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	GENERAL_ELECTION_SOURCES,
-	generalElectionRecords,
-} from "@uk-data-atlas/datasets";
+import { GENERAL_ELECTION_SOURCES } from "@uk-data-atlas/datasets";
+import { generalElectionRecords } from "@uk-data-atlas/datasets/build";
 
 describe("2010 general-election source", () => {
 	it("normalises the UCUNF column to the UUP party key", () => {

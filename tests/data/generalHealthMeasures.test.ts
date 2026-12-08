@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { generalHealthStatisticsParts } from "@uk-data-atlas/datasets";
+import { generalHealthStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 it("reads census counts for each area with residents", async () => {
 	const values = {

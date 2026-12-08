@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roadCollisionsStatisticsParts } from "@uk-data-atlas/datasets";
+import { roadCollisionsStatisticsParts } from "@uk-data-atlas/datasets/build";
 import type { DatasetReader } from "@uk-data-atlas/datasets";
 
 const COLUMNS = [

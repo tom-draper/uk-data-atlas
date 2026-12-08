@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	lifeExpectancySeriesStatisticsParts,
-	sourceDir,
-} from "@uk-data-atlas/datasets";
+import { sourceDir } from "@uk-data-atlas/datasets";
+import { lifeExpectancySeriesStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 const headers = new Map([
 	[0, "Period"],

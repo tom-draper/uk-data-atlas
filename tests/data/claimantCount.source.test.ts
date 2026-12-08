@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	addMergedClaimantAuthorities,
 	CLAIMANT_COUNT_LAD_PREDECESSORS,
-} from "@uk-data-atlas/datasets";
-import type { ClaimantFigures } from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets/build";
+import type { ClaimantFigures } from "@uk-data-atlas/datasets/build";
 
 describe("addMergedClaimantAuthorities", () => {
 	const sourceRecords = () =>

@@ -1,8 +1,6 @@
 import { it, expect } from "vitest";
-import {
-	averagePublicHealth,
-	publicHealthStatisticsParts,
-} from "@uk-data-atlas/datasets";
+import { averagePublicHealth } from "@uk-data-atlas/datasets";
+import { publicHealthStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 it("uses the latest common indicator period without falling back past suppression", async () => {
 	const row = {

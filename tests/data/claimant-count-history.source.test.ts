@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claimantCountHistoryStatisticsParts } from "@uk-data-atlas/datasets";
+import { claimantCountHistoryStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 // The shape Nomis returns for NM_162_1: a count and a proportion on each row,
 // and an empty proportion where the publisher suppresses it.

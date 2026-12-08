@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobsStatisticsParts } from "@uk-data-atlas/datasets";
+import { jobsStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 // The shape NOMIS returns: quoted headers and names, an empty value with
 // status Q where a figure is not published.

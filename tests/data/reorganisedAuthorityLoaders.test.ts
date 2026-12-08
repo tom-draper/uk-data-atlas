@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { APRIL_2023_LAD_MERGERS } from "@uk-data-atlas/datasets";
-import { addMergedLifeExpectancyAuthorities } from "@uk-data-atlas/datasets";
-import { addMergedQualificationAuthorities } from "@uk-data-atlas/datasets";
+import { addMergedLifeExpectancyAuthorities } from "@uk-data-atlas/datasets/build";
+import { addMergedQualificationAuthorities } from "@uk-data-atlas/datasets/build";
 import {
 	addMergedUnemploymentAuthorities,
 	normaliseUnemploymentBoundaryCodes,
-} from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets/build";
 import type { LifeExpectancyLADData } from "@uk-data-atlas/datasets";
 import type { QualificationBreakdown } from "@uk-data-atlas/datasets";
 import type { UnemploymentLADData } from "@uk-data-atlas/datasets";

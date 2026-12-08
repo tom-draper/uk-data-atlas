@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	sourceDir,
-	homelessnessStatisticsParts,
-} from "@uk-data-atlas/datasets";
+import { sourceDir } from "@uk-data-atlas/datasets";
+import { homelessnessStatisticsParts } from "@uk-data-atlas/datasets/build";
 import { odsTableRows } from "@uk-data-atlas/datasets";
 
 const worksheet = `

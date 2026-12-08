@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { type DatasetReader } from "@uk-data-atlas/datasets";
 import {
 	publishedWIMDRanks,
 	welshLSOAPopulations,
-	type DatasetReader,
-} from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets/build";
 import { wimd } from "../../packages/datasets/src/society/deprivation/wimd/dataset.ts";
 
 const cell = (value: string) =>

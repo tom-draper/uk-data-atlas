@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	APRIL_2023_LAD_MERGERS,
-	lifeExpectancyStatisticsParts,
-	sourceDir,
-} from "@uk-data-atlas/datasets";
+import { APRIL_2023_LAD_MERGERS, sourceDir } from "@uk-data-atlas/datasets";
+import { lifeExpectancyStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 const PREDECESSORS = Object.values(APRIL_2023_LAD_MERGERS).flatMap(
 	({ predecessors }) => predecessors as readonly string[],
