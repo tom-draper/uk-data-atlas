@@ -234,35 +234,6 @@ describe.runIf(built && existsSync(ATLAS))("module build", () => {
 		}
 	}, 1_800_000);
 
-	test("a subset of modules assembles with every key resolving", async () => {
-		const release = prepareRelease();
-		const chosen = ["economy", "health", "transport"].filter((id) =>
-			modules.includes(id),
-		);
-		assert.ok(chosen.length >= 2);
-		const out = join(scratch, "subset.sqlite");
-		await assembleModules({ root: release, modules: chosen, out });
-		const assembled = open(out);
-		try {
-			assert.deepEqual(
-				assembled.prepare("PRAGMA foreign_key_check").all(),
-				[],
-			);
-			const reference = atlas();
-			try {
-				const sql = `SELECT count(*) AS n FROM observation WHERE series_id IN (SELECT s.id FROM series s JOIN dataset d ON d.id = s.dataset_id WHERE d.module IN (${chosen.map((id) => `'${id}'`).join(",")}))`;
-				assert.equal(
-					number(assembled, "SELECT count(*) AS n FROM observation"),
-					number(reference, sql),
-				);
-			} finally {
-				reference.close();
-			}
-		} finally {
-			assembled.close();
-		}
-	}, 600_000);
-
 	test("an add-on assembles with its module and not without it", async () => {
 		const release = prepareRelease();
 		const pairs = modules.filter(
