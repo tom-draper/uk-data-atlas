@@ -13,9 +13,9 @@ Environment=ATLAS_API_ROOT=/srv/uk-data-atlas/services/api
 Environment=HOST=127.0.0.1
 Environment=PORT=3001
 Environment=ATLAS_WORKERS=2
-# Each worker's live heap settles under 750 MB; without a cap V8 lets
-# garbage grow it past 1.7 GB under load before collecting.
-Environment=NODE_OPTIONS=--max-old-space-size=768
+# Each worker's live heap stayed under 420 MB in a 25-minute soak capped at
+# 512 MB; without a cap V8 lets garbage grow it past 1.7 GB before collecting.
+Environment=NODE_OPTIONS=--max-old-space-size=640
 Environment=ATLAS_TRUSTED_PROXY_HOPS=1
 Environment=ATLAS_USAGE_DIR=/var/lib/uk-data-atlas/usage
 Environment=PATH=/opt/node24/bin:/usr/local/bin:/usr/bin:/bin
