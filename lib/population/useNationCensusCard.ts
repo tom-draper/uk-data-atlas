@@ -1,6 +1,6 @@
 "use client";
 
-import { DATASET_GUIDES } from "@uk-data-atlas/datasets";
+import { datasetGuide } from "@uk-data-atlas/datasets";
 import type { ValueCardConfig, ValueCardStats } from "@/lib/datasets/valueCard";
 import {
 	selectedAreaLadCode,
@@ -125,9 +125,7 @@ export function useNationCensusCard(
 			: { ...notPublished(nation, ""), status: "loading" };
 
 	const census = loaded.value;
-	const guide = census.datasetId
-		? DATASET_GUIDES[census.datasetId as keyof typeof DATASET_GUIDES]
-		: undefined;
+	const guide = census.datasetId ? datasetGuide(census.datasetId) : undefined;
 	const stats = Object.keys(census.metrics).length
 		? nations.fromMetrics(census.metrics)
 		: null;
