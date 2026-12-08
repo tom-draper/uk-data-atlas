@@ -17,7 +17,7 @@
 		"data:download": "node scripts/data-release.mjs download",
 		"data:publish": "node scripts/data-release.mjs publish",
 		"dev": "node scripts/ensure-website-data.mjs && next dev --turbopack",
-		"build": "node scripts/link-boundary-tiles.mts && node --import tsx scripts/verify/data.mts && node --import tsx scripts/build-seo-data.mts && node scripts/precompress-public-data.mts && next build --turbopack && node scripts/link-duplicate-pages.mts",
+		"build": "node scripts/link-boundary-tiles.mts && node --import tsx scripts/verify/data.mts && node --import tsx scripts/build-seo-data.mts && node scripts/precompress-public-data.mts && node scripts/precompress-public-data.mts --check && next build --turbopack && node scripts/link-duplicate-pages.mts",
 		"start": "next start",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
