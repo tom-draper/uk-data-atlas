@@ -4,7 +4,10 @@ import { join } from "path";
 import { isDeepStrictEqual } from "util";
 import { describe, expect, it } from "vitest";
 import { CATALOGUE_DATASET_DEFINITIONS } from "@/lib/data/catalog";
-import { decodeCompactPayload } from "@uk-data-atlas/catalogue/compactPayload";
+import {
+	decodeCompactPayload,
+	decodeDataColumns,
+} from "@uk-data-atlas/catalogue/compactPayload";
 import { mergeDatasetPayloads } from "@/lib/data/mergeDatasetPayloads";
 import {
 	REGION_CHUNK_KEYS,
@@ -105,8 +108,8 @@ describe("dataset region chunks", () => {
 				JSON.parse(readAtlasPayload(process.cwd(), `dataset:${file}`)),
 			) as Record<string, { data: Record<string, unknown> }>;
 			const chunks = REGION_CHUNK_KEYS.map((region) =>
-				readJson("chunks", file, `${region}.json`),
-			);
+				decodeDataColumns(readJson("chunks", file, `${region}.json`)),
+			) as Record<string, { data: Record<string, unknown> }>[];
 			const complete = !OMITS_UNPLACEABLE_RECORDS.has(file);
 			for (const edition of Object.keys(whole)) {
 				const seen = new Set<string>();

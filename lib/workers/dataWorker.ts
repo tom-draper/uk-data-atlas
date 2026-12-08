@@ -2,7 +2,10 @@ import {
 	filterDatasetPayloadForLocation,
 	type DatasetLocationFilter,
 } from "../data/datasetLocationFilter";
-import { decodeCompactPayload } from "@uk-data-atlas/catalogue/compactPayload";
+import {
+	decodeCompactPayload,
+	decodeDataColumns,
+} from "@uk-data-atlas/catalogue/compactPayload";
 import { mergeDatasetPayloads } from "../data/mergeDatasetPayloads";
 import { BOUNDARY_TYPES } from "../data/boundaries/catalog";
 
@@ -88,8 +91,15 @@ self.addEventListener("message", async (e: MessageEvent<unknown>) => {
 				chunkUrls && chunkUrls.length > 0
 					? mergeDatasetPayloads(
 							await Promise.all(
-								chunkUrls.map((chunkUrl) =>
-									fetchJson(chunkUrl, controller.signal),
+								// A chunk's records are columns, expanded before
+								// the chunks' code-keyed maps are merged.
+								chunkUrls.map(async (chunkUrl) =>
+									decodeDataColumns(
+										await fetchJson(
+											chunkUrl,
+											controller.signal,
+										),
+									),
 								),
 							),
 							filter?.payloadLayout,
