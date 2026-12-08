@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import MapInterface from "@components/atlas/MapInterface";
-import LoadingDisplay from "@/components/displays/LoadingDisplay";
 import { ErrorBoundary } from "@/components/displays/ErrorBoundary";
 import { useDatasets } from "@/lib/datasets/useDatasets";
 import { useRoadSafetyData } from "@/lib/data/useRoadSafetyData";
@@ -63,8 +62,6 @@ export default function AtlasClient({
 	const [customDatasets, setCustomDatasets] = useState<CustomDataset[]>([]);
 	const [errorsDismissed, setErrorsDismissed] = useState(false);
 	const [boundaryErrors, setBoundaryErrors] = useState<string[]>([]);
-	const [initialDatasetLoadComplete, setInitialDatasetLoadComplete] =
-		useState(false);
 
 	const {
 		datasets,
@@ -86,10 +83,6 @@ export default function AtlasClient({
 		(dataset) => dataset.available,
 	);
 
-	useEffect(() => {
-		if (!datasetsLoading) setInitialDatasetLoadComplete(true);
-	}, [datasetsLoading]);
-
 	const handleBoundaryError = (error: Error) => {
 		setBoundaryErrors((prev) =>
 			prev.includes(error.message) ? prev : [...prev, error.message],
@@ -98,9 +91,9 @@ export default function AtlasClient({
 
 	const allErrors = [...errors, ...boundaryErrors];
 
-	if (datasetsLoading && !initialDatasetLoadComplete)
-		return <LoadingDisplay />;
-
+	// The map mounts straight away, so its style and boundary tiles load
+	// alongside the datasets. Each dataset is drawn as it lands, and the
+	// panels show their own loading state until then.
 	return (
 		<ErrorBoundary>
 			<PlaceMapsHrefProvider value={atlasMapsHref(selectedLocation)}>
