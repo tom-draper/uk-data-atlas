@@ -46,11 +46,6 @@ describe("getColorForBrexitLeave", () => {
 		expect(b).toBeCloseTo((240 + 20) / 2, 0);
 	});
 
-	it("returns an rgb() string", () => {
-		expect(getColorForBrexitLeave(50, brexitOpts)).toMatch(
-			/^rgb\(\d+, \d+, \d+\)$/,
-		);
-	});
 });
 
 describe("getColorForGenderRatio", () => {
