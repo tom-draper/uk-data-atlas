@@ -27,6 +27,8 @@ export type CrosswalkLookup = {
 	where?(
 		predicate: (header: CrosswalkHeader) => boolean,
 	): CrosswalkArtifact[];
+	/** Artifacts held, and their bytes, for a lookup that bounds them. */
+	stats?(): { entries: number; bytes: number; maxBytes: number };
 };
 
 /** The artifacts whose header satisfies `predicate`, in inventory order. */

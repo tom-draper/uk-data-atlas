@@ -51,6 +51,8 @@ type Request = [
 export type FullDetailSource = {
 	get(...request: Request): FullDetailResult;
 	build?(...request: Request): Promise<FullDetailResult>;
+	/** Downloads held, and their bytes, for a source that keeps them. */
+	stats?(): { entries: number; bytes: number; maxBytes: number };
 };
 
 /**
@@ -78,6 +80,14 @@ export class FullDetailDownloads implements FullDetailSource {
 		this.cache = cache;
 		this.resolver = resolver;
 		this.maxBytes = maxBytes;
+	}
+
+	stats() {
+		return {
+			entries: this.built.size,
+			bytes: this.bytes,
+			maxBytes: this.maxBytes,
+		};
 	}
 
 	/** A download already built, if it is still held. */

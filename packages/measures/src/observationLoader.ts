@@ -43,14 +43,15 @@ const exportKey = (
 export const readMeasureObservations = (
 	repositoryRoot: string,
 	dataCatalog: DataCatalog,
-	maxBytes = DEFAULT_OBSERVATION_CACHE_BYTES,
+	cache: number | ObservationCache = DEFAULT_OBSERVATION_CACHE_BYTES,
 	readPath: StatisticsReadPath = readAtlasStatisticsReadPath(
 		atlasDatabasePath(repositoryRoot),
 	),
 	exports: readonly ObservationExport[] = [],
 ): AnyMeasureObservationArtifact[] => {
 	const databasePath = atlasDatabasePath(repositoryRoot);
-	const tables = new ObservationCache(maxBytes);
+	const tables =
+		cache instanceof ObservationCache ? cache : new ObservationCache(cache);
 	tables.bindCatalogue(databasePath, dataCatalog, readPath);
 	const exportsBySource = new Map(
 		exports.map((entry) => [exportKey(entry.measureId, entry), entry]),

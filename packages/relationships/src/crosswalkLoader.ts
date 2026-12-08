@@ -67,6 +67,14 @@ class LazyCrosswalkLookup implements CrosswalkLookup {
 		return artifact;
 	}
 
+	stats() {
+		return {
+			entries: this.loaded.size,
+			bytes: this.bytes,
+			maxBytes: this.maxBytes,
+		};
+	}
+
 	*values(): Iterable<CrosswalkArtifact> {
 		for (const crosswalk of this.entries) yield this.get(crosswalk.id)!;
 	}

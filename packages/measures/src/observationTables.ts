@@ -156,6 +156,15 @@ export class ObservationCache {
 			);
 	}
 
+	/** Entries held, and the bytes they count against the budget. */
+	stats() {
+		return {
+			entries: this.entries.size,
+			bytes: this.bytes,
+			maxBytes: this.maxBytes,
+		};
+	}
+
 	bindCatalogue(
 		databasePath: string,
 		catalog: DataCatalog,
