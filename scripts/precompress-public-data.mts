@@ -7,6 +7,7 @@ import {
 	rm,
 	writeFile,
 } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -67,6 +68,21 @@ export const publicDataTree = (root: string): PrecompressedTree => ({
 	directory: join(root, "public/data"),
 	patterns: SERVED_BY_NGINX,
 	manifestPath: join(root, "data/build/precompressed-public-data.json"),
+});
+
+/**
+ * The catalogue, page and lookup payloads scripts/export-website-data.mts
+ * writes, laid out by URL path. These patterns must match the locations in
+ * deploy/atlas-static-data.conf.
+ */
+export const websiteStaticTree = (root: string): PrecompressedTree => ({
+	directory: join(root, "data/build/website-static"),
+	patterns: [
+		/^data\/catalogue\/[a-f0-9]{64}\/[a-z0-9-]+\.json$/,
+		/^data\/atlas-pages\/[A-Za-z0-9-]+\.json$/,
+		/^data\/atlas-lookups\/[A-Za-z0-9-]+\.json$/,
+	],
+	manifestPath: join(root, "data/build/precompressed-website-static.json"),
 });
 
 const servedFiles = async ({ directory, patterns }: PrecompressedTree) =>
@@ -160,15 +176,6 @@ export async function precompressTree(tree: PrecompressedTree) {
 	};
 }
 
-export async function precompressPublicData(root = resolve(".")) {
-	const { written, unchanged, removed } = await precompressTree(
-		publicDataTree(root),
-	);
-	console.log(
-		`Precompressed public data: ${written} written, ${unchanged} unchanged, ${removed} stale copies removed.`,
-	);
-}
-
 /**
  * Checks every served file over the size threshold has both copies and that
  * each decompresses to exactly its source. Returns the problems found.
@@ -205,9 +212,6 @@ export async function checkPrecompressedTree(tree: PrecompressedTree) {
 	return problems.sort();
 }
 
-export const checkPrecompressedPublicData = (root = resolve(".")) =>
-	checkPrecompressedTree(publicDataTree(root));
-
 if (
 	process.argv[1] &&
 	resolve(process.argv[1]) ===
@@ -221,20 +225,39 @@ if (
 		process.exit(1);
 	}
 	const root = resolve(import.meta.dirname, "..");
+	const trees = [publicDataTree(root), websiteStaticTree(root)].filter(
+		(tree) => existsSync(tree.directory),
+	);
 	if (args[0] === "--check") {
-		const problems = await checkPrecompressedPublicData(root);
+		const problems = (
+			await Promise.all(
+				trees.map(async (tree) =>
+					(await checkPrecompressedTree(tree)).map(
+						(problem) =>
+							`${relative(root, tree.directory)}: ${problem}`,
+					),
+				),
+			)
+		).flat();
 		if (problems.length) {
 			console.error(
-				`Precompressed public data does not match its sources:\n${problems
+				`Precompressed data does not match its sources:\n${problems
 					.map((problem) => `  ${problem}`)
 					.join("\n")}`,
 			);
 			process.exit(1);
 		}
 		console.log(
-			`Precompressed public data matches its sources: ${relative(root, join(root, "public/data"))}.`,
+			`Precompressed data matches its sources: ${trees
+				.map((tree) => relative(root, tree.directory))
+				.join(", ")}.`,
 		);
 	} else {
-		await precompressPublicData(root);
+		for (const tree of trees) {
+			const { written, unchanged, removed } = await precompressTree(tree);
+			console.log(
+				`Precompressed ${relative(root, tree.directory)}: ${written} written, ${unchanged} unchanged, ${removed} stale copies removed.`,
+			);
+		}
 	}
 }
