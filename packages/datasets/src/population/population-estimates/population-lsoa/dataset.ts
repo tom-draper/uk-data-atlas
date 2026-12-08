@@ -3,10 +3,7 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import {
-	LSOA_2021_COUNT,
-	populationLsoaStatisticsParts,
-} from "../smallAreaSource.ts";
+import { LSOA_2021_COUNT } from "../smallAreaCounts.ts";
 
 export const populationLsoa = defineDataset<
 	IndicatorDataset<"population-lsoa">
@@ -51,8 +48,10 @@ export const populationLsoa = defineDataset<
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ xlsxSheetSelectedRows }) =>
-				populationLsoaStatisticsParts(xlsxSheetSelectedRows),
+			read: async ({ xlsxSheetSelectedRows }) =>
+				(
+					await import("../smallAreaSource.ts")
+				).populationLsoaStatisticsParts(xlsxSheetSelectedRows),
 		},
 		payload: {
 			parts: yearParts("population-lsoa", "lsoa", 2021, {

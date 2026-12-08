@@ -11,7 +11,6 @@ import {
 } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { calculateTurnout } from "../../../helpers/turnout.ts";
-import { generalElectionStatisticsParts } from "./source.ts";
 import {
 	PARTY,
 	PARTY_REFERENCE,
@@ -81,7 +80,10 @@ export const generalElection = defineDataset<GeneralElectionDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ text }) => generalElectionStatisticsParts(text),
+			read: async ({ text }) =>
+				(await import("./source.ts")).generalElectionStatisticsParts(
+					text,
+				),
 		},
 		payload: {
 			parts: () =>

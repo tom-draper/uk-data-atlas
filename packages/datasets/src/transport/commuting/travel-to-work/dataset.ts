@@ -7,7 +7,6 @@ import {
 	districts2021,
 } from "../../../data/census/districts.ts";
 import { aggregateTravelToWork } from "./aggregate.ts";
-import { travelToWorkStatisticsParts } from "./source.ts";
 
 export const travelToWork = defineDataset<TravelToWorkDataset>({
 	id: "travel-to-work",
@@ -42,7 +41,8 @@ export const travelToWork = defineDataset<TravelToWorkDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ text }) => travelToWorkStatisticsParts(text),
+			read: async ({ text }) =>
+				(await import("./source.ts")).travelToWorkStatisticsParts(text),
 		},
 		payload: {
 			parts: () => [

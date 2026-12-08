@@ -2,7 +2,6 @@ import type { PopulationConstituencyDataset } from "../../../types/populationCon
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
 import { AGE, byAge } from "../population/statistics.ts";
-import { populationConstituencyStatisticsParts } from "./source.ts";
 
 export const populationConstituency =
 	defineDataset<PopulationConstituencyDataset>({
@@ -42,8 +41,10 @@ export const populationConstituency =
 		statistics: {
 			direct: {
 				only: true,
-				read: ({ xlsxSheet }) =>
-					populationConstituencyStatisticsParts(xlsxSheet),
+				read: async ({ xlsxSheet }) =>
+					(
+						await import("./source.ts")
+					).populationConstituencyStatisticsParts(xlsxSheet),
 			},
 			payload: {
 				header: { coverageCountries: ["GB-ENG", "GB-WLS"] },

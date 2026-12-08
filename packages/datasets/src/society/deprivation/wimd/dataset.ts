@@ -1,17 +1,7 @@
 import type { WIMDDataset } from "../../../types/wimd.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
-import { sourceDir } from "../../../declaration/sources.ts";
 import { summariseWIMD } from "../../../helpers/datasetAggregation/deprivation.ts";
 import { deprivationStatistics, rankDisplay } from "../declaration.ts";
-import {
-	publishedWIMDRanks,
-	welshLSOAPopulations,
-	LOCAL_AUTHORITY_CODES,
-} from "./source.ts";
-import { pick } from "../../../helpers/pick.ts";
-import { findHeaderLine, parseCsv } from "../../../helpers/parseCsv.ts";
-import { parseNum } from "../../../helpers/parseNumber.ts";
-import type { DirectRecord } from "../../../declaration/statistics.ts";
 
 export const wimd = defineDataset<WIMDDataset>({
 	id: "wimd",
@@ -67,99 +57,8 @@ export const wimd = defineDataset<WIMDDataset>({
 		}),
 		direct: {
 			only: true,
-			read: async ({ text, odsContent }) => {
-				const published = publishedWIMDRanks(
-					await odsContent(
-						sourceDir(
-							"wimd",
-							"welsh-index-multiple-deprivation-2019-index-and-domain-ranks-by-small-area.ods",
-						),
-					),
-				);
-				const populations = welshLSOAPopulations(
-					await text(
-						sourceDir("wimd", "wales-lsoa-population-mid-2017.csv"),
-					),
-				);
-				const csv = await text(sourceDir("wimd", "wimd2019.csv"));
-				const { data } = await parseCsv<Record<string, string>>(csv, {
-					header: true,
-					skipLines: findHeaderLine(csv, "LSOA code"),
-				});
-				const records = new Map<string, DirectRecord>();
-				for (const raw of data) {
-					const row = Object.fromEntries(
-						Object.entries(raw).map(([key, value]) => [
-							key.trim(),
-							value,
-						]),
-					);
-					const code = pick(
-						row,
-						"LSOA code",
-						"LSOA Code",
-						"lsoa_code",
-						"LSOA_Code",
-						"lsoaCode",
-					);
-					if (!code || !code.startsWith("W")) continue;
-					const name = pick(
-						row,
-						"LSOA name",
-						"LSOA Name",
-						"lsoa_name",
-						"LSOA_Name",
-						"lsoaName",
-					);
-					const parentName = pick(
-						row,
-						"Local Authority name",
-						"Local Authority Name",
-						"Local Authority",
-						"la_name",
-						"LA_Name",
-					);
-					const rank = published.get(code);
-					if (!rank)
-						throw new Error(
-							`WIMD ranks: no published rank for ${code}`,
-						);
-					const population = populations.get(code);
-					if (population === undefined)
-						throw new Error(
-							`WIMD population: no estimate for ${code}`,
-						);
-					records.set(code, {
-						code,
-						name,
-						parents: {
-							ladCode: {
-								code: LOCAL_AUTHORITY_CODES[parentName] || "",
-								name: parentName,
-							},
-						},
-						values: [
-							{
-								measure: "wimd-score",
-								value: parseNum(
-									pick(
-										row,
-										"WIMD 2019",
-										"WIMD 2019 Score",
-										"WIMD Score",
-										"wimd_score",
-										"Score",
-									),
-								),
-							},
-							{ measure: "wimd-rank", value: rank.rank },
-							{ measure: "wimd-decile", value: rank.decile },
-							{ measure: "population", value: population },
-						],
-					});
-				}
-				return [{ key: "2019", records: [...records.values()] }];
-			},
+			read: async (reader) =>
+				(await import("./source.ts")).readWimd(reader),
 		},
 	},
 	ranking: {

@@ -6,7 +6,6 @@ import type {
 import { measure, per100k } from "../../declaration/measures.ts";
 import { yearParts } from "../../declaration/yearParts.ts";
 import { aggregateEnergyConsumption } from "./aggregate.ts";
-import { energyConsumptionStatisticsParts } from "./source.ts";
 
 /**
  * Electricity and gas are published as two datasets of one shape: metered
@@ -87,7 +86,11 @@ export const energyStatistics = (
 		...per100k((record) => record.allMetersGwh),
 		direct: {
 			only: true,
-			read: ({ text }) => energyConsumptionStatisticsParts(text, fuel),
+			read: async ({ text }) =>
+				(await import("./source.ts")).energyConsumptionStatisticsParts(
+					text,
+					fuel,
+				),
 		},
 	};
 };

@@ -4,7 +4,6 @@ import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { sumMetrics } from "../../../helpers/sumMetrics.ts";
-import { pupilAbsenceStatisticsParts } from "./source.ts";
 
 export const pupilAbsence = defineDataset<IndicatorDataset<"pupil-absence">>({
 	id: "pupil-absence",
@@ -40,7 +39,10 @@ export const pupilAbsence = defineDataset<IndicatorDataset<"pupil-absence">>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ zipCsvRows }) => pupilAbsenceStatisticsParts(zipCsvRows),
+			read: async ({ zipCsvRows }) =>
+				(await import("./source.ts")).pupilAbsenceStatisticsParts(
+					zipCsvRows,
+				),
 		},
 		payload: {
 			parts: yearParts(

@@ -8,7 +8,6 @@ import {
 	census2021,
 	districts2021,
 } from "../../../data/census/districts.ts";
-import { ethnicityStatisticsParts } from "./source.ts";
 import { ETHNICITY_COLORS } from "./colors.ts";
 
 /** The census's ethnic groups, each with the categories it holds, in table order. */
@@ -93,7 +92,8 @@ export const ethnicity = defineDataset<EthnicityDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ text }) => ethnicityStatisticsParts(text),
+			read: async ({ text }) =>
+				(await import("./source.ts")).ethnicityStatisticsParts(text),
 		},
 		payload: {
 			parts: yearParts(

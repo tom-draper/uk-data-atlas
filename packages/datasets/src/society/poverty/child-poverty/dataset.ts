@@ -4,7 +4,6 @@ import { measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
 import { aggregateChildPoverty } from "./aggregate.ts";
-import { childPovertyStatisticsParts } from "./source.ts";
 
 export const childPoverty = defineDataset<ChildPovertyDataset>({
 	id: "child-poverty",
@@ -65,8 +64,10 @@ export const childPoverty = defineDataset<ChildPovertyDataset>({
 		name: "ladName",
 		direct: {
 			only: true,
-			read: ({ odsTableRows }) =>
-				childPovertyStatisticsParts(odsTableRows),
+			read: async ({ odsTableRows }) =>
+				(await import("./source.ts")).childPovertyStatisticsParts(
+					odsTableRows,
+				),
 		},
 		/** Keys are the financial year's end. */
 		period: (key) => periods.financialYear(Number(key) - 1),

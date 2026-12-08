@@ -68,8 +68,10 @@ export const netAdditionalDwellings = defineDataset<
 		fields: [{ path: "value", measure: "net-additional-dwellings" }],
 		direct: {
 			only: true,
-			read: (reader) =>
-				directIndicator(reader, {
+			read: async (reader) =>
+				(
+					await import("../../../data/new-datasets/directIndicator.ts")
+				).directIndicator(reader, {
 					id: "net-additional-dwellings",
 					file: "Live_Table_122.ods",
 					table: "LT_122",

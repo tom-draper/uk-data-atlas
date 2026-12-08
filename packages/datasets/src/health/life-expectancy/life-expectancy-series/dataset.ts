@@ -5,7 +5,6 @@ import {
 	periods,
 	type DeclaredHeader,
 } from "../../../declaration/statistics.ts";
-import { lifeExpectancySeriesStatisticsParts } from "../life-expectancy/seriesSource.ts";
 import { LIFE_EXPECTANCY_TRENDS } from "../life-expectancy/trends.ts";
 
 export const lifeExpectancySeries = defineDataset<LifeExpectancySeriesDataset>({
@@ -76,8 +75,10 @@ export const lifeExpectancySeries = defineDataset<LifeExpectancySeriesDataset>({
 		/** A part is a period, keyed by its label; sheet 1 holds every period. */
 		direct: {
 			only: true,
-			read: ({ xlsxSheetSelectedRows }) =>
-				lifeExpectancySeriesStatisticsParts(xlsxSheetSelectedRows),
+			read: async ({ xlsxSheetSelectedRows }) =>
+				(
+					await import("../life-expectancy/seriesSource.ts")
+				).lifeExpectancySeriesStatisticsParts(xlsxSheetSelectedRows),
 		},
 		name: "ladName",
 		period: (_key, header: DeclaredHeader) => range(header.period),

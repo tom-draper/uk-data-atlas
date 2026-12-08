@@ -7,7 +7,6 @@ import {
 } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { aggregateClaimantCount } from "./aggregate.ts";
-import { claimantCountStatisticsPart } from "./source.ts";
 
 export const claimantCount = defineDataset<ClaimantCountDataset>({
 	id: "claimant-count",
@@ -54,7 +53,10 @@ export const claimantCount = defineDataset<ClaimantCountDataset>({
 		direct: {
 			only: true,
 			read: async ({ text, xlsxSheet }) =>
-				claimantCountStatisticsPart(text, xlsxSheet),
+				(await import("./source.ts")).claimantCountStatisticsPart(
+					text,
+					xlsxSheet,
+				),
 		},
 		measures: [CLAIMANTS, CLAIMANT_RATE],
 		dimensions: [CLAIMANT_AGE_GROUP],

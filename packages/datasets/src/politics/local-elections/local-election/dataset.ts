@@ -10,7 +10,6 @@ import {
 	type DeclaredField,
 	type DeclaredRelease,
 } from "../../../declaration/statistics.ts";
-import { localElectionStatisticsParts } from "./source.ts";
 import {
 	PARTY,
 	PARTY_REFERENCE,
@@ -92,8 +91,11 @@ export const localElection = defineDataset<LocalElectionDataset>({
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ text, xlsxSheetRows }) =>
-				localElectionStatisticsParts({ text, xlsxSheetRows }),
+			read: async ({ text, xlsxSheetRows }) =>
+				(await import("./source.ts")).localElectionStatisticsParts({
+					text,
+					xlsxSheetRows,
+				}),
 		},
 		payload: {
 			parts: () =>

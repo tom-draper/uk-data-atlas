@@ -3,10 +3,7 @@ import { defineDataset } from "../../../declaration/dataset.ts";
 import { POPULATION, SEX } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import {
-	DATA_ZONE_NI_2021_COUNT,
-	populationDataZoneNiStatisticsParts,
-} from "../smallAreaSource.ts";
+import { DATA_ZONE_NI_2021_COUNT } from "../smallAreaCounts.ts";
 
 export const populationDataZoneNi = defineDataset<
 	IndicatorDataset<"population-data-zone-ni">
@@ -49,8 +46,10 @@ export const populationDataZoneNi = defineDataset<
 	statistics: {
 		direct: {
 			only: true,
-			read: ({ xlsxSheetSelectedRows }) =>
-				populationDataZoneNiStatisticsParts(xlsxSheetSelectedRows),
+			read: async ({ xlsxSheetSelectedRows }) =>
+				(
+					await import("../smallAreaSource.ts")
+				).populationDataZoneNiStatisticsParts(xlsxSheetSelectedRows),
 		},
 		payload: {
 			parts: yearParts("population-data-zone-ni", "dataZone", 2021, {

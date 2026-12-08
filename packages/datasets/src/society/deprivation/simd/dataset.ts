@@ -1,11 +1,7 @@
 import type { SIMDDataset } from "../../../types/simd.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
-import { sourceDir } from "../../../declaration/sources.ts";
 import { summariseSIMD } from "../../../helpers/datasetAggregation/deprivation.ts";
 import { deprivationStatistics, rankDisplay } from "../declaration.ts";
-import { parseCsv } from "../../../helpers/parseCsv.ts";
-import type { DirectRecord } from "../../../declaration/statistics.ts";
-import { publishedSIMDRanks } from "./source.ts";
 
 export const simd = defineDataset<SIMDDataset>({
 	id: "simd",
@@ -63,51 +59,8 @@ export const simd = defineDataset<SIMDDataset>({
 		}),
 		direct: {
 			only: true,
-			read: async ({ text, xlsxSheet }) => {
-				const lookup = await xlsxSheet(
-					sourceDir(
-						"simd",
-						"SIMD+2020v2+-+datazone+lookup+-+updated+2025.xlsx",
-					),
-					"SIMD 2020v2 DZ lookup data",
-				);
-				const { data } = await parseCsv<Record<string, string>>(
-					await text(
-						sourceDir("simd", "SIMD+2020v2+-+indicators.csv"),
-					),
-					{ header: true },
-				);
-				const published = await publishedSIMDRanks(lookup);
-				const records = new Map<string, DirectRecord>();
-				for (const row of data) {
-					const code = row.Data_Zone?.trim();
-					if (!code || !code.startsWith("S")) continue;
-					const ranks = published.get(code);
-					if (!ranks)
-						throw new Error(
-							`SIMD lookup: no published rank for ${code}`,
-						);
-					records.set(code, {
-						code,
-						name: row.Intermediate_Zone?.trim() || "",
-						parents: {
-							councilAreaCode: {
-								code: ranks.councilAreaCode,
-								name:
-									row.Council_area?.trim() ||
-									row.Council_Area?.trim() ||
-									"",
-							},
-						},
-						values: [
-							{ measure: "simd-rank", value: ranks.rank },
-							{ measure: "simd-quintile", value: ranks.quintile },
-							{ measure: "simd-decile", value: ranks.decile },
-						],
-					});
-				}
-				return [{ key: "2020", records: [...records.values()] }];
-			},
+			read: async (reader) =>
+				(await import("./source.ts")).readSimd(reader),
 		},
 	},
 	ranking: {

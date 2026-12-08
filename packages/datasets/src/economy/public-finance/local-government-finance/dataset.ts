@@ -68,8 +68,10 @@ export const localGovernmentFinance = defineDataset<
 		fields: [{ path: "value", measure: "education-services-budget" }],
 		direct: {
 			only: true,
-			read: (reader) =>
-				directIndicator(reader, {
+			read: async (reader) =>
+				(
+					await import("../../../data/new-datasets/directIndicator.ts")
+				).directIndicator(reader, {
 					id: "local-government-finance",
 					file: "RA_2026-27_data_Part_1.ods",
 					table: "RA_LA_Data_2026-27",

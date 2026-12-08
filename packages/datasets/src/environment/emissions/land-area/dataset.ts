@@ -2,9 +2,6 @@ import type { LandAreaDataset } from "../../../types/landArea.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { measure } from "../../../declaration/measures.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { parseNum } from "../../../helpers/parseNumber.ts";
-import { sourceDir } from "../../../declaration/sources.ts";
-import type { DirectRecord } from "../../../declaration/statistics.ts";
 
 export const landArea = defineDataset<LandAreaDataset>({
 	id: "land-area",
@@ -90,35 +87,8 @@ export const landArea = defineDataset<LandAreaDataset>({
 		// Read the statistics directly from the source CSV.
 		direct: {
 			only: true,
-			read: async (reader) => {
-				const records = new Map<string, DirectRecord>();
-				await reader.csvRows(
-					sourceDir("land-area", "sam-lad-2024-12.csv"),
-					{},
-					(row) => {
-						const code = row["ladCode"]?.trim();
-						if (!code) return;
-						const value = (column: string, surface: string) => ({
-							measure: "area",
-							members: { surface },
-							value: parseNum(row[column]),
-						});
-						records.set(code, {
-							code,
-							name: row["ladName"]?.trim() || "",
-							values: [
-								value("landHectares", "landHectares"),
-								value("extentHectares", "extentHectares"),
-								value(
-									"inlandWaterHectares",
-									"inlandWaterHectares",
-								),
-							],
-						});
-					},
-				);
-				return [{ key: "2024", records: [...records.values()] }];
-			},
+			read: async (reader) =>
+				(await import("./source.ts")).readLandArea(reader),
 		},
 		derived: { landSquareKm: "Land hectares in square kilometres." },
 		computed: {

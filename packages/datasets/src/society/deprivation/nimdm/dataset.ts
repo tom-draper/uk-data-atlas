@@ -2,12 +2,6 @@ import type { NIMDMDataset } from "../../../types/nimdm.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
 import { summariseNIMDM } from "../../../helpers/datasetAggregation/deprivation.ts";
 import { deprivationStatistics, rankDisplay } from "../declaration.ts";
-import { LGD_CODES } from "./source.ts";
-import { pick, pickBySubstring } from "../../../helpers/pick.ts";
-import { parseCsv } from "../../../helpers/parseCsv.ts";
-import { parseNumInt } from "../../../helpers/parseNumber.ts";
-import { sourceDir } from "../../../declaration/sources.ts";
-import type { DirectRecord } from "../../../declaration/statistics.ts";
 
 export const nimdm = defineDataset<NIMDMDataset>({
 	id: "nimdm",
@@ -70,52 +64,8 @@ export const nimdm = defineDataset<NIMDMDataset>({
 		}),
 		direct: {
 			only: true,
-			read: async ({ text }) => {
-				const { data } = await parseCsv<Record<string, string>>(
-					await text(sourceDir("nimdm", "NIMDM17_SOAresults.csv")),
-					{ header: true },
-				);
-				const records = new Map<string, DirectRecord>();
-				for (const row of data) {
-					const code = pick(
-						row,
-						"SOA2001",
-						"SOA2011",
-						"SOA_Code",
-						"SOA",
-					);
-					if (!code) continue;
-					const parentName = pick(
-						row,
-						"LGD2014NAME",
-						"LGD2014",
-						"LGD",
-						"Council",
-					);
-					const parentCode = LGD_CODES[parentName] ?? "";
-					const rank = parseNumInt(
-						pickBySubstring(
-							row,
-							"Multiple Deprivation Measure Rank",
-						),
-					);
-					if (!rank) continue;
-					records.set(code, {
-						code,
-						name: pick(
-							row,
-							"SOA2001_name",
-							"SOA2011_name",
-							"SOA Name",
-						),
-						parents: {
-							lgdCode: { code: parentCode, name: parentName },
-						},
-						values: [{ measure: "nimdm-rank", value: rank }],
-					});
-				}
-				return [{ key: "2017", records: [...records.values()] }];
-			},
+			read: async (reader) =>
+				(await import("./source.ts")).readNimdm(reader),
 		},
 	},
 	ranking: {

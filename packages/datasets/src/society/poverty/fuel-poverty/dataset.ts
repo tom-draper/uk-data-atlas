@@ -4,8 +4,6 @@ import { HOUSEHOLDS, measure } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { aggregateFuelPoverty } from "./aggregate.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { FUEL_POVERTY_SOURCE, TABLE_OPTIONS } from "./source.ts";
-import type { DirectRecord } from "../../../declaration/statistics.ts";
 
 export const fuelPoverty = defineDataset<FuelPovertyDataset>({
 	id: "fuel-poverty",
@@ -88,33 +86,8 @@ export const fuelPoverty = defineDataset<FuelPovertyDataset>({
 		// codes of that release, and 1,945 are not in the 2011 one).
 		direct: {
 			only: true,
-			read: async ({ odsTableRows }) => {
-				const records = new Map<string, DirectRecord>();
-				await odsTableRows(
-					FUEL_POVERTY_SOURCE,
-					TABLE_OPTIONS,
-					([code, name, , , , households, fuelPoor, rate]) => {
-						if (!/^E01\d{6}$/.test(code!)) return;
-						const numbers = [households, fuelPoor, rate].map(
-							Number,
-						);
-						if (!numbers.every(Number.isFinite)) return;
-						records.set(code!, {
-							code: code!,
-							name,
-							values: [
-								"households",
-								"fuel-poor-households",
-								"fuel-poverty-rate",
-							].map((measure, index) => ({
-								measure,
-								value: numbers[index]!,
-							})),
-						});
-					},
-				);
-				return [{ key: "2024", records: [...records.values()] }];
-			},
+			read: async (reader) =>
+				(await import("./source.ts")).readFuelPoverty(reader),
 		},
 	},
 	ranking: {

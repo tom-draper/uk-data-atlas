@@ -7,7 +7,6 @@ import type {
 import { measure, per100k } from "../../../declaration/measures.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { yearParts } from "../../../declaration/yearParts.ts";
-import { wasteStatisticsPart } from "./source.ts";
 import { aggregateWaste } from "./aggregate.ts";
 
 const TONNES = { kind: "count", locale: "en-GB" } as const;
@@ -120,7 +119,8 @@ export const waste = defineDataset<IndicatorDataset<"waste">>({
 		...per100k((record) => record.value, 2024),
 		direct: {
 			only: true,
-			read: ({ odsTableRows }) => wasteStatisticsPart(odsTableRows),
+			read: async ({ odsTableRows }) =>
+				(await import("./source.ts")).wasteStatisticsPart(odsTableRows),
 		},
 	},
 	catalogue: {

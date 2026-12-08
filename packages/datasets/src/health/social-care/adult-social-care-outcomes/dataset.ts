@@ -69,8 +69,10 @@ export const adultSocialCareOutcomes = defineDataset<
 		fields: [{ path: "value", measure: "social-care-quality-of-life" }],
 		direct: {
 			only: true,
-			read: (reader) =>
-				directIndicator(reader, {
+			read: async (reader) =>
+				(
+					await import("../../../data/new-datasets/directIndicator.ts")
+				).directIndicator(reader, {
 					id: "adult-social-care-outcomes",
 					file: "dhsc-ascof-england-2024-to-2025-outcome-and-demographic-data-23-january-2026.ods",
 					table: "Table_1a",

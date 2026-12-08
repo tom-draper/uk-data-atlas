@@ -1,4 +1,10 @@
+import { sourceDir } from "../../../declaration/sources.ts";
 import { parseCsv } from "../../../helpers/parseCsv.ts";
+import type {
+	DirectRecord,
+	DirectPart,
+} from "../../../declaration/statistics.ts";
+import type { DatasetReader } from "../../../data/catalog/types.ts";
 
 type PublishedRanks = {
 	rank: number;
@@ -35,3 +41,46 @@ export async function publishedSIMDRanks(
 	}
 	return ranks;
 }
+
+/** Reads the dataset's source files into payload parts, for the data build. */
+export const readSimd = async ({
+	text,
+	xlsxSheet,
+}: DatasetReader): Promise<DirectPart[]> => {
+	const lookup = await xlsxSheet(
+		sourceDir("simd", "SIMD+2020v2+-+datazone+lookup+-+updated+2025.xlsx"),
+		"SIMD 2020v2 DZ lookup data",
+	);
+	const { data } = await parseCsv<Record<string, string>>(
+		await text(sourceDir("simd", "SIMD+2020v2+-+indicators.csv")),
+		{ header: true },
+	);
+	const published = await publishedSIMDRanks(lookup);
+	const records = new Map<string, DirectRecord>();
+	for (const row of data) {
+		const code = row.Data_Zone?.trim();
+		if (!code || !code.startsWith("S")) continue;
+		const ranks = published.get(code);
+		if (!ranks)
+			throw new Error(`SIMD lookup: no published rank for ${code}`);
+		records.set(code, {
+			code,
+			name: row.Intermediate_Zone?.trim() || "",
+			parents: {
+				councilAreaCode: {
+					code: ranks.councilAreaCode,
+					name:
+						row.Council_area?.trim() ||
+						row.Council_Area?.trim() ||
+						"",
+				},
+			},
+			values: [
+				{ measure: "simd-rank", value: ranks.rank },
+				{ measure: "simd-quintile", value: ranks.quintile },
+				{ measure: "simd-decile", value: ranks.decile },
+			],
+		});
+	}
+	return [{ key: "2020", records: [...records.values()] }];
+};
