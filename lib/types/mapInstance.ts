@@ -12,6 +12,7 @@ export type MapEngine = Pick<
 	| "getZoom"
 	| "isSourceLoaded"
 	| "isStyleLoaded"
+	| "moveLayer"
 	| "off"
 	| "on"
 	| "queryRenderedFeatures"
