@@ -126,9 +126,11 @@ with garbage when nothing limits it. With `--max-old-space-size=768` each worker
 peaked at about 1.1 GB with unchanged latency. Building a simplified LSOA
 download on request then needed about 525 MB of live heap; it now needs about
 265 MB, and the same load with a 512 MB cap peaked at about 900 MB per worker
-without running out of heap. The unit keeps 768 because full response,
-observation, crosswalk and download caches add about 220 MB to the startup heap
-before such a build. These are single measurements on macOS, not a sizing
+without running out of heap. A 25-minute soak of the same mix at 512 MB served
+about 5 million requests (p99 21 ms) with the response cache and all six
+geometry releases loaded; live heap stayed between 230 and 410 MB and worker RSS
+under 790 MB. The unit sets 640 to leave room for the observation, crosswalk and
+download caches, whose sizes the soak could not observe. These are single measurements on macOS, not a sizing
 guarantee. The systemd unit sets that cap through
 `NODE_OPTIONS` and bounds the service with `MemoryHigh` and `MemoryMax`, so two
 workers fit a 4 GB host beside the web service. Set `ATLAS_WORKERS=1` to halve
