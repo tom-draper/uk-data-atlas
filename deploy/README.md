@@ -221,8 +221,11 @@ Other website requests and all API requests retain their proxy routes.
 `atlas-static-data.conf` belongs in `/etc/nginx/snippets/atlas-static-data.conf`.
 It serves the browser's JSON data from `/srv/uk-data-atlas/public` with the
 brotli and gzip copies `pnpm build` writes beside each file, and passes files
-it cannot find to Next.js. It needs the brotli static module. Adjust its
-`root` if the checkout lives elsewhere.
+it cannot find to Next.js. It also serves the catalogue, atlas-pages and
+atlas-lookups payloads the build exports from SQLite to
+`data/build/website-static/`. Catalogue requests with `?keys=` still go to
+Next.js, which trims the payload. It needs the brotli static module. Adjust
+its `root` paths if the checkout lives elsewhere.
 
 ```sh
 apt install libnginx-mod-http-brotli-static
@@ -335,6 +338,7 @@ repeats that check on a deployed checkout.
 
 ```sh
 curl -sI -H 'Accept-Encoding: br' https://ukdataatlas.com/data/datasets/road-safety.json | grep -i content-encoding
+curl -sI -H 'Accept-Encoding: br' https://ukdataatlas.com/data/atlas-lookups/area-lineage.json | grep -i content-encoding
 pnpm --dir services/api smoke https://api.ukdataatlas.com
 curl -f https://ukdataatlas.com/
 certbot renew --dry-run

@@ -35,6 +35,7 @@ if (target !== "api") {
 	}
 	files.add("public/");
 	files.add("data/build/website-assets.sqlite");
+	files.add("data/build/website-static/");
 }
 
 if (target !== "web") {
