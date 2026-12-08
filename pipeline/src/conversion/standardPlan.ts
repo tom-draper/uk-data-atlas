@@ -53,20 +53,13 @@ export const plannedReleases = (database: DatabaseSync): string[] =>
 	).map((row) => row.name);
 
 /**
- * The most crosswalks a route may chain. The longest standard route, small
- * areas to the latest authorities through every boundary change, takes seven.
+ * The most crosswalks a route may chain where a shorter chain joins the
+ * releases. The longest such standard route, small areas to the latest
+ * authorities through every boundary change, takes seven. A release whose
+ * shortest chain is longer, such as the 2016 authorities, which take a step for
+ * every authority release since, is allowed that shortest chain instead.
  */
 export const MAX_ROUTE_HOPS = 7;
-
-/**
- * Datasets on old releases whose routes run past `MAX_ROUTE_HOPS`, as
- * `dataset|geography:release` to the hops allowed. The 2016 referendum
- * counting areas take a step for every authority release since, fourteen to
- * the latest authorities, counties and ITL3, and sixteen to ITL1.
- */
-const LONG_ROUTES: Readonly<Record<string, number>> = {
-	"brexit|localAuthority:2016-12-gb-bgc": 16,
-};
 
 const NATION_CENSUS_DATASETS = new Set<string>(
 	CENSUS_TABLES.nations.map(({ dataset }) => dataset),
@@ -173,13 +166,23 @@ export const planStandardReleases = (
 		return `${geography}:${release}`;
 	};
 	const found = new Map<string, Route | undefined>();
-	const routeBetween = (from: number, to: number, maxHops: number) => {
-		const key = `${from}>${to}|${maxHops}`;
-		if (!found.has(key))
+	const routeBetween = (from: number, to: number) => {
+		const key = `${from}>${to}`;
+		if (!found.has(key)) {
+			const fewest = resolver.router.fewestHops(from, to);
 			found.set(
 				key,
-				bestRoute(resolver.router.routes(from, to, maxHops)),
+				fewest === undefined
+					? undefined
+					: bestRoute(
+							resolver.router.routes(
+								from,
+								to,
+								extraHops + Math.max(MAX_ROUTE_HOPS, fewest),
+							),
+						),
 			);
+		}
 		return found.get(key);
 	};
 	const pins = new Map(
@@ -193,14 +196,6 @@ export const planStandardReleases = (
 		const ruled = measures.get(group.measure);
 		if (!ruled) throw new Error(`No measure ${group.measure}`);
 		const source = releaseName(group.releaseId);
-		// The eleven unchanged NI districts need eight steps from 2021 to 2026.
-		const maxHops =
-			extraHops +
-			(LONG_ROUTES[`${group.dataset}|${source}`] ??
-				(NATION_CENSUS_DATASETS.has(group.dataset) &&
-				source === "localAuthority:2021-12-uk-bgc"
-					? 8
-					: MAX_ROUTE_HOPS));
 		const groupTargets =
 			targets === STANDARD_RELEASES &&
 			NATION_CENSUS_DATASETS.has(group.dataset)
@@ -226,11 +221,7 @@ export const planStandardReleases = (
 			);
 			const route = pin
 				? undefined
-				: routeBetween(
-						group.releaseId,
-						resolver.releaseId(target),
-						maxHops,
-					);
+				: routeBetween(group.releaseId, resolver.releaseId(target));
 			if (!pin && !route) {
 				skip("no-route");
 				continue;

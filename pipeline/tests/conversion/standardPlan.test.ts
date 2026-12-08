@@ -8,6 +8,7 @@ import type { Hop, Route } from "../../src/conversion/routes.ts";
 import type { ConversionRule, MeasureRow } from "../../src/conversion/rules.ts";
 import {
 	bestRoute,
+	MAX_ROUTE_HOPS,
 	plannedReleases,
 	STANDARD_RELEASES,
 	planStandardReleases,
@@ -75,6 +76,8 @@ const resolver = {
 		crosswalk: () => ({ slug: "la-2024-05-to-2026-05" }),
 		routes: (from: number, to: number) =>
 			routesBetween.get(`${from}>${to}`) ?? [],
+		fewestHops: (from: number, to: number) =>
+			routesBetween.get(`${from}>${to}`)?.[0]?.length,
 		hop: () => hop(10, 1, 2, true),
 		step: (_hop: Hop, basis: string) => {
 			basesAsked.push(basis);
@@ -246,4 +249,51 @@ test("a planned target may take hops beyond the standard limit", () => {
 	limits.length = 0;
 	planStandardReleases(database, counting, measures, [], ["ward:2026-05"], 1);
 	assert.equal(Math.max(...limits), standard + 1);
+});
+
+test("a release whose shortest chain is long is allowed that chain", () => {
+	const limits = new Map<string, number>();
+	const far = MAX_ROUTE_HOPS + 3;
+	const long = {
+		...resolver,
+		router: {
+			...resolver.router,
+			fewestHops: (from: number, to: number) =>
+				from === 1 && to === 3 ? far : 1,
+			routes: (from: number, to: number, maxHops: number) => {
+				limits.set(`${from}>${to}`, maxHops);
+				return [];
+			},
+		},
+	} as unknown as Resolver;
+	planStandardReleases(database, long, measures, [], standard);
+	assert.equal(limits.get("1>3"), far);
+	assert.equal(limits.get("1>2"), MAX_ROUTE_HOPS);
+	planStandardReleases(database, long, measures, [], standard, 1);
+	assert.equal(limits.get("1>3"), far + 1);
+});
+
+test("a release no chain reaches is skipped without walking routes", () => {
+	const walked: string[] = [];
+	const unreached = {
+		...resolver,
+		router: {
+			...resolver.router,
+			fewestHops: () => undefined,
+			routes: (from: number, to: number) => {
+				walked.push(`${from}>${to}`);
+				return [];
+			},
+		},
+	} as unknown as Resolver;
+	const plan = planStandardReleases(
+		database,
+		unreached,
+		measures,
+		[],
+		standard,
+	);
+	assert.deepEqual(walked, []);
+	assert.deepEqual(plan.entries, []);
+	assert.ok(plan.skips.some(({ reason }) => reason === "no-route"));
 });
