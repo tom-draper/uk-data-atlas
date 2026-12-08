@@ -1,4 +1,5 @@
 import { decodeAgeArrays, encodeAgeArrays } from "./ageArrays.ts";
+import { decodeDataColumns } from "./dataColumns.ts";
 import { decodeYearArrays, encodeYearArrays } from "./yearArrays.ts";
 
 /**
@@ -11,6 +12,11 @@ import { decodeYearArrays, encodeYearArrays } from "./yearArrays.ts";
 export const encodeCompactPayload = (payload: unknown) =>
 	encodeYearArrays(encodeAgeArrays(payload));
 
-/** The payload as the browser and the compiler see it. */
+/**
+ * The payload as the browser and the compiler see it. Region chunks also write
+ * their records as columns (see dataColumns.ts), which are expanded first.
+ */
 export const decodeCompactPayload = (payload: unknown) =>
-	decodeYearArrays(decodeAgeArrays(payload));
+	decodeYearArrays(decodeAgeArrays(decodeDataColumns(payload)));
+
+export { decodeDataColumns, encodeDataColumns } from "./dataColumns.ts";
