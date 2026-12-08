@@ -1,6 +1,9 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { loadGazetteerCore, type GazetteerArea } from "@uk-data-atlas/datasets";
+import {
+	loadGazetteerCore,
+	type GazetteerArea,
+} from "@uk-data-atlas/datasets/build";
 import { artifactDirectory, buildLog } from "@uk-data-atlas/atlas-db";
 import { geometryAreaM2 } from "@uk-data-atlas/geometry/tiles";
 import {

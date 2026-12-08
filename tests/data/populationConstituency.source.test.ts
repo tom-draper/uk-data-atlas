@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { populationConstituencyYear } from "@uk-data-atlas/datasets";
+import { populationConstituencyYear } from "@uk-data-atlas/datasets/build";
 
 const AGES = Array.from({ length: 91 }, (_, age) => age);
 

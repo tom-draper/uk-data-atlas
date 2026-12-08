@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	crimeStatisticsParts,
-	type DirectRecord,
-} from "@uk-data-atlas/datasets";
+import { type DirectRecord } from "@uk-data-atlas/datasets";
+import { crimeStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 const counts = (total: number) =>
 	[total, ...Array.from({ length: 22 }, () => 1)].join(",");

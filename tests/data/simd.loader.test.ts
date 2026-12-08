@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	publishedSIMDRanks,
-	type DatasetReader,
-} from "@uk-data-atlas/datasets";
+import { type DatasetReader } from "@uk-data-atlas/datasets";
+import { publishedSIMDRanks } from "@uk-data-atlas/datasets/build";
 import { simd } from "../../packages/datasets/src/society/deprivation/simd/dataset.ts";
 
 const lookup = `DZ,DZname,SIMD2020v2_Rank,SIMD2020v2_Vigintile,SIMD2020v2_Decile,SIMD2020v2_Quintile,LAcode,LAname

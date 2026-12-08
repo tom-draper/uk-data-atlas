@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { childPovertyStatisticsParts } from "@uk-data-atlas/datasets";
+import { childPovertyStatisticsParts } from "@uk-data-atlas/datasets/build";
 import { odsTableRows } from "@uk-data-atlas/datasets";
 
 const worksheet = `

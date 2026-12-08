@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { sourceDir, wasteStatisticsPart } from "@uk-data-atlas/datasets";
+import { sourceDir } from "@uk-data-atlas/datasets";
+import { wasteStatisticsPart } from "@uk-data-atlas/datasets/build";
 
 describe("wasteStatisticsPart", () => {
 	it("reads collection rows as they are read from the ODS table", async () => {

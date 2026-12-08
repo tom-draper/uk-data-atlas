@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	aggregateGhgEmissions,
-	ghgEmissionsStatisticsParts,
-} from "@uk-data-atlas/datasets";
+import { aggregateGhgEmissions } from "@uk-data-atlas/datasets";
+import { ghgEmissionsStatisticsParts } from "@uk-data-atlas/datasets/build";
 import type { GhgEmissionsLADData } from "@uk-data-atlas/datasets";
 
 const csv = `ladCode,ladName,year,populationThousands,areaKm2,transport,domestic,industry,commercial,publicSector,agriculture,waste,lulucf

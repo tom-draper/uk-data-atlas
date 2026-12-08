@@ -1,8 +1,6 @@
 import { it, expect } from "vitest";
-import {
-	housingTenureStatisticsParts,
-	sumMetrics,
-} from "@uk-data-atlas/datasets";
+import { sumMetrics } from "@uk-data-atlas/datasets";
+import { housingTenureStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 const sumHousingTenure = (records: Parameters<typeof sumMetrics>[0]) =>
 	sumMetrics(records, "owned", "total");

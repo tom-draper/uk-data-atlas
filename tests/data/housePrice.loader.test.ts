@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { housePriceStatisticsParts } from "@uk-data-atlas/datasets";
+import { housePriceStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 const rows = [
 	["Median price paid by ward"],

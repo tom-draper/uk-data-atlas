@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brexitConstituencyStatisticsParts } from "@uk-data-atlas/datasets";
+import { brexitConstituencyStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 describe("brexitConstituencyStatisticsParts", () => {
 	it("keeps England while excluding Wales, Scotland and Northern Ireland", async () => {

@@ -6,7 +6,7 @@ import {
 	populationDataZoneScotlandYear,
 	populationLsoaStatisticsParts,
 	populationLsoaYear,
-} from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets/build";
 
 type Row = ReadonlyMap<number, string>;
 type Visit = (row: Row) => void;

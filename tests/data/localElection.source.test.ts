@@ -1,3 +1,4 @@
+import { sourceDir } from "@uk-data-atlas/datasets";
 import {
 	effectiveVotes,
 	localElectionRecords,
@@ -5,8 +6,7 @@ import {
 	parseLeapLocalElection,
 	parseLocalElectionTable,
 	wardCodesByName,
-	sourceDir,
-} from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets/build";
 import {
 	ELECTION_SOURCES,
 	type ElectionTableSourceConfig,

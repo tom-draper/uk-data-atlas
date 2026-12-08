@@ -1,5 +1,5 @@
 import type { BoundaryType } from "@uk-data-atlas/datasets";
-import { parseCsv } from "@uk-data-atlas/datasets";
+import { parseCsv } from "@uk-data-atlas/datasets/build";
 import type { Gazetteer } from "@uk-data-atlas/places";
 import { sourceDir } from "@uk-data-atlas/datasets";
 

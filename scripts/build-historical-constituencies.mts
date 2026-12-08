@@ -16,7 +16,7 @@ import { buildLog, formatCount } from "@uk-data-atlas/atlas-db";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { historicalConstituencyNames } from "@uk-data-atlas/datasets";
+import { historicalConstituencyNames } from "@uk-data-atlas/datasets/build";
 import { historicalConstituencyCode, sourceDir } from "@uk-data-atlas/datasets";
 
 const root = join(import.meta.dirname, "..");

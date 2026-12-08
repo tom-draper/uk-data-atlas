@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	childPovertyStatisticsParts,
-	sourceDir,
-} from "@uk-data-atlas/datasets";
+import { sourceDir } from "@uk-data-atlas/datasets";
+import { childPovertyStatisticsParts } from "@uk-data-atlas/datasets/build";
 
 describe("childPovertyStatisticsParts", () => {
 	it("aggregates rows as they are read from the ODS table", async () => {

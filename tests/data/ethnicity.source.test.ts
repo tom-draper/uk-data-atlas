@@ -3,7 +3,7 @@ import {
 	addMergedEthnicityAuthorities,
 	ethnicityStatisticsParts,
 	ETHNICITY_LAD_PREDECESSORS,
-} from "@uk-data-atlas/datasets";
+} from "@uk-data-atlas/datasets/build";
 
 describe("addMergedEthnicityAuthorities", () => {
 	const sourceData = () =>

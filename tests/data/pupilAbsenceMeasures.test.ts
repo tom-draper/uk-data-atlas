@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { pupilAbsenceStatisticsParts } from "@uk-data-atlas/datasets";
+import { pupilAbsenceStatisticsParts } from "@uk-data-atlas/datasets/build";
 import { sumMetrics } from "@uk-data-atlas/datasets";
 import { CHART_DATASET_DEFINITIONS } from "@/lib/datasets";
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
