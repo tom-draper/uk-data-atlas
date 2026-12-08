@@ -36,6 +36,7 @@ function createMap(styleLoaded = true) {
 		removeLayer: (id: string) => layers.delete(id),
 		removeSource: (id: string) => sources.delete(id),
 		setPaintProperty: vi.fn(),
+		moveLayer: vi.fn(),
 		setFeatureState: vi.fn(),
 		setFilter: vi.fn(),
 		getCanvas: () => ({ style: { cursor: "" } }),
@@ -458,8 +459,67 @@ describe("LayerManager boundary values", () => {
 		onData?.({ sourceId: "location-wards-next" });
 		loaded = true;
 		onData?.({ sourceId: "location-wards-next", tile: {} });
-		expect(removeSource).toHaveBeenCalledWith("location-wards");
+		// The old release is parked, hidden with its tiles kept.
+		expect(removeSource).not.toHaveBeenCalled();
+		expect(map.setPaintProperty).toHaveBeenCalledWith(
+			"wards-fill",
+			"fill-opacity",
+			0,
+		);
 		expect(map.sources.has("location-wards-next")).toBe(true);
+	});
+
+	it("draws a parked release again without adding its source", () => {
+		vi.stubGlobal("window", {
+			location: { href: "http://localhost:3000/atlas" },
+		});
+		const map = createMap();
+		const handlers = new Map<string, (event: unknown) => void>();
+		map.on.mockImplementation((event: string, handler: unknown) => {
+			handlers.set(event, handler as (event: unknown) => void);
+		});
+		(map as any).isSourceLoaded = () => true;
+		const addSource = vi.spyOn(map, "addSource");
+		const removeSource = vi.spyOn(map, "removeSource");
+		const manager = new LayerManager(map as any);
+		const tiles = (href: string) => ({
+			href,
+			minZoom: 0,
+			maxZoom: 12,
+			codeKey: "WD26CD" as any,
+			ids: new Map([["E001", 1]]),
+		});
+		const data = collection({ 0: 10 });
+		data.features[0].properties = { WD26CD: "E001", value: 10 };
+		data.features[0].geometry = null;
+		const paint = valuePaint(["get", "value"]);
+
+		manager.setBoundaryTiles(tiles("/a.pmtiles"));
+		manager.paintBoundaries(data, paint, visibility);
+		manager.setBoundaryTiles(tiles("/b.pmtiles"));
+		manager.paintBoundaries({ ...data }, paint, visibility);
+		handlers.get("sourcedata")?.({
+			sourceId: "location-wards-next",
+			tile: {},
+		});
+		expect(addSource).toHaveBeenCalledTimes(2);
+
+		manager.setBoundaryTiles(tiles("/a.pmtiles"));
+		manager.paintBoundaries({ ...data }, paint, visibility);
+		expect(addSource).toHaveBeenCalledTimes(2);
+		expect(manager.boundaryLayerIds().source).toBe("location-wards");
+		expect(map.moveLayer).toHaveBeenCalledWith(
+			"wards-fill",
+			"wards-fill-next",
+		);
+		// The cached tiles raise no tile event, so a frame drops the old one.
+		handlers.get("render")?.({});
+		expect(removeSource).not.toHaveBeenCalled();
+		expect(map.setPaintProperty).toHaveBeenCalledWith(
+			"wards-line-next",
+			"line-opacity",
+			0,
+		);
 	});
 
 	it("sets new values on the same boundaries as feature state", () => {

@@ -23,17 +23,25 @@ export type BoundaryLayerIds = {
 };
 
 /**
- * Two sets of ids, so a new boundary release can load under one while the
- * old release stays drawn under the other.
+ * The ids of each slot a release can be drawn under, so a new boundary release
+ * can load under one while the old release stays drawn under another, and
+ * recent releases can stay parked under their own.
  */
-const LAYER_IDS: readonly [BoundaryLayerIds, BoundaryLayerIds] = [
-	{ source: "location-wards", fill: "wards-fill", line: "wards-line" },
-	{
-		source: "location-wards-next",
-		fill: "wards-fill-next",
-		line: "wards-line-next",
-	},
-];
+const slotIds = (slot: number): BoundaryLayerIds => {
+	const suffix = slot === 0 ? "" : slot === 1 ? "-next" : `-${slot}`;
+	return {
+		source: `location-wards${suffix}`,
+		fill: `wards-fill${suffix}`,
+		line: `wards-line${suffix}`,
+	};
+};
+
+/**
+ * How many tiled releases stay parked, drawn transparent with their tiles
+ * loaded, so switching back to a recent dataset needs no fetch or parse.
+ * Parked sources still load tiles as the map moves, so this stays small.
+ */
+const PARKED_RELEASES = 2;
 
 /** Longest an old release stays drawn while the new one's tiles load. */
 const RETIRE_AFTER_MS = 5000;
@@ -102,20 +110,23 @@ const geometryById = (
  */
 export class BoundaryLayerController {
 	private tiles: BoundaryTiles | null = null;
-	private slot: 0 | 1 = 0;
+	private slot = 0;
 	/** The ids of the release drawn now, which hover and click follow. */
 	get ids(): BoundaryLayerIds {
-		return LAYER_IDS[this.slot];
+		return slotIds(this.slot);
 	}
 	/**
 	 * The previous release, kept drawn above the new one until the new one's
 	 * tiles have loaded, so a change of release never shows a bare basemap.
 	 */
 	private retiring: {
+		slot: number;
 		ids: BoundaryLayerIds;
 		drop: () => void;
 		watched: boolean;
 	} | null = null;
+	/** Hidden tiled releases by tiles href, least recently drawn first. */
+	private parked = new Map<string, number>();
 	private sourceTiles: BoundaryTiles | null = null;
 
 	setTiles(tiles: BoundaryTiles | null): void {
@@ -173,6 +184,7 @@ export class BoundaryLayerController {
 		}
 		this.deferredPaint = null;
 
+		let fromParked = false;
 		if (this.sourceTiles?.href !== this.tiles?.href) {
 			if (
 				this.sourceTiles &&
@@ -185,12 +197,14 @@ export class BoundaryLayerController {
 				this.retiring?.drop();
 				this.removeExistingLayers();
 			}
+			fromParked = this.unpark();
 		}
 
 		const sourceExists = !!this.map.getSource(this.ids.source);
 		const fillLayerExists = !!this.map.getLayer(this.ids.fill);
 		const lineLayerExists = !!this.map.getLayer(this.ids.line);
 		if (sourceExists && fillLayerExists && lineLayerExists) {
+			if (fromParked) this.showParked();
 			if (this.drawnGeojson !== geojson) {
 				if (!this.tiles && !this.sourceHolds(geojson)) {
 					(
@@ -248,7 +262,12 @@ export class BoundaryLayerController {
 	clear(): void {
 		this.retiring?.drop();
 		if (this.sourceTiles) {
-			this.removeExistingLayers();
+			const href = this.sourceTiles.href;
+			this.forgetSource();
+			if (this.map.getSource(this.ids.source)) {
+				this.park(this.slot, href);
+				this.slot = this.freeSlot();
+			}
 			return;
 		}
 		this.forgetSource();
@@ -442,19 +461,89 @@ export class BoundaryLayerController {
 	 */
 	private retireLayers(): void {
 		this.retiring?.drop();
-		const ids = this.ids;
+		const { slot, ids } = this;
+		const href = this.sourceTiles?.href;
 		const drop = () => {
 			if (this.retiring?.ids !== ids) return;
 			this.retiring = null;
-			this.removeLayers(ids);
+			if (href) this.park(slot, href);
+			else this.removeLayers(ids);
 		};
-		this.retiring = { ids, drop, watched: false };
+		this.retiring = { slot, ids, drop, watched: false };
 		this.forgetSource();
-		this.slot = this.slot === 0 ? 1 : 0;
+		this.slot = this.freeSlot();
+	}
+
+	/**
+	 * Moves to the parked slot holding the release now wanted, if any, which
+	 * is then drawn again with the tiles it already has.
+	 */
+	private unpark(): boolean {
+		const href = this.tiles?.href;
+		const slot = href === undefined ? undefined : this.parked.get(href);
+		if (slot === undefined || !href) return false;
+		this.parked.delete(href);
+		const ids = slotIds(slot);
+		if (!this.map.getLayer(ids.fill) || !this.map.getLayer(ids.line)) {
+			this.removeLayers(ids);
+			return false;
+		}
+		// The slot picked for a new release is free again.
+		this.removeExistingLayers();
+		this.slot = slot;
+		return true;
+	}
+
+	/** Shows the parked release now drawn, where a new one would be added. */
+	private showParked(): void {
+		const ids = this.ids;
+		this.sourceTiles = this.tiles;
+		const below = this.retiring?.ids.fill;
+		if (below) {
+			this.map.moveLayer(ids.fill, below);
+			this.map.moveLayer(ids.line, below);
+		}
+		if (this.retiring) this.awaitRetirement(ids.source, true);
+	}
+
+	/**
+	 * Hides a release, keeping its source and tiles to draw it again. Hidden by
+	 * opacity, which MapLibre skips drawing, since any layout change, even
+	 * visibility, makes it re-parse every tile of the source.
+	 */
+	private park(slot: number, href: string): void {
+		const ids = slotIds(slot);
+		if (!this.map.getLayer(ids.fill) || !this.map.getLayer(ids.line)) {
+			this.removeLayers(ids);
+			return;
+		}
+		this.map.setPaintProperty(ids.fill, "fill-opacity", 0);
+		this.map.setPaintProperty(ids.line, "line-opacity", 0);
+		const previous = this.parked.get(href);
+		if (previous !== undefined && previous !== slot)
+			this.removeLayers(slotIds(previous));
+		this.parked.delete(href);
+		this.parked.set(href, slot);
+		while (this.parked.size > PARKED_RELEASES) {
+			const [oldest, oldestSlot] = this.parked.entries().next()
+				.value as [string, number];
+			this.parked.delete(oldest);
+			this.removeLayers(slotIds(oldestSlot));
+		}
+	}
+
+	/** The lowest slot no drawn, retiring or parked release holds. */
+	private freeSlot(): number {
+		const taken = new Set(this.parked.values());
+		taken.add(this.slot);
+		if (this.retiring) taken.add(this.retiring.slot);
+		let slot = 0;
+		while (taken.has(slot)) slot++;
+		return slot;
 	}
 
 	/** Drops the retiring release once `source` has loaded its tiles. */
-	private awaitRetirement(source: string): void {
+	private awaitRetirement(source: string, cached = false): void {
 		const retiring = this.retiring;
 		if (!retiring || retiring.watched) return;
 		retiring.watched = true;
@@ -468,14 +557,21 @@ export class BoundaryLayerController {
 			)
 				retiring.drop();
 		};
+		// A parked release takes its tiles from the cache, which raises no
+		// tile events, so it is checked once each frame has updated sources.
+		const onRender = () => {
+			if (this.map.isSourceLoaded(source)) retiring.drop();
+		};
 		const timer = setTimeout(() => retiring.drop(), RETIRE_AFTER_MS);
 		const drop = retiring.drop;
 		retiring.drop = () => {
 			this.map.off("sourcedata", onData);
+			if (cached) this.map.off("render", onRender);
 			clearTimeout(timer);
 			drop();
 		};
 		this.map.on("sourcedata", onData);
+		if (cached) this.map.on("render", onRender);
 	}
 
 	private removeLayers(ids: BoundaryLayerIds): void {
