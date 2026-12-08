@@ -115,6 +115,13 @@ const sampled = (
 	...samples.map(([labels, value]) => `${name}${labelText(labels)} ${value}`),
 ];
 
+/** What a cache bounded by a byte budget holds against it. */
+export type ByteBudgetStats = {
+	entries: number;
+	bytes: number;
+	maxBytes: number;
+};
+
 export type RequestObservation = {
 	route: string;
 	method: string;
@@ -173,6 +180,10 @@ export class ApiMetrics {
 			LocationProjectionCacheStats | undefined = () => undefined,
 		private readonly responseCacheStats: () =>
 			ResponseCacheStats | undefined = () => undefined,
+		private readonly byteBudgetStats: () => Record<
+			string,
+			ByteBudgetStats | undefined
+		> = () => ({}),
 	) {
 		this.eventLoopDelay.enable();
 	}
@@ -217,6 +228,9 @@ export class ApiMetrics {
 		const cache = this.geometryCacheStats();
 		const projections = this.locationProjectionCacheStats();
 		const answers = this.responseCacheStats();
+		const budgets = Object.entries(this.byteBudgetStats()).filter(
+			(entry): entry is [string, ByteBudgetStats] => !!entry[1],
+		);
 		const delay = (value: number) => value / 1e9;
 		return `${[
 			...sampled(
@@ -391,6 +405,28 @@ export class ApiMetrics {
 							"atlas_api_location_projection_cache_load_seconds_total",
 							"Time spent reading location projection shards into the cache.",
 							[[{}, projections.loadSeconds]],
+						),
+					]
+				: []),
+			...(budgets.length
+				? [
+						...sampled(
+							"gauge",
+							"atlas_api_cache_bytes",
+							"Bytes each bounded cache counts against its budget, and the budget. Observation entries count their text twice, as UTF-8 and UTF-16.",
+							budgets.flatMap(([cache, stats]) => [
+								[{ cache, kind: "used" }, stats.bytes],
+								[{ cache, kind: "limit" }, stats.maxBytes],
+							]),
+						),
+						...sampled(
+							"gauge",
+							"atlas_api_cache_entries",
+							"Entries each bounded cache holds.",
+							budgets.map(([cache, stats]) => [
+								{ cache },
+								stats.entries,
+							]),
 						),
 					]
 				: []),

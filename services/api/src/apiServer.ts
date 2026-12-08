@@ -263,6 +263,11 @@ export const createApiServer = (
 		() => catalogues.areaGeometryCache?.stats(),
 		() => catalogues.locationProjectionStore?.stats(),
 		() => responseCache?.stats(),
+		() => ({
+			observation: catalogues.observationCache?.stats(),
+			crosswalk: catalogues.crosswalkLookup?.stats?.(),
+			download: catalogues.fullDetailDownloads?.stats?.(),
+		}),
 	);
 	const vocabulary = usageVocabulary(
 		catalogues.dataCatalog,

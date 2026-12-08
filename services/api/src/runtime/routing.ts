@@ -1,11 +1,15 @@
 import type { AreaInventory } from "@uk-data-atlas/areas";
 import type { AtlasRelease } from "@uk-data-atlas/atlas-db";
 import type { BoundaryRegistry } from "@uk-data-atlas/catalogue";
-import type { CrosswalkArtifact } from "@uk-data-atlas/relationships";
+import type {
+	CrosswalkArtifact,
+	CrosswalkLookup,
+} from "@uk-data-atlas/relationships";
 import type { CrosswalkInventory } from "@uk-data-atlas/relationships";
 import type {
 	AnyMeasureObservationArtifact,
 	DataCatalog,
+	ObservationCache,
 } from "@uk-data-atlas/measures";
 import type { ExportManifest } from "@uk-data-atlas/catalogue/node";
 import type { GeographyInventory } from "@uk-data-atlas/relationships";
@@ -86,6 +90,10 @@ export type RouteContext = {
 	terrainAsyncProvider?: AsyncTerrainProvider;
 	/** Every measure's observations, one artifact per source partition. */
 	measureObservations?: AnyMeasureObservationArtifact[];
+	/** The bounded cache behind `measureObservations`, for its metrics. */
+	observationCache?: Pick<ObservationCache, "stats">;
+	/** The crosswalks the geography resolver reads, for their cache metrics. */
+	crosswalkLookup?: Pick<CrosswalkLookup, "stats">;
 	measureCompatibilityInventory?: MeasureCompatibilityInventory;
 	/** Measure/frame conversions that have passed explicit review. */
 	analysisGeographyInventory?: AnalysisGeographyInventory;
