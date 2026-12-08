@@ -83,17 +83,18 @@ export function useAtlasUrlState(page: AtlasPage): AtlasUrlState {
 		updateUrl(selectedLocationRef.current, activeVizRef.current, next);
 	};
 
+	// Only runs on mount, so it reads the refs rather than suppressing the
+	// hooks lint: React Compiler skips any hook that suppresses it, which left
+	// the setters unstable and re-rendered their consumers on every change.
 	useEffect(() => {
 		const url = new URL(
-			atlasHref(selectedLocation, activeViz),
+			atlasHref(selectedLocationRef.current, activeVizRef.current),
 			window.location.origin,
 		);
-		writeMapOptions(url.searchParams, mapOptions);
+		writeMapOptions(url.searchParams, mapOptionsRef.current);
 		const href = `${url.pathname}${url.search}`;
 		if (window.location.pathname + window.location.search !== href)
 			window.history.replaceState(null, "", href);
-		// Only run on mount.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	useEffect(() => {
