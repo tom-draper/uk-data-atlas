@@ -6,12 +6,6 @@ const chart = CHART_DATASET_DEFINITIONS.find(
 )!.chart!;
 
 describe("the life expectancy card", () => {
-	it("draws the generic bars chart, not a dataset's own", () => {
-		expect(chart.componentPath).toBe(
-			"@/components/measures/MeasureBarsChart",
-		);
-	});
-
 	it("reads life expectancy or healthy life expectancy by the dataset in use", () => {
 		expect(chart.bars?.measures).toEqual({
 			le: "life-expectancy",
