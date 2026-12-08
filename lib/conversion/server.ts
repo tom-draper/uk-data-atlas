@@ -13,7 +13,9 @@ import {
 import { valueOf } from "@/lib/datasets/displayValue";
 import {
 	SCALE_TARGETS,
+	manifestKey,
 	type ConversionManifest,
+	type ConversionManifests,
 	type ConvertedValues,
 	type ScaleNotch,
 	type ScaleTarget,
@@ -1159,29 +1161,94 @@ const builtFor = (
 	);
 };
 
+const manifestOf = (
+	database: ReadOnlyDatabase,
+	declaration: DatasetDeclaration,
+	request: ConversionRequest,
+): ConversionManifest => {
+	const measure = measureOf(declaration, request.measure);
+	// A target of the dataset's own type is a newer vintage of its
+	// boundaries, reached only for the years published on older ones.
+	const targets = Object.keys(SCALE_TARGETS) as ScaleTarget[];
+	const built = targets.map(
+		(target) => [target, builtFor(database, request, target)!] as const,
+	);
+	return {
+		dataset: declaration.id,
+		measure: measure.id,
+		period:
+			built.flatMap(([, one]) =>
+				"values" in one ? [one.values.period] : [],
+			)[0] ?? null,
+		notches: built.map(([target, one]) => notchOf(target, one)),
+	};
+};
+
 /** Each converted target's state for a dataset's measure, or undefined for an unknown dataset. */
 export const conversionManifest = (
 	request: ConversionRequest,
 ): ConversionManifest | undefined =>
 	withDatabase((database) => {
 		const declaration = declarationOf(request.dataset);
+		return declaration && manifestOf(database, declaration, request);
+	});
+
+/** The years a dataset has observations for, from the build's coverage. */
+const YEARS_SQL = `SELECT DISTINCT substr(p.label, 1, 4) AS year
+	FROM series s
+	JOIN dataset d ON d.id = s.dataset_id
+	JOIN series_coverage c ON c.series_id = s.id
+	JOIN period p ON p.id = c.period_id
+	WHERE d.slug = ?`;
+
+/** The measures the map can ask a declared dataset for. */
+const measureIdsOf = (declaration: DatasetDeclaration): string[] => {
+	if (declaration.display)
+		// Records reached through another geography's lookup are not drawn
+		// on the scale.
+		return declaration.display.recordsVia
+			? []
+			: declaration.display.measures.map((measure) => measure.id);
+	if (declaration.mapViews)
+		return declaration.mapViews.map((view) => view.id);
+	return [measureOf(declaration, undefined).id];
+};
+
+/** The datasets the boundary scale can draw. */
+export const convertibleDatasets = (): string[] =>
+	DATASET_DECLARATIONS.filter(
+		(declaration) => declarationOf(declaration.id) === declaration,
+	).map((declaration) => declaration.id);
+
+/**
+ * Every manifest of a dataset, for each measure the map can draw and each
+ * year the build holds it for, along with the latest. A year not listed is
+ * still answered by `conversionManifest`.
+ */
+export const conversionManifests = (
+	dataset: string,
+): ConversionManifests | undefined =>
+	withDatabase((database) => {
+		const declaration = declarationOf(dataset);
 		if (!declaration) return undefined;
-		const measure = measureOf(declaration, request.measure);
-		// A target of the dataset's own type is a newer vintage of its
-		// boundaries, reached only for the years published on older ones.
-		const targets = Object.keys(SCALE_TARGETS) as ScaleTarget[];
-		const built = targets.map(
-			(target) => [target, builtFor(database, request, target)!] as const,
-		);
-		return {
-			dataset: declaration.id,
-			measure: measure.id,
-			period:
-				built.flatMap(([, one]) =>
-					"values" in one ? [one.values.period] : [],
-				)[0] ?? null,
-			notches: built.map(([target, one]) => notchOf(target, one)),
-		};
+		const years = database
+			.prepare(YEARS_SQL)
+			.all(dataset)
+			.map((row) => String(row.year))
+			.filter((year) => /^\d{4}$/.test(year))
+			.map(Number)
+			.sort((a, b) => a - b);
+		const manifests: ConversionManifests["manifests"] = {};
+		for (const measure of measureIdsOf(declaration))
+			for (const year of [undefined, ...years]) {
+				const { period, notches } = manifestOf(database, declaration, {
+					dataset,
+					measure,
+					year,
+				});
+				manifests[manifestKey(measure, year)] = { period, notches };
+			}
+		return { dataset, manifests };
 	});
 
 /** A dataset's measure on one converted target, or a reason it has none. */
