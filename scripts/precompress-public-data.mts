@@ -55,10 +55,24 @@ const writeAtomically = async (path: string, bytes: Uint8Array) => {
 	}
 };
 
-const servedFiles = async (publicData: string) =>
-	(await readdir(publicData, { recursive: true }))
+/** A tree whose matching JSON files Nginx serves with their copies. */
+export type PrecompressedTree = {
+	directory: string;
+	patterns: readonly RegExp[];
+	/** Records the source each copy was made from. */
+	manifestPath: string;
+};
+
+export const publicDataTree = (root: string): PrecompressedTree => ({
+	directory: join(root, "public/data"),
+	patterns: SERVED_BY_NGINX,
+	manifestPath: join(root, "data/build/precompressed-public-data.json"),
+});
+
+const servedFiles = async ({ directory, patterns }: PrecompressedTree) =>
+	(await readdir(directory, { recursive: true }))
 		.map((path) => path.replaceAll("\\", "/"))
-		.filter((path) => SERVED_BY_NGINX.some((pattern) => pattern.test(path)))
+		.filter((path) => patterns.some((pattern) => pattern.test(path)))
 		.sort();
 
 const readManifest = async (path: string): Promise<Manifest> => {
@@ -83,15 +97,11 @@ const forEachLimited = async <T,>(
 	await Promise.all(Array.from({ length: limit }, worker));
 };
 
-export async function precompressPublicData(root = resolve(".")) {
-	const publicData = join(root, "public/data");
-	const manifestPath = join(
-		root,
-		"data/build/precompressed-public-data.json",
-	);
+export async function precompressTree(tree: PrecompressedTree) {
+	const { directory: publicData, manifestPath } = tree;
 	const previous = await readManifest(manifestPath);
 	const manifest: Manifest = {};
-	const files = await servedFiles(publicData);
+	const files = await servedFiles(tree);
 	let written = 0;
 
 	await forEachLimited(files, availableParallelism(), async (path) => {
@@ -143,10 +153,19 @@ export async function precompressPublicData(root = resolve(".")) {
 		manifestPath,
 		Buffer.from(`${JSON.stringify(manifest, null, "\t")}\n`),
 	);
+	return {
+		written,
+		unchanged: Object.keys(manifest).length - written,
+		removed,
+	};
+}
+
+export async function precompressPublicData(root = resolve(".")) {
+	const { written, unchanged, removed } = await precompressTree(
+		publicDataTree(root),
+	);
 	console.log(
-		`Precompressed public data: ${written} written, ${
-			Object.keys(manifest).length - written
-		} unchanged, ${removed} stale copies removed.`,
+		`Precompressed public data: ${written} written, ${unchanged} unchanged, ${removed} stale copies removed.`,
 	);
 }
 
@@ -154,11 +173,11 @@ export async function precompressPublicData(root = resolve(".")) {
  * Checks every served file over the size threshold has both copies and that
  * each decompresses to exactly its source. Returns the problems found.
  */
-export async function checkPrecompressedPublicData(root = resolve(".")) {
-	const publicData = join(root, "public/data");
+export async function checkPrecompressedTree(tree: PrecompressedTree) {
+	const publicData = tree.directory;
 	const problems: string[] = [];
 	await forEachLimited(
-		await servedFiles(publicData),
+		await servedFiles(tree),
 		availableParallelism(),
 		async (path) => {
 			const source = join(publicData, path);
@@ -185,6 +204,9 @@ export async function checkPrecompressedPublicData(root = resolve(".")) {
 	);
 	return problems.sort();
 }
+
+export const checkPrecompressedPublicData = (root = resolve(".")) =>
+	checkPrecompressedTree(publicDataTree(root));
 
 if (
 	process.argv[1] &&
