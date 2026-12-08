@@ -1,6 +1,9 @@
 import { mkdir, readFile, rename, writeFile } from "fs/promises";
 import { dirname, join } from "path";
-import { encodeCompactPayload } from "@uk-data-atlas/catalogue/compactPayload";
+import {
+	encodeCompactPayload,
+	encodeDataColumns,
+} from "@uk-data-atlas/catalogue/compactPayload";
 import { Gazetteer } from "@uk-data-atlas/places";
 import type { GazetteerCore } from "@uk-data-atlas/datasets";
 import {
@@ -579,7 +582,10 @@ export async function writeDatasetRegionChunks({
 				};
 			}
 
-			const json = JSON.stringify(chunk);
+			// Columns are chosen per chunk, after slicing, as they only describe
+			// the records a chunk holds. The browser expands each chunk before
+			// merging them.
+			const json = JSON.stringify(encodeDataColumns(chunk));
 			const relative = join(file, `${region}.json`);
 			await writeAtomically(join(outDir, relative), json);
 		}
