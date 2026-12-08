@@ -128,7 +128,7 @@ export function requireAtlasCache(
 ): string {
 	const path = atlasCachePath(root);
 	const candidates = [atlasCachePartPath(root, component), path].filter(
-		(candidate) => existsSync(candidate),
+		(candidate) => existsSync(/* turbopackIgnore: true */ candidate),
 	);
 	let failure: unknown = new Error("No atlas cache file");
 	for (const candidate of candidates) {

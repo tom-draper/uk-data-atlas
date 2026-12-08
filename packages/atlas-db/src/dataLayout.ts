@@ -12,11 +12,18 @@ export const apiRootOf = (repositoryRoot: string) =>
 
 /** The directory the build writes its generated artifacts to. */
 export const artifactDirectory = (repositoryRoot: string) =>
-	join(buildDirectory(repositoryRoot), "artifacts");
+	join(
+		/* turbopackIgnore: true */ buildDirectory(repositoryRoot),
+		"artifacts",
+	);
 
-/** The shared release the pipeline builds under `data/build`. */
+/**
+ * The shared release the pipeline builds under `data/build`. The servers read
+ * it from disk at run time, so Turbopack is told not to trace it into the
+ * Next.js output, where it would match every file in the build tree.
+ */
 export const buildDirectory = (repositoryRoot: string) =>
-	join(repositoryRoot, "data", "build");
+	join(/* turbopackIgnore: true */ repositoryRoot, "data", "build");
 
 export const compiledObservationDirectory = (repositoryRoot: string) =>
 	join(buildDirectory(repositoryRoot), "compiled-observations");
