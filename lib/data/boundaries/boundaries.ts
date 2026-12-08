@@ -1,4 +1,5 @@
 import { BoundaryGeojson } from "@lib/types";
+import { PayloadCache } from "@/lib/workers/payloadCache";
 import type { BoundaryYear } from "./catalog";
 
 export { BOUNDARY_CATALOG } from "./catalog";
@@ -10,8 +11,13 @@ export type WardYear = BoundaryYear<"ward">;
 export type ConstituencyYear = BoundaryYear<"constituency">;
 export type LocalAuthorityYear = BoundaryYear<"localAuthority">;
 
-/** Properties sidecars, held for every vintage: they are small and all needed. */
-const PROPERTIES_CACHE = new Map<string, BoundaryGeojson>();
+/**
+ * Budget for parsed properties sidecars, as JSON text. Charts read every
+ * vintage of a geography at once, so this holds the two largest groups, LSOA
+ * and ward at about 12 MB each, while visiting many geographies stays bounded.
+ */
+const PROPERTIES_CACHE_BUDGET = 24 * 1024 * 1024;
+const PROPERTIES_CACHE = new PayloadCache(PROPERTIES_CACHE_BUDGET);
 const PROPERTIES_PENDING = new Map<string, Promise<BoundaryGeojson>>();
 
 type PropertiesFile = { features: Record<string, unknown>[] };
@@ -52,7 +58,7 @@ const decodeProperties = (json: unknown): BoundaryGeojson => {
 export function fetchBoundaryProperties(
 	path: string,
 ): Promise<BoundaryGeojson> {
-	const cached = PROPERTIES_CACHE.get(path);
+	const cached = PROPERTIES_CACHE.get(path) as BoundaryGeojson | undefined;
 	if (cached) return Promise.resolve(cached);
 	const pending = PROPERTIES_PENDING.get(path);
 	if (pending) return pending;
@@ -64,10 +70,14 @@ export function fetchBoundaryProperties(
 					`Failed to fetch ${path}: ${response.status} ${response.statusText}`,
 				);
 			}
-			return decodeProperties(await response.json());
+			const text = await response.text();
+			return {
+				data: decodeProperties(JSON.parse(text)),
+				size: text.length,
+			};
 		})
-		.then((data) => {
-			PROPERTIES_CACHE.set(path, data);
+		.then(({ data, size }) => {
+			PROPERTIES_CACHE.set(path, data, size);
 			PROPERTIES_PENDING.delete(path);
 			return data;
 		});
