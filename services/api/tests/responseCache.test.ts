@@ -32,6 +32,17 @@ test("returns what it was given and counts hits and misses", () => {
 	);
 });
 
+test("keeps a buffer body in memory of its own, not the slab it was cut from", () => {
+	const cache = new ResponseCache(1_000_000);
+	const slab = Buffer.alloc(64 * 1024, 1);
+	const view = slab.subarray(100, 200);
+	const kept = cache.set("/view", answer(view));
+	assert.ok(kept && Buffer.isBuffer(kept.body));
+	assert.equal(kept.body.buffer.byteLength, 100);
+	assert.deepEqual(kept.body, view);
+	assert.equal(cache.get("/view"), kept);
+});
+
 test("forgets the least recently used answer first when it is full", () => {
 	// Each entry costs its body, its key and a fixed overhead.
 	const cache = new ResponseCache(3 * (1024 + 3 + 2));
