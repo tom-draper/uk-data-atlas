@@ -117,12 +117,16 @@ metrics. Allow more than 1.5 seconds for scraping. See the
 [metrics reference](README.md#endpoints) for collection deadlines and PromQL
 aggregation examples.
 
-A startup-only run on 2026-10-12 used about 266 MB RSS per process before requests,
-down from about 789 MB in the same checkout before lazy loading. These are single
-measurements, not a loaded-instance sizing guarantee. Spatial warmup and first
-requests allocate more memory. Start with a 2 GB instance for two workers, then
-measure a representative mix of postcode, search, value and geometry requests
-before reducing the instance size. `ATLAS_GEOMETRY_CACHE_RELEASES` and
+A run on 2026-12-08 used about 780 MB RSS per worker after startup. Under
+90 seconds of mixed postcode, data, export, location and geometry requests, an
+uncapped worker peaked at about 1.8 GB RSS while its live heap stayed under
+750 MB: V8 grows the heap with garbage when nothing limits it. With
+`--max-old-space-size=768` each worker peaked at about 1.1 GB with unchanged
+latency. These are single measurements on macOS, not a sizing guarantee. The
+systemd unit sets that cap through `NODE_OPTIONS` and bounds the service with
+`MemoryHigh` and `MemoryMax`, so two workers fit a 4 GB host beside the web
+service. Set `ATLAS_WORKERS=1` to halve the footprint at the cost of one slow
+request blocking the rest. `ATLAS_GEOMETRY_CACHE_RELEASES` and
 `ATLAS_RESPONSE_CACHE_MB` bound the geometry and response caches.
 
 Run `pnpm --dir services/api profile:startup` to collect stage timings and a heap
