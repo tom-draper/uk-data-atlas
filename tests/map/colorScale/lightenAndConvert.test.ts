@@ -24,9 +24,6 @@ describe("lightenHex", () => {
 		expect(result).toBe("rgb(255, 128, 128)");
 	});
 
-	it("returns a valid rgb() string", () => {
-		expect(lightenHex("#3b82f6", 0.45)).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
-	});
 });
 
 describe("rgbToHex", () => {

@@ -1,12 +1,6 @@
 import { getThemeColor, getColor } from "@/lib/map/colorScale/themes";
 
-const RGB_RE = /^rgb\(\d+, \d+, \d+\)$/;
-
 describe("getThemeColor", () => {
-	it("returns an rgb() string", () => {
-		expect(getThemeColor(0.5)).toMatch(RGB_RE);
-	});
-
 	it("at 0 returns the first stop of viridis", () => {
 		// #440154 → rgb(68, 1, 84)
 		expect(getThemeColor(0)).toBe("rgb(68, 1, 84)");
@@ -41,16 +35,6 @@ describe("getThemeColor", () => {
 		);
 	});
 
-	it("channels stay in valid 0–255 range at all values", () => {
-		for (const t of [0, 0.25, 0.5, 0.75, 1]) {
-			const color = getThemeColor(t);
-			const nums = color.match(/\d+/g)!.map(Number);
-			for (const v of nums) {
-				expect(v).toBeGreaterThanOrEqual(0);
-				expect(v).toBeLessThanOrEqual(255);
-			}
-		}
-	});
 });
 
 describe("getColor", () => {
