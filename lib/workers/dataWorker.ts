@@ -8,6 +8,7 @@ import {
 } from "@uk-data-atlas/catalogue/compactPayload";
 import { mergeDatasetPayloads } from "../data/mergeDatasetPayloads";
 import { BOUNDARY_TYPES } from "../data/boundaries/catalog";
+import { PayloadCache } from "./payloadCache";
 
 interface Req {
 	id: number;
@@ -23,12 +24,75 @@ interface CancelReq {
 
 const controllers = new Map<number, AbortController>();
 
-const fetchJson = async (url: string, signal?: AbortSignal) => {
+const isAbortError = (error: unknown) =>
+	error instanceof DOMException && error.name === "AbortError";
+
+/** About 32 MB of JSON text, so a few national payloads at most. */
+const PAYLOAD_CACHE_BUDGET = 32 * 1024 * 1024;
+const payloads = new PayloadCache(PAYLOAD_CACHE_BUDGET);
+
+/** A payload and the length of its JSON text. */
+const fetchJson = async (
+	url: string,
+	signal?: AbortSignal,
+): Promise<{ value: unknown; size: number }> => {
 	const response = await fetch(url, { signal });
 	if (!response.ok)
 		throw new Error(`${response.status} ${response.statusText}`);
-	return response.json();
+	const text = await response.text();
+	return { value: JSON.parse(text), size: text.length };
 };
+
+/** What a request's unfiltered payload depends on. */
+const payloadKey = (
+	url: string,
+	chunkUrls: readonly string[] | undefined,
+	filter: DatasetLocationFilter | undefined,
+) =>
+	chunkUrls && chunkUrls.length > 0
+		? `${chunkUrls.join(",")}|${JSON.stringify(filter?.payloadLayout ?? null)}`
+		: url;
+
+/** A request's payload before the location filter, fetched or remembered. */
+const loadPayload = async (
+	url: string,
+	chunkUrls: readonly string[] | undefined,
+	filter: DatasetLocationFilter | undefined,
+	signal: AbortSignal,
+): Promise<unknown> => {
+	const key = payloadKey(url, chunkUrls, filter);
+	const cached = payloads.get(key);
+	if (cached !== undefined) return cached;
+	let payload: unknown;
+	let size: number;
+	try {
+		if (chunkUrls && chunkUrls.length > 0) {
+			const chunks = await Promise.all(
+				chunkUrls.map((chunkUrl) => fetchJson(chunkUrl, signal)),
+			);
+			// A chunk's records are columns, expanded before the chunks'
+			// code-keyed maps are merged.
+			payload = mergeDatasetPayloads(
+				chunks.map((chunk) => decodeDataColumns(chunk.value)),
+				filter?.payloadLayout,
+			);
+			size = chunks.reduce((total, chunk) => total + chunk.size, 0);
+		} else {
+			({ value: payload, size } = await fetchJson(url, signal));
+		}
+	} catch (chunkError) {
+		if (isAbortError(chunkError)) throw chunkError;
+		if (!chunkUrls?.length) throw chunkError;
+		console.warn(
+			"[data] Region chunks unavailable; using the complete dataset:",
+			chunkError,
+		);
+		({ value: payload, size } = await fetchJson(url, signal));
+	}
+	payloads.set(key, payload, size);
+	return payload;
+};
+
 interface Res {
 	id: number;
 	data?: unknown;
@@ -72,9 +136,6 @@ const isWorkerRequest = (value: unknown): value is Req => {
 	);
 };
 
-const isAbortError = (error: unknown) =>
-	error instanceof DOMException && error.name === "AbortError";
-
 self.addEventListener("message", async (e: MessageEvent<unknown>) => {
 	if (isCancelRequest(e.data)) {
 		controllers.get(e.data.id)?.abort();
@@ -85,35 +146,12 @@ self.addEventListener("message", async (e: MessageEvent<unknown>) => {
 	const controller = new AbortController();
 	controllers.set(id, controller);
 	try {
-		let payload: unknown;
-		try {
-			payload =
-				chunkUrls && chunkUrls.length > 0
-					? mergeDatasetPayloads(
-							await Promise.all(
-								// A chunk's records are columns, expanded before
-								// the chunks' code-keyed maps are merged.
-								chunkUrls.map(async (chunkUrl) =>
-									decodeDataColumns(
-										await fetchJson(
-											chunkUrl,
-											controller.signal,
-										),
-									),
-								),
-							),
-							filter?.payloadLayout,
-						)
-					: await fetchJson(url, controller.signal);
-		} catch (chunkError) {
-			if (isAbortError(chunkError)) throw chunkError;
-			if (!chunkUrls?.length) throw chunkError;
-			console.warn(
-				"[data] Region chunks unavailable; using the complete dataset:",
-				chunkError,
-			);
-			payload = await fetchJson(url, controller.signal);
-		}
+		const payload = await loadPayload(
+			url,
+			chunkUrls,
+			filter,
+			controller.signal,
+		);
 		const data = decodeCompactPayload(
 			await filterDatasetPayloadForLocation(payload, filter),
 		);
