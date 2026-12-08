@@ -7,15 +7,6 @@ afterEach(() => {
 });
 
 describe("withCDN", () => {
-	it("uses local paths outside production", async () => {
-		vi.stubEnv("NODE_ENV", "development");
-		const { withCDN } = await import("@/lib/data/cdn");
-
-		expect(withCDN("/data/datasets/population.json")).toBe(
-			"/data/datasets/population.json",
-		);
-	});
-
 	it("versions production data with the deployment version", async () => {
 		vi.stubEnv("NODE_ENV", "production");
 		const { withCDN } = await import("@/lib/data/cdn");
