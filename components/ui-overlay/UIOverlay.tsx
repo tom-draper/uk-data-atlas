@@ -61,11 +61,16 @@ function getDesktopLayoutSnapshot() {
 	return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
 }
 
-function useIsDesktopLayout() {
+/**
+ * Whether the desktop panels fit, or null on the server and while hydrating,
+ * when the viewport is not yet known. Guessing there would draw one layout
+ * and swap to the other once the page hydrates.
+ */
+function useIsDesktopLayout(): boolean | null {
 	return useSyncExternalStore(
 		subscribeToDesktopLayout,
 		getDesktopLayoutSnapshot,
-		() => false,
+		() => null,
 	);
 }
 
@@ -191,7 +196,7 @@ export default function UIOverlay({
 		<PanelContext.Provider value={panelContextValue}>
 			<ExcludedCategoriesContext.Provider value={excludedCategories}>
 				<div className="fixed inset-0 z-50 size-full pointer-events-none">
-					{isDesktopLayout ? (
+					{isDesktopLayout === null ? null : isDesktopLayout ? (
 						<>
 							<div className="absolute left-0 flex h-full">
 								<ControlPanel
