@@ -1,6 +1,5 @@
 import { type PostcodeAreasArtifact, releaseKey } from "./postcodeAreas.ts";
 import type { PostcodeIndexArtifact } from "@uk-data-atlas/geography";
-import { sha256 } from "@uk-data-atlas/artifacts";
 
 import type {
 	PostcodeCounts,
@@ -12,40 +11,48 @@ export type {
 } from "@uk-data-atlas/geography";
 
 export const postcodeCountsMismatch = (
-	artifact: PostcodeCountsArtifact,
+	metadata: Omit<PostcodeCountsArtifact, "releases"> & {
+		releases: unknown;
+	},
+	computedHash: string,
 	postcodeIndex: PostcodeIndexArtifact,
 	postcodeAreas: PostcodeAreasArtifact,
 ): string | undefined => {
-	if (artifact.schemaVersion !== 1 || !Array.isArray(artifact.releases))
+	if (metadata.schemaVersion !== 1 || !Array.isArray(metadata.releases))
 		return "is malformed";
-	const { contentHash, ...body } = artifact;
-	if (sha256(JSON.stringify(body)) !== contentHash)
+	if (computedHash !== metadata.contentHash)
 		return "does not match its own content hash";
-	if (artifact.postcodeIndex !== postcodeIndex.contentHash)
+	if (metadata.postcodeIndex !== postcodeIndex.contentHash)
 		return "was not compiled from the current postcode index";
-	if (artifact.postcodeAreas !== postcodeAreas.contentHash)
+	if (metadata.postcodeAreas !== postcodeAreas.contentHash)
 		return "was not compiled from the current postcode area index";
 	return undefined;
 };
 
-/** Compact per-area counts derived from the postcode placements artifact. */
+/**
+ * Per-area counts derived from the postcode placements artifact. Counts are
+ * looked up one area at a time, so the full table stays on disk.
+ */
 export class PostcodeCountsIndex {
-	private readonly releases = new Map<
-		string,
-		Map<string, Omit<PostcodeCounts, "edition">>
-	>();
-
-	readonly artifact: PostcodeCountsArtifact;
+	private readonly releases: ReadonlySet<string>;
+	private readonly lookup: (
+		geography: string,
+		boundaryRelease: string,
+		code: string,
+	) => Omit<PostcodeCounts, "edition"> | undefined;
 	private readonly edition: string;
-	constructor(artifact: PostcodeCountsArtifact, edition: string) {
-		this.artifact = artifact;
-		this.edition = edition;
-
-		for (const release of artifact.releases)
-			this.releases.set(
+	constructor(
+		releases: Iterable<{ geography: string; boundaryRelease: string }>,
+		lookup: PostcodeCountsIndex["lookup"],
+		edition: string,
+	) {
+		this.releases = new Set(
+			Array.from(releases, (release) =>
 				releaseKey(release.geography, release.boundaryRelease),
-				new Map(Object.entries(release.areas)),
-			);
+			),
+		);
+		this.lookup = lookup;
+		this.edition = edition;
 	}
 
 	forArea(
@@ -53,10 +60,14 @@ export class PostcodeCountsIndex {
 		boundaryRelease: string,
 		code: string,
 	): PostcodeCounts | undefined {
-		const areas = this.releases.get(releaseKey(geography, boundaryRelease));
-		if (!areas) return undefined;
+		if (!this.releases.has(releaseKey(geography, boundaryRelease)))
+			return undefined;
 		return {
-			...(areas.get(code) ?? { live: 0, terminated: 0, largeUser: 0 }),
+			...(this.lookup(geography, boundaryRelease, code) ?? {
+				live: 0,
+				terminated: 0,
+				largeUser: 0,
+			}),
 			edition: this.edition,
 		};
 	}
