@@ -76,3 +76,21 @@ export type ConversionManifest = {
 	period: string | null;
 	notches: ScaleNotch[];
 };
+
+/**
+ * Every manifest of a dataset the build could work out, keyed by
+ * `manifestKey`, so the map reads one static file per dataset rather than
+ * asking the server to build each target's view to learn its state.
+ */
+export type ConversionManifests = {
+	dataset: string;
+	manifests: Record<string, Pick<ConversionManifest, "period" | "notches">>;
+};
+
+/** The key of a measure and year in `ConversionManifests`. */
+export const manifestKey = (measure: string, year: number | undefined) =>
+	`${measure}/${year ?? "latest"}`;
+
+/** The URL path the map reads a dataset's manifests from. */
+export const conversionManifestsUrl = (dataset: string) =>
+	`/data/conversion-manifests/${dataset}.json`;
