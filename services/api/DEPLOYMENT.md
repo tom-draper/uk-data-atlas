@@ -129,10 +129,14 @@ download on request then needed about 525 MB of live heap; it now needs about
 without running out of heap. A 25-minute soak of the same mix at 512 MB served
 about 5 million requests (p99 21 ms) with the response cache and all six
 geometry releases loaded; live heap stayed between 230 and 410 MB and worker RSS
-under 790 MB. The unit sets 640 to leave room for the observation, crosswalk and
-download caches, whose sizes the soak could not observe. These are single measurements on macOS, not a sizing
-guarantee. The systemd unit sets that cap through
-`NODE_OPTIONS` and bounds the service with `MemoryHigh` and `MemoryMax`, so two
+under 790 MB. `atlas_api_cache_bytes` reports the observation, crosswalk and
+download caches against their 64 MB budgets: a later five-minute run of that mix
+filled the observation cache to about 50 MB and downloads to 5 MB, and never read
+a crosswalk. The unit sets 640 so a full crosswalk cache still fits under the
+cap. Of a worker's RSS beyond its V8 heap, about 135 MB was native allocation,
+the response cache among it, and about 230 MB was Node's and the system's code,
+shared between processes. These are single measurements on macOS, not a sizing
+guarantee. The systemd unit sets that cap through `NODE_OPTIONS` and bounds the service with `MemoryHigh` and `MemoryMax`, so two
 workers fit a 4 GB host beside the web service. Set `ATLAS_WORKERS=1` to halve
 the footprint at the cost of one slow request blocking the rest.
 `ATLAS_GEOMETRY_CACHE_RELEASES` and `ATLAS_RESPONSE_CACHE_MB` bound the geometry
