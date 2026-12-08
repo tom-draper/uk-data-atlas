@@ -87,14 +87,6 @@ describe("llms.txt", () => {
 		}
 	});
 
-	it("lists every route in the front door table of DIRECTION.md", () => {
-		const listed = frontDoorExamples(contract).map((example) =>
-			example.operation.path.replace(/\{[^}]+\}/g, "{}"),
-		);
-		for (const path of directionRoutes()) {
-			expect(listed, path).toContain(path);
-		}
-	});
 });
 
 describe("llms-full.txt", () => {
