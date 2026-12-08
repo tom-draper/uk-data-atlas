@@ -3,7 +3,7 @@
 import {
 	AGE,
 	DATASET_DECLARATIONS,
-	DATASET_GUIDES,
+	datasetGuide,
 } from "@uk-data-atlas/datasets";
 import { formatCount } from "@/lib/utils/formatCount";
 import { locationCouncils } from "@/lib/areas/locationCouncils";
@@ -152,8 +152,7 @@ export function useNationPopulation(
 			target,
 		};
 	if (population.kind === "census") {
-		const guide =
-			DATASET_GUIDES[population.datasetId as keyof typeof DATASET_GUIDES];
+		const guide = datasetGuide(population.datasetId);
 		return {
 			nation,
 			status: "ready",

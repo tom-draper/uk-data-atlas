@@ -3,10 +3,7 @@ import { createContext, use, useSyncExternalStore } from "react";
 import { CHART_DATASET_DEFINITIONS, datasetSlug } from "@/lib/datasets";
 import { DEFAULT_CHART_KEYS } from "@/lib/datasets/chartSections";
 import { getChartDefinitions } from "@/lib/datasets/types";
-import {
-	getRegisteredDataset,
-	type DatasetTopic,
-} from "@uk-data-atlas/datasets";
+import { datasetGuide, type DatasetTopic } from "@uk-data-atlas/datasets";
 
 export type ChartKey = string;
 
@@ -23,9 +20,7 @@ export const CHART_CONFIG: ChartConfigEntry[] = [
 	...CHART_DATASET_DEFINITIONS.flatMap((definition) =>
 		getChartDefinitions(definition).map(({ topic, key, label }) => ({
 			topic,
-			related:
-				getRegisteredDataset(datasetSlug(definition.type))?.related ??
-				[],
+			related: datasetGuide(datasetSlug(definition.type))?.related ?? [],
 			key,
 			label,
 			source: definition.source.source,
