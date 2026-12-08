@@ -47,6 +47,12 @@ export type Router = {
 	step(hop: Hop, basis: ConversionBasis): Step;
 	/** Every route of at most `maxHops` hops, shortest first. */
 	routes(fromRelease: number, toRelease: number, maxHops?: number): Route[];
+	/**
+	 * The fewest hops any chain of crosswalks takes between the releases, or
+	 * undefined where none joins them. It ignores the rules a route keeps, so a
+	 * route may need more.
+	 */
+	fewestHops(fromRelease: number, toRelease: number): number | undefined;
 };
 
 const carries = (method: string) =>
@@ -191,5 +197,22 @@ export const createRouter = (database: DatabaseSync): Router => {
 		);
 	};
 
-	return { crosswalk, release, hop, step, routes };
+	const fewestHops = (fromRelease: number, toRelease: number) => {
+		const reached = new Set([fromRelease]);
+		let frontier = [fromRelease];
+		for (let hops = 0; frontier.length > 0; hops++) {
+			if (frontier.includes(toRelease)) return hops;
+			const next: number[] = [];
+			for (const at of frontier)
+				for (const edge of outgoing.get(at) ?? [])
+					if (!reached.has(edge.toRelease)) {
+						reached.add(edge.toRelease);
+						next.push(edge.toRelease);
+					}
+			frontier = next;
+		}
+		return undefined;
+	};
+
+	return { crosswalk, release, hop, step, routes, fewestHops };
 };
