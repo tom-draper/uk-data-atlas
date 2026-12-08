@@ -45,3 +45,4 @@ export * from "./transport/commuting/travel-to-work/source.ts";
 export * from "./economy/labour-market/unemployment/source.ts";
 export * from "./society/deprivation/wimd/source.ts";
 export * from "./helpers/parseCsv.ts";
+export * from "./declaration/nationCensus/details.ts";

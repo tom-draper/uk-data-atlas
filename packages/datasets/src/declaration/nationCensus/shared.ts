@@ -29,7 +29,13 @@ export const nationCensusUnit = (universe: string) => {
 	return "people";
 };
 
-export type StandaloneNationCensus = {
+export type NationCensusCategory =
+	| string
+	| readonly [source: string, label: string]
+	| readonly [suffix: string, source: string, label: string];
+
+/** A census table's metadata, light enough for the web bundle. */
+export type NationCensusTable = {
 	dataset: string;
 	nation: "scotland" | "northern-ireland";
 	table: string;
@@ -41,17 +47,24 @@ export type StandaloneNationCensus = {
 	topic: DatasetTopic;
 	universe: string;
 	districts?: true;
-	categories: readonly (
-		| string
-		| readonly [source: string, label: string]
-		| readonly [suffix: string, source: string, label: string]
-	)[];
+	/** The first category, the published total for the table's universe. */
+	total: NationCensusCategory;
+};
+
+/** A table's notes and the categories after its total, read only when building. */
+export type NationCensusDetail = {
+	notes: readonly string[];
+	categories: readonly NationCensusCategory[];
+};
+
+export type StandaloneNationCensus = Omit<NationCensusTable, "total"> & {
+	categories: readonly NationCensusCategory[];
 	notes: readonly string[];
 };
 
 /** The stable member code and publisher heading for a census category. */
 export const nationCensusCategory = (
-	category: StandaloneNationCensus["categories"][number],
+	category: NationCensusCategory,
 ): readonly [suffix: string, source: string, label: string] => {
 	if (typeof category !== "string" && category.length === 3) return category;
 	const [source, label] =
@@ -63,5 +76,7 @@ export const nationCensusCategory = (
 	return [suffix, source, label];
 };
 
-export const nationCensusTitle = (table: StandaloneNationCensus) =>
+export const nationCensusTitle = (
+	table: Pick<NationCensusTable, "nation" | "year" | "title">,
+) =>
 	`${table.nation === "scotland" ? "Scotland's Census" : "Northern Ireland Census"} ${table.year}: ${table.title}`;

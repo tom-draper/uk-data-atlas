@@ -110,13 +110,13 @@ const MOBILE_COVERAGE = {
 export const MEASURE_PREFERENCES: Readonly<Record<string, MeasurePreference>> =
 	{
 		...Object.fromEntries(
-			STANDALONE_NATION_CENSUS.map(({ dataset, categories }) => [
+			STANDALONE_NATION_CENSUS.map(({ dataset, total }) => [
 				dataset,
 				{
 					dimensions: {
 						[dataset]: breakdown(
 							"The first category is the published total for the table's universe.",
-							nationCensusCategory(categories[0]!)[0],
+							nationCensusCategory(total)[0],
 						),
 					},
 				},

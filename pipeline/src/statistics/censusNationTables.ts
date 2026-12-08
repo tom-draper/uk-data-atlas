@@ -3,12 +3,12 @@ import {
 	NORTHERN_IRELAND,
 	SDC,
 	NI_SDC,
-	STANDALONE_NATION_CENSUS,
 	nationCensusCategory,
 	nationCensusTitle,
 	nationCensusUnit,
 	type StandaloneNationCensus,
 } from "@uk-data-atlas/datasets";
+import { STANDALONE_NATION_CENSUS_DETAILED } from "@uk-data-atlas/datasets/build";
 import type { DatasetTopic, SourceName } from "@uk-data-atlas/datasets";
 import {
 	CENSUS_SMALL_AREA_TABLES,
@@ -372,7 +372,7 @@ export const CENSUS_NATION_TABLES: readonly CensusNationTable[] = [
 			"NISRA applies statistical disclosure control to the 2021 census tables.",
 		],
 	},
-	...STANDALONE_NATION_CENSUS.map(standalone),
+	...STANDALONE_NATION_CENSUS_DETAILED.map(standalone),
 	{
 		...NORTHERN_IRELAND,
 		dataset: "census-2021-ni-e15",
