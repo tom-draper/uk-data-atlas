@@ -12,6 +12,7 @@ export const terrainProductMetadata = {
 		},
 	],
 	operationId: "getTerrainProduct",
+	"x-stability": "experimental",
 	tags: ["Terrain"],
 	summary: "Get one terrain product definition",
 	"x-likely-refusal": {

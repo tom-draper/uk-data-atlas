@@ -30,6 +30,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
 	{
 		date: "2026-12-09",
+		title: "Experimental operations",
+		changes: [
+			"An operation marked `x-stability: experimental` is outside the v1 promise: it may change or be withdrawn in any release, without deprecation. Its reference page says so. Every other operation stays stable, and a stable operation will never be made experimental after launch.",
+			"`GET /v1/areas/{geography}/{code}/similar` and the terrain operations (`GET /v1/terrain`, `GET /v1/terrain/{terrain-id}`, `GET /v1/terrain/elevation/point`) are now experimental. Their requests and responses are unchanged.",
+		],
+		surface: "c034b0d25cc4",
+	},
+	{
+		date: "2026-12-09",
 		title: "A measure on each boundary release",
 		changes: [
 			"`GET /v1/data/{measure-id}/releases` lists every standard boundary release that holds converted series for a measure, and how the measure stands on each. With `on`, it returns every area's value on that release in one period, so a map can be drawn on boundaries the measure was never published on.",

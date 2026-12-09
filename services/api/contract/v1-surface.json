@@ -2730,6 +2730,7 @@
 		},
 		"GET /terrain": {
 			"operationId": "getTerrainCatalogue",
+			"experimental": true,
 			"parameters": {},
 			"responses": {
 				"200 application/json": [
@@ -2797,6 +2798,7 @@
 		},
 		"GET /terrain/{terrain-id}": {
 			"operationId": "getTerrainProduct",
+			"experimental": true,
 			"parameters": {
 				"path:terrain-id": {
 					"required": true
@@ -2923,6 +2925,7 @@
 		},
 		"GET /terrain/elevation/point": {
 			"operationId": "getTerrainElevationPoint",
+			"experimental": true,
 			"parameters": {
 				"query:x": {
 					"required": true
@@ -14493,6 +14496,7 @@
 		},
 		"GET /areas/{geography}/{code}/similar": {
 			"operationId": "findSimilarAreas",
+			"experimental": true,
 			"parameters": {
 				"path:geography": {
 					"required": true

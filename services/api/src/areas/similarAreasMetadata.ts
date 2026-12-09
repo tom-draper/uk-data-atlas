@@ -1,5 +1,6 @@
 export const similarAreasMetadata = {
 	operationId: "findSimilarAreas",
+	"x-stability": "experimental",
 	tags: ["Trend"],
 	summary: "Find areas most similar across selected measures",
 	description:

@@ -1,5 +1,6 @@
 export const terrainMetadata = {
 	operationId: "getTerrainCatalogue",
+	"x-stability": "experimental",
 	tags: ["Terrain"],
 	summary: "Discover terrain product families and their availability",
 	description:
