@@ -29,6 +29,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2026-12-09",
+		title: "A measure on each boundary release",
+		changes: [
+			"`GET /v1/data/{measure-id}/releases` lists every standard boundary release that holds converted series for a measure, and how the measure stands on each. With `on`, it returns every area's value on that release in one period, so a map can be drawn on boundaries the measure was never published on.",
+			"Problem responses no longer document a `measure` property. It described retired measure ids, which have answered a plain `not_found` since 2026-11-03, so no request that worked before answers differently.",
+		],
+		surface: "8540de829788",
+	},
+	{
 		date: "2026-11-24",
 		title: "Bounds on converted series values",
 		breaking: true,
