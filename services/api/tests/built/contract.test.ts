@@ -962,7 +962,7 @@ test("keeps the resolution contract's exceptions the only ones", () => {
 	);
 	assert.match(
 		readFileSync(
-			resolve(apiRoot, "src", "aggregationPartition.ts"),
+			resolve(apiRoot, "src", "aggregation", "aggregationPartition.ts"),
 			"utf8",
 		),
 		/resolveObservations/,
