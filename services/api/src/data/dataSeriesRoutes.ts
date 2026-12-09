@@ -18,7 +18,7 @@ import {
 	publishedPartitions,
 	statedDefaults,
 } from "./dataDefaults";
-import { selectSourcePartition } from "./sourcePartition";
+import { selectSourcePartition, vintageHolding } from "./sourcePartition";
 import { releaseSeriesResponse } from "./releaseSeries.ts";
 import { sourceSeriesProvenance } from "./sourceExactProvenance.ts";
 import type { RouteRequestFor } from "../runtime/index.ts";
@@ -29,37 +29,6 @@ import {
 	problem,
 	type ApiResponse,
 } from "../runtime/index.ts";
-
-/**
- * The newest code vintage that holds the area, when it is not the newest one
- * the measure is published in on that geography.
- */
-const vintageHolding = (
-	measure: Measure,
-	geography: string,
-	datasetId: string | null,
-	holds: (source: MeasureSource) => boolean,
-): string | undefined => {
-	const sources = measure.sources.filter(
-		(source) =>
-			source.sourceGeography.type === geography &&
-			(datasetId === null || source.datasetId === datasetId),
-	);
-	const years = [
-		...new Set(
-			sources.map((source) => source.sourceGeography.boundaryYear),
-		),
-	].sort((left, right) => right - left);
-	if (years.length < 2) return undefined;
-	const year = years.find((candidate) =>
-		sources.some(
-			(source) =>
-				source.sourceGeography.boundaryYear === candidate &&
-				holds(source),
-		),
-	);
-	return year === undefined || year === years[0] ? undefined : String(year);
-};
 
 /** One area's source-exact, or explicitly reviewed derived, values over time. */
 export const handleDataSeriesRoutes = ({
