@@ -14510,6 +14510,9 @@
 				"query:period": {
 					"required": true
 				},
+				"query:codeYear": {
+					"required": false
+				},
 				"query:limit": {
 					"required": false,
 					"minimum": 1,

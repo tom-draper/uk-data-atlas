@@ -30,6 +30,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
 	{
 		date: "2026-12-09",
+		title: "A boundary year for similar areas",
+		changes: [
+			"`GET /v1/areas/{geography}/{code}/similar` takes `codeYear` to read every selected measure on one boundary year. Without it each measure is read on its default partition, as before. When those defaults disagree, the refusal now names each measure's year and points to `codeYear`.",
+		],
+		surface: "461aed8b80ef",
+	},
+	{
+		date: "2026-12-09",
 		title: "Experimental operations",
 		changes: [
 			"An operation marked `x-stability: experimental` is outside the v1 promise: it may change or be withdrawn in any release, without deprecation. Its reference page says so. Every other operation stays stable, and a stable operation will never be made experimental after launch.",

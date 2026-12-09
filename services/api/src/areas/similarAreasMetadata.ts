@@ -4,7 +4,7 @@ export const similarAreasMetadata = {
 	tags: ["Trend"],
 	summary: "Find areas most similar across selected measures",
 	description:
-		"Loads each selected measure's source-exact partition for the requested geography and period. All partitions must use the same boundary year. `zscore-euclidean` standardises every measure by its all-area mean and population standard deviation before calculating Euclidean distance. `rank-euclidean` uses average ranks, which is less sensitive to skewed values. Areas missing any selected value are excluded. The dropped count covers areas present in at least one selected partition.",
+		"Loads each selected measure's source-exact partition for the requested geography and period. All partitions must use the same boundary year, which `codeYear` pins. `zscore-euclidean` standardises every measure by its all-area mean and population standard deviation before calculating Euclidean distance. `rank-euclidean` uses average ranks, which is less sensitive to skewed values. Areas missing any selected value are excluded. The dropped count covers areas present in at least one selected partition.",
 	parameters: [
 		{
 			name: "geography",
@@ -34,6 +34,13 @@ export const similarAreasMetadata = {
 			required: true,
 			schema: { type: "string" },
 			description: "A period served by every selected measure.",
+		},
+		{
+			name: "codeYear",
+			in: "query",
+			schema: { type: "string", pattern: "^\\d{4}$" },
+			description:
+				"The boundary year every selected measure is read on. Omit to read each on its default partition, which must then share one year.",
 		},
 		{
 			name: "limit",

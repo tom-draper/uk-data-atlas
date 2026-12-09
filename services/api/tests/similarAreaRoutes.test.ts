@@ -188,6 +188,10 @@ test("refuses partitions with different boundary years", () => {
 		similarObservations,
 	);
 	assert.equal(response.status, 422);
+	assert.match(
+		String((response.body as { detail?: string }).detail),
+		/Give codeYear/,
+	);
 });
 
 test("refuses a measure that is not served for the requested period", () => {
@@ -205,6 +209,38 @@ test("caps the number of requested measures", () => {
 			{ length: 11 },
 			() => "population",
 		).join(",")}&period=2024`,
+		similarCatalog,
+		similarObservations,
+	);
+	assert.equal(response.status, 400);
+});
+
+test("reads every measure on the boundary year codeYear pins", () => {
+	const pinned = routeWithCatalog(
+		`${request}&codeYear=${sourceGeography.boundaryYear}`,
+		similarCatalog,
+		similarObservations,
+	);
+	assert.equal(pinned.status, 200);
+	assert.deepEqual(
+		pinned.body,
+		routeWithCatalog(request, similarCatalog, similarObservations).body,
+	);
+	const unpublished = routeWithCatalog(
+		`${request}&codeYear=${sourceGeography.boundaryYear - 1}`,
+		similarCatalog,
+		similarObservations,
+	);
+	assert.equal(unpublished.status, 400, JSON.stringify(unpublished.body));
+	assert.match(
+		String((unpublished.body as { detail?: string }).detail),
+		new RegExp(`no source on localAuthority ${sourceGeography.boundaryYear - 1}`),
+	);
+});
+
+test("refuses a codeYear that is not a four-digit year", () => {
+	const response = routeWithCatalog(
+		`${request}&codeYear=20x4`,
 		similarCatalog,
 		similarObservations,
 	);

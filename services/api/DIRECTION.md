@@ -453,9 +453,9 @@ cost:
 - API keys, quotas and usage tiers. These only matter once usage grows past
   early access.
 - Similar areas: "which councils are most like Wigan?" across chosen measures.
-  Built as `GET /areas/{geography}/{code}/similar` and marked experimental. To
-  promote it, add `release` (or `date`) so the comparison is pinned, then drop
-  the marker.
+  Built as `GET /areas/{geography}/{code}/similar` and marked experimental.
+  `codeYear` pins the boundary year every measure is read on. Promote it once
+  a client relies on it.
 - Address and UPRN lookup.
 
 ### Parked
