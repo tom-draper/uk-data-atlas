@@ -6,6 +6,7 @@ import { GEOGRAPHY_KINDS, type GeographyKind } from "./geographyKinds.ts";
  */
 const GEOGRAPHY_ALIASES: Readonly<Record<string, GeographyKind>> = {
 	ca: "combinedAuthority",
+	ccty: "ceremonialCounty",
 	csp: "communitySafetyPartnership",
 	ctyua: "countyAndUnitaryAuthority",
 	ced: "countyElectoralDivision",

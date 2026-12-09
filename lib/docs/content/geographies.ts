@@ -55,6 +55,13 @@ export const GEOGRAPHIES: Record<string, GeographyContent> = {
 		group: "administrative",
 		intro: "Local authority districts, the councils that run local services, such as Leeds, Cornwall or Glasgow City. They're the most common geography for official statistics, and most data in the Atlas is published on them.",
 	},
+	ceremonialCounty: {
+		slug: "ceremonial-counties",
+		title: "Ceremonial counties",
+		singular: "Ceremonial county",
+		group: "administrative",
+		intro: "The counties most people mean by a county, such as Greater Manchester, Kent or Dyfed: the ceremonial counties of England and preserved counties of Wales. They have no council or GSS code of their own, so the Atlas builds them from the local authority districts within them.",
+	},
 	combinedAuthority: {
 		slug: "combined-authorities",
 		title: "Combined authorities",

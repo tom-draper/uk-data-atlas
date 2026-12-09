@@ -75,6 +75,7 @@ export const BOUNDARY_CAPABILITIES = {
 	communitySafetyPartnership: COUNTRY_PREFIX_ONLY,
 	policeForceArea: COUNTRY_PREFIX_ONLY,
 	combinedAuthority: COUNTRY_PREFIX_ONLY,
+	ceremonialCounty: COUNTRY_PREFIX_ONLY,
 	itl1: {
 		countryPrefixFilter: true,
 		locationScope: { kind: "itl-membership" },

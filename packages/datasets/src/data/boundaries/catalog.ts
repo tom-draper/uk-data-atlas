@@ -837,6 +837,19 @@ const CATALOG = {
 			},
 		],
 	},
+	ceremonialCounty: {
+		releases: [
+			{
+				id: "2025-12-ew-bgc",
+				year: 2025,
+				month: 12,
+				extent: "ew",
+				codeKey: "CCTY25CD",
+				nameKey: "CCTY25NM",
+				asset: asset("ceremonial-county", "2025-12-ew-bgc"),
+			},
+		],
+	},
 	itl1: {
 		releases: [
 			{

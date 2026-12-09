@@ -333,6 +333,11 @@ interface PoliceForceAreaProperties2023 {
 	PFA23NM: string;
 }
 
+interface CeremonialCountyProperties2025 {
+	CCTY25CD: string;
+	CCTY25NM: string;
+}
+
 interface CombinedAuthorityProperties2025 {
 	CAUTH25CD: string;
 	CAUTH25NM: string;
@@ -582,6 +587,7 @@ export type YearToProperties = {
 	communitySafetyPartnership_2023: CommunitySafetyPartnershipProperties2023;
 	policeForceArea_2023: PoliceForceAreaProperties2023;
 	combinedAuthority_2025: CombinedAuthorityProperties2025;
+	ceremonialCounty_2025: CeremonialCountyProperties2025;
 	itl1_2021: Itl1Properties2021;
 	itl2_2021: Itl2Properties2021;
 	itl3_2021: Itl3Properties2021;
