@@ -128,6 +128,7 @@ SELECT m.slug AS measure, tr.geography, tr.release, cs.reason,
     WHEN 'no-values' THEN 'Every value would be an apportioned split, and splitting this measure is refused.'
     WHEN 'missing-component' THEN 'A ratio lacks its numerator, denominator or weight on this release.'
     WHEN 'better-route' THEN 'Every value it would give came from a better source.'
+    WHEN 'residual' THEN 'The few areas left over from a larger release of the measure that cannot reach this one.'
     ELSE 'Already published on this release for every period it holds.'
   END AS explanation,
   d.slug AS dataset, sr.geography AS source_geography, sr.release AS source_release,

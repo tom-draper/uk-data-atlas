@@ -130,7 +130,7 @@ test("conversion skips have valid reasons and published skips have a publisher o
 		count(
 			database,
 			`SELECT count(*) n FROM conversion_skip
-			WHERE reason NOT IN ('refused-measure','no-route','published-on-target','missing-component','no-values','better-route')
+			WHERE reason NOT IN ('refused-measure','no-route','published-on-target','missing-component','no-values','better-route','residual')
 				OR series < 1`,
 		),
 		0,
