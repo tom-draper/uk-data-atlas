@@ -27,6 +27,27 @@ export type GeometryTier = keyof typeof GEOMETRY_TIERS;
 export const isGeometryTier = (value: string): value is GeometryTier =>
 	Object.prototype.hasOwnProperty.call(GEOMETRY_TIERS, value);
 
+/**
+ * Tiers drawn only into map tiles, never published as downloads or offered to
+ * the API. At zooms 6 and 7 a screen pixel covers 370 to 730 metres, so the
+ * `medium` tier carries detail no pixel can show, while `low` visibly cuts
+ * corners. A tier between them keeps those tiles small without either cost.
+ */
+export const TILE_ONLY_TIERS = {
+	"medium-low": 300,
+} as const;
+
+export type TileTier = GeometryTier | keyof typeof TILE_ONLY_TIERS;
+
+/** Every tier a tile can be drawn from, with its tolerance in metres. */
+export const TILE_TIERS: Readonly<Record<TileTier, number>> = {
+	...GEOMETRY_TIERS,
+	...TILE_ONLY_TIERS,
+};
+
+export const isTileTier = (value: string): value is TileTier =>
+	Object.prototype.hasOwnProperty.call(TILE_TIERS, value);
+
 export type SimplifyResult = {
 	geometry: GeoJsonGeometry;
 	tier: GeometryTier;

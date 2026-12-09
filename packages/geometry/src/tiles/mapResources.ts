@@ -1,4 +1,4 @@
-import type { GeometryTier } from "./simplifyGeometry";
+import type { GeometryTier, TileTier } from "./simplifyGeometry";
 import type { TileBox } from "./tileGrid";
 import type { TOPOLOGY_METHOD } from "./topologyTiers";
 
@@ -23,7 +23,8 @@ export type MapResourceDescriptor = {
 		zooms: Array<{
 			minZoom: number;
 			maxZoom: number;
-			tier: GeometryTier;
+			/** Zooms 6 and 7 use a tiles-only tier that has no download. */
+			tier: TileTier;
 			toleranceM: number;
 		}>;
 		tileCount: number;
@@ -31,7 +32,7 @@ export type MapResourceDescriptor = {
 		contentHash: string;
 	};
 	tiers: Array<{
-		tier: GeometryTier;
+		tier: TileTier;
 		toleranceM: number;
 		coordinates: number;
 		refinedArcs: number;

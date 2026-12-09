@@ -1,5 +1,5 @@
 import { buildArchive, type ArchiveTile, type Gzip } from "./pmtiles.ts";
-import type { GeometryTier } from "./simplifyGeometry.ts";
+import type { TileTier } from "./simplifyGeometry.ts";
 import { tileBounds, tilesCovering, type TileBox } from "./tileGrid.ts";
 import {
 	boundsOf,
@@ -23,7 +23,7 @@ export type ArchiveOptions = {
 
 /** Write the archive of tiles for one release's shared-arc tiers. */
 export function compileArchive(
-	areasForTier: (tier: GeometryTier) => Map<string, GeoJsonGeometry>,
+	areasForTier: (tier: TileTier) => Map<string, GeoJsonGeometry>,
 	ids: Map<string, number>,
 	options: ArchiveOptions,
 ) {

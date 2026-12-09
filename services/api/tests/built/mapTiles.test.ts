@@ -9,7 +9,11 @@ import {
 import { readGeometrySourceLookup } from "@uk-data-atlas/geometry";
 import { simplifyGeometry } from "@uk-data-atlas/geometry/tiles";
 import { decomposeArcs } from "@uk-data-atlas/geometry/tiles";
-import { compileTiers } from "@uk-data-atlas/geometry/tiles";
+import {
+	compileTiers,
+	isTileTier,
+	TILE_TIERS,
+} from "@uk-data-atlas/geometry/tiles";
 import {
 	tileBounds,
 	tilesCovering,
@@ -60,7 +64,10 @@ const release = (() => {
 })();
 
 const topology = decomposeArcs(release);
-const tiers = compileTiers(topology);
+const tiers = compileTiers(
+	topology,
+	Object.keys(TILE_TIERS).filter(isTileTier),
+);
 
 const mapFeatures = (areas: Map<string, GeoJsonGeometry>): MapFeature[] =>
 	[...areas].map(([code, geometry], index) => ({
@@ -182,7 +189,7 @@ test("publishes a tier for every zoom it claims to cover", () => {
 		assert.ok(tierForZoom(zoom), `zoom ${zoom} has no tier`);
 	assert.throws(() => tierForZoom(MAX_ZOOM + 1));
 	// Coarser zooms must not ask for finer geometry than finer zooms do.
-	const order = ["low", "medium", "high", "full"];
+	const order = ["low", "medium-low", "medium", "high", "full"];
 	const used = ZOOM_TIERS.map((band) => order.indexOf(band.tier));
 	assert.deepEqual(
 		[...used].sort((a, b) => a - b),

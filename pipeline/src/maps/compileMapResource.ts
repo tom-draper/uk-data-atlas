@@ -4,7 +4,7 @@ import { buildGeoParquet } from "@uk-data-atlas/geometry/tiles/node";
 import { compileTileset, LAYER_NAME } from "@uk-data-atlas/geometry/tiles";
 import { MAX_ZOOM, MIN_ZOOM } from "@uk-data-atlas/geometry/tiles";
 import { TOPOLOGY_METHOD } from "@uk-data-atlas/geometry/tiles";
-import type { TierGeometry } from "@uk-data-atlas/geometry/tiles";
+import type { GeometryTier, TierGeometry } from "@uk-data-atlas/geometry/tiles";
 import { releaseKey } from "@uk-data-atlas/geography";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import { NON_COVERAGE_RELEASES } from "../geographies/nonCoverageReleases.ts";
@@ -77,7 +77,7 @@ export const compileMapResource = (
 	const id = releaseKey(geography, boundaryRelease);
 	const features: MapResourceDescriptor["features"] = [];
 	const compileDownloads = (
-		compiled: TierGeometry,
+		compiled: TierGeometry<GeometryTier>,
 		numbered: Map<string, number>,
 	) => {
 		const { tier } = compiled;
