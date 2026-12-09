@@ -74,6 +74,14 @@ export type PlanSkipReason =
 	/** No chain of crosswalks carries the source's release to the target. */
 	| "no-route"
 	/**
+	 * The series hold only the few areas left over from a release of the same
+	 * measure many times larger, which has no route to the target (the codes
+	 * a dataset publishes on an older release because the current one lacks
+	 * them). Converted alone they would cover a sliver of the target, which
+	 * reads as a measure with most of its areas missing.
+	 */
+	| "residual"
+	/**
 	 * Every value of the series, converted, was already held for its target
 	 * area and period by a source ranked above it (see `betterRoute.ts`). The
 	 * planner cannot know this, since it needs the quality of the converted
@@ -111,6 +119,40 @@ export const publishedGroups = (database: DatabaseSync): PublishedGroup[] =>
 			ORDER BY d.slug, m.slug, s.release_id`,
 		)
 		.all() as PublishedGroup[];
+
+/**
+ * A residual is at most this share of the areas of the larger release it is
+ * left over from, in every period it holds.
+ */
+const RESIDUAL_SHARE = 1 / 20;
+
+/** The most areas a group's series hold in each period it has. */
+const publishedAreas = (
+	database: DatabaseSync,
+	group: PublishedGroup,
+): Map<number, number> =>
+	new Map(
+		(
+			database
+				.prepare(
+					`SELECT period, max(areas) AS areas FROM (
+						SELECT o.period_id AS period, count(*) AS areas
+						FROM observation o
+						WHERE o.series_id IN (
+							SELECT s.id FROM series s
+							JOIN dataset d ON d.id = s.dataset_id
+							JOIN measure m ON m.id = s.measure_id
+							WHERE s.method = 'published' AND d.slug = ?
+								AND m.slug = ? AND s.release_id = ?)
+						GROUP BY o.series_id, o.period_id)
+					GROUP BY period`,
+				)
+				.all(group.dataset, group.measure, group.releaseId) as {
+				period: number;
+				areas: number;
+			}[]
+		).map((row) => [row.period, row.areas]),
+	);
 
 /**
  * The best route of those found: the fewest hops through a best-fit
@@ -192,8 +234,54 @@ export const planStandardReleases = (
 			entry,
 		]),
 	);
+	const groups = publishedGroups(database);
+	const siblings = new Map<string, PublishedGroup[]>();
+	for (const group of groups) {
+		const key = `${group.dataset}|${group.measure}`;
+		siblings.set(key, [...(siblings.get(key) ?? []), group]);
+	}
+	const areas = new Map<PublishedGroup, Map<number, number>>();
+	const areasOf = (group: PublishedGroup) => {
+		if (!areas.has(group))
+			areas.set(group, publishedAreas(database, group));
+		return areas.get(group)!;
+	};
+	const reaches = (group: PublishedGroup, target: string) =>
+		resolver.releaseId(target) === group.releaseId ||
+		pins.has(
+			`${group.dataset}|${group.measure}|${releaseName(group.releaseId)}|${target}`,
+		) ||
+		routeBetween(group.releaseId, resolver.releaseId(target)) !== undefined;
+	/**
+	 * Whether the group is only the residual of a release many times larger
+	 * that cannot reach the target, with no release as large as the group
+	 * reaching it beside it to fill the rest.
+	 */
+	const residual = (group: PublishedGroup, target: string) => {
+		const others = (
+			siblings.get(`${group.dataset}|${group.measure}`) ?? []
+		).filter((other) => other !== group);
+		if (others.length === 0) return false;
+		const mine = areasOf(group);
+		if (mine.size === 0) return false;
+		const covering = (other: PublishedGroup, share: number) => {
+			const theirs = areasOf(other);
+			return [...mine].every(
+				([period, count]) => (theirs.get(period) ?? 0) * share >= count,
+			);
+		};
+		return (
+			others.some(
+				(other) =>
+					!reaches(other, target) && covering(other, RESIDUAL_SHARE),
+			) &&
+			!others.some(
+				(other) => reaches(other, target) && covering(other, 1),
+			)
+		);
+	};
 
-	for (const group of publishedGroups(database)) {
+	for (const group of groups) {
 		const ruled = measures.get(group.measure);
 		if (!ruled) throw new Error(`No measure ${group.measure}`);
 		const source = releaseName(group.releaseId);
@@ -225,6 +313,10 @@ export const planStandardReleases = (
 				: routeBetween(group.releaseId, resolver.releaseId(target));
 			if (!pin && !route) {
 				skip("no-route");
+				continue;
+			}
+			if (!pin && residual(group, target)) {
+				skip("residual");
 				continue;
 			}
 			const hops = pin ? pin.route : caseHops(resolver, route!);

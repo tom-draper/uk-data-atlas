@@ -758,7 +758,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			geography:
 				"Geography slug of the release the measure is missing from.",
 			release: "Boundary release slug it is missing from.",
-			reason: "refused-measure (measure_conversion says refuse), no-route (no crosswalk path), no-values (every value would be a split and splitting is refused), missing-component (a ratio lacks its numerator, denominator or weight), better-route (a better source kept its place) or published-on-target (already published there for every period it holds).",
+			reason: "refused-measure (measure_conversion says refuse), no-route (no crosswalk path), no-values (every value would be a split and splitting is refused), missing-component (a ratio lacks its numerator, denominator or weight), better-route (a better source kept its place), residual (the few areas left over from a release many times larger that has no route) or published-on-target (already published there for every period it holds).",
 			explanation:
 				"The reason in words. For refused-measure it is measure_conversion.reason, which says why the measure cannot be converted.",
 			dataset: "The dataset whose series was not converted.",
@@ -1035,7 +1035,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 				"The release it is published on (area_release.id).",
 			target_release_id:
 				"The standard release it was not moved to (area_release.id).",
-			reason: "refused-measure (measure_conversion says refuse), no-route (no crosswalk path), no-values (every value would be split and splitting is refused), published-on-target (already published there for every period it holds; a source with other periods is converted for those alone), missing-component (a ratio lacks its numerator, denominator or weight), better-route (every value it would give for a target area and period came from a better source, kept in its place).",
+			reason: "refused-measure (measure_conversion says refuse), no-route (no crosswalk path), no-values (every value would be split and splitting is refused), published-on-target (already published there for every period it holds; a source with other periods is converted for those alone), missing-component (a ratio lacks its numerator, denominator or weight), better-route (every value it would give for a target area and period came from a better source, kept in its place), residual (the series hold only the few areas left over from a release of the measure many times larger that has no route to the target, so converted alone they would cover a sliver of it).",
 			series: "Number of published series affected.",
 		},
 	},

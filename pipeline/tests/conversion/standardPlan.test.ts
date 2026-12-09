@@ -114,6 +114,7 @@ database.exec(`
 	CREATE TABLE dataset (id INTEGER PRIMARY KEY, slug TEXT);
 	CREATE TABLE measure (id INTEGER PRIMARY KEY, slug TEXT);
 	CREATE TABLE series (id INTEGER PRIMARY KEY, dataset_id INTEGER, measure_id INTEGER, release_id INTEGER, method TEXT);
+	CREATE TABLE observation (series_id INTEGER, area_version_id INTEGER, period_id INTEGER);
 	INSERT INTO dataset VALUES (1, 'census');
 	INSERT INTO measure VALUES (1, 'people'), (2, 'households'), (3, 'rank');
 	INSERT INTO series (dataset_id, measure_id, release_id, method) VALUES
@@ -152,6 +153,46 @@ test("each standard release a series is not on gets an entry or a recorded skip"
 			"rank localAuthority:2024-05 > localAuthority:2026-05 refused-measure 1",
 			"rank localAuthority:2024-05 > ward:2026-05 refused-measure 1",
 		],
+	);
+});
+
+const residualPlan = (wardAreas: number) => {
+	const held = new DatabaseSync(":memory:");
+	held.exec(`
+		CREATE TABLE dataset (id INTEGER PRIMARY KEY, slug TEXT);
+		CREATE TABLE measure (id INTEGER PRIMARY KEY, slug TEXT);
+		CREATE TABLE series (id INTEGER PRIMARY KEY, dataset_id INTEGER, measure_id INTEGER, release_id INTEGER, method TEXT);
+		CREATE TABLE observation (series_id INTEGER, area_version_id INTEGER, period_id INTEGER);
+		INSERT INTO dataset VALUES (1, 'health');
+		INSERT INTO measure VALUES (1, 'people');
+		INSERT INTO series VALUES (1, 1, 1, 3, 'published'), (2, 1, 1, 1, 'published');
+		INSERT INTO observation VALUES (2, 1, 1), (2, 2, 1);
+	`);
+	const insert = held.prepare("INSERT INTO observation VALUES (1, ?, 1)");
+	for (let area = 0; area < wardAreas; area++) insert.run(area);
+	return planStandardReleases(
+		held,
+		resolver,
+		measures,
+		[],
+		["localAuthority:2026-05"],
+	);
+};
+
+test("the few areas left over from a larger release with no route are skipped as residual", () => {
+	const plan = residualPlan(40);
+	assert.deepEqual(plan.entries, []);
+	assert.deepEqual(
+		plan.skips.map(({ source, reason }) => `${source} ${reason}`),
+		["localAuthority:2024-05 residual", "ward:2026-05 no-route"],
+	);
+});
+
+test("a release that is not a small share of the one with no route is converted", () => {
+	const plan = residualPlan(20);
+	assert.deepEqual(
+		plan.entries.map((entry) => entry.id),
+		["health/people@localAuthority:2024-05>localAuthority:2026-05"],
 	);
 });
 

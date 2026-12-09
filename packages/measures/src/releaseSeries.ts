@@ -114,6 +114,8 @@ export type ReleaseGapReason =
 	| "not-combinable"
 	/** No chain of crosswalks reaches the target from the source release. */
 	| "no-route"
+	/** The source holds only the few areas left over from a larger release that has no route. */
+	| "residual"
 	/** A ratio or mean has no published numerator, denominator or weight to be rebuilt from. */
 	| "missing-component"
 	/** Every value of the source would be split, and the measure's split is not backtested. */

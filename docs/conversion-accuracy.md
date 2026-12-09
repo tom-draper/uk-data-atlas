@@ -565,6 +565,7 @@ the number of published series it would have been:
 | `published-on-target` | 53     | The target release already holds the series for every period it has.   |
 | `missing-component`   | 22     | A ratio lacks its numerator, denominator or a weighted mean's weight.  |
 | `better-route`        | 90     | Another source holds every value for the same area and period.         |
+| `residual`            | 40     | The few areas left over from a release 20 times larger with no route.  |
 
 A count is per offered source and target, so one published series offered eight
 releases can appear under more than one reason.
