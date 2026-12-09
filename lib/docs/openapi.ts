@@ -65,6 +65,10 @@ export interface DocsOperation {
 	path: string;
 	summary: string;
 	description: string;
+	/** Outside the v1 promise: it may change or go in any release. */
+	experimental: boolean;
+	/** Marked for withdrawal; `sunset` is the date it may go, when stated. */
+	deprecated: { since: string | null; sunset: string | null } | null;
 	sectionSlug: string;
 	parameters: DocsParameter[];
 	responses: DocsResponse[];
@@ -170,6 +174,10 @@ function deref(spec: Spec, schema: Schema): Schema {
 
 function asText(value: unknown): string {
 	return typeof value === "string" ? value.trim() : "";
+}
+
+function optionalText(value: unknown): string | null {
+	return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 function literal(value: unknown): string {
@@ -402,6 +410,14 @@ export function buildContract(spec: Spec): ApiContract {
 				path: route,
 				summary: asText(op.summary),
 				description: asText(op.description),
+				experimental: op["x-stability"] === "experimental",
+				deprecated:
+					op.deprecated === true
+						? {
+								since: optionalText(op["x-deprecated-since"]),
+								sunset: optionalText(op["x-sunset"]),
+							}
+						: null,
 				sectionSlug: section.slug,
 				parameters: [...shared, ...schemaArray(op.parameters)].map(
 					(p) => readParameter(spec, p),

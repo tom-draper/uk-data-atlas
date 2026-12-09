@@ -124,6 +124,11 @@ test("refuses each kind of change that breaks an existing client", () => {
 			),
 			/deprecated without x-deprecated-since/,
 		],
+		[
+			"made experimental",
+			changed((op) => (op.experimental = true)),
+			/was made experimental/,
+		],
 	];
 	for (const [name, current, message] of cases) {
 		const breaks = breakingChanges(base, current, today);
@@ -162,4 +167,21 @@ test("allows additions, and a removal only after its sunset", () => {
 		"GET /things was removed before its sunset on 2027-01-01.",
 	]);
 	assert.deepEqual(breakingChanges(deprecated, removed, "2027-01-01"), []);
+});
+
+test("holds an experimental operation to nothing until it is promoted", () => {
+	const experimental = changed((op) => (op.experimental = true));
+	assert.deepEqual(
+		breakingChanges(experimental, { ...base, operations: {} }, today),
+		[],
+	);
+	assert.deepEqual(
+		breakingChanges(
+			experimental,
+			changed((op) => delete op.parameters["query:q"]),
+			today,
+		),
+		[],
+	);
+	assert.deepEqual(breakingChanges(experimental, base, today), []);
 });

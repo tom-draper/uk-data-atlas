@@ -13,6 +13,11 @@
  * removed once it has been deprecated, with `x-deprecated-since` and
  * `x-sunset` dates, and its sunset has passed. Anything else that breaks needs
  * a new major version path.
+ *
+ * An operation marked `x-stability: experimental` makes no promise yet: it
+ * may change or go without notice, so the lock records it but holds it to
+ * nothing. Promoting it to stable (dropping the mark) starts its promise;
+ * marking a stable operation experimental would end one, so that is a break.
  */
 export type SurfaceParameter = {
 	required: boolean;
@@ -24,6 +29,8 @@ export type SurfaceParameter = {
 
 export type SurfaceOperation = {
 	operationId: string;
+	/** Present when the operation is `x-stability: experimental`. */
+	experimental?: true;
 	deprecated?: { since: string; sunset: string };
 	/** Keyed `{in}:{name}`. */
 	parameters: Record<string, SurfaceParameter>;
@@ -166,6 +173,9 @@ export const extractSurface = (document: Document): ApiSurface => {
 			const sunset = operation["x-sunset"];
 			operations[`${method.toUpperCase()} ${path}`] = {
 				operationId: String(operation.operationId),
+				...(operation["x-stability"] === "experimental"
+					? { experimental: true as const }
+					: {}),
 				...(operation.deprecated === true
 					? {
 							deprecated: {
@@ -194,6 +204,11 @@ export const breakingChanges = (
 	const breaks: string[] = [];
 	for (const [key, before] of Object.entries(locked.operations)) {
 		const after = current.operations[key];
+		if (before.experimental) continue;
+		if (after?.experimental) {
+			breaks.push(`${key} was made experimental, which ends its promise.`);
+			continue;
+		}
 		if (!after) {
 			if (!before.deprecated)
 				breaks.push(
