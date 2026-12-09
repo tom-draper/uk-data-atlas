@@ -1,3 +1,4 @@
+import localAuthorityCeremonialCounty from "./boundaries/localAuthorityCeremonialCounty.json";
 import localAuthorityCounty from "./boundaries/localAuthorityCounty.json";
 import { gazetteer } from "./gazetteer/static";
 import type { Crosswalk } from "@uk-data-atlas/datasets";
@@ -236,7 +237,10 @@ const matcherFor = async (
 	switch (capability.locationScope.kind) {
 		case "county-membership": {
 			if (!memberCodes.size) return null;
-			const lookup: Record<string, string> = localAuthorityCounty;
+			const lookup: Record<string, string> =
+				capability.locationScope.lookup === "ceremonialCounty"
+					? localAuthorityCeremonialCounty
+					: localAuthorityCounty;
 			const codes = new Set(
 				[...memberCodes].map((code) => lookup[code] ?? code),
 			);

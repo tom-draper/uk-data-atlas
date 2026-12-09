@@ -8,7 +8,11 @@ import type { BoundaryType } from "./catalog.ts";
 export type BoundaryLocationScope =
 	| { kind: "none" }
 	| { kind: "direct-membership" }
-	| { kind: "county-membership" }
+	| {
+			kind: "county-membership";
+			/** The district to county lookup the location's districts map through. */
+			lookup: "countyAndUnitaryAuthority" | "ceremonialCounty";
+	  }
 	| { kind: "parent-map"; mapping: "wardToLad" | "lsoaToLad" }
 	| { kind: "crosswalk"; crosswalk: "constituencyLad" }
 	| { kind: "itl-membership" }
@@ -68,14 +72,23 @@ export const BOUNDARY_CAPABILITIES = {
 	region: COUNTRY_PREFIX_ONLY,
 	countyAndUnitaryAuthority: {
 		countryPrefixFilter: true,
-		locationScope: { kind: "county-membership" },
+		locationScope: {
+			kind: "county-membership",
+			lookup: "countyAndUnitaryAuthority",
+		},
 	},
 	integratedCareBoard: COUNTRY_PREFIX_ONLY,
 	msoa: COUNTRY_PREFIX_ONLY,
 	communitySafetyPartnership: COUNTRY_PREFIX_ONLY,
 	policeForceArea: COUNTRY_PREFIX_ONLY,
 	combinedAuthority: COUNTRY_PREFIX_ONLY,
-	ceremonialCounty: COUNTRY_PREFIX_ONLY,
+	ceremonialCounty: {
+		countryPrefixFilter: true,
+		locationScope: {
+			kind: "county-membership",
+			lookup: "ceremonialCounty",
+		},
+	},
 	itl1: {
 		countryPrefixFilter: true,
 		locationScope: { kind: "itl-membership" },
