@@ -76,6 +76,9 @@ export const handleSimilarAreaRoutes = ({
 		return invalidQuery(
 			"period is required and must be served by every selected measure.",
 		);
+	const codeYear = parsedUrl.searchParams.get("codeYear");
+	if (codeYear !== null && !/^\d{4}$/.test(codeYear))
+		return invalidQuery("codeYear must be a four-digit boundary year.");
 	const method = readChoice(
 		parsedUrl.searchParams.get("method"),
 		SIMILAR.method,
@@ -110,7 +113,7 @@ export const handleSimilarAreaRoutes = ({
 		selectSourcePartition({
 			context,
 			measure: measure!,
-			query: { geography, period },
+			query: { geography, period, boundaryYear: codeYear },
 			periods: [period],
 		}),
 	);
@@ -127,7 +130,7 @@ export const handleSimilarAreaRoutes = ({
 	if (incompleteIndex !== -1) {
 		const measure = measures[incompleteIndex]!;
 		return invalidQuery(
-			`${measure.id} does not serve geography=${geography} and period=${period}. Published partitions: ${publishedPartitions(measure)}.`,
+			`${measure.id} does not serve geography=${geography} and period=${period}${codeYear ? ` and codeYear=${codeYear}` : ""}. Published partitions: ${publishedPartitions(measure)}.`,
 		);
 	}
 	const partitions = selected.map((selection) => {
@@ -135,11 +138,21 @@ export const handleSimilarAreaRoutes = ({
 			throw new Error("Selected similar-area partition is incomplete.");
 		return selection;
 	});
-	if (new Set(partitions.map(({ boundaryYear }) => boundaryYear)).size > 1)
+	const boundaryYears = [
+		...new Set(partitions.map(({ boundaryYear }) => boundaryYear)),
+	];
+	if (boundaryYears.length > 1)
 		return problem(
 			422,
 			"Operation Not Supported",
-			"The selected measures use different boundary years and cannot be compared without converting geographies.",
+			`The selected measures default to different boundary years (${partitions
+				.map(
+					({ boundaryYear }, index) =>
+						`${measures[index]!.id} ${boundaryYear}`,
+				)
+				.join(
+					", ",
+				)}). Give codeYear to read every measure on one of them, where each publishes it.`,
 		);
 	const observations = partitions.map((partition, index) =>
 		observationsFor(measures[index]!.id, partition.plan.source, period, {
