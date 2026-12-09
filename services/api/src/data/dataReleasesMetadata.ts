@@ -42,6 +42,12 @@ export const dataReleasesMetadata = {
 		},
 	],
 	operationId: "getMeasureBoundaryReleases",
+	"x-likely-refusal": {
+		status: 422,
+		when: "`on` names a boundary release that holds no converted series. The detail lists the releases that do.",
+		"x-example-request":
+			"/v1/data/population/releases?on=ward/1999-12-uk-bgc",
+	},
 	tags: ["Trend"],
 	summary: "Read a measure on each standard boundary release",
 	description:
