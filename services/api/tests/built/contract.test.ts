@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "vitest";
+import { gunzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
@@ -548,6 +549,12 @@ const schemaDocument = openapi as unknown as SchemaDocument & {
 };
 const matchOperation = catalogues.operationMatcher;
 
+/** A stored file's text, decompressed where it is kept gzipped. */
+const storedText = (path: string, gzipped: boolean) =>
+	(gzipped ? gunzipSync(readFileSync(path)) : readFileSync(path)).toString(
+		"utf8",
+	);
+
 /** The JSON a client receives, and its media type, or undefined when not JSON. */
 const servedJson = (response: ReturnType<typeof route>) => {
 	const wire = httpResponse({ method: "GET", headers: {} }, () => response);
@@ -559,7 +566,7 @@ const servedJson = (response: ReturnType<typeof route>) => {
 	)
 		return {
 			mediaType,
-			body: JSON.parse(readFileSync(wire.body.path, "utf8")),
+			body: JSON.parse(storedText(wire.body.path, wire.body.gunzip)),
 		};
 	return mediaType &&
 		/[/+]json$/.test(mediaType) &&
@@ -1046,7 +1053,9 @@ const capabilityAnswers = (url: string) => {
 		const file = catalogues.documents.get(`measure-${id}`);
 		assert.ok(file, id);
 		const document = JSON.parse(
-			"body" in file ? file.body : readFileSync(file.path, "utf8"),
+			"body" in file
+				? file.body
+				: storedText(file.path, file.gzipBytes !== undefined),
 		);
 		const target = document.data.coveragePlans.find(
 			(entry: { geography: string; release: string }) =>
