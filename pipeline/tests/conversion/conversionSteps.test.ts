@@ -252,6 +252,27 @@ test("a gap and the risk of a split are carried through a later step", () => {
 	assert.deepEqual([...converted.gaps], [[21, "missing-input"]]);
 });
 
+test("an area the step before gave nothing adds nothing, and is not a missing input", () => {
+	// A best-fit lookup puts both sources in 10, leaving 11 with no source.
+	const lookup = step({ 1: [{ to: 10 }], 2: [{ to: 10 }] });
+	const regroup = step({
+		10: [{ to: 20 }],
+		11: [{ to: 20 }],
+		12: [{ to: 21 }],
+	});
+	const converted = convertThroughSteps(
+		[lookup, regroup],
+		startValues([
+			[1, 40],
+			[2, 6],
+		]),
+	);
+	assert.equal(converted.values.get(20)!.value, 46);
+	// 21 is fed only by an area that no source reached, so it stays unset.
+	assert.equal(converted.values.has(21), false);
+	assert.equal(converted.gaps.size, 0);
+});
+
 test("bounds widen with the amount at risk, and a pruned pair lowers only the lower bound", () => {
 	assert.deepEqual(boundsOf({ value: 100, atRisk: 10, pruned: 0 }, 1.5), {
 		lower: 85,

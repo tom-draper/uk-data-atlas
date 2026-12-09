@@ -5,7 +5,10 @@ import type { BlockReason, Step, StepEdge } from "./crosswalkSteps.ts";
  *
  * A target gets a value only when every source area that feeds it has one.
  * A missing or blocked feeder leaves the target without a value and with a
- * reason, never with a partial sum.
+ * reason, never with a partial sum. A feeder that the step before reached by
+ * no edge at all holds nothing, not a missing value: a best-fit lookup puts
+ * each area whole in one target, so a small ward can be given no area, and
+ * that ward adds nothing to its local authority.
  */
 
 /** A value on an area, with what the conversion did to it so far. */
@@ -162,6 +165,7 @@ export const landGroup = (tally: Tally, group: Group) =>
 
 const throughStep = (
 	step: Step,
+	previous: Step | undefined,
 	held: Map<number, CarriedValue>,
 	gaps: Map<number, GapReason>,
 	groups: readonly Group[],
@@ -237,6 +241,8 @@ const throughStep = (
 		for (const source of step.feeders.get(target) ?? []) {
 			const carried = held.get(source);
 			if (!carried) {
+				// The step before gave this area nothing, so it adds nothing.
+				if (previous && !previous.feeders.has(source)) continue;
 				missing = true;
 				break;
 			}
@@ -279,8 +285,10 @@ export const convertThroughSteps = (
 	let groups: readonly Group[] = [];
 	let owed = new Map<number, ReadonlySet<Group>>();
 	const uncarried: number[][] = [];
+	let previous: Step | undefined;
 	for (const step of steps) {
-		const result = throughStep(step, held, gaps, groups, owed);
+		const result = throughStep(step, previous, held, gaps, groups, owed);
+		previous = step;
 		held = result.next;
 		gaps = result.nextGaps;
 		groups = result.nextGroups;
