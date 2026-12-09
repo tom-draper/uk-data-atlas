@@ -6479,6 +6479,7 @@ ol.steps > li { margin-bottom: 1.25rem; }
 <div class="operation" id="getMeasureBoundaryReleases">
 <div>GET <code>/v1/data/{measure-id}/releases</code></div>
 <p>Read a measure on each standard boundary release</p>
+<p class="refusal">Most likely refusal: <strong>422</strong> <code>on</code> names a boundary release that holds no converted series. The detail lists the releases that do. <a href="/v1/data/population/releases?on=ward/1999-12-uk-bgc">See it</a>.</p>
 </div>
 <div class="operation" id="getSourceExactMeasureRankings">
 <div>GET <code>/v1/data/{measure-id}/rankings</code></div>
@@ -6496,7 +6497,7 @@ ol.steps > li { margin-bottom: 1.25rem; }
 <p class="refusal">Most likely refusal: <strong>400</strong> The two areas are of different geographies, so no one source partition holds both. <a href="/v1/data/population/compare?baselinePlace=E05000932&amp;comparisonPlace=W06000022">See it</a>.</p>
 </div>
 <div class="operation" id="findSimilarAreas">
-<div>GET <code>/v1/areas/{geography}/{code}/similar</code></div>
+<div>GET <code>/v1/areas/{geography}/{code}/similar</code> (experimental)</div>
 <p>Find areas most similar across selected measures</p>
 <p class="refusal">Most likely refusal: <strong>400</strong> A selected measure does not serve the geography and period, or more than ten measures are requested. <a href="/v1/areas/localAuthority/E08000010/similar?measures=population,population-density,total-jobs,imd-rank,life-expectancy,unemployment,house-price,broadband-availability,recorded-crimes,ghg-emissions,claimants&amp;period=2024">See it</a>.</p>
 </div>
@@ -6546,12 +6547,12 @@ ol.steps > li { margin-bottom: 1.25rem; }
 <div class="operation" id="getMapResource">
 <div>GET <code>/v1/map-resources/{geography}/{release}</code></div>
 <p>Describe one map resource, its tiles and what they were made from</p>
-<p class="refusal">Most likely refusal: <strong>404</strong> The boundary release is published but could not be compiled into a map resource, for example because its areas overlap. <code>/v1/boundary-releases/{geography}/{release}</code> says why under <code>downloads</code>, and <code>/v1/map-resources</code> lists the ones that are. <a href="/v1/map-resources/ward/2017-12-gb-bgc">See it</a>.</p>
+<p class="refusal">Most likely refusal: <strong>404</strong> The boundary release is published but could not be compiled into a map resource, for example because its areas overlap. <code>/v1/boundary-releases/{geography}/{release}</code> says why under <code>downloads</code>, and <code>/v1/map-resources</code> lists the ones that are. <a href="/v1/map-resources/dataZone/2022-sc-bfc">See it</a>.</p>
 </div>
 <div class="operation" id="getMapResourceTileJson">
 <div>GET <code>/v1/map-resources/{geography}/{release}/tiles.json</code></div>
 <p>The TileJSON a renderer is configured with</p>
-<p class="refusal">Most likely refusal: <strong>404</strong> The boundary release is published but could not be compiled into a map resource, for example because its areas overlap. <code>/v1/boundary-releases/{geography}/{release}</code> says why under <code>downloads</code>, and <code>/v1/map-resources</code> lists the ones that are. <a href="/v1/map-resources/ward/2017-12-gb-bgc/tiles.json">See it</a>.</p>
+<p class="refusal">Most likely refusal: <strong>404</strong> The boundary release is published but could not be compiled into a map resource, for example because its areas overlap. <code>/v1/boundary-releases/{geography}/{release}</code> says why under <code>downloads</code>, and <code>/v1/map-resources</code> lists the ones that are. <a href="/v1/map-resources/dataZone/2022-sc-bfc/tiles.json">See it</a>.</p>
 </div>
 <div class="operation" id="getMapResourceFeatures">
 <div>GET <code>/v1/map-resources/{geography}/{release}/features</code></div>
@@ -6571,7 +6572,7 @@ ol.steps > li { margin-bottom: 1.25rem; }
 <div class="operation" id="getMapResourceArchive">
 <div>GET <code>/v1/map-resources/{geography}/{release}.pmtiles</code></div>
 <p>The whole tile pyramid as one PMTiles archive</p>
-<p class="refusal">Most likely refusal: <strong>404</strong> The boundary release is published but could not be compiled into a map resource, for example because its areas overlap. <code>/v1/boundary-releases/{geography}/{release}</code> says why under <code>downloads</code>, and <code>/v1/map-resources</code> lists the ones that are. <a href="/v1/map-resources/ward/2017-12-gb-bgc.pmtiles">See it</a>.</p>
+<p class="refusal">Most likely refusal: <strong>404</strong> The boundary release is published but could not be compiled into a map resource, for example because its areas overlap. <code>/v1/boundary-releases/{geography}/{release}</code> says why under <code>downloads</code>, and <code>/v1/map-resources</code> lists the ones that are. <a href="/v1/map-resources/dataZone/2022-sc-bfc.pmtiles">See it</a>.</p>
 </div>
 <div class="operation" id="listBoundaries">
 <div>GET <code>/v1/boundaries</code></div>
@@ -6720,17 +6721,17 @@ ol.steps > li { margin-bottom: 1.25rem; }
 <h3>Terrain</h3>
 <p class="lead">Discover terrain products and their availability. Terrain values, raster tiles and contours are only served when a versioned source is published with its coordinate and vertical-reference metadata.</p>
 <div class="operation" id="getTerrainCatalogue">
-<div>GET <code>/v1/terrain</code></div>
+<div>GET <code>/v1/terrain</code> (experimental)</div>
 <p>Discover terrain product families and their availability</p>
 <p class="refusal">Most likely refusal: <strong>503</strong> Takes no input. Refused only when the server was started without the terrain catalogue built.</p>
 </div>
 <div class="operation" id="getTerrainProduct">
-<div>GET <code>/v1/terrain/{terrain-id}</code></div>
+<div>GET <code>/v1/terrain/{terrain-id}</code> (experimental)</div>
 <p>Get one terrain product definition</p>
 <p class="refusal">Most likely refusal: <strong>404</strong> The id is guessed rather than listed. <code>GET /v1/terrain</code> gives the product ids. <a href="/v1/terrain/not-a-product">See it</a>.</p>
 </div>
 <div class="operation" id="getTerrainElevationPoint">
-<div>GET <code>/v1/terrain/elevation/point</code></div>
+<div>GET <code>/v1/terrain/elevation/point</code> (experimental)</div>
 <p>Get one terrain elevation point</p>
 <p class="refusal">Most likely refusal: <strong>400</strong> x or y is missing or is not a finite EPSG:27700 coordinate. <a href="/v1/terrain/elevation/point?x=not-a-number&amp;y=180000">See it</a>.</p>
 </div>
@@ -6787,12 +6788,12 @@ ol.steps > li { margin-bottom: 1.25rem; }
 </body>
 </html>
 ",
-    "bytes": 48245,
+    "bytes": 48559,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: text/html; charset=utf-8",
-      "etag: "sha256-gPYyYpvssNPBNPVoiZgjeNG1rYRx5TVKJ01dDnWHEw0"",
+      "etag: "sha256-zIfPL2rDLRJ1k8azOUrRPxyq822BgUofLC9cqgSm5vI"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -7037,7 +7038,10 @@ info:
     operation to be withdrawn is first marked \`deprecated\` with
     \`x-deprecated-since\` and \`x-sunset\` dates, and every response it serves
     carries RFC 9745 \`Deprecation\` and RFC 8594 \`Sunset\` headers until then.
-    A boundary release is retired the same way. One that has been superseded
+    An operation marked \`x-stability: experimental\` is outside that promise:
+    it may change or be withdrawn in any release, without deprecation. Every
+    other operation is stable, and a stable operation never becomes
+    experimental. A boundary release is retired the same way. One that has been superseded
     carries a \`deprecation\` record (when it was deprecated, optionally when it
     may be removed, the release that replaces it and why) in
     \`/v1/boundary-releases\`, and every response about it carries \`Deprecation\`
@@ -7568,7 +7572,7 @@ paths:
           The boundary release is published but could not be compiled into a map resource, for example
           because its areas overlap. \`/v1/boundary-releases/{geography}/{release}\` says why under
           \`downloads\`, and \`/v1/map-resources\` lists the ones that are.
-        x-example-request: /v1/map-resources/ward/2017-12-gb-bgc
+        x-example-request: /v1/map-resources/dataZone/2022-sc-bfc
       parameters:
         - $ref: "#/components/parameters/Geography"
         - $ref: "#/components/parameters/Release"
@@ -7601,7 +7605,7 @@ paths:
           The boundary release is published but could not be compiled into a map resource, for example
           because its areas overlap. \`/v1/boundary-releases/{geography}/{release}\` says why under
           \`downloads\`, and \`/v1/map-resources\` lists the ones that are.
-        x-example-request: /v1/map-resources/ward/2017-12-gb-bgc/tiles.json
+        x-example-request: /v1/map-resources/dataZone/2022-sc-bfc/tiles.json
       parameters:
         - $ref: "#/components/parameters/Geography"
         - $ref: "#/components/parameters/Release"
@@ -7889,7 +7893,7 @@ paths:
           The boundary release is published but could not be compiled into a map resource, for example
           because its areas overlap. \`/v1/boundary-releases/{geography}/{release}\` says why under
           \`downloads\`, and \`/v1/map-resources\` lists the ones that are.
-        x-example-request: /v1/map-resources/ward/2017-12-gb-bgc.pmtiles
+        x-example-request: /v1/map-resources/dataZone/2022-sc-bfc.pmtiles
       parameters:
         - $ref: "#/components/parameters/Geography"
         - $ref: "#/components/parameters/Release"
@@ -9655,6 +9659,7 @@ paths:
                   nextCursor: null
         "503":
           $ref: "#/components/responses/CatalogueUnavailable"
+      x-stability: experimental
 
   /terrain/{terrain-id}:
     get:
@@ -9685,6 +9690,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "503":
           $ref: "#/components/responses/CatalogueUnavailable"
+      x-stability: experimental
 
   /terrain/elevation/point:
     get:
@@ -9745,6 +9751,7 @@ paths:
           schema:
             type: string
           description: Exact source version; omitted selects the provider default.
+      x-stability: experimental
 
   /coordinates:convert:
     get:
@@ -11484,7 +11491,7 @@ paths:
                     requires: []
                     addOns: []
                     compatibility:
-                      core: atlas-core-1
+                      core: atlas-core-2
                     licences:
                       - id: ogl-3.0
                         name: Open Government Licence v3.0
@@ -11513,7 +11520,7 @@ paths:
                     schemaVersion: 1
                     alwaysIncluded: true
                     compatibility:
-                      core: atlas-core-1
+                      core: atlas-core-2
                     licences: null
                     licenceConflict: null
                     datasets: []
@@ -11994,7 +12001,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -12185,7 +12192,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -12362,28 +12369,29 @@ paths:
           description: >
             One \`geography/release\` pair of a standard boundary release:
             \`localAuthority/2026-05-uk-bgc\`, \`ward/2026-05-uk-bgc\`, \`constituency/2024-07-uk-bgc\`,
-            \`lsoa/2021-12-ew-bgc-v5\`, \`countyAndUnitaryAuthority/2025-12-uk-bgc\` or
-            \`itl3/2025-01-uk-bgc-v2\`. Returns every period of the measure on that release for the area
-            \`place\` names there: the release's own published values (\`method: native\`) where it has
-            them, otherwise the values converted onto it at build time (\`exact\` where whole source
-            areas were regrouped, \`weighted\` where some were split by a weight). Each converted value
-            names its source release, rule, basis and crosswalks. A \`weighted\` value split on a
-            backtested basis carries \`bounds\` (\`lower\`, \`upper\`): the range the conversion error model
-            measured for that split, not a confidence interval. \`exact\` values and the release's own
-            values carry none, though a native value keeps any \`confidenceInterval\` its publisher
-            gives. \`summary\` gives the periods covered, the share converted and warnings. A value that
-            cannot be combined, such as a median, is carried only where the area is unchanged. Periods
-            that cannot be converted, such as a median for an area whose boundary changed or a release
-            with no crosswalk, are listed in \`gaps\` with a reason. Where the measure is a total or a
-            qualified value the atlas ranks, \`changes\` gives the change between adjacent periods and
-            from the first period to the latest with the area held on that release's boundaries, from
-            the atlas's default value in each period: the change, the percentage change, the accuracy
-            of each end, the change as published for the same area code where it is published at both
-            ends and the difference between the two (\`boundaryEffect\`), how much of the area's
-            residents and land moved, whether the source dataset or period kind changes, and the
-            publisher's method breaks it crosses. Ranks, deciles and measures that are already a
-            change are not compared. Every area's value on a release, and how the measure stands on
-            each release, is \`/v1/data/{measure-id}/releases\`. Not with \`to\`.
+            \`lsoa/2021-12-ew-bgc-v5\`, \`countyAndUnitaryAuthority/2025-12-uk-bgc\`,
+            \`itl3/2025-01-uk-bgc-v2\`, \`itl2/2025-01-uk-bgc\` or \`itl1/2025-01-uk-bgc\`. Returns every
+            period of the measure on that release for the area \`place\` names there: the release's own
+            published values (\`method: native\`) where it has them, otherwise the values converted onto
+            it at build time (\`exact\` where whole source areas were regrouped, \`weighted\` where some
+            were split by a weight). Each converted value names its source release, rule, basis and
+            crosswalks. A \`weighted\` value split on a backtested basis carries \`bounds\` (\`lower\`,
+            \`upper\`): the range the conversion error model measured for that split, not a confidence
+            interval. \`exact\` values and the release's own values carry none, though a native value
+            keeps any \`confidenceInterval\` its publisher gives. \`summary\` gives the periods covered,
+            the share converted and warnings. A value that cannot be combined, such as a median, is
+            carried only where the area is unchanged. Periods that cannot be converted, such as a
+            median for an area whose boundary changed or a release with no crosswalk, are listed in
+            \`gaps\` with a reason. Where the measure is a total or a qualified value the atlas ranks,
+            \`changes\` gives the change between adjacent periods and from the first period to the
+            latest with the area held on that release's boundaries, from the atlas's default value in
+            each period: the change, the percentage change, the accuracy of each end, the change as
+            published for the same area code where it is published at both ends and the difference
+            between the two (\`boundaryEffect\`), how much of the area's residents and land moved,
+            whether the source dataset or period kind changes, and the publisher's method breaks it
+            crosses. Ranks, deciles and measures that are already a change are not compared. Every
+            area's value on a release, and how the measure stands on each release, is
+            \`/v1/data/{measure-id}/releases\`. Not with \`to\`.
         - name: datasetId
           in: query
           required: false
@@ -12406,7 +12414,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -12534,6 +12542,12 @@ paths:
 
         A measure with dimensions answers for the members its filters name, such as
         \`?offence=burglary\`, as \`/series\` does.
+      x-likely-refusal:
+        status: 422
+        when:
+          "\`on\` names a boundary release that holds no converted series. The detail lists the releases
+          that do."
+        x-example-request: /v1/data/population/releases?on=ward/1999-12-uk-bgc
       parameters:
         - $ref: "#/components/parameters/Dimensions"
         - $ref: "#/components/parameters/MeasureId"
@@ -12640,7 +12654,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -13314,7 +13328,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                   question:
@@ -13594,7 +13608,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -15784,6 +15798,9 @@ paths:
         - name: limit
           in: query
           required: false
+          description:
+            With \`geography\` and \`release\`, the most uncovered areas the coverage report lists. The
+            counts always cover every area. This bounds a sample and is not paged.
           schema:
             type: integer
             minimum: 1
@@ -17389,11 +17406,12 @@ paths:
         - Trend
       description:
         Loads each selected measure's source-exact partition for the requested geography and
-        period. All partitions must use the same boundary year. \`zscore-euclidean\` standardises every
-        measure by its all-area mean and population standard deviation before calculating Euclidean
-        distance. \`rank-euclidean\` uses average ranks, which is less sensitive to skewed values. Areas
-        missing any selected value are excluded. The dropped count covers areas present in at least
-        one selected partition.
+        period. All partitions must use the same boundary year, which \`codeYear\` pins.
+        \`zscore-euclidean\` standardises every measure by its all-area mean and population standard
+        deviation before calculating Euclidean distance. \`rank-euclidean\` uses average ranks, which is
+        less sensitive to skewed values. Areas missing any selected value are excluded. The dropped
+        count covers areas present in at least one selected partition.
+      x-stability: experimental
       x-likely-refusal:
         status: 400
         when:
@@ -17425,6 +17443,14 @@ paths:
           schema:
             type: string
           description: A period served by every selected measure.
+        - name: codeYear
+          in: query
+          schema:
+            type: string
+            pattern: ^\\d{4}$
+          description:
+            The boundary year every selected measure is read on. Omit to read each on its default
+            partition, which must then share one year.
         - name: limit
           in: query
           schema:
@@ -22828,12 +22854,12 @@ components:
             data:
               $ref: "#/components/schemas/AtlasRelease"
 ",
-    "bytes": 648639,
+    "bytes": 649900,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/yaml",
-      "etag: "sha256-cbYhMREgKkuoFLdl7UGS5TgH8abjIyWVwMparskPFBA"",
+      "etag: "sha256-9ItHFqaDXF-LDsgWlfNC298Kahq00cQxN7qAAhqZefY"",
       "vary: accept-encoding",
     ],
     "status": 200,
