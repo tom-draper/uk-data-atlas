@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navigation from "@/components/navigation/Navigation";
+import { PlaceContents } from "@/components/places/PlaceUi";
 import { Breadcrumbs, Card, Sheet } from "@/components/docs/Page";
 import {
 	ATLAS_LOCATIONS,
@@ -10,6 +11,7 @@ import {
 	atlasMapTitle,
 	findAtlasLocation,
 	locationLabel,
+	slugify,
 } from "@/lib/atlas/pages";
 import { mapCardSentence, rankingExtremes } from "@/lib/atlas/mapCards";
 import { atlasMapSections } from "@/lib/atlas/mapSections";
@@ -101,6 +103,8 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 			),
 	);
 
+	const sections = atlasMapSections(maps);
+
 	return (
 		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
 			<JsonLd
@@ -131,11 +135,25 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 						</p>
 					</div>
 
-					{atlasMapSections(maps).map((section) => (
-						<section key={section.title} className="mt-10">
-							<h2 className="text-[22px] font-semibold tracking-tight text-slate-900">
+					<PlaceContents
+						entries={[
+							...sections.map(({ title }) => ({
+								id: slugify(title),
+								title,
+							})),
+							{ id: "more-places", title: "More places" },
+						]}
+					/>
+
+					{sections.map((section) => (
+						<section
+							key={section.title}
+							id={slugify(section.title)}
+							className="mt-10 scroll-mt-24"
+						>
+							<SectionHeading id={slugify(section.title)}>
 								{section.title}
-							</h2>
+							</SectionHeading>
 							<div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 								{section.maps.map((map) => (
 									<Card key={map.slug} className="p-5">
@@ -201,10 +219,10 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 						</section>
 					))}
 
-					<section className="mt-12">
-						<h2 className="text-[22px] font-semibold tracking-tight text-slate-900">
+					<section id="more-places" className="mt-12 scroll-mt-24">
+						<SectionHeading id="more-places">
 							More places
-						</h2>
+						</SectionHeading>
 						<ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[14px] text-slate-600">
 							{neighbours.map((other) => (
 								<li key={other.slug}>
@@ -221,5 +239,22 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 				</Sheet>
 			</main>
 		</div>
+	);
+}
+
+/** A section heading that links to itself, so a topic can be shared. */
+function SectionHeading({ id, children }: { id: string; children: string }) {
+	return (
+		<h2 className="text-[22px] font-semibold tracking-tight text-slate-900">
+			<a href={`#${id}`} className="group">
+				{children}
+				<span
+					aria-hidden
+					className="ml-2 text-slate-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+				>
+					#
+				</span>
+			</a>
+		</h2>
 	);
 }
