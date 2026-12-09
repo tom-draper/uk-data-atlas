@@ -238,7 +238,8 @@ export default function LegendPanel({
 		<div className="pointer-events-none md:p-2.5 md:pr-0 flex flex-col h-full gap-2.5">
 			{legend}
 			{boundaryScale && (
-				<div className="mt-auto">
+				// Hidden on small screens, where it takes too much of the map.
+				<div className="mt-auto hidden md:block">
 					<BoundaryScale scale={boundaryScale} />
 				</div>
 			)}
