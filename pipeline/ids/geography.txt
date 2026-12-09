@@ -36,3 +36,4 @@ travelToWorkArea
 ward
 postcodeDistrict
 postcodeSector
+ceremonialCounty
