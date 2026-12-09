@@ -252,7 +252,8 @@ The evidence routes now ship as static documents at `/documents/{document-id}.js
 ### Park
 
 `/terrain` and `/terrain/elevation/point` (a remote elevation preview, not UK
-boundary or statistical data). The analysis-geography formalism
+boundary or statistical data), now marked `x-stability: experimental` so they
+can be withdrawn without a deprecation. The analysis-geography formalism
 (`/analysis-geographies`, `/analysis:plan`) beyond the one conversion it
 already supports.
 
@@ -439,7 +440,9 @@ cost:
   place questions with the API's answers rather than guesses. Built as
   `services/mcp` (stdio, eight read-only tools); not yet published.
 - `llms.txt`, copyable `curl` examples per front-door route, and a public
-  changelog tied to the release id.
+  changelog tied to the release id. Built: `/llms.txt`, `/llms-full.txt`,
+  samples on each reference page, and `lib/docs/content/changelog.ts`, whose
+  entries can carry an `atlas-release` id (none filled in yet).
 - Usage counts by route and question type, without personal data, to choose
   which gaps to close first. Built: set `ATLAS_USAGE_DIR`, then
   run `usage:report`.
@@ -450,7 +453,9 @@ cost:
 - API keys, quotas and usage tiers. These only matter once usage grows past
   early access.
 - Similar areas: "which councils are most like Wigan?" across chosen measures.
-  Cheap once observations are rows.
+  Built as `GET /areas/{geography}/{code}/similar` and marked experimental. To
+  promote it, add `release` (or `date`) so the comparison is pinned, then drop
+  the marker.
 - Address and UPRN lookup.
 
 ### Parked
@@ -462,7 +467,7 @@ until a real user asks.
   "reliable sync" path).
 - Consultancy decision layers: area briefs, signals and profiles. Similar
   areas moved to Later.
-- Terrain and elevation.
+- Terrain and elevation (routes kept, marked experimental).
 - Further analysis-geography conversions beyond the one already built.
 - Commercial positioning and pricing.
 
