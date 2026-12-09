@@ -686,6 +686,7 @@ const ELECTORAL_CYCLE_YEARS = 4;
  * but its counts fall short.
  */
 const MISSING_WARDS_ALLOWED: Partial<Record<ScaleTarget, number>> = {
+	ceremonialCounty: 0.11,
 	itl2: 0.11,
 	itl1: 0.11,
 };
@@ -724,6 +725,7 @@ const LATEST_CHAINS: Partial<Record<ScaleTarget, readonly Step[]>> = {
 		AUTHORITY_TO("countyAndUnitaryAuthority"),
 	],
 	itl3: [WARD_TO_AUTHORITY, AUTHORITY_TO("itl3")],
+	ceremonialCounty: [WARD_TO_AUTHORITY, AUTHORITY_TO("ceremonialCounty")],
 	itl2: [WARD_TO_AUTHORITY, AUTHORITY_TO("itl3"), ITL3_TO_ITL2],
 	itl1: [WARD_TO_AUTHORITY, AUTHORITY_TO("itl3"), ITL3_TO_ITL2, ITL2_TO_ITL1],
 };
