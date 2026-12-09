@@ -37,6 +37,7 @@ export const GENERAL_PARTIES = [
 	"pc",
 	"green",
 	"brx",
+	"ukip",
 	"other",
 	"ruk",
 ] as const;
@@ -368,7 +369,7 @@ const covariateMean = (piece: Piece) =>
 	Array.from(piece.covariates, (value) => value / piece.covered);
 
 const localParty = (party: Party, options: MainOptions) =>
-	party === "brx" && options.ukipForBrexit
+	party === "ukip" || (party === "brx" && options.ukipForBrexit)
 		? "ukip"
 		: (LOCAL_PARTIES as readonly string[]).includes(party)
 			? party
@@ -379,7 +380,7 @@ const nation = (code: string) => (code.startsWith("S") ? "S" : "EW");
 
 /**
  * Local shares, made comparable across years by scaling each party's local
- * vote in a year to its 2019 general election vote in the same nation
+ * vote in a year to its vote in the general election being estimated, in the same nation
  * (England and Wales together, or Scotland).
  */
 const strengths = (
@@ -394,8 +395,9 @@ const strengths = (
 		if (!totals) national.set(nation(seat), (totals = {}));
 		for (const [party, value] of Object.entries(votes))
 			totals[party] = (totals[party] ?? 0) + value;
-		totals.ukip = totals.brx ?? 0;
 	}
+	// In 2019 the Brexit Party stood where UKIP had: its local stand-in.
+	for (const totals of national.values()) totals.ukip ??= totals.brx ?? 0;
 	const yearly = new Map<string, Votes>();
 	const group = (unit: Unit) => `${unit.period}|${nation(unit.code)}`;
 	for (const unit of parts.units) {
