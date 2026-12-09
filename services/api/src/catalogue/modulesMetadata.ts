@@ -44,7 +44,7 @@ export const modulesMetadata = {
 								alwaysIncluded: false,
 								requires: [],
 								addOns: [],
-								compatibility: { core: "atlas-core-1" },
+								compatibility: { core: "atlas-core-2" },
 								licences: [
 									{
 										id: "ogl-3.0",
@@ -80,7 +80,7 @@ export const modulesMetadata = {
 								datasetCount: 0,
 								schemaVersion: 1,
 								alwaysIncluded: true,
-								compatibility: { core: "atlas-core-1" },
+								compatibility: { core: "atlas-core-2" },
 								licences: null,
 								licenceConflict: null,
 								datasets: [],
