@@ -16,7 +16,7 @@ export const mapResourceArchiveMetadata = {
 	"x-likely-refusal": {
 		status: 404,
 		when: "The boundary release is published but could not be compiled into a map resource, for example because its areas overlap. `/v1/boundary-releases/{geography}/{release}` says why under `downloads`, and `/v1/map-resources` lists the ones that are.",
-		"x-example-request": "/v1/map-resources/ward/2017-12-gb-bgc.pmtiles",
+		"x-example-request": "/v1/map-resources/dataZone/2022-sc-bfc.pmtiles",
 	},
 	description:
 		"Every tile of the resource in a single PMTiles v3 file, for an offline map, a CDN or a warehouse. Its SHA-256 is the `contentHash` the descriptor publishes, so a drawing made from it can be tied to the Atlas release that produced it.\nIt can also be read in place: the archive honours byte-range requests, so a map library such as MapLibre with the `pmtiles` protocol can draw from this URL directly, fetching only the tiles in view.\n",

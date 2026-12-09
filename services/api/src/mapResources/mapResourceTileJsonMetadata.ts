@@ -13,7 +13,7 @@ export const mapResourceTileJsonMetadata = {
 	"x-likely-refusal": {
 		status: 404,
 		when: "The boundary release is published but could not be compiled into a map resource, for example because its areas overlap. `/v1/boundary-releases/{geography}/{release}` says why under `downloads`, and `/v1/map-resources` lists the ones that are.",
-		"x-example-request": "/v1/map-resources/ward/2017-12-gb-bgc/tiles.json",
+		"x-example-request": "/v1/map-resources/dataZone/2022-sc-bfc/tiles.json",
 	},
 	description:
 		"TileJSON 3.0 for this resource, including the attribution a map must display. A tile cannot carry a licence, so a client handed only a tile URL would have nothing to show; this is the document that supplies it.\n",
