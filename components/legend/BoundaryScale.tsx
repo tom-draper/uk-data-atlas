@@ -12,7 +12,7 @@ import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
 import GlassOverlays from "../panels/GlassOverlays";
 
 const LABELS: Record<ScaleGeography, string> = {
-	countyAndUnitaryAuthority: "County",
+	countyAndUnitaryAuthority: "Upper tier",
 	itl1: "ITL1",
 	itl2: "ITL2",
 	itl3: "ITL3",
