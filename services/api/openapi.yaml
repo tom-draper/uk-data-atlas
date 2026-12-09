@@ -2687,6 +2687,7 @@ paths:
                   nextCursor: null
         "503":
           $ref: "#/components/responses/CatalogueUnavailable"
+      x-stability: experimental
 
   /terrain/{terrain-id}:
     get:
@@ -2717,6 +2718,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "503":
           $ref: "#/components/responses/CatalogueUnavailable"
+      x-stability: experimental
 
   /terrain/elevation/point:
     get:
@@ -2777,6 +2779,7 @@ paths:
           schema:
             type: string
           description: Exact source version; omitted selects the provider default.
+      x-stability: experimental
 
   /coordinates:convert:
     get:
@@ -10427,6 +10430,7 @@ paths:
         distance. `rank-euclidean` uses average ranks, which is less sensitive to skewed values. Areas
         missing any selected value are excluded. The dropped count covers areas present in at least
         one selected partition.
+      x-stability: experimental
       x-likely-refusal:
         status: 400
         when:

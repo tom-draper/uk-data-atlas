@@ -41,6 +41,7 @@ export const terrainPointMetadata = {
 		},
 	],
 	operationId: "getTerrainElevationPoint",
+	"x-stability": "experimental",
 	tags: ["Terrain"],
 	summary: "Get one terrain elevation point",
 	description:
