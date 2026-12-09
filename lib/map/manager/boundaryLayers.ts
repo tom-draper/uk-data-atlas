@@ -50,6 +50,13 @@ const RETIRE_AFTER_MS = 5000;
  * drawn leaves out. Exported so hover and click can ignore those areas too.
  */
 export const OUTSIDE_DATASET_STATE = "outsideDataset";
+/**
+ * Feature state hiding every area of a tiled release that is loading under a
+ * retiring one, or parked. Feature state, not opacity, since changing a paint
+ * property that reads feature state makes MapLibre re-parse every tile, which
+ * draws nothing until it finishes.
+ */
+const HELD_STATE = "held";
 const BORDER_OPACITY = 0.05;
 
 const emptyFeatureCollection = (): FeatureCollection => ({
@@ -122,6 +129,7 @@ export class BoundaryLayerController {
 	private retiring: {
 		slot: number;
 		ids: BoundaryLayerIds;
+		tiles: BoundaryTiles;
 		drop: () => void;
 		watched: boolean;
 	} | null = null;
@@ -251,6 +259,7 @@ export class BoundaryLayerController {
 			},
 			below,
 		);
+		if (this.retiring && this.tiles) this.hold(this.ids, this.tiles, true);
 		this.applyVisibility(visibility);
 	}
 
@@ -262,10 +271,10 @@ export class BoundaryLayerController {
 	clear(): void {
 		this.retiring?.drop();
 		if (this.sourceTiles) {
-			const href = this.sourceTiles.href;
+			const tiles = this.sourceTiles;
 			this.forgetSource();
 			if (this.map.getSource(this.ids.source)) {
-				this.park(this.slot, href);
+				this.park(this.slot, tiles);
 				this.slot = this.freeSlot();
 			}
 			return;
@@ -449,8 +458,11 @@ export class BoundaryLayerController {
 	/** An opacity that leaves the features outside the dataset invisible. */
 	private shownOnly(opacity: PaintValue<number>): PaintValue<number> {
 		if (!this.hidesFeatures) return opacity;
+		const hiddenBy = this.tiles
+			? [OUTSIDE_DATASET_STATE, HELD_STATE]
+			: [OUTSIDE_DATASET_STATE];
 		return when(
-			[[boolean(featureState(OUTSIDE_DATASET_STATE), false), 0]],
+			hiddenBy.map((state) => [boolean(featureState(state), false), 0]),
 			opacity,
 		) as PaintValue<number>;
 	}
@@ -462,14 +474,16 @@ export class BoundaryLayerController {
 	private retireLayers(): void {
 		this.retiring?.drop();
 		const { slot, ids } = this;
-		const href = this.sourceTiles?.href;
+		const tiles = this.sourceTiles;
+		if (!tiles) return;
 		const drop = () => {
 			if (this.retiring?.ids !== ids) return;
 			this.retiring = null;
-			if (href) this.park(slot, href);
-			else this.removeLayers(ids);
+			this.park(slot, tiles);
+			// Shown in the frame the old release is hidden.
+			if (this.sourceTiles) this.hold(this.ids, this.sourceTiles, false);
 		};
-		this.retiring = { slot, ids, drop, watched: false };
+		this.retiring = { slot, ids, tiles, drop, watched: false };
 		this.forgetSource();
 		this.slot = this.freeSlot();
 	}
@@ -504,21 +518,22 @@ export class BoundaryLayerController {
 			this.map.moveLayer(ids.line, below);
 		}
 		if (this.retiring) this.awaitRetirement(ids.source, true);
+		else if (this.tiles) this.hold(ids, this.tiles, false);
 	}
 
 	/**
 	 * Hides a release, keeping its source and tiles to draw it again. Hidden by
-	 * opacity, which MapLibre skips drawing, since any layout change, even
-	 * visibility, makes it re-parse every tile of the source.
+	 * feature state, since any layout change, even visibility, and any change
+	 * to its feature state paint, makes it re-parse every tile of the source.
 	 */
-	private park(slot: number, href: string): void {
+	private park(slot: number, tiles: BoundaryTiles): void {
+		const href = tiles.href;
 		const ids = slotIds(slot);
 		if (!this.map.getLayer(ids.fill) || !this.map.getLayer(ids.line)) {
 			this.removeLayers(ids);
 			return;
 		}
-		this.map.setPaintProperty(ids.fill, "fill-opacity", 0);
-		this.map.setPaintProperty(ids.line, "line-opacity", 0);
+		this.hold(ids, tiles, true);
 		const previous = this.parked.get(href);
 		if (previous !== undefined && previous !== slot)
 			this.removeLayers(slotIds(previous));
@@ -530,6 +545,20 @@ export class BoundaryLayerController {
 			this.parked.delete(oldest);
 			this.removeLayers(slotIds(oldestSlot));
 		}
+	}
+
+	/** Hides or shows every area of a tiled release, in one frame. */
+	private hold(
+		ids: BoundaryLayerIds,
+		tiles: BoundaryTiles,
+		held: boolean,
+	): void {
+		if (!this.map.getSource(ids.source)) return;
+		for (const id of tiles.ids.values())
+			this.map.setFeatureState(
+				{ source: ids.source, id, sourceLayer: "boundaries" },
+				{ [HELD_STATE]: held },
+			);
 	}
 
 	/** The lowest slot no drawn, retiring or parked release holds. */
