@@ -1,10 +1,7 @@
 import { atlasDatabasePath } from "@uk-data-atlas/atlas-db";
 import { readAtlasStatisticsReadPath } from "./atlasStatisticsReadPath.ts";
 import type { StatisticsReadPath } from "./atlasStatisticsObservations.ts";
-import {
-	measureSeriesSourceKey,
-	measureSeriesKey,
-} from "./measureDimensions.ts";
+import { measureSeriesSourceKey } from "./measureDimensions.ts";
 import { registerSeriesObservations } from "./observationArtifacts.ts";
 import type {
 	AnyMeasureObservationArtifact,
@@ -69,7 +66,6 @@ export const readMeasureObservations = (
 				measure.id,
 				source.sourceGeography,
 				tables,
-				measureSeriesKey(identity),
 			);
 			const entry = exportsBySource.get(exportKey(measure.id, source));
 			if (

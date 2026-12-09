@@ -71,7 +71,8 @@ export const statisticsArtifactReader = (
 		const identity = byId.get(measureId)!.series!;
 		const rebuild = () =>
 			rebuildStatisticsObservationText(database, selector, {
-				measureId: measureSeriesKey(identity),
+				measureId,
+				seriesKey: measureSeriesKey(identity),
 				sourceGeography: source.sourceGeography,
 				periods: source.periods,
 			});

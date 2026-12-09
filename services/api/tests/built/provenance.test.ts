@@ -125,7 +125,8 @@ test("names an artifact that exists and hashes to what it says", () => {
 				atlasDatabasePath(repositoryRoot),
 				selector,
 				{
-					measureId: measureSeriesKey(seriesOf(partition.measure)),
+					measureId: partition.measure,
+					seriesKey: measureSeriesKey(seriesOf(partition.measure)),
 					sourceGeography: partition.geography,
 					periods: partition.periods,
 				},

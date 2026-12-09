@@ -78,11 +78,12 @@ export const observationTableOf = (
  */
 export const tableMeasureObservations = (
 	table: MeasureTableArtifact,
-	measureId: string,
+	seriesKey: string,
+	measureId = seriesKey,
 ): MeasureObservationArtifact => {
-	const column = table.measures.indexOf(measureId);
+	const column = table.measures.indexOf(seriesKey);
 	if (column === -1)
-		throw new Error(`${table.id} does not serve ${measureId}`);
+		throw new Error(`${table.id} does not serve ${seriesKey}`);
 	let records: PopulationObservation[] | undefined;
 	const period = {
 		period: table.period,
@@ -214,7 +215,8 @@ export class ObservationCache {
 				this.statistics.set(`${databasePath}:${key}`, {
 					selector,
 					artifact: {
-						measureId: measureSeriesKey(identity),
+						measureId: measure.id,
+						seriesKey: measureSeriesKey(identity),
 						sourceGeography: source.sourceGeography,
 						periods: source.periods,
 					},
@@ -245,7 +247,7 @@ export class ObservationCache {
 		)!;
 		const table = "kind" in selector;
 		const column = table
-			? statisticsTableColumn(selector, artifact.measureId)
+			? statisticsTableColumn(selector, artifact.seriesKey)
 			: selector;
 		if (!column || column.contest || column.absentAsZero) return;
 		const generation = this.indexedGenerations.get(databasePath);
@@ -254,7 +256,7 @@ export class ObservationCache {
 		let lastArea: string | undefined;
 		let lastRecords: Map<string, MeasureObservation>;
 		const fullRecord = (period: string, areaCode: string) =>
-			this.read(databasePath, key, artifact.measureId)
+			this.read(databasePath, key)
 				.periods.find((held) => held.period === period)
 				?.records.find((record) => record.areaCode === areaCode);
 		const storedCodes = new Map<string, string[]>();
@@ -407,17 +409,19 @@ export class ObservationCache {
 	read(
 		databasePath: string,
 		artifactName: string,
-		measureId: string,
 	): AnyMeasureObservationArtifact {
 		const entry = this.entry(databasePath, artifactName);
+		const { measureId, seriesKey } = this.statistics.get(
+			`${databasePath}:${artifactName}`,
+		)!.artifact;
 		const artifact: MeasureTableArtifact | AnyMeasureObservationArtifact =
 			entry.artifact ?? JSON.parse(entry.text);
 		entry.artifact = artifact;
 		if (!isMeasureTable(artifact)) return artifact;
-		let view = entry.views.get(measureId);
+		let view = entry.views.get(seriesKey);
 		if (!view) {
-			view = tableMeasureObservations(artifact, measureId);
-			entry.views.set(measureId, view);
+			view = tableMeasureObservations(artifact, seriesKey, measureId);
+			entry.views.set(seriesKey, view);
 		}
 		return view;
 	}
@@ -439,20 +443,15 @@ export const lazySourceObservations = (
 	measureId: string,
 	sourceGeography: SourceGeography,
 	cache: ObservationCache = new ObservationCache(),
-	storedMeasureId = measureId,
 ): AnyMeasureObservationArtifact => {
 	const path = `${databasePath}:${artifactName}`;
 	if (!cache.has(databasePath, artifactName))
 		throw new Error(`Missing measure observations at ${path}`);
 	const load = () => {
-		const observations = cache.read(
-			databasePath,
-			artifactName,
-			storedMeasureId,
-		);
+		const observations = cache.read(databasePath, artifactName);
 		if (
 			observations.schemaVersion !== 1 ||
-			observations.measureId !== storedMeasureId ||
+			observations.measureId !== measureId ||
 			observations.sourceGeography.type !== sourceGeography.type ||
 			observations.sourceGeography.boundaryYear !==
 				sourceGeography.boundaryYear ||
