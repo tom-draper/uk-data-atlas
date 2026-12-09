@@ -30,6 +30,7 @@ export const STANDARD_RELEASES = [
 	"lsoa:2021-12-ew-bgc-v5",
 	"countyAndUnitaryAuthority:2025-12-uk-bgc",
 	"itl3:2025-01-uk-bgc-v2",
+	"ceremonialCounty:2025-12-ew-bgc",
 	"itl2:2025-01-uk-bgc",
 	"itl1:2025-01-uk-bgc",
 ] as const;

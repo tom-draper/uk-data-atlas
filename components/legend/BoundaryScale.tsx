@@ -13,6 +13,7 @@ import GlassOverlays from "../panels/GlassOverlays";
 
 const LABELS: Record<ScaleGeography, string> = {
 	countyAndUnitaryAuthority: "Upper tier",
+	ceremonialCounty: "County",
 	itl1: "ITL1",
 	itl2: "ITL2",
 	itl3: "ITL3",

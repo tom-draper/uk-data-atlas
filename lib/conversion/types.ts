@@ -12,6 +12,7 @@ export const SCALE_GEOGRAPHIES = [
 	"localAuthority",
 	"countyAndUnitaryAuthority",
 	"itl3",
+	"ceremonialCounty",
 	"itl2",
 	"itl1",
 ] as const;
@@ -29,6 +30,7 @@ export const SCALE_TARGETS = {
 		boundaryYear: 2025,
 	},
 	itl3: { release: "2025-01-uk-bgc-v2", boundaryYear: 2025 },
+	ceremonialCounty: { release: "2025-12-ew-bgc", boundaryYear: 2025 },
 	itl2: { release: "2025-01-uk-bgc", boundaryYear: 2025 },
 	itl1: { release: "2025-01-uk-bgc", boundaryYear: 2025 },
 } as const satisfies Partial<
