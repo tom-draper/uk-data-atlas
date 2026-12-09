@@ -4519,7 +4519,7 @@ paths:
                     requires: []
                     addOns: []
                     compatibility:
-                      core: atlas-core-1
+                      core: atlas-core-2
                     licences:
                       - id: ogl-3.0
                         name: Open Government Licence v3.0
@@ -4548,7 +4548,7 @@ paths:
                     schemaVersion: 1
                     alwaysIncluded: true
                     compatibility:
-                      core: atlas-core-1
+                      core: atlas-core-2
                     licences: null
                     licenceConflict: null
                     datasets: []
@@ -5029,7 +5029,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -5220,7 +5220,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -5442,7 +5442,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -5682,7 +5682,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:
@@ -6356,7 +6356,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                   question:
@@ -6636,7 +6636,7 @@ paths:
                 data:
                   measure:
                     id: population
-                    label: Population
+                    label: Population estimate
                     valueKind: count
                     unit: people
                     aggregation:

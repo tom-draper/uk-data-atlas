@@ -123,7 +123,7 @@ export const dataValueMetadata = {
 						data: {
 							measure: {
 								id: "population",
-								label: "Population",
+								label: "Population estimate",
 								valueKind: "count",
 								unit: "people",
 							},
