@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { IdRegistries } from "../ids/idRegistries.ts";
-import { GENERAL_DAY, NEW_SEATS, OLD_SEATS } from "./inputs.ts";
+import { EARLIER_DAYS, NEW_SEATS, seatsOf } from "./inputs.ts";
 import { HIERARCHY_LINKS_SQL } from "../storage/areaHierarchy.ts";
 
 /**
@@ -89,6 +89,8 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 	};
 
 	const wardVersions = versions("ward", WARDS);
+	const seatRelease = releaseId("constituency", NEW_SEATS);
+	const seatVersions = versions("constituency", NEW_SEATS);
 	const authorityOf = parents(
 		["ward", WARDS],
 		["localAuthority", AUTHORITIES],
@@ -156,6 +158,16 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 		`SELECT DISTINCT period FROM notional_component.ward_estimate
 		WHERE method = ? AND release = ? ORDER BY period`,
 	);
+	/**
+	 * The pieces' votes summed onto the 2024 seats, as if each seat were a
+	 * ward. The 2019 notionals there come from `copyNotional.ts`.
+	 */
+	const seatEstimatesOf = database.prepare(
+		`SELECT target_seat AS ward, party, sum(votes) AS votes, sum(at_risk) AS risk
+		FROM notional_component.ward_estimate_piece
+		WHERE method = ? AND period = ? AND release = ?
+		GROUP BY target_seat, party`,
+	);
 	const estimatesOf = database.prepare(
 		`SELECT ward, party, votes, at_risk AS risk FROM notional_component.ward_estimate
 		WHERE method = ? AND period = ? AND release = ?`,
@@ -192,11 +204,12 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 		VALUES (?, ?, ?, ?, ?, ?, ?)
 	`);
 
+	const written = new Set<string>();
 	for (const model of models)
 		for (const { period } of periodsOf.all(model.method, WARDS) as {
 			period: string;
 		}[]) {
-			const seats = period === GENERAL_DAY ? OLD_SEATS : NEW_SEATS;
+			const seats = seatsOf(period);
 			const estimates = estimatesOf.all(
 				model.method,
 				period,
@@ -226,16 +239,21 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 					);
 				const key = `general-election/${measure}/${dimensions}~${model.id}:${geography}:${release}`;
 				const id = ids.series.assign(key);
-				insertSeries.run(
-					id,
-					source.dataset_id,
-					measures[measure],
-					targetRelease,
-					source.id,
-					key,
-				);
-				insertMembers.run(id, source.id);
-				insertSeriesModel.run(id, model.id);
+				// The earlier elections share a published series, so its estimate
+				// is one series over their periods.
+				if (!written.has(key)) {
+					written.add(key);
+					insertSeries.run(
+						id,
+						source.dataset_id,
+						measures[measure],
+						targetRelease,
+						source.id,
+						key,
+					);
+					insertMembers.run(id, source.id);
+					insertSeriesModel.run(id, model.id);
+				}
 				for (const [code, { votes, risk }] of sums) {
 					const version = versionOf.get(code);
 					if (version === undefined)
@@ -252,7 +270,10 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 					);
 				}
 			};
-			const sumOnto = (areaOf: (ward: string) => string | undefined) => {
+			const sumOnto = (
+				areaOf: (ward: string) => string | undefined,
+				rows = estimates,
+			) => {
 				const byParty = new Map<string, Map<string, Sum>>();
 				const valid = new Map<string, Sum>();
 				const add = (
@@ -265,7 +286,7 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 					sum.risk += one.risk;
 					into.set(code, sum);
 				};
-				for (const one of estimates) {
+				for (const one of rows) {
 					const code = areaOf(one.ward);
 					if (code === undefined) continue;
 					let party = byParty.get(one.party);
@@ -296,6 +317,35 @@ export const copyWardVotes = (database: DatabaseSync, ids: IdRegistries) => {
 				wardVersions,
 				onWards.valid,
 			);
+			if ((EARLIER_DAYS as readonly string[]).includes(period)) {
+				const onSeats = sumOnto(
+					(seat) => seat,
+					seatEstimatesOf.all(
+						model.method,
+						period,
+						WARDS,
+					) as Estimate[],
+				);
+				for (const [party, sums] of onSeats.byParty)
+					write(
+						"party-votes",
+						party,
+						"constituency",
+						NEW_SEATS,
+						seatRelease,
+						seatVersions,
+						sums,
+					);
+				write(
+					"valid-votes",
+					undefined,
+					"constituency",
+					NEW_SEATS,
+					seatRelease,
+					seatVersions,
+					onSeats.valid,
+				);
+			}
 			for (const target of placings) {
 				// An area with a ward left out, or one it shares, is left empty.
 				const incomplete = new Set(target.blocked);
