@@ -50,6 +50,31 @@ export function Section({
 	);
 }
 
+/** Links to the page's sections, for readers and crawlers alike. */
+export function PlaceContents({
+	entries,
+}: {
+	entries: { id: string; title: string }[];
+}) {
+	if (entries.length < 3) return null;
+	return (
+		<nav aria-label="On this page" className="mt-8">
+			<p className="text-[13px] font-medium text-slate-900">
+				On this page
+			</p>
+			<ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[14px]">
+				{entries.map((entry) => (
+					<li key={entry.id}>
+						<a href={`#${entry.id}`} className={linkClass}>
+							{entry.title}
+						</a>
+					</li>
+				))}
+			</ul>
+		</nav>
+	);
+}
+
 export function Facts({
 	items,
 }: {

@@ -9,6 +9,7 @@ import {
 	Facts,
 	linkClass,
 	namedRows,
+	PlaceContents,
 	PlaceHeader,
 	PlaceLayout,
 	PlaceLink,
@@ -582,6 +583,23 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 					profile={profile}
 					releases={releases}
 					facts={facts}
+				/>
+				<PlaceContents
+					entries={[
+						...trends.map((view) => ({
+							id: view.key,
+							title: view.label,
+						})),
+						...(headlines.length > 0
+							? [{ id: "figures", title: "Key figures" }]
+							: []),
+						...(elections
+							? [{ id: "elections", title: "Local elections" }]
+							: []),
+						...(postcodeDistricts.length > 0
+							? [{ id: "postcodes", title: "Postcodes" }]
+							: []),
+					]}
 				/>
 				{trends.map((view) => (
 					<PlaceTrend
