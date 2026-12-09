@@ -155,11 +155,17 @@ export const indexStatisticsSeries = (
 
 /** What the catalogue says about the artifact being rebuilt. */
 export type StatisticsArtifact = {
+	/** The public measure id the artifact is published under. */
 	measureId: string;
+	/** The measure's series key, which names its column in a census table. */
+	seriesKey: string;
 	sourceGeography: SourceGeography;
 	/** The catalogue's periods for the source, in its order. */
 	periods: string[];
 };
+
+/** What reading an artifact's periods needs: no table column is chosen. */
+type ArtifactPeriods = Omit<StatisticsArtifact, "seriesKey">;
 
 type ObservationFields = {
 	code: string;
@@ -296,7 +302,7 @@ const periodRows = (
 		StatisticsSelector,
 		"datasetId" | "measure" | "dimensions" | "geography" | "sum"
 	>,
-	artifact: StatisticsArtifact,
+	artifact: ArtifactPeriods,
 	any = false,
 	areaCodes?: readonly string[],
 ) => {
@@ -408,7 +414,7 @@ export function rebuildStatisticsObservationText(
 export function rebuildStatisticsPeriods(
 	database: SqlReader,
 	selector: StatisticsSelector,
-	artifact: StatisticsArtifact,
+	artifact: ArtifactPeriods,
 	areaCodes?: readonly string[],
 ) {
 	const byPeriod = selector.contest
@@ -659,7 +665,7 @@ function rebuildTableText(
 			boundaryYear: selector.boundaryYear,
 		},
 		periods: [selector.period],
-	} as StatisticsArtifact;
+	} as ArtifactPeriods;
 	const columns = selector.columns.map(({ measure, dimensions }) => {
 		const byPeriod = periodRows(
 			database,

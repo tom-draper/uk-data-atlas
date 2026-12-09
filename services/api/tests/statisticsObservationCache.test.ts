@@ -215,8 +215,9 @@ test("reads catalogue observations from statistics without legacy tables", (cont
 	);
 	assert.equal(
 		JSON.parse(observationTextOf(canonical!)!).measureId,
-		measureSeriesKey(identity),
+		catalog.measures[0]!.id,
 	);
+	assert.equal(canonical!.measureId, catalog.measures[0]!.id);
 	const tableSelector = {
 		kind: "measure-table" as const,
 		id: "census-table",
