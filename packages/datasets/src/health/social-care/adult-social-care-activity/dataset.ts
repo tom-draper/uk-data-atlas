@@ -1,4 +1,3 @@
-import { directIndicator } from "../../../data/new-datasets/directIndicator.ts";
 import { parseNullableNum } from "../../../helpers/parseNumber.ts";
 import type { IndicatorDataset } from "../../../types/indicator.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
@@ -12,7 +11,7 @@ export const adultSocialCareActivity = defineDataset<
 >({
 	id: "adult-social-care-activity",
 	topic: "social-care",
-	boundary: { type: "localAuthority", year: 2025 },
+	boundary: { type: "countyAndUnitaryAuthority", year: 2025 },
 	coverageCountries: ["GB-ENG"],
 	guide: {
 		title: "Adult social care activity in England",
@@ -46,7 +45,7 @@ export const adultSocialCareActivity = defineDataset<
 		payload: {
 			parts: yearParts(
 				"adult-social-care-activity",
-				"localAuthority",
+				"countyAndUnitaryAuthority",
 				2025,
 				{ coverageCountries: ["GB-ENG"] },
 				["2025"],
@@ -72,6 +71,9 @@ export const adultSocialCareActivity = defineDataset<
 				(
 					await import("../../../data/new-datasets/directIndicator.ts")
 				).directIndicator(reader, {
+					accept: (
+						await import("../../../data/new-datasets/authorityCode.ts")
+					).mapUpperTierAuthorityCode,
 					id: "adult-social-care-activity",
 					file: "asc-activity-report-england-2024-to-2025-data-tables-updated-june-2026.ods",
 					table: "Table_2",

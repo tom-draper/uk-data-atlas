@@ -1,4 +1,3 @@
-import { directIndicator } from "../../../data/new-datasets/directIndicator.ts";
 import { parseNullableNum } from "../../../helpers/parseNumber.ts";
 import type { IndicatorDataset } from "../../../types/indicator.ts";
 import { defineDataset } from "../../../declaration/dataset.ts";
@@ -12,7 +11,7 @@ export const adultSocialCareOutcomes = defineDataset<
 >({
 	id: "adult-social-care-outcomes",
 	topic: "social-care",
-	boundary: { type: "localAuthority", year: 2025 },
+	boundary: { type: "countyAndUnitaryAuthority", year: 2025 },
 	coverageCountries: ["GB-ENG"],
 	guide: {
 		title: "Adult Social Care Outcomes Framework, England",
@@ -47,7 +46,7 @@ export const adultSocialCareOutcomes = defineDataset<
 		payload: {
 			parts: yearParts(
 				"adult-social-care-outcomes",
-				"localAuthority",
+				"countyAndUnitaryAuthority",
 				2025,
 				{ coverageCountries: ["GB-ENG"] },
 				["2025"],
@@ -73,6 +72,9 @@ export const adultSocialCareOutcomes = defineDataset<
 				(
 					await import("../../../data/new-datasets/directIndicator.ts")
 				).directIndicator(reader, {
+					accept: (
+						await import("../../../data/new-datasets/authorityCode.ts")
+					).mapUpperTierAuthorityCode,
 					id: "adult-social-care-outcomes",
 					file: "dhsc-ascof-england-2024-to-2025-outcome-and-demographic-data-23-january-2026.ods",
 					table: "Table_1a",
