@@ -5570,6 +5570,12 @@ paths:
 
         A measure with dimensions answers for the members its filters name, such as
         `?offence=burglary`, as `/series` does.
+      x-likely-refusal:
+        status: 422
+        when:
+          "`on` names a boundary release that holds no converted series. The detail lists the releases
+          that do."
+        x-example-request: /v1/data/population/releases?on=ward/1999-12-uk-bgc
       parameters:
         - $ref: "#/components/parameters/Dimensions"
         - $ref: "#/components/parameters/MeasureId"
