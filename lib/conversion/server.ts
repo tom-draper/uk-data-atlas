@@ -582,13 +582,18 @@ const buildFrom = (
 			reason: "None of this dataset's converted series fill its map fields.",
 		};
 	const sameType = target === declaration.boundary.type;
-	const period = periodFor(database, used, year, sameType);
+	// A year the dataset publishes is never answered with another year's
+	// values, which would draw, say, a 2024 election under a 2010 heading.
+	const period = periodFor(
+		database,
+		used,
+		year,
+		sameType ||
+			(year !== undefined &&
+				yearsOf(database, declaration.id).includes(year)),
+	);
 	if (period === null)
-		return {
-			reason: sameType
-				? "This year has no conversion onto these boundaries."
-				: "None of this dataset's converted series fill its map fields.",
-		};
+		return { reason: "This year has no conversion onto these boundaries." };
 	const records = new Map<string, JsonRecord>();
 	const estimated: Record<string, number> = {};
 	for (const one of used) {
@@ -1203,6 +1208,26 @@ const YEARS_SQL = `SELECT DISTINCT substr(p.label, 1, 4) AS year
 	JOIN period p ON p.id = c.period_id
 	WHERE d.slug = ?`;
 
+const yearsCache = new WeakMap<ReadOnlyDatabase, Map<string, number[]>>();
+
+/** The years a dataset has observations for, ascending. */
+const yearsOf = (database: ReadOnlyDatabase, dataset: string): number[] => {
+	let byDataset = yearsCache.get(database);
+	if (!byDataset) yearsCache.set(database, (byDataset = new Map()));
+	let years = byDataset.get(dataset);
+	if (!years) {
+		years = database
+			.prepare(YEARS_SQL)
+			.all(dataset)
+			.map((row) => String(row.year))
+			.filter((year) => /^\d{4}$/.test(year))
+			.map(Number)
+			.sort((a, b) => a - b);
+		byDataset.set(dataset, years);
+	}
+	return years;
+};
+
 /** The measures the map can ask a declared dataset for. */
 const measureIdsOf = (declaration: DatasetDeclaration): string[] => {
 	if (declaration.display)
@@ -1233,13 +1258,7 @@ export const conversionManifests = (
 	withDatabase((database) => {
 		const declaration = declarationOf(dataset);
 		if (!declaration) return undefined;
-		const years = database
-			.prepare(YEARS_SQL)
-			.all(dataset)
-			.map((row) => String(row.year))
-			.filter((year) => /^\d{4}$/.test(year))
-			.map(Number)
-			.sort((a, b) => a - b);
+		const years = yearsOf(database, dataset);
 		const manifests: ConversionManifests["manifests"] = {};
 		for (const measure of measureIdsOf(declaration))
 			for (const year of [undefined, ...years]) {
