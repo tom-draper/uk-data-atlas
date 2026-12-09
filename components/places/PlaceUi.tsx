@@ -32,7 +32,16 @@ export function Section({
 	return (
 		<section id={id} className="mt-10 scroll-mt-24">
 			<h2 className="text-[20px] font-semibold tracking-tight text-slate-900">
-				{title}
+				{/* Links to itself, so a section can be shared and cited. */}
+				<a href={`#${id}`} className="group">
+					{title}
+					<span
+						aria-hidden
+						className="ml-2 text-slate-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+					>
+						#
+					</span>
+				</a>
 			</h2>
 			<div className="mt-3 text-[15px] leading-relaxed text-slate-600">
 				{children}
