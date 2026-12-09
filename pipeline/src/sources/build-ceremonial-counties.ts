@@ -271,6 +271,18 @@ export const buildCeremonialCounties = (root: string) => {
 		},
 		"\t",
 	);
+	// The map filters counties to a named location by its member districts,
+	// so the client keeps the same district to county lookup in the repo.
+	writeJson(
+		join(root, "lib/data/boundaries/localAuthorityCeremonialCounty.json"),
+		Object.fromEntries(
+			rows.map(({ properties }) => [
+				properties.LAD25CD,
+				properties.CCTY25CD,
+			]),
+		),
+		"\t",
+	);
 	const split = placed.filter(({ assignment }) => assignment.share < 0.97);
 	return { counties: features.length, districts: rows.length, split };
 };

@@ -6,6 +6,8 @@ import { BOUNDARY_CATALOG, type BoundaryType } from "./catalog";
 import { boundaryCapabilityFor } from "@uk-data-atlas/datasets";
 import { getProp, countryPrefixForBoundaryCode } from "@uk-data-atlas/datasets";
 
+// LAD25 → ceremonial county, from pipeline/src/sources/build-ceremonial-counties.ts.
+import localAuthorityCeremonialCounty from "./localAuthorityCeremonialCounty.json";
 // ONS LAD25 → CTYUA25 lookup (April 2025, UK, v2).
 import localAuthorityCounty from "./localAuthorityCounty.json";
 import localAuthorityItl from "./localAuthorityItl.json";
@@ -132,7 +134,10 @@ export const filterFeatures = (
 		capability.locationScope.kind === "county-membership" &&
 		loc.memberCodes?.length
 	) {
-		const lookup: Record<string, string> = localAuthorityCounty;
+		const lookup: Record<string, string> =
+			capability.locationScope.lookup === "ceremonialCounty"
+				? localAuthorityCeremonialCounty
+				: localAuthorityCounty;
 		const codes = new Set(
 			loc.memberCodes.map((code) => lookup[code] ?? code),
 		);
