@@ -6,8 +6,8 @@ import { HIERARCHY_LINKS_SQL } from "../storage/areaHierarchy.ts";
 /**
  * General election votes by party on the latest wards, from the ward
  * estimates, and summed onto the areas those wards nest in: local
- * authorities, and through them counties and unitary authorities and ITL3
- * regions. Constituencies cross these areas, so a regrouping of seat results
+ * authorities, and through them counties and unitary authorities,
+ * ceremonial counties and ITL regions. Constituencies cross these areas, so a regrouping of seat results
  * reaches few of them; the ward estimates split each seat's votes, so their
  * sums reach every area in Great Britain. An area is filled only when every
  * ward in it has an estimate, and an ITL3 region only when every authority
@@ -23,6 +23,7 @@ const LOOKUP_AUTHORITIES = "2025-12-uk-bgc";
 const TARGETS = [
 	{ geography: "localAuthority", release: AUTHORITIES },
 	{ geography: "countyAndUnitaryAuthority", release: "2025-12-uk-bgc" },
+	{ geography: "ceremonialCounty", release: "2025-12-ew-bgc" },
 	{ geography: "itl3", release: "2025-01-uk-bgc-v2" },
 	{ geography: "itl2", release: "2025-01-uk-bgc" },
 	{ geography: "itl1", release: "2025-01-uk-bgc" },
