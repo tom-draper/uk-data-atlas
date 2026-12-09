@@ -439,3 +439,7 @@ local-authority-2025-12-uk-bgc-to-itl3-2025-01-uk-bgc-v2-official-lookup
 county-electoral-division-2023-05-en-bgc-to-county-and-unitary-authority-2025-12-uk-bgc-geometric-containment
 county-electoral-division-2025-05-en-bgc-to-county-and-unitary-authority-2025-12-uk-bgc-geometric-containment
 local-authority-2025-12-uk-bgc-to-ceremonial-county-2025-12-ew-bgc-clean-containment
+county-and-unitary-authority-2025-12-uk-bgc-to-local-authority-2025-12-uk-bgc-area-overlap
+county-and-unitary-authority-2025-12-uk-bgc-to-local-authority-2025-12-uk-bgc-population-overlap
+county-and-unitary-authority-2025-12-uk-bgc-to-local-authority-2025-12-uk-bgc-population-overlap-scotland
+county-and-unitary-authority-2025-12-uk-bgc-to-local-authority-2025-12-uk-bgc-population-overlap-northern-ireland
