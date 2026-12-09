@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { IdRegistries } from "../ids/idRegistries.ts";
 import { assertNothingPassesAsPublished } from "../conversion/storeConverted.ts";
-import { GENERAL_DAY, NEW_SEATS, OLD_SEATS } from "./inputs.ts";
+import { seatsOf } from "./inputs.ts";
 
 const ABOUT =
 	"Estimated general election vote shares on wards. Constituency votes are raked over local contest pieces and split between wards by adult population, see docs/notional-elections.md.";
@@ -80,6 +80,7 @@ export const copyWardEstimates = (
 		JOIN area_version v ON v.area_id = a.id AND v.release_id = ?
 		WHERE e.method = ? AND e.period = ? AND e.release = ? AND e.party = ?
 	`);
+	const written = new Set<string>();
 	for (const model of models) {
 		insertModel.run(
 			model.id,
@@ -94,8 +95,7 @@ export const copyWardEstimates = (
 		for (const { period, release, party, n } of groups.all(
 			model.method,
 		) as WardSeries[]) {
-			const seats = period === GENERAL_DAY ? OLD_SEATS : NEW_SEATS;
-			const dimensions = `constituency:${seats}/party=${party}`;
+			const dimensions = `constituency:${seatsOf(period)}/party=${party}`;
 			const published = source.get(
 				release,
 				period,
@@ -114,16 +114,21 @@ export const copyWardEstimates = (
 				);
 			const key = `general-election/party-vote-share/${dimensions}~${model.id}:ward:${release}`;
 			const id = ids.series.assign(key);
-			insertSeries.run(
-				id,
-				published.dataset_id,
-				Number(shareMeasure.id),
-				published.release_id,
-				published.id,
-				key,
-			);
-			insertMembers.run(id, published.id);
-			insertSeriesModel.run(id, model.id);
+			// The earlier elections share a published series, so its estimate
+			// is one series over their periods.
+			if (!written.has(key)) {
+				written.add(key);
+				insertSeries.run(
+					id,
+					published.dataset_id,
+					Number(shareMeasure.id),
+					published.release_id,
+					published.id,
+					key,
+				);
+				insertMembers.run(id, published.id);
+				insertSeriesModel.run(id, model.id);
+			}
 			const inserted = insertObservations.run(
 				id,
 				published.period_id,

@@ -12,7 +12,7 @@ import { readScottishLocal } from "./scotland.ts";
 
 /**
  * What the notional estimate reads: the weight atoms and where they lie, the
- * 2019 and 2024 general elections by seat, ward local election results (with the
+ * 2010 to 2024 general elections by seat, ward local election results (with the
  * 2017 Scottish council first preferences, see `scotland.ts`), and census 2021
  * counts by LSOA. All of it is read from a built checkout, read only, before
  * `assemble-atlas`: the published series are in `atlas-base.sqlite`.
@@ -53,8 +53,22 @@ export type NotionalInputs = {
 export const OLD_SEATS = "2019-12-uk-bgc";
 export const NEW_SEATS = "2024-07-uk-bgc";
 export const LSOA = "2021-12-ew-bgc-v5";
+/**
+ * The general elections fought on the same seats as 2019, estimated with the
+ * 2019 seats' placement. Their results are published on this release, whose
+ * codes are the 2019 release's.
+ */
+export const EARLIER_DAYS = ["2010-05-06", "2015-05-07", "2017-06-08"] as const;
+export const EARLIER_SEATS = "2017-12-uk-bgc";
 export const GENERAL_DAY = "2019-12-12";
 export const LATER_DAY = "2024-07-04";
+/** The constituency release a general election's results are published on. */
+export const seatsOf = (period: string) =>
+	period === LATER_DAY
+		? NEW_SEATS
+		: period === GENERAL_DAY
+			? OLD_SEATS
+			: EARLIER_SEATS;
 /** Local elections after this are too far from 2019 to stand in for it. */
 export const LOCAL_LAST = "2023-12-31";
 export const CENSUS_DATASETS = [
@@ -104,11 +118,16 @@ export const group = <T>(map: Map<string, T>, key: string, make: () => T) => {
 	return found;
 };
 
+export type GeneralResult = {
+	general: Map<string, Votes>;
+	generalKeys: string[];
+};
+
 const generalResult = (
 	database: DatabaseSync,
 	release: string,
 	day: string,
-) => {
+): GeneralResult => {
 	const general = new Map<string, Votes>();
 	const keys = new Set<string>();
 	for (const row of values(
@@ -145,6 +164,12 @@ export const readNotionalInputs = (root: string) => {
 	try {
 		const earlier = generalResult(database, OLD_SEATS, GENERAL_DAY);
 		const later = generalResult(database, NEW_SEATS, LATER_DAY);
+		const earlierGenerals = new Map(
+			EARLIER_DAYS.map((day) => [
+				day,
+				generalResult(database, EARLIER_SEATS, day),
+			]),
+		);
 		const sources = new Map<string, LocalSource>();
 		for (const row of values(
 			database,
@@ -206,6 +231,7 @@ export const readNotionalInputs = (root: string) => {
 				]),
 			),
 			...earlier,
+			earlierGenerals,
 			later,
 			local,
 			census,

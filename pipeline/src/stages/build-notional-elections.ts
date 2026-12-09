@@ -19,6 +19,7 @@ import {
 	type MainOptions,
 } from "../notional/estimate.ts";
 import {
+	EARLIER_DAYS,
 	GENERAL_DAY,
 	LATER_DAY,
 	LOCAL_LAST,
@@ -212,6 +213,44 @@ if (isMainModule(import.meta.url)) {
 					}
 					buildLog.info(
 						`Ward estimates ${method} ${period}: ${releases.length} releases; maximum seat-party difference ${maxError.toExponential(2)} votes; up to ${formatCount(Math.round(unplaced))} unplaced adults`,
+					);
+				}
+				// The earlier elections were fought on the 2019 seats, so their
+				// votes are spread over the same pieces, onto the latest wards only.
+				for (const day of EARLIER_DAYS) {
+					const read = {
+						...earlier,
+						...inputs.earlierGenerals.get(day)!,
+					};
+					const pieces = partition(read, covariates, day);
+					const result = mainMethod(read, pieces);
+					const { rows, unplacedAdults } = wardPieces(
+						read,
+						pieces,
+						result,
+						local.adults,
+						read.wards.get(local.latest) ??
+							local.wardsOf(local.latest),
+					);
+					const maxError = checkWardSeatTotals(
+						rows,
+						read.general,
+						result.seats,
+					);
+					yield {
+						method,
+						period: day,
+						release: local.latest,
+						rows,
+						inputs: read.generalKeys.map(
+							(key): [string, string] => [
+								"general election",
+								key,
+							],
+						),
+					};
+					buildLog.info(
+						`Ward estimates ${method} ${day}: maximum seat-party difference ${maxError.toExponential(2)} votes; ${formatCount(Math.round(unplacedAdults))} unplaced adults`,
 					);
 				}
 			}
