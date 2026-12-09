@@ -106,6 +106,18 @@ export default async function OperationPage({ params }: { params: Params }) {
 				/>
 			</Card>
 
+			{op.deprecated && (
+				<Callout tone="warning" title="Deprecated">
+					{`This operation will be withdrawn${op.deprecated.sunset ? ` after ${op.deprecated.sunset}` : ""}. Its responses carry \`Deprecation\` and \`Sunset\` headers until then.`}
+				</Callout>
+			)}
+			{op.experimental && (
+				<Callout tone="warning" title="Experimental">
+					This operation is outside the v1 compatibility promise. It may
+					change or be withdrawn in any release, without deprecation.
+				</Callout>
+			)}
+
 			<div className="mt-10 grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
 				<div className="min-w-0 space-y-12">
 					{content.tips && content.tips.length > 0 && (

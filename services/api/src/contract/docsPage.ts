@@ -23,6 +23,7 @@ type Operation = {
 	tags: string[];
 	summary: string;
 	deprecated?: boolean;
+	"x-stability"?: "experimental";
 	/** Every GET names one; a POST that takes the caller's own data need not. */
 	"x-likely-refusal"?: Refusal;
 };
@@ -203,7 +204,7 @@ ${tagged
 			? `<strong>${refusal.status}${refusal.code ? ` ${escape(refusal.code)}` : ""}</strong> `
 			: "";
 		return `<div class="operation" id="${escape(operation.operationId)}">
-<div>${method.toUpperCase()} ${route(path)}${operation.deprecated ? " (deprecated)" : ""}</div>
+<div>${method.toUpperCase()} ${route(path)}${operation.deprecated ? " (deprecated)" : ""}${operation["x-stability"] === "experimental" ? " (experimental)" : ""}</div>
 <p>${inline(operation.summary)}</p>
 ${refusal ? `<p class="refusal">Most likely refusal: ${heading}${inline(refusal.when)}${example ? ` <a href="${escape(example)}">See it</a>.` : ""}</p>\n` : ""}</div>`;
 	})
