@@ -69,30 +69,28 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 		scale.published,
 		...(scale.publishedAlternatives ?? []),
 	]);
-	const geographies: ScaleGeography[] = [...SCALE_GEOGRAPHIES];
 	// A conversion onto the published geography is a newer vintage of its
-	// boundaries, drawn as its own row above the published one.
+	// boundaries. It shares the published notch, with a year switch beside
+	// it, so the scale stays ordered by area size.
 	const vintage = notchOf.get(scale.published);
 	const hasVintage =
 		vintage?.state === "exact" || vintage?.state === "estimated";
-	const visibleRows = geographies.reverse().flatMap((geography) =>
-		hasVintage && geography === scale.published
-			? [
-					{ geography, converted: true },
-					{ geography, converted: false },
-				]
-			: [{ geography, converted: !published.has(geography) }],
-	);
-	const label = (geography: ScaleGeography, converted: boolean) => {
-		if (!hasVintage || geography !== scale.published)
-			return LABELS[geography];
-		const year = converted
-			? SCALE_TARGETS[vintage.geography].boundaryYear
-			: scale.publishedYear;
-		return year === undefined
-			? LABELS[geography]
-			: `${LABELS[geography]} ${year}`;
-	};
+	const years = hasVintage
+		? {
+				published: scale.publishedYear,
+				latest: SCALE_TARGETS[vintage.geography].boundaryYear,
+			}
+		: undefined;
+	// The vintage drawn, or offered next, on the published notch.
+	const onVintage =
+		hasVintage && scale.current === scale.published && scale.converted;
+	const rows = [...SCALE_GEOGRAPHIES].reverse().map((geography) => ({
+		geography,
+		converted:
+			geography === scale.published
+				? onVintage
+				: !published.has(geography),
+	}));
 
 	return (
 		<div
@@ -112,8 +110,11 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 					<div
 						className={`absolute right-[13px] top-3 bottom-3 w-px ${isDark ? "bg-white/20" : "bg-gray-500/30"}`}
 					/>
-					{visibleRows.map(({ geography, converted }) => {
+					{rows.map(({ geography, converted }) => {
 						const isPublished = !converted;
+						const switchable =
+							years !== undefined &&
+							geography === scale.published;
 						const notch = isPublished
 							? undefined
 							: notchOf.get(geography);
@@ -139,60 +140,130 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 									? `estimated, ${percent(estimated.exactShare)} exact`
 									: null;
 						return (
-							<button
-								type="button"
-								key={`${geography}-${converted}`}
-								role="radio"
-								aria-checked={isCurrent}
-								disabled={disabled}
-								title={describe(
-									isPublished,
-									notch,
-									scale.checkingAvailability,
-								)}
-								onClick={() =>
-									scale.select(geography, converted)
-								}
-								className={`relative flex w-full items-center justify-end gap-2 rounded-sm py-1 pl-2 pr-1 transition-colors ${disabled ? "cursor-not-allowed opacity-40" : `cursor-pointer ${theme.hover}`} ${isCurrent ? theme.heading : theme.text}`}
+							<div
+								key={geography}
+								className="flex flex-col items-end"
 							>
-								<span className="text-right leading-tight">
-									<span
-										className={
-											isCurrent ? "font-medium" : ""
-										}
-									>
-										{label(geography, converted)}
-									</span>
-									{note && (
-										<span
-											className={`block text-[10px] ${theme.textMuted}`}
-										>
-											{note}
-										</span>
+								<button
+									type="button"
+									role="radio"
+									aria-checked={isCurrent}
+									disabled={disabled}
+									title={describe(
+										isPublished,
+										notch,
+										scale.checkingAvailability,
 									)}
-								</span>
-								<span
-									className={`relative z-10 flex size-[18px] items-center justify-center rounded-full border transition-all ${
-										isCurrent
-											? isDark
-												? "border-white/60 bg-white/25"
-												: "border-gray-700/50 bg-white/80"
-											: isDark
-												? "border-white/25 bg-gray-900/60"
-												: "border-gray-500/40 bg-white/50"
-									} ${estimated ? "border-dashed" : ""}`}
+									onClick={() =>
+										scale.select(geography, converted)
+									}
+									className={`relative flex w-full items-center justify-end gap-2 rounded-sm py-1 pl-2 pr-1 transition-colors ${disabled ? "cursor-not-allowed opacity-40" : `cursor-pointer ${theme.hover}`} ${isCurrent ? theme.heading : theme.text}`}
 								>
-									{isCurrent && (
+									<span className="text-right leading-tight">
 										<span
-											className={`size-2 rounded-full ${isDark ? "bg-white" : "bg-gray-700"} ${scale.loading ? "animate-pulse" : ""}`}
-										/>
-									)}
-								</span>
-							</button>
+											className={
+												isCurrent ? "font-medium" : ""
+											}
+										>
+											{LABELS[geography]}
+										</span>
+										{note && (
+											<span
+												className={`block text-[10px] ${theme.textMuted}`}
+											>
+												{note}
+											</span>
+										)}
+									</span>
+									<span
+										className={`relative z-10 flex size-[18px] items-center justify-center rounded-full border transition-all ${
+											isCurrent
+												? isDark
+													? "border-white/60 bg-white/25"
+													: "border-gray-700/50 bg-white/80"
+												: isDark
+													? "border-white/25 bg-gray-900/60"
+													: "border-gray-500/40 bg-white/50"
+										} ${estimated ? "border-dashed" : ""}`}
+									>
+										{isCurrent && (
+											<span
+												className={`size-2 rounded-full ${isDark ? "bg-white" : "bg-gray-700"} ${scale.loading ? "animate-pulse" : ""}`}
+											/>
+										)}
+									</span>
+								</button>
+								{switchable && (
+									<VintageSwitch
+										years={years}
+										latest={converted}
+										isDark={isDark}
+										onSelect={(latest) =>
+											scale.select(geography, latest)
+										}
+									/>
+								)}
+							</div>
 						);
 					})}
 				</div>
 			</div>
 		</div>
+	);
+}
+
+/**
+ * Picks between the published boundaries and their newer vintage on the
+ * published notch.
+ */
+function VintageSwitch({
+	years,
+	latest,
+	isDark,
+	onSelect,
+}: {
+	years: { published?: number; latest?: number };
+	latest: boolean;
+	isDark: boolean;
+	onSelect: (latest: boolean) => void;
+}) {
+	const options = [
+		{ latest: false, label: years.published ?? "Published" },
+		{ latest: true, label: years.latest ?? "Latest" },
+	];
+	return (
+		<span
+			className={`-mt-0.5 mb-1 mr-[30px] flex rounded-sm border text-[10px] leading-none ${isDark ? "border-white/20" : "border-gray-500/30"}`}
+			role="group"
+			aria-label="Boundary vintage"
+		>
+			{options.map((option) => {
+				const active = option.latest === latest;
+				return (
+					<button
+						key={String(option.latest)}
+						type="button"
+						aria-pressed={active}
+						title={
+							option.latest
+								? "Converted onto the newer boundaries"
+								: "Published on these boundaries"
+						}
+						onClick={() => onSelect(option.latest)}
+						className={`cursor-pointer px-1 py-0.5 transition-colors ${
+							active
+								? isDark
+									? "bg-white/25 text-white"
+									: "bg-gray-700/15 text-gray-900"
+								: isDark
+									? "text-white/60 hover:bg-white/10"
+									: "text-gray-600 hover:bg-gray-500/10"
+						}`}
+					>
+						{option.label}
+					</button>
+				);
+			})}
+		</span>
 	);
 }
