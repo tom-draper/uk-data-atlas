@@ -1,5 +1,6 @@
 /** Geography identifiers used by published UK Data Atlas boundary releases. */
 export const GEOGRAPHY_KINDS = [
+	"ceremonialCounty",
 	"combinedAuthority",
 	"communitySafetyPartnership",
 	"constituency",

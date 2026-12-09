@@ -24,6 +24,7 @@ const GEOGRAPHY_NAMES: Record<string, [singular: string, plural: string]> = {
 		"County or unitary authority",
 		"Counties and unitary authorities",
 	],
+	ceremonialCounty: ["Ceremonial county", "Ceremonial counties"],
 	countyElectoralDivision: [
 		"County electoral division",
 		"County electoral divisions",

@@ -11,6 +11,8 @@ export const BOUNDARY_DETAILS: Record<string, string> = {
 		"In two-tier parts of England, a county council runs services such as schools, social care and roads, while smaller district councils handle bins, housing and planning. Elsewhere a single unitary authority does both. This geography lists the upper tier: one area for each county or unitary council.",
 	localAuthority:
 		"Each local authority district has an elected council responsible for local services. In two-tier areas these are the district councils, in the rest of England they're unitary authorities and metropolitan or London boroughs, and Wales, Scotland and Northern Ireland have their own single-tier councils. Boundaries change from time to time as councils merge, so the Atlas holds several releases.",
+	ceremonialCounty:
+		"Ceremonial counties are the counties a lord-lieutenant is appointed to, and the ones most people have in mind, such as Greater Manchester, Merseyside or Kent. They run no services. The Atlas places each local authority district in the county holding most of its area and joins them, so a county follows district lines, and assigns the codes itself, as these counties have none.",
 	combinedAuthority:
 		"A combined authority takes on powers devolved from central government, often over transport, skills and economic development, while the councils within it carry on running everyday services. Most are led by an elected mayor.",
 	parish: "Parish and town councils look after very local matters, such as allotments, village halls and play areas, and are consulted on planning. In Wales the equivalent bodies are community councils. Not every part of England has one; the areas without are counted here as unparished.",

@@ -46,6 +46,7 @@ const boundaryData = (code: string): BoundaryData => {
 		communitySafetyPartnership: { 2023: geojson },
 		policeForceArea: { 2023: geojson },
 		combinedAuthority: { 2025: geojson },
+		ceremonialCounty: { 2025: geojson },
 		itl1: { 2021: geojson },
 		itl2: { 2021: geojson },
 		itl3: { 2021: geojson },
