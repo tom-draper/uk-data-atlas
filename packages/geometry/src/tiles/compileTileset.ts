@@ -1,14 +1,15 @@
 import { featureIds } from "./featureIds.ts";
 import { decomposeArcs } from "./arcs.ts";
 import { compileArchive, type ArchiveOptions } from "./compileArchive.ts";
-import type { GeometryTier } from "./simplifyGeometry.ts";
+import {
+	GEOMETRY_TIERS,
+	isGeometryTier,
+	type GeometryTier,
+	type TileTier,
+} from "./simplifyGeometry.ts";
 import type { TileBox } from "./tileGrid.ts";
 import { ZOOM_TIERS } from "./tileset.ts";
-import {
-	compileTiers,
-	tierCompiler,
-	type TierGeometry,
-} from "./topologyTiers.ts";
+import { tierCompiler, type TierGeometry } from "./topologyTiers.ts";
 import type { GeoJsonGeometry } from "./types.ts";
 export { LAYER_NAME } from "./compileArchive.ts";
 export type TilesetOptions = ArchiveOptions & {
@@ -19,7 +20,11 @@ export type TilesetOptions = ArchiveOptions & {
 	 */
 	overlappingEdges?: number;
 	retainTiers?: boolean;
-	onTier?: (tier: TierGeometry, ids: Map<string, number>) => void;
+	/** Called for each published tier, not for tiles-only ones. */
+	onTier?: (
+		tier: TierGeometry<GeometryTier>,
+		ids: Map<string, number>,
+	) => void;
 };
 
 export class NonCoverageError extends Error {
@@ -44,9 +49,9 @@ export type CompiledTileset = {
 	/** Each feature's id, the same at every zoom and in every flat download. */
 	ids: Map<string, number>;
 	/** Each tier's generalised areas, for downloads that must match the tiles. */
-	compiledTiers: ReturnType<typeof compileTiers>;
+	compiledTiers: Map<GeometryTier, TierGeometry<GeometryTier>>;
 	tiers: Array<{
-		tier: GeometryTier;
+		tier: TileTier;
 		toleranceM: number;
 		coordinates: number;
 		refinedArcs: number;
@@ -54,7 +59,7 @@ export type CompiledTileset = {
 	zooms: Array<{
 		minZoom: number;
 		maxZoom: number;
-		tier: GeometryTier;
+		tier: TileTier;
 		toleranceM: number;
 	}>;
 };
@@ -91,23 +96,25 @@ export const compileTileset = (
 	}
 
 	const ids = featureIds([...areas.keys()]);
-	const compiledTiers =
-		options.retainTiers === false
-			? new Map<GeometryTier, TierGeometry>()
-			: compileTiers(topology);
-	const compile =
-		options.retainTiers === false ? tierCompiler(topology) : undefined;
+	const compile = tierCompiler(topology);
+	const compiledTiers: CompiledTileset["compiledTiers"] = new Map();
+	if (options.retainTiers !== false)
+		for (const tier of Object.keys(GEOMETRY_TIERS).filter(isGeometryTier))
+			compiledTiers.set(tier, compile(tier));
 	const tiers: CompiledTileset["tiers"] = [];
 	const archive = compileArchive(
 		(tier) => {
-			const compiled = compile ? compile(tier) : compiledTiers.get(tier)!;
+			const published = isGeometryTier(tier)
+				? (compiledTiers.get(tier) ?? compile(tier))
+				: undefined;
+			const compiled = published ?? compile(tier);
 			tiers.push({
 				tier,
 				toleranceM: compiled.toleranceM,
 				coordinates: compiled.verticesAfter,
 				refinedArcs: compiled.refinedArcs,
 			});
-			options.onTier?.(compiled, ids);
+			if (published) options.onTier?.(published, ids);
 			return compiled.areas;
 		},
 		ids,

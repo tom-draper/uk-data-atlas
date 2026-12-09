@@ -1,6 +1,6 @@
 import type { Coordinate } from "./types.ts";
 import type { GeoJsonGeometry } from "./types.ts";
-import type { GeometryTier } from "./simplifyGeometry.ts";
+import type { TileTier } from "./simplifyGeometry.ts";
 import {
 	clipWorldRing,
 	toWorldRing,
@@ -19,25 +19,28 @@ import { encodeTile, type TileFeature } from "./vectorTile.ts";
  * one unit cannot be drawn and only costs bytes. At the United Kingdom's
  * latitudes a unit is about 5,750 metres at zoom 0 and halves with every zoom,
  * so each tier is used down to the zoom where its tolerance stops being worth
- * carrying. The pyramid stops at zoom 12, where a unit is roughly 1.4 metres
- * and the `high` tier is already finer than the grid; a renderer over-zooms
+ * carrying. Zooms 6 and 7 draw from a tiles-only tier between `low` and
+ * `medium`: a screen pixel there covers 370 to 730 metres, so most of
+ * `medium`'s detail is never seen. The pyramid stops at zoom 12, where a unit
+ * is roughly 1.4 metres and the `high` tier is already finer than the grid; a renderer over-zooms
  * past it rather than the resource storing sixteen times the tiles to say the
  * same thing.
  */
 export const ZOOM_TIERS: ReadonlyArray<{
 	minZoom: number;
 	maxZoom: number;
-	tier: GeometryTier;
+	tier: TileTier;
 }> = [
 	{ minZoom: 0, maxZoom: 5, tier: "low" },
-	{ minZoom: 6, maxZoom: 9, tier: "medium" },
+	{ minZoom: 6, maxZoom: 7, tier: "medium-low" },
+	{ minZoom: 8, maxZoom: 9, tier: "medium" },
 	{ minZoom: 10, maxZoom: 12, tier: "high" },
 ];
 
 export const MIN_ZOOM = ZOOM_TIERS[0]!.minZoom;
 export const MAX_ZOOM = ZOOM_TIERS[ZOOM_TIERS.length - 1]!.maxZoom;
 
-export const tierForZoom = (zoom: number): GeometryTier => {
+export const tierForZoom = (zoom: number): TileTier => {
 	const band = ZOOM_TIERS.find(
 		(entry) => zoom >= entry.minZoom && zoom <= entry.maxZoom,
 	);

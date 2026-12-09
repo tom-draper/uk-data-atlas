@@ -2,8 +2,10 @@ import type { Coordinate } from "./types.ts";
 import {
 	GEOMETRY_TIERS,
 	isGeometryTier,
+	TILE_TIERS,
 	vertexImportance,
 	type GeometryTier,
+	type TileTier,
 } from "./simplifyGeometry.ts";
 import { rebuildAreas, rebuildRing, type Topology } from "./arcs.ts";
 import type { GeoJsonGeometry } from "./types.ts";
@@ -17,8 +19,8 @@ import type { GeoJsonGeometry } from "./types.ts";
  * map needs and the one `simplifyGeometry` cannot give.
  */
 
-export type TierGeometry = {
-	tier: GeometryTier;
+export type TierGeometry<T extends TileTier = TileTier> = {
+	tier: T;
 	toleranceM: number;
 	minEffectiveAreaM2: number;
 	areas: Map<string, GeoJsonGeometry>;
@@ -47,12 +49,12 @@ const REFINEMENT_STEP = 8;
  * sequence gives every area referencing a refined arc the same
  * refinement and borders stay shared.
  */
-const compileTier = (
+const compileTier = <T extends TileTier>(
 	topology: Topology,
-	tier: GeometryTier,
+	tier: T,
 	importance: Float64Array[],
-): TierGeometry => {
-	const toleranceM = GEOMETRY_TIERS[tier];
+): TierGeometry<T> => {
+	const toleranceM = TILE_TIERS[tier];
 	const minEffectiveAreaM2 = toleranceM * toleranceM;
 	const verticesBefore = topology.arcs.reduce(
 		(total, arc) => total + arc.length,
@@ -126,23 +128,24 @@ const compileTier = (
 };
 
 /** Compile every tier from one removal sequence per arc, including refinements. */
-export const compileTiers = (
+export const compileTiers = <T extends TileTier = GeometryTier>(
 	topology: Topology,
-	tiers: readonly GeometryTier[] = Object.keys(GEOMETRY_TIERS).filter(
+	tiers: readonly T[] = Object.keys(GEOMETRY_TIERS).filter(
 		isGeometryTier,
-	),
-): Map<GeometryTier, TierGeometry> => {
+	) as T[],
+): Map<T, TierGeometry<T>> => {
 	const compileTier = tierCompiler(topology);
 	return new Map(tiers.map((tier) => [tier, compileTier(tier)]));
 };
 
 /** Reuse the vertex importance calculation across separately compiled tiers. */
 export const tierCompiler = (topology: Topology) => {
-	const maxThresholdM2 = Math.max(...Object.values(GEOMETRY_TIERS)) ** 2;
+	const maxThresholdM2 = Math.max(...Object.values(TILE_TIERS)) ** 2;
 	const importance = topology.arcs.map((arc, index) =>
 		vertexImportance(arc, topology.closed[index]!, maxThresholdM2),
 	);
-	return (tier: GeometryTier) => compileTier(topology, tier, importance);
+	return <T extends TileTier>(tier: T) =>
+		compileTier(topology, tier, importance);
 };
 
 /**
