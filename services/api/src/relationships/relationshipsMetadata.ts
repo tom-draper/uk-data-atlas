@@ -103,6 +103,8 @@ export const relationshipsMetadata = {
 			name: "limit",
 			in: "query",
 			required: false,
+			description:
+				"With `geography` and `release`, the most uncovered areas the coverage report lists. The counts always cover every area. This bounds a sample and is not paged.",
 			schema: {
 				type: "integer",
 				minimum: 1,
