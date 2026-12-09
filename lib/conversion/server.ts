@@ -647,6 +647,20 @@ const buildFrom = (
 		};
 	for (const code of Object.keys(estimated))
 		if (!(code in kept)) delete estimated[code];
+	// Only the fields a measure colours the map by, as only their colour
+	// range depends on the size of the areas.
+	const drawnFields = new Set(
+		declaration.display?.measures.flatMap((one) =>
+			typeof one.field === "string" ? [one.field] : [],
+		),
+	);
+	const sums = [
+		...new Set(
+			used
+				.filter((one) => one.aggregation === "sum")
+				.map((one) => placed.get(one.id)!.path.join(".")),
+		),
+	].filter((field) => drawnFields.has(field));
 	const { release, boundaryYear } = SCALE_TARGETS[target];
 	return {
 		coverage: coveredOf(database, target, Object.keys(kept).length),
@@ -657,6 +671,7 @@ const buildFrom = (
 			period,
 			records: kept,
 			estimated,
+			...(sums.length > 0 && { sums }),
 		},
 		used,
 	};

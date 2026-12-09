@@ -48,6 +48,9 @@ export interface ChartDatasetMap<T = unknown> {
 		dataset: T,
 		mapOptions: MapOptions,
 	): { min: number; max: number };
+	// The range the options start with, where it depends on them, such as
+	// on the measure chosen. Defaults to `colorRange`.
+	initialColorRange?(mapOptions: MapOptions): { min: number; max: number };
 }
 
 /** Presentation-specific renderer for datasets that cannot use the shared numeric map path. */

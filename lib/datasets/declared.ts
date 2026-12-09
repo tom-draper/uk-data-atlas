@@ -138,6 +138,66 @@ export function declaredMeasure(
 	return measureFor(display, chosen);
 }
 
+/**
+ * Rounds to two significant figures, down or up, so a range from data reads
+ * as plain numbers on the legend.
+ */
+const roundTo2 = (value: number, direction: "floor" | "ceil") => {
+	if (value === 0 || !Number.isFinite(value)) return value;
+	const step = 10 ** (Math.floor(Math.log10(Math.abs(value))) - 1);
+	return Math[direction](value / step) * step;
+};
+
+/**
+ * The colour range a declared measure takes from the drawn data, and the
+ * data's full extent, or undefined where the measure keeps its fixed range.
+ * That is a measure marked `rangeFromData`, and a count summed onto other
+ * boundaries (listed in the dataset's `summedFields`), whose fixed range was
+ * set for the published areas and would leave larger or smaller ones in one
+ * colour. A count is coloured from its 5th to 95th percentile, much as the
+ * fixed ranges were chosen.
+ */
+export function declaredDataRange(
+	type: string,
+	dataset: {
+		data: Record<string, unknown>;
+		summedFields?: readonly string[];
+	},
+	options: MapOptions,
+):
+	| {
+			range: { min: number; max: number };
+			extent: { min: number; max: number };
+	  }
+	| undefined {
+	const measure = declaredMeasure(type, options);
+	if (!measure) return undefined;
+	const summed =
+		typeof measure.field === "string" &&
+		dataset.summedFields?.includes(measure.field) === true;
+	if (!measure.rangeFromData && !summed) return undefined;
+	const values: number[] = [];
+	for (const record of Object.values(dataset.data)) {
+		const value = valueOf(record, measure.field);
+		if (value !== null) values.push(value);
+	}
+	if (values.length === 0) return undefined;
+	values.sort((a, b) => a - b);
+	const extent = { min: values[0], max: values[values.length - 1] };
+	if (!summed) return { range: extent, extent };
+	const at = (share: number) =>
+		values[Math.round(share * (values.length - 1))];
+	const min = roundTo2(at(0.05), "floor");
+	const max = roundTo2(at(0.95), "ceil");
+	return {
+		range: max > min ? { min, max } : extent,
+		extent: {
+			min: Math.min(extent.min, min),
+			max: roundTo2(Math.max(extent.max, max), "ceil"),
+		},
+	};
+}
+
 /** The initial map options of a declared dataset. */
 export const declaredDefaultOptions = (type: string) => {
 	const display = declaredDisplay(type);
@@ -620,28 +680,15 @@ const chartDefinitionOf = (declaration: Displayed): ChartDatasetDefinition => {
 			},
 			sourceMode: (_dataset, options) =>
 				`${declaration.id}:${optionsOf(options).id}`,
-			...(display.measures.some((measure) => measure.rangeFromData)
-				? {
-						getColorRange: (dataset, options) => {
-							const measure = optionsOf(options);
-							if (!measure.rangeFromData)
-								return measure.colorRange;
-							let min = Infinity;
-							let max = -Infinity;
-							for (const record of Object.values(
-								dataset.data as Record<string, unknown>,
-							)) {
-								const value = valueOf(record, measure.field);
-								if (value === null) continue;
-								min = Math.min(min, value);
-								max = Math.max(max, value);
-							}
-							return min <= max
-								? { min, max }
-								: measure.colorRange;
-						},
-					}
-				: {}),
+			getColorRange: (dataset, options) =>
+				declaredDataRange(
+					declaration.id,
+					dataset as unknown as Parameters<
+						typeof declaredDataRange
+					>[1],
+					options,
+				)?.range ?? optionsOf(options).colorRange,
+			initialColorRange: (options) => optionsOf(options).colorRange,
 			colorRange: first.colorRange,
 			...(first.invertColor === false ? { invertColor: false } : {}),
 			legend: {

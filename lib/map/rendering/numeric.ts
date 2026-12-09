@@ -21,6 +21,11 @@ export interface NumericMapConfig<T extends NumericDataset> {
 	sourceMode?(dataset: T, mapOptions: MapOptions): string;
 	invertColor?: boolean;
 	getColorRange?(dataset: T, mapOptions: MapOptions): ColorRange;
+	/**
+	 * The range the options start with, where it depends on them; while the
+	 * options still hold it, `getColorRange` decides. Defaults to `colorRange`.
+	 */
+	initialColorRange?(mapOptions: MapOptions): ColorRange;
 }
 
 /** Paints one value per boundary on the theme's sequential colour ramp. */
@@ -89,11 +94,13 @@ export function renderNumericDataset<T extends NumericDataset>(
 		},
 		(data, options) => {
 			const configuredRange = options[dataset.type].colorRange;
+			const initialRange =
+				map.initialColorRange?.(options) ?? map.colorRange;
 			if (
 				map.getColorRange &&
-				map.colorRange &&
-				configuredRange.min === map.colorRange.min &&
-				configuredRange.max === map.colorRange.max
+				initialRange &&
+				configuredRange.min === initialRange.min &&
+				configuredRange.max === initialRange.max
 			) {
 				return map.getColorRange(data, options);
 			}

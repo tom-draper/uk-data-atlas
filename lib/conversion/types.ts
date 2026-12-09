@@ -70,6 +70,11 @@ export type ConvertedValues = {
 	records: Record<string, Record<string, unknown>>;
 	/** Area code to the share of its value that is estimated, where above 0. */
 	estimated: Record<string, number>;
+	/**
+	 * The dotted paths of record fields that are counts summed over areas,
+	 * whose size grows and shrinks with the areas they are drawn on.
+	 */
+	sums?: string[];
 };
 
 export type ConversionManifest = {

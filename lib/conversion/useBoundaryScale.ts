@@ -377,6 +377,9 @@ export function useBoundaryScale(
 						boundaryType: shown.geography,
 						boundaryYear: shown.boundaryYear,
 						data: shown.records,
+						// Lets the colour range follow counts summed onto
+						// larger or smaller areas.
+						...(shown.sums && { summedFields: shown.sums }),
 						...(ELECTION_TYPES.includes(dataset.type) && {
 							results: winners(shown.records),
 						}),

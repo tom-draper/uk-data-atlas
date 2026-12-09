@@ -5,6 +5,7 @@ import { getChartDatasetDefinition } from "@/lib/datasets";
 import { isCategoryDataset } from "@/lib/datasets/categories";
 import {
 	declaredMapView,
+	declaredDataRange,
 	declaredMeasure,
 	formatDisplay,
 } from "@/lib/datasets/declared";
@@ -79,13 +80,33 @@ export default function LegendContent({
 	const declared = declaredMeasure(activeDataset.type, displayOptions);
 	if (declared) {
 		const { legend } = declared;
+		const datasetKey = activeDataset.type as ColorRangeDatasetKey;
+		const fromData = declaredDataRange(
+			activeDataset.type,
+			activeDataset as unknown as Parameters<typeof declaredDataRange>[1],
+			displayOptions,
+		);
+		const configuredRange = displayOptions[datasetKey].colorRange;
+		const usesInitialRange =
+			configuredRange.min === declared.colorRange.min &&
+			configuredRange.max === declared.colorRange.max;
 		return (
 			<DynamicRangeLegend
 				{...rangeControls}
-				datasetKey={activeDataset.type as ColorRangeDatasetKey}
-				absoluteRange={{ min: legend.min, max: legend.max }}
+				datasetKey={datasetKey}
+				absoluteRange={{
+					min: Math.min(
+						legend.min,
+						fromData?.extent.min ?? legend.min,
+					),
+					max: Math.max(
+						legend.max,
+						fromData?.extent.max ?? legend.max,
+					),
+				}}
 				defaultRange={declared.colorRange}
 				formatLabel={(value) => formatDisplay(legend.format, value)}
+				currentRange={usesInitialRange ? fromData?.range : undefined}
 			/>
 		);
 	}
