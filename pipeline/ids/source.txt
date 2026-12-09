@@ -89,3 +89,4 @@
 ["Office for National Statistics","https://www.arcgis.com/sharing/rest/content/items/44063437a31c4a068e4757ef50e20dc7/data","Open Government Licence v3.0"]
 ["Scottish Government","https://maps.gov.scot/ATOM/shapefiles/SG_DataZoneBdry_2001.zip","Open Government Licence v3.0"]
 ["legislation.gov.uk","https://www.legislation.gov.uk/uksi/2026/264/contents/made","Open Government Licence v3.0"]
+["UK Data Atlas","https://www.ordnancesurvey.co.uk/products/boundary-line","Open Government Licence v3.0"]
