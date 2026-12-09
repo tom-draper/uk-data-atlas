@@ -267,9 +267,12 @@ const responseExamples = Object.entries(openapi.paths).flatMap(
  * match exactly. Hashes and numbers change with every data build, so only
  * their type is checked: an example shows what a count or hash looks like,
  * not today's value. A hash inside a string, such as a release link or a
- * citation, is masked the same way before the rest is compared.
+ * citation, is masked the same way before the rest is compared. A cursor is
+ * bound to the release that issued it, so it too is checked only for being
+ * one.
  */
 const HASH = /sha256:[0-9a-f]{64}/g;
+const BARE_HASH = /^[0-9a-f]{64}$/;
 const maskHashes = (value: unknown) =>
 	typeof value === "string" ? value.replaceAll(HASH, "sha256:…") : value;
 const departures = (example: unknown, live: unknown, at: string): string[] => {
@@ -277,6 +280,14 @@ const departures = (example: unknown, live: unknown, at: string): string[] => {
 		return typeof live === "string" && live.startsWith("sha256:")
 			? []
 			: [`${at}: expected a hash`];
+	if (typeof example === "string" && BARE_HASH.test(example))
+		return typeof live === "string" && BARE_HASH.test(live)
+			? []
+			: [`${at}: expected a hash`];
+	if (at.endsWith(".nextCursor") && typeof example === "string")
+		return typeof live === "string" && live.length > 0
+			? []
+			: [`${at}: expected a cursor`];
 	if (typeof example === "number")
 		return typeof live === "number" ? [] : [`${at}: expected a number`];
 	if (example === null || typeof example !== "object")
