@@ -2718,11 +2718,13 @@ measure and period against the previous commit and comparing whole responses,
 so the only differences are refusals that gained the alternatives they now
 carry.
 
-**One route does not use it, and should not.** `bulkRoutes` matches an export
+**Two routes do not use it, and should not.** `bulkRoutes` matches an export
 to the source that produced it, on the dataset and the exact period sequence
-its manifest recorded. That is not "which partition serves this query", so
-putting it through the resolver would mean teaching the resolver a question it
-should not be asked.
+its manifest recorded. `analysisGeographyRoutes` does the same for an older
+analysis receipt, finding the source on the dataset, geography and boundary
+year the receipt names so it can reproduce the reviewed conversion. Neither is
+"which partition serves this query", so putting them through the resolver
+would mean teaching the resolver a question it should not be asked.
 
 An earlier draft of this section said the work was finished when no route
 imported an observation artifact. That was the wrong line to draw: reading is

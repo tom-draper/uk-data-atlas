@@ -907,23 +907,23 @@ test("names build artifacts the resolution contract can actually read", () => {
 		assert.ok(readAtlasPayload(resolve(apiRoot, "../.."), id));
 });
 
-test("keeps the resolution contract's one exception the only one", () => {
+test("keeps the resolution contract's exceptions the only ones", () => {
 	// The contract's claim is that no route decides for itself which partition
-	// answers a request, bar one named exception. That is a claim about the
+	// answers a request, bar the named exceptions. That is a claim about the
 	// source, so it is checked against the source rather than trusted.
-	// Only the paragraph that makes the claim counts. The route is named
+	// Only the paragraph that makes the claim counts. The routes are named
 	// elsewhere in the section as history, which would let this pass whatever
-	// the exception had become.
+	// the exceptions had become.
 	const exception = resolutionContract.slice(
-		resolutionContract.indexOf("**One route does not use it"),
+		resolutionContract.indexOf("**Two routes do not use it"),
 	);
 	const named = [...exception.matchAll(/`([a-zA-Z]+Routes)`/g)].map(
 		(match) => match[1]!,
 	);
 	assert.deepEqual(
 		named,
-		["bulkRoutes"],
-		"the contract's exception paragraph no longer names exactly the route that is excepted",
+		["bulkRoutes", "analysisGeographyRoutes"],
+		"the contract's exception paragraph no longer names exactly the routes that are excepted",
 	);
 
 	const routeFiles = (directory: string, prefix = ""): string[] =>
@@ -944,8 +944,8 @@ test("keeps the resolution contract's one exception the only one", () => {
 		),
 	);
 	assert.deepEqual(
-		choosing.map((file) => file.split("/").at(-1)),
-		["bulkRoutes.ts"],
+		choosing.map((file) => file.split("/").at(-1)).sort(),
+		["analysisGeographyRoutes.ts", "bulkRoutes.ts"],
 		"a route chooses its own partition; either it should ask the resolver, or the contract should say why it does not",
 	);
 
