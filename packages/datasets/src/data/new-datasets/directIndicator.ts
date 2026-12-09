@@ -14,6 +14,8 @@ export async function directIndicator(
 		columns: number;
 		key: string;
 		measure: string;
+		/** Which area codes to keep; local authority codes by default. */
+		accept?: (code: string) => boolean;
 		read: (
 			rows: string[][],
 		) => Iterable<{ code: string; name: string; value: number | null }>;
@@ -27,9 +29,10 @@ export async function directIndicator(
 			maxColumns: options.columns,
 		},
 	);
+	const accept = options.accept ?? mapAuthorityCode;
 	const records = new Map<string, DirectPart["records"][number]>();
 	for (const { code, name, value } of options.read(rows)) {
-		if (!mapAuthorityCode(code) || value === null) continue;
+		if (!accept(code) || value === null) continue;
 		records.set(code, {
 			code,
 			name: name || code,
