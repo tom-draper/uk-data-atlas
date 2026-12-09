@@ -33,7 +33,8 @@ export type PropertyCrosswalkAdapter = {
 	id: string;
 	input: string;
 	method: "official-lookup" | "clean-containment";
-	quality: "publisher-supplied";
+	/** Derived when the Atlas builds the lookup itself, e.g. ceremonial counties. */
+	quality: "publisher-supplied" | "derived";
 	/**
 	 * A publisher lookup can describe historical identity or administrative
 	 * membership. Official lookups default to identity for compatibility.
@@ -255,7 +256,9 @@ const validPropertyAdapter = (
 ): adapter is PropertyCrosswalkAdapter =>
 	typeof adapter.input === "string" &&
 	isOneOf(PROPERTY_METHODS, adapter.method) &&
-	adapter.quality === "publisher-supplied" &&
+	(adapter.quality === "publisher-supplied" ||
+		(adapter.quality === "derived" &&
+			adapter.method === "clean-containment")) &&
 	(adapter.relationshipPurpose === undefined ||
 		isOneOf(PROPERTY_RELATIONSHIP_PURPOSES, adapter.relationshipPurpose)) &&
 	isRecord(adapter.weighting) &&
