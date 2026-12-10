@@ -38,7 +38,6 @@ export const compileObservationDownloads = (
 	entry: BulkExport,
 	artifact: DownloadArtifact,
 	unit: string,
-	seriesKey = entry.measureId,
 ): ObservationDownload[] => {
 	const values: Array<Array<string | number | null>> = [];
 	const add = (
@@ -69,7 +68,7 @@ export const compileObservationDownloads = (
 		]);
 	};
 	if (isMeasureTable(artifact)) {
-		const index = artifact.measures.indexOf(seriesKey);
+		const index = artifact.measures.indexOf(entry.measureId);
 		if (index === -1)
 			throw new Error(`${artifact.id} does not serve ${entry.measureId}`);
 		const column = index + 1;

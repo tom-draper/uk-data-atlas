@@ -16,7 +16,6 @@ import { gunzipSync } from "node:zlib";
 import { test } from "vitest";
 import {
 	observationArtifactName,
-	measureSeriesKey,
 	type DataCatalog,
 } from "@uk-data-atlas/catalogue/node";
 import { compileExportManifest as compileManifest } from "../../src/atlas/exportManifest";
@@ -360,7 +359,7 @@ test("projects shared tables to the named measure without losing null or zero", 
 	);
 });
 
-test("projects canonical shared-table columns for each catalogue series", () => {
+test("exports a shared table column under its public measure id", () => {
 	const identity = { measure: "households", dimensions: { tenure: "owned" } };
 	const canonicalCatalog = {
 		...catalog,
@@ -377,7 +376,7 @@ test("projects canonical shared-table columns for each catalogue series", () => 
 			datasetId: "fixture-dataset",
 			sourceGeography: { type: "ward", boundaryYear: 2024 },
 			period: "2024",
-			measures: [measureSeriesKey(identity)],
+			measures: [catalog.measures[0]!.id],
 			records: [["A", 7]],
 			contentHash: "sha256:table",
 		},

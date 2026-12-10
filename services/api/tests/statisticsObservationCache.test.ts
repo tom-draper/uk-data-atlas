@@ -225,7 +225,7 @@ test("reads catalogue observations from statistics without legacy tables", (cont
 		geography: "ward",
 		boundaryYear: 2024,
 		period: "2024",
-		measures: [measureSeriesKey(identity)],
+		measures: [catalog.measures[0]!.id],
 		columns: [{ measure: "count", dimensions: {} }],
 	};
 	const tableViews = readMeasureObservations(root, catalog, 4096, {
@@ -235,8 +235,9 @@ test("reads catalogue observations from statistics without legacy tables", (cont
 	assert.deepEqual(tableViews[0]!.periods[0]!.records, [
 		{ areaCode: "E1", value: 42, status: "observed" },
 	]);
+	// A table names its columns by public measure id, never by series key.
 	assert.deepEqual(JSON.parse(observationTextOf(tableViews[0]!)!).measures, [
-		measureSeriesKey(identity),
+		catalog.measures[0]!.id,
 	]);
 	const cache = new ObservationCache();
 	const databasePath = join(root, "data/build/atlas.sqlite");

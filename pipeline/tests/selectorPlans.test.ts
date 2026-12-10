@@ -1,4 +1,3 @@
-import { measureSeriesKey } from "@uk-data-atlas/measures";
 import { expect, test } from "vitest";
 import {
 	censusTableSelector,
@@ -43,18 +42,9 @@ test("census table selector follows the declared category order", () => {
 		boundaryYear: 2021,
 		period: "2021",
 		measures: [
-			measureSeriesKey({
-				measure: "usual-residents",
-				dimensions: { "residence-type": "household" },
-			}),
-			measureSeriesKey({
-				measure: "usual-residents",
-				dimensions: { "residence-type": "communal-establishment" },
-			}),
-			measureSeriesKey({
-				measure: "usual-residents",
-				dimensions: { "residence-type": "total" },
-			}),
+			"usual-residents-in-households",
+			"usual-residents-in-communal-establishments",
+			"usual-residents-total",
 		],
 		columns: [
 			{
@@ -92,12 +82,7 @@ test("census table selector follows a nation table's categories on its data zone
 		geography: "dataZone",
 		boundaryYear: 2021,
 		period: "2021",
-		measures: [
-			measureSeriesKey({
-				measure: "usual-residents",
-				dimensions: { "residence-type": "total" },
-			}),
-		],
+		measures: ["usual-residents-total"],
 		columns: [
 			{
 				measure: "usual-residents",
