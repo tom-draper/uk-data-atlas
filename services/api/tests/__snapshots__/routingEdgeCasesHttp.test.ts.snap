@@ -739,14 +739,14 @@ exports[`dot segments are routed the same way 1`] = `
     "status": 404,
   },
   "GET /v1/datasets/..": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -827,14 +827,14 @@ exports[`dot segments are routed the same way 1`] = `
     "status": 404,
   },
   "GET /v1/exports/..": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -888,14 +888,14 @@ exports[`dot segments are routed the same way 1`] = `
     "status": 503,
   },
   "GET /v1/measures/%2E%2E": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -914,14 +914,14 @@ exports[`dot segments are routed the same way 1`] = `
     "status": 200,
   },
   "GET /v1/measures/%2e%2e": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -940,27 +940,27 @@ exports[`dot segments are routed the same way 1`] = `
     "status": 200,
   },
   "GET /v1/measures/..": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
   },
   "GET /v1/themes/..": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -1226,27 +1226,27 @@ exports[`empty names before an extension are routed the same way 1`] = `
 exports[`encoded characters decode the same way in a parameter 1`] = `
 {
   "GET /%76%31": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
   },
   "GET /%76%31/": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -5788,53 +5788,53 @@ exports[`trailing and repeated slashes are routed the same way 1`] = `
     "status": 404,
   },
   "GET /v1": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
   },
   "GET /v1/": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
   },
   "GET /v1//": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
   },
   "GET /v1///": {
-    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
+    "body": "{"apiVersion":"v1","atlasRelease":"sha256:atlas-release","data":{"name":"UK Data Atlas API","openapi":"/v1/openapi.yaml","documentation":"/v1/docs","links":["/v1/openapi.yaml","/v1/docs","/v1/boundaries","/v1/map-resources","/v1/map-resources/{geography}/{release}","/v1/map-resources/{geography}/{release}.pmtiles","/v1/map-resources/{geography}/{release}/tiles.json","/v1/map-resources/{geography}/{release}/tiles/{z}/{x}/{y}.mvt","/v1/map-resources/{geography}/{release}/features","/v1/map-resources/{geography}/{release}/join/{measure-id}","/v1/boundary-releases","/v1/boundary-releases:resolve","/v1/boundary-releases:compare","/v1/boundary-releases/{geography}/{release}","/v1/boundary-releases/{geography}/{release}:join","/v1/documents/{document-id}.json","/v1/atlas-lookups/{lookup-id}.json","/v1/atlas-pages/{page-id}.json","/v1/relationships","/v1/terrain","/v1/terrain/{terrain-id}","/v1/terrain/elevation/point","/v1/coordinates:convert","/v1/datasets","/v1/datasets/{dataset-id}","/v1/measures","/v1/measures/{measure-id}","/v1/themes","/v1/modules","/v1/analysis-geographies","/v1/analysis:plan","/v1/data/{measure-id}","/v1/data/{measure-id}/series","/v1/data/{measure-id}/releases","/v1/data/{measure-id}/rankings","/v1/data/{measure-id}/change","/v1/places","/v1/postcodes/{postcode}","/v1/postcodes:batch","/v1/data/{measure-id}/compare","/v1/data/{measure-id}/value","/v1/data/{measure-id}/convert","/v1/areas","/v1/areas:contains","/v1/areas:containsBatch","/v1/areas:near","/v1/areas:profile","/v1/areas:intersects","/v1/areas:validate","/v1/areas/{geography}/{code}/similar","/v1/areas/{geography}/{release}/{code}","/v1/areas/{geography}/{release}/{code}/history","/v1/areas/{geography}/{release}/{code}/parents","/v1/areas/{geography}/{release}/{code}/children","/v1/areas/{geography}/{release}/{code}/children/geometry","/v1/areas/{geography}/{release}/{code}/relationships","/v1/areas/{geography}/{release}/{code}/neighbours","/v1/areas/{geography}/{release}/{code}/overlap","/v1/areas/{geography}/{release}/{code}/geometry","/v1/translations","/v1/attribution","/v1/locations","/v1/locations/alternatives","/v1/locations/{location-id}","/v1/locations/{location-id}/comparison","/v1/locations/{location-id}/geometry","/v1/locations/{location-id}/members","/v1/locations/{location-id}/parents","/v1/crosswalks","/v1/crosswalks/{crosswalk-id}","/v1/crosswalks/{crosswalk-id}:convert","/v1/crosswalks/{crosswalk-id}/records","/v1/data/{measure-id}/export","/v1/exports","/v1/exports/{export-id}","/v1/lookups","/v1/lookups/{lookup-id}","/v1/atlas-release"]},"meta":{"nextCursor":null}}
 ",
-    "bytes": 2590,
+    "bytes": 2610,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/json",
-      "etag: "sha256-IC6SkloTcVlgsgYNOuGyLaosouwt9_4goCTSPkjWlj0"",
+      "etag: "sha256-i5jPXVNBxs8_huEdUH57_pCJpW7qCXHsey8yGEtyDgs"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -6617,6 +6617,11 @@ ol.steps > li { margin-bottom: 1.25rem; }
 <div>POST <code>/v1/areas:validate</code></div>
 <p>Validate a whole column of area codes or names sent as the body</p>
 </div>
+<div class="operation" id="profileCustomArea">
+<div>POST <code>/v1/areas:profile</code></div>
+<p>Profile a custom area made from a list of codes</p>
+<p class="refusal">Most likely refusal: <strong>400</strong> The body gives no code or no measure. <a href="/v1/areas:profile?geography=localAuthority&amp;codeYear=2024">See it</a>.</p>
+</div>
 <div class="operation" id="getArea">
 <div>GET <code>/v1/areas/{geography}/{release}/{code}</code></div>
 <p>Get one compiled area by its full identity</p>
@@ -6788,12 +6793,12 @@ ol.steps > li { margin-bottom: 1.25rem; }
 </body>
 </html>
 ",
-    "bytes": 48559,
+    "bytes": 48901,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: text/html; charset=utf-8",
-      "etag: "sha256-zIfPL2rDLRJ1k8azOUrRPxyq822BgUofLC9cqgSm5vI"",
+      "etag: "sha256-PYBSNbBct-YQ8fyYQzfFuC36v9bLstD5fTqBEDufDeg"",
       "vary: accept-encoding",
     ],
     "status": 200,
@@ -14611,6 +14616,110 @@ paths:
             default: 1000
           description: The furthest an area may be, in whole metres, up to 50 km.
 
+  /areas:profile:
+    post:
+      operationId: profileCustomArea
+      summary: Profile a custom area made from a list of codes
+      tags:
+        - Geography
+      description: >
+        Combines up to 500 codes at one geography and boundary year into one custom area and returns
+        up to 25 measures for it. The same rules as a named place's aggregate apply: counts are
+        summed, rates and means are rebuilt from their published numerators and weights, and nothing
+        is estimated, so every value is exact.
+
+
+        Each measure is answered or refused on its own, so one refusal does not fail the request. A
+        measure is refused with a \`code\` and \`detail\` when it cannot be combined, such as a median or
+        a rank (\`aggregation_not_supported\`), when it has no source at the geography
+        (\`no_matching_source\`), or when any code has no value (\`partial_coverage\`, with
+        \`codesWithoutValue\`). Check codes with \`/v1/areas:validate\` first.
+      x-rate-limit-cost: 10
+      x-likely-refusal:
+        status: 400
+        when: The body gives no code or no measure.
+        x-example-request: /v1/areas:profile?geography=localAuthority&codeYear=2024
+      responses:
+        "200":
+          description: Every measure for the combined area, each answered or refused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AreaProfileEnvelope"
+        "400":
+          description: >
+            \`geography\` or \`codeYear\` is missing or malformed, or the body gives no code or measure,
+            or too many, and the detail says which.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "405":
+          description: The method is not POST.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "415":
+          description: The body is not JSON.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/CatalogueUnavailable"
+      parameters:
+        - name: geography
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The geography every code belongs to, such as \`lsoa\` or \`ward\`.
+        - name: codeYear
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1000
+            maximum: 9999
+          description: The boundary year the codes are drawn from.
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+          description: The period to profile. Each measure's latest period is used when omitted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - codes
+                - measures
+              properties:
+                codes:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: string
+                  description: Area codes at \`geography\` and \`codeYear\`. Duplicates are removed and counted.
+                measures:
+                  type: array
+                  minItems: 1
+                  maxItems: 25
+                  items:
+                    type: string
+                  description: Measure ids or aliases to profile.
+            example:
+              codes:
+                - E09000033
+                - E09000007
+              measures:
+                - population
+
   /areas/{geography}/{release}/{code}:
     get:
       operationId: getArea
@@ -21202,6 +21311,76 @@ components:
                   $ref: "#/components/schemas/PointLookupResult"
         note: { type: string }
 
+    AreaProfileEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/AreaProfile"
+
+    AreaProfile:
+      type: object
+      required: [area, summary, results, note]
+      properties:
+        area:
+          type: object
+          required: [geography, codeYear, codes]
+          properties:
+            geography: { type: string }
+            codeYear: { type: integer }
+            codes:
+              type: array
+              items: { type: string }
+            duplicatesRemoved: { type: integer }
+        period: { type: string }
+        summary:
+          type: object
+          required: [measures, answered, refused]
+          properties:
+            measures: { type: integer }
+            answered: { type: integer }
+            refused: { type: integer }
+        results:
+          type: array
+          items:
+            type: object
+            required: [measure, status]
+            properties:
+              measure: { type: string }
+              label: { type: string }
+              dimensions:
+                type: object
+                additionalProperties: { type: string }
+              status:
+                type: string
+                enum: [answered, refused]
+              value:
+                oneOf:
+                  - type: number
+                  - type: "null"
+              period: { type: string }
+              periodDefaulted: { type: boolean }
+              operation:
+                type: string
+                enum: [sum, weighted-mean]
+              inputRecordCount: { type: integer }
+              weight:
+                type: object
+                properties:
+                  measure: { type: string }
+                  description: { type: string }
+                  total: { type: number }
+              provenance:
+                type: object
+                additionalProperties: true
+              code: { type: string }
+              detail: { type: string }
+              codesWithoutValue:
+                type: array
+                items: { type: string }
+        note: { type: string }
+
     PointContainmentBatchEnvelope:
       allOf:
         - $ref: "#/components/schemas/Envelope"
@@ -22854,12 +23033,12 @@ components:
             data:
               $ref: "#/components/schemas/AtlasRelease"
 ",
-    "bytes": 649900,
+    "bytes": 655879,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/yaml",
-      "etag: "sha256-9ItHFqaDXF-LDsgWlfNC298Kahq00cQxN7qAAhqZefY"",
+      "etag: "sha256-IP6qVlkKqxzX5M0m-gkVQnCUE7ClmnkuaT6zHRdDEeI"",
       "vary: accept-encoding",
     ],
     "status": 200,

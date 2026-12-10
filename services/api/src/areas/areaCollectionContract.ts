@@ -3,6 +3,7 @@ import { areaContainsBatchMetadata } from "./areaContainsBatchMetadata";
 import { areaContainsMetadata } from "./areaContainsMetadata";
 import { areaIntersectsMetadata } from "./areaIntersectsMetadata";
 import { areaNearMetadata } from "./areaNearMetadata";
+import { areaProfileMetadata } from "./areaProfileMetadata";
 import { areaValidateMetadata } from "./areaValidateMetadata";
 import { areaValidatePostMetadata } from "./areaValidatePostMetadata";
 import { areasMetadata } from "./areasMetadata";
@@ -33,4 +34,9 @@ export const areaContainsBatchContract = route(
 	"post",
 	"/areas::containsBatch",
 	areaContainsBatchMetadata,
+);
+export const areaProfileContract = route(
+	"post",
+	"/areas::profile",
+	areaProfileMetadata,
 );

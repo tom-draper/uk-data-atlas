@@ -15,6 +15,7 @@ import {
 	areaContainsContract,
 	areaIntersectsContract,
 	areaNearContract,
+	areaProfileContract,
 	areaValidateContract,
 	areaValidatePostContract,
 	areasContract,
@@ -41,6 +42,7 @@ export const areaCollectionFastifyRoutes: FastifyPluginAsync<{
 	for (const [contract, binding] of [
 		[areaValidatePostContract, bindings.areaValidation],
 		[areaContainsBatchContract, bindings.areaContainsBatch],
+		[areaProfileContract, bindings.areaProfile],
 	] as const)
 		registerPostRoute(
 			app,

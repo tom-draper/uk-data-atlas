@@ -39,6 +39,7 @@ import {
 	handleAreaContainsRoutes,
 } from "./areas/areaContainsRoutes";
 import { handleAreaNearRoutes } from "./areas/areaNearRoutes";
+import { handleAreaProfileRoutes } from "./areas/areaProfileRoutes";
 import { handleAreaIntersectsRoutes } from "./areas/areaIntersectsRoutes";
 import { handleAreaValidationRoutes } from "./areas/areaValidationRoutes";
 import { handleAreaIdentityRoutes } from "./areas/areaIdentityRoutes";
@@ -178,6 +179,7 @@ export const bindings = {
 		acceptsPost: true,
 	},
 	areaNear: { handle: handleAreaNearRoutes },
+	areaProfile: { handle: handleAreaProfileRoutes, acceptsPost: true },
 	areaIntersects: { handle: handleAreaIntersectsRoutes },
 	areaValidation: { handle: handleAreaValidationRoutes, acceptsPost: true },
 	similarAreas: { handle: handleSimilarAreaRoutes },

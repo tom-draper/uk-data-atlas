@@ -69,6 +69,7 @@ test("generated route contracts match the published description", async () => {
 		"/areas:near",
 		"/areas:validate",
 		"/areas:containsBatch",
+		"/areas:profile",
 		"/areas/{geography}/{release}/{code}",
 		"/areas/{geography}/{release}/{code}/relationships",
 		"/areas/{geography}/{release}/{code}/history",
