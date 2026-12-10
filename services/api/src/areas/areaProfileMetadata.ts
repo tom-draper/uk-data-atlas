@@ -29,13 +29,14 @@ export const areaProfileMetadata = {
 			required: false,
 			schema: { type: "string" },
 			description:
-				"The boundary release postcodes are placed in. The release in force at the end of `codeYear` is used when omitted. Read only with `postcodes`.",
+				"The boundary release postcodes or a shape are placed on. The release in force at the end of `codeYear` is used when omitted. Read only with `postcodes`, `polygon` or `circle`.",
 		},
 	],
 	operationId: "profileCustomArea",
 	"x-rate-limit-cost": 10,
 	tags: ["Geography"],
-	summary: "Profile a custom area made from codes or postcodes",
+	summary:
+		"Profile a custom area made from codes, postcodes or a drawn shape",
 	"x-likely-refusal": {
 		status: 400,
 		when: "The body gives no code or no measure.",
@@ -43,7 +44,7 @@ export const areaProfileMetadata = {
 			"/v1/areas:profile?geography=localAuthority&codeYear=2024",
 	},
 	description:
-		"Combines up to 500 codes at one geography and boundary year into one custom area and returns up to 25 measures for it. The same rules as a named place's aggregate apply: counts are summed, rates and means are rebuilt from their published numerators and weights, and nothing is estimated, so every value is exact.\n\nEach measure is answered or refused on its own, so one refusal does not fail the request. A measure is refused with a `code` and `detail` when it cannot be combined, such as a median or a rank (`aggregation_not_supported`), when it has no source at the geography (`no_matching_source`), or when any code has no value (`partial_coverage`, with `codesWithoutValue`). Check codes with `/v1/areas:validate` first.\n\nUp to 100 `postcodes` can name areas too, alone or with `codes`. Each is placed by its ONS Postcode Directory centroid in one `geography` area of the boundaries in force at the end of `codeYear`, or of `release`, and that area's code joins the list. A postcode is placed by a single point, so the area holds its centroid but not necessarily every address. If any postcode cannot be placed in exactly one area the request is refused with a 422 listing each one in `rejected`, so a total never quietly leaves one out. The directory's attribution comes back in `postcodeSource`.\n",
+		"Combines up to 500 codes at one geography and boundary year into one custom area and returns up to 25 measures for it. The same rules as a named place's aggregate apply: counts are summed, rates and means are rebuilt from their published numerators and weights, and nothing is estimated, so every value is exact.\n\nEach measure is answered or refused on its own, so one refusal does not fail the request. A measure is refused with a `code` and `detail` when it cannot be combined, such as a median or a rank (`aggregation_not_supported`), when it has no source at the geography (`no_matching_source`), or when any code has no value (`partial_coverage`, with `codesWithoutValue`). Check codes with `/v1/areas:validate` first.\n\nUp to 100 `postcodes` can name areas too, alone or with `codes`. Each is placed by its ONS Postcode Directory centroid in one `geography` area of the boundaries in force at the end of `codeYear`, or of `release`, and that area's code joins the list. A postcode is placed by a single point, so the area holds its centroid but not necessarily every address. If any postcode cannot be placed in exactly one area the request is refused with a 422 listing each one in `rejected`, so a total never quietly leaves one out. The directory's attribution comes back in `postcodeSource`.\n\nOr draw the area as a GeoJSON `polygon` (up to 5,000 vertices) or a `circle` (`center` and `radiusM`, up to 20 km), instead of codes or postcodes. Each `geography` area whose label point, a point guaranteed to lie inside it, falls in the shape is included whole, and every other area is left out whole. Nothing is apportioned, so values stay exact, but the areas cover the shape only as closely as the geography allows: `area.shape` gives the shape's area beside the selected areas' so the fit can be judged. A shape whose bounding box meets more than 2,000 areas is refused, as is one that selects none.\n",
 	requestBody: {
 		required: true,
 		content: {
@@ -54,6 +55,8 @@ export const areaProfileMetadata = {
 					anyOf: [
 						{ required: ["codes"] },
 						{ required: ["postcodes"] },
+						{ required: ["polygon"] },
+						{ required: ["circle"] },
 					],
 					properties: {
 						codes: {
@@ -71,6 +74,40 @@ export const areaProfileMetadata = {
 							items: { type: "string" },
 							description:
 								"Unit postcodes, each placed by its centroid in one `geography` area whose code joins `codes`.",
+						},
+						polygon: {
+							type: "object",
+							required: ["type", "coordinates"],
+							properties: {
+								type: {
+									type: "string",
+									enum: ["Polygon", "MultiPolygon"],
+								},
+								coordinates: { type: "array" },
+							},
+							description:
+								"A GeoJSON Polygon or MultiPolygon in WGS 84 longitude and latitude, with closed rings and at most 5,000 vertices. Not combined with `codes`, `postcodes` or `circle`.",
+						},
+						circle: {
+							type: "object",
+							required: ["center", "radiusM"],
+							properties: {
+								center: {
+									type: "array",
+									minItems: 2,
+									maxItems: 2,
+									items: { type: "number" },
+									description:
+										"[longitude, latitude] in WGS 84.",
+								},
+								radiusM: {
+									type: "number",
+									exclusiveMinimum: 0,
+									maximum: 20000,
+								},
+							},
+							description:
+								"A circle on the ground. Not combined with `codes`, `postcodes` or `polygon`.",
 						},
 						measures: {
 							type: "array",
@@ -102,7 +139,7 @@ export const areaProfileMetadata = {
 		},
 		"400": {
 			description:
-				"`geography` or `codeYear` is missing or malformed, or the body gives no code, postcode or measure, or too many, and the detail says which.\n",
+				"`geography` or `codeYear` is missing or malformed, the body gives no code, postcode, shape or measure, or too many, a shape is malformed or combined with codes or postcodes, and the detail says which.\n",
 			content: {
 				"application/problem+json": {
 					schema: {
@@ -133,7 +170,7 @@ export const areaProfileMetadata = {
 		},
 		"409": {
 			description:
-				"More than one boundary release could place the postcodes; `choices` lists them to pin as `release`.",
+				"More than one boundary release could place the postcodes or shape; `choices` lists them to pin as `release`.",
 			content: {
 				"application/problem+json": {
 					schema: {
@@ -144,7 +181,7 @@ export const areaProfileMetadata = {
 		},
 		"422": {
 			description:
-				"A postcode could not be placed in exactly one area, or no boundary release was in force at the end of `codeYear`. `rejected` lists each postcode with its status and detail.\n",
+				"A postcode could not be placed in exactly one area, a shape meets too many areas or selects none, or no boundary release was in force at the end of `codeYear`. `rejected` lists each unplaced postcode with its status and detail, and `areaCount` the areas a shape's bounding box meets.\n",
 			content: {
 				"application/problem+json": {
 					schema: {

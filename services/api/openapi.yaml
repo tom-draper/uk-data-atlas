@@ -7642,7 +7642,7 @@ paths:
   /areas:profile:
     post:
       operationId: profileCustomArea
-      summary: Profile a custom area made from codes or postcodes
+      summary: Profile a custom area made from codes, postcodes or a drawn shape
       tags:
         - Geography
       description: >
@@ -7666,6 +7666,15 @@ paths:
         postcode cannot be placed in exactly one area the request is refused with a 422 listing each
         one in `rejected`, so a total never quietly leaves one out. The directory's attribution comes
         back in `postcodeSource`.
+
+
+        Or draw the area as a GeoJSON `polygon` (up to 5,000 vertices) or a `circle` (`center` and
+        `radiusM`, up to 20 km), instead of codes or postcodes. Each `geography` area whose label
+        point, a point guaranteed to lie inside it, falls in the shape is included whole, and every
+        other area is left out whole. Nothing is apportioned, so values stay exact, but the areas
+        cover the shape only as closely as the geography allows: `area.shape` gives the shape's area
+        beside the selected areas' so the fit can be judged. A shape whose bounding box meets more
+        than 2,000 areas is refused, as is one that selects none.
       x-rate-limit-cost: 10
       x-likely-refusal:
         status: 400
@@ -7680,8 +7689,9 @@ paths:
                 $ref: "#/components/schemas/AreaProfileEnvelope"
         "400":
           description: >
-            `geography` or `codeYear` is missing or malformed, or the body gives no code, postcode or
-            measure, or too many, and the detail says which.
+            `geography` or `codeYear` is missing or malformed, the body gives no code, postcode, shape
+            or measure, or too many, a shape is malformed or combined with codes or postcodes, and the
+            detail says which.
           content:
             application/problem+json:
               schema:
@@ -7694,8 +7704,8 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "409":
           description:
-            More than one boundary release could place the postcodes; `choices` lists them to pin
-            as `release`.
+            More than one boundary release could place the postcodes or shape; `choices` lists them
+            to pin as `release`.
           content:
             application/problem+json:
               schema:
@@ -7708,8 +7718,10 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "422":
           description: >
-            A postcode could not be placed in exactly one area, or no boundary release was in force at
-            the end of `codeYear`. `rejected` lists each postcode with its status and detail.
+            A postcode could not be placed in exactly one area, a shape meets too many areas or
+            selects none, or no boundary release was in force at the end of `codeYear`. `rejected`
+            lists each unplaced postcode with its status and detail, and `areaCount` the areas a
+            shape's bounding box meets.
           content:
             application/problem+json:
               schema:
@@ -7743,8 +7755,8 @@ paths:
           schema:
             type: string
           description:
-            The boundary release postcodes are placed in. The release in force at the end of
-            `codeYear` is used when omitted. Read only with `postcodes`.
+            The boundary release postcodes or a shape are placed on. The release in force at the
+            end of `codeYear` is used when omitted. Read only with `postcodes`, `polygon` or `circle`.
       requestBody:
         required: true
         content:
@@ -7758,6 +7770,10 @@ paths:
                     - codes
                 - required:
                     - postcodes
+                - required:
+                    - polygon
+                - required:
+                    - circle
               properties:
                 codes:
                   type: array
@@ -7775,6 +7791,40 @@ paths:
                   description:
                     Unit postcodes, each placed by its centroid in one `geography` area whose code joins
                     `codes`.
+                polygon:
+                  type: object
+                  required:
+                    - type
+                    - coordinates
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                        - Polygon
+                        - MultiPolygon
+                    coordinates:
+                      type: array
+                  description:
+                    A GeoJSON Polygon or MultiPolygon in WGS 84 longitude and latitude, with closed rings
+                    and at most 5,000 vertices. Not combined with `codes`, `postcodes` or `circle`.
+                circle:
+                  type: object
+                  required:
+                    - center
+                    - radiusM
+                  properties:
+                    center:
+                      type: array
+                      minItems: 2
+                      maxItems: 2
+                      items:
+                        type: number
+                      description: "[longitude, latitude] in WGS 84."
+                    radiusM:
+                      type: number
+                      exclusiveMinimum: 0
+                      maximum: 20000
+                  description: A circle on the ground. Not combined with `codes`, `postcodes` or `polygon`.
                 measures:
                   type: array
                   minItems: 1
@@ -14404,7 +14454,27 @@ components:
             duplicatesRemoved: { type: integer }
             boundaryRelease:
               type: string
-              description: The release whose boundaries the postcodes were placed in.
+              description: The release whose boundaries the postcodes or shape were placed on.
+            shape:
+              type: object
+              required:
+                [
+                  type,
+                  rule,
+                  candidates,
+                  included,
+                  shapeAreaKm2,
+                  selectedAreaKm2,
+                ]
+              properties:
+                type: { type: string, enum: [polygon, circle] }
+                rule: { type: string }
+                candidates:
+                  type: integer
+                  description: Areas whose bounds meet the shape's bounding box, each tested.
+                included: { type: integer }
+                shapeAreaKm2: { type: number }
+                selectedAreaKm2: { type: number }
             postcodes:
               type: array
               items:

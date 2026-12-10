@@ -441,3 +441,97 @@ test("refuses postcodes when no release of the code year can place them", () => 
 		400,
 	);
 });
+
+const rectangle = (x0: number, x1: number, y0: number, y1: number) => ({
+	type: "Polygon",
+	coordinates: [
+		[
+			[lng + x0 * D, lat + y0 * D],
+			[lng + x1 * D, lat + y0 * D],
+			[lng + x1 * D, lat + y1 * D],
+			[lng + x0 * D, lat + y1 * D],
+			[lng + x0 * D, lat + y0 * D],
+		],
+	],
+});
+
+test("profiles the wards whose label points a drawn polygon contains", () => {
+	// Reaches into the east ward, but not as far as its label point.
+	const response = profilePostcodes(
+		"geography=ward&codeYear=2023&period=2022",
+		{
+			polygon: rectangle(-0.8, 0.2, -0.5, 0.5),
+			measures: ["population"],
+		},
+	);
+	assert.equal(response.status, 200);
+	const data = (response.body as { data: any }).data;
+	assert.deepEqual(data.area.codes, ["E05000001"]);
+	assert.equal(data.area.boundaryRelease, wardRelease);
+	assert.equal(data.area.shape.type, "polygon");
+	assert.equal(data.area.shape.candidates, 2);
+	assert.equal(data.area.shape.included, 1);
+	assert.match(data.area.shape.rule, /label point/);
+	assert.ok(data.area.shape.selectedAreaKm2 > data.area.shape.shapeAreaKm2);
+	assert.equal(data.results[0].status, "answered");
+});
+
+test("profiles the wards whose label points lie within a circle", () => {
+	// A kilometre round the east ward's middle meets the west ward too, but
+	// its label point lies about 1.4 km away.
+	const response = profilePostcodes(
+		"geography=ward&codeYear=2023&period=2022&release=2023-05-gb-ward",
+		{
+			circle: { center: [lng + 0.5 * D, lat], radiusM: 1000 },
+			measures: ["population"],
+		},
+	);
+	assert.equal(response.status, 200);
+	const data = (response.body as { data: any }).data;
+	assert.deepEqual(data.area.codes, ["W05000001"]);
+	assert.equal(data.area.shape.type, "circle");
+	assert.equal(data.area.shape.candidates, 2);
+	assert.equal(data.area.shape.shapeAreaKm2, 3.142);
+});
+
+test("refuses a shape that cannot be read or selects nothing", () => {
+	const statusOf = (body: unknown) =>
+		profilePostcodes("geography=ward&codeYear=2023", {
+			measures: ["population"],
+			...(body as object),
+		}).status;
+	assert.equal(
+		statusOf({ polygon: rectangle(-1, 1, -1, 1), codes: ["E05000001"] }),
+		400,
+	);
+	assert.equal(
+		statusOf({
+			polygon: rectangle(-1, 1, -1, 1),
+			circle: { center: [lng, lat], radiusM: 100 },
+		}),
+		400,
+	);
+	const open = rectangle(-1, 1, -1, 1);
+	open.coordinates[0]!.pop();
+	open.coordinates[0]!.push([lng, lat]);
+	assert.equal(statusOf({ polygon: open }), 400);
+	assert.equal(
+		statusOf({ polygon: { type: "Point", coordinates: [0, 0] } }),
+		400,
+	);
+	assert.equal(
+		statusOf({ circle: { center: [lng, lat], radiusM: 50_000 } }),
+		400,
+	);
+	assert.equal(
+		statusOf({ circle: { center: [lng, 95], radiusM: 100 } }),
+		400,
+	);
+	// Between the two label points, too small to reach either.
+	const empty = profilePostcodes("geography=ward&codeYear=2023", {
+		circle: { center: [lng, lat], radiusM: 100 },
+		measures: ["population"],
+	});
+	assert.equal(empty.status, 422);
+	assert.equal((empty.body as { areaCount: number }).areaCount, 2);
+});

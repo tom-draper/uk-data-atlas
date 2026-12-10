@@ -4022,7 +4022,27 @@ components:
             duplicatesRemoved: { type: integer }
             boundaryRelease:
               type: string
-              description: The release whose boundaries the postcodes were placed in.
+              description: The release whose boundaries the postcodes or shape were placed on.
+            shape:
+              type: object
+              required:
+                [
+                  type,
+                  rule,
+                  candidates,
+                  included,
+                  shapeAreaKm2,
+                  selectedAreaKm2,
+                ]
+              properties:
+                type: { type: string, enum: [polygon, circle] }
+                rule: { type: string }
+                candidates:
+                  type: integer
+                  description: Areas whose bounds meet the shape's bounding box, each tested.
+                included: { type: integer }
+                shapeAreaKm2: { type: number }
+                selectedAreaKm2: { type: number }
             postcodes:
               type: array
               items:
