@@ -14,10 +14,7 @@ import {
 	databaseGeneration,
 	openReadOnlyDatabase,
 } from "@uk-data-atlas/atlas-db";
-import {
-	measureSeriesKey,
-	measureSeriesSourceKey,
-} from "./measureDimensions.ts";
+import { measureSeriesSourceKey } from "./measureDimensions.ts";
 import type {
 	DataCatalog,
 	AnyMeasureObservationArtifact,
@@ -215,7 +212,6 @@ export class ObservationCache {
 					selector,
 					artifact: {
 						measureId: measure.id,
-						seriesKey: measureSeriesKey(identity),
 						sourceGeography: source.sourceGeography,
 						periods: source.periods,
 					},

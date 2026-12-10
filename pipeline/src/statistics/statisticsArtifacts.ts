@@ -3,7 +3,6 @@ import { join } from "node:path";
 import {
 	observationArtifactName,
 	measureSeriesSourceKey,
-	measureSeriesKey,
 	type DataCatalog,
 	type MeasureSource,
 } from "@uk-data-atlas/measures";
@@ -72,7 +71,6 @@ export const statisticsArtifactReader = (
 		const rebuild = () =>
 			rebuildStatisticsObservationText(database, selector, {
 				measureId,
-				seriesKey: measureSeriesKey(identity),
 				sourceGeography: source.sourceGeography,
 				periods: source.periods,
 			});
