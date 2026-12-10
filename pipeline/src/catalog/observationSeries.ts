@@ -32,11 +32,16 @@ export function validateObservationSeries(
 			required.add(identity);
 		}
 	const series = new Map<string, Measure[]>();
+	const measuresById = new Map<string, Measure[]>();
 	for (const measure of catalog.measures) {
 		if (!measure.series)
 			throw new Error(`Missing series identity for ${measure.id}.`);
 		const id = measureSeriesKey(measure.series);
 		series.set(id, [...(series.get(id) ?? []), measure]);
+		measuresById.set(measure.id, [
+			...(measuresById.get(measure.id) ?? []),
+			measure,
+		]);
 	}
 	const accept = (
 		measure: Measure | undefined,
@@ -84,7 +89,7 @@ export function validateObservationSeries(
 	for (const table of tables)
 		for (const id of table.measures) {
 			const matches =
-				series
+				measuresById
 					.get(id)
 					?.flatMap((measure) =>
 						measure.sources
