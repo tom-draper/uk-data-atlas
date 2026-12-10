@@ -67,10 +67,11 @@ export const waste = defineDataset<IndicatorDataset<"waste">>({
 		attribution:
 			"Department for Environment, Food and Rural Affairs. Contains public sector information licensed under the Open Government Licence v3.0.",
 		description:
-			"Local-authority collected waste in England; collection authorities only to avoid double counting.",
+			"Local-authority collected waste in England, from collection, unitary and disposal authorities.",
 		cadence: "annual",
 		notes: [
-			"Collection authorities only, avoiding double counting between collection and disposal authorities.",
+			"Districts report the waste they collect. Unitary authorities also report waste taken to their tips and recycling centres, which in two-tier areas the county reports, so a district's tonnage sits below a unitary's of the same size.",
+			"County and unitary authorities hold each county's own figure, which covers its districts. Joint waste disposal authorities in London, Greater Manchester and Merseyside have no area in the atlas, so their boroughs and districts show what they collect only.",
 		],
 	},
 	ingestion: {
@@ -90,6 +91,10 @@ export const waste = defineDataset<IndicatorDataset<"waste">>({
 			code: "code",
 		},
 		name: "name",
+		/** Counties report as disposal authorities. */
+		alsoIn: [{ geography: "countyAndUnitaryAuthority", year: 2025 }],
+		/** Unitary authorities are county and unitary authorities too. */
+		copyTo: [{ geography: "countyAndUnitaryAuthority", year: 2025 }],
 		period: () => periods.financialYear(2024),
 		measures: [
 			measure(
@@ -98,7 +103,7 @@ export const waste = defineDataset<IndicatorDataset<"waste">>({
 				"tonnes",
 				"total",
 				"sum",
-				"Waste collected by the local authority, collection authorities only.",
+				"Waste the local authority collected or, as a disposal authority, received.",
 			),
 			measure(
 				"household-waste-recycled",
