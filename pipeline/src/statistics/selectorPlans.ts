@@ -1,7 +1,6 @@
-import {
-	measureSeriesKey,
-	type StatisticsSelector,
-	type StatisticsTableSelector,
+import type {
+	StatisticsSelector,
+	StatisticsTableSelector,
 } from "@uk-data-atlas/measures";
 import {
 	CENSUS_NATION_TABLES,
@@ -56,7 +55,15 @@ export function censusTableSelector(
 				measure: census.measure,
 				dimensions: { [census.dimension]: member ?? suffix },
 			}));
-	if (!columns) return undefined;
+	// The public id of each column's measure, as the catalogue publishes it.
+	const measures = nation
+		? nation.categories.map(
+				([suffix]) => `${nation.joins.measurePrefix}-${suffix}`,
+			)
+		: census?.categories.map(
+				([suffix]) => `${census.measurePrefix}-${suffix}`,
+			);
+	if (!columns || !measures) return undefined;
 	return {
 		kind: "measure-table",
 		id: name,
@@ -64,7 +71,7 @@ export function censusTableSelector(
 		geography,
 		boundaryYear,
 		period,
-		measures: columns.map(measureSeriesKey),
+		measures,
 		columns,
 	};
 }

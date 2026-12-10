@@ -49,7 +49,7 @@ export async function compileMeasureExports(work: ExportWork) {
 		);
 		const compileSourceExports = createMeasureSourceExporter(
 			readArtifact,
-			(content, entry, artifact, unit, seriesKey) => {
+			(content, entry, artifact, unit) => {
 				downloadCount++;
 				if (writerKey === undefined)
 					return compileObservationDownloads(
@@ -57,7 +57,6 @@ export async function compileMeasureExports(work: ExportWork) {
 						entry,
 						artifact,
 						unit,
-						seriesKey,
 					);
 				const stem = `exports/${entry.id}`;
 				const key = sha256Hex(
@@ -65,7 +64,6 @@ export async function compileMeasureExports(work: ExportWork) {
 						writerKey,
 						entry,
 						unit,
-						seriesKey,
 						sha256Hex(content),
 					]),
 				);
@@ -86,7 +84,6 @@ export async function compileMeasureExports(work: ExportWork) {
 					entry,
 					artifact,
 					unit,
-					seriesKey,
 				);
 				cache.push([
 					stem,

@@ -78,12 +78,11 @@ export const observationTableOf = (
  */
 export const tableMeasureObservations = (
 	table: MeasureTableArtifact,
-	seriesKey: string,
-	measureId = seriesKey,
+	measureId: string,
 ): MeasureObservationArtifact => {
-	const column = table.measures.indexOf(seriesKey);
+	const column = table.measures.indexOf(measureId);
 	if (column === -1)
-		throw new Error(`${table.id} does not serve ${seriesKey}`);
+		throw new Error(`${table.id} does not serve ${measureId}`);
 	let records: PopulationObservation[] | undefined;
 	const period = {
 		period: table.period,
@@ -247,7 +246,7 @@ export class ObservationCache {
 		)!;
 		const table = "kind" in selector;
 		const column = table
-			? statisticsTableColumn(selector, artifact.seriesKey)
+			? statisticsTableColumn(selector, artifact.measureId)
 			: selector;
 		if (!column || column.contest || column.absentAsZero) return;
 		const generation = this.indexedGenerations.get(databasePath);
@@ -411,17 +410,17 @@ export class ObservationCache {
 		artifactName: string,
 	): AnyMeasureObservationArtifact {
 		const entry = this.entry(databasePath, artifactName);
-		const { measureId, seriesKey } = this.statistics.get(
+		const { measureId } = this.statistics.get(
 			`${databasePath}:${artifactName}`,
 		)!.artifact;
 		const artifact: MeasureTableArtifact | AnyMeasureObservationArtifact =
 			entry.artifact ?? JSON.parse(entry.text);
 		entry.artifact = artifact;
 		if (!isMeasureTable(artifact)) return artifact;
-		let view = entry.views.get(seriesKey);
+		let view = entry.views.get(measureId);
 		if (!view) {
-			view = tableMeasureObservations(artifact, seriesKey, measureId);
-			entry.views.set(seriesKey, view);
+			view = tableMeasureObservations(artifact, measureId);
+			entry.views.set(measureId, view);
 		}
 		return view;
 	}
