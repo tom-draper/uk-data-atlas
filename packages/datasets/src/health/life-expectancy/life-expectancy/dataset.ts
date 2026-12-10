@@ -122,6 +122,8 @@ export const lifeExpectancy = defineDataset<LifeExpectancyDataset>({
 			{ geography: "country", year: 2023 },
 			{ geography: "localAuthority", year: 2022 },
 		],
+		/** Unitary authorities are county and unitary authorities too. */
+		copyTo: [{ geography: "countyAndUnitaryAuthority", year: 2025 }],
 		measures: [LIFE_EXPECTANCY, HEALTHY_LIFE_EXPECTANCY],
 		dimensions: [SEX],
 		fields: (key) => {

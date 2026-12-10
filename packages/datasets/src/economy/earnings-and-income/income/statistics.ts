@@ -181,6 +181,8 @@ const payAreas = {
 		{ geography: "localAuthority", year: 2019 },
 		{ geography: "localAuthority", year: 2016 },
 	],
+	/** Unitary authorities are county and unitary authorities too. */
+	copyTo: [{ geography: "countyAndUnitaryAuthority", year: 2025 }],
 	exclude: [
 		{
 			codes: /^E100000(02|06|09|21|23|27)$/,
@@ -194,7 +196,7 @@ export const payStatistics = (
 	place: "residence" | "workplace",
 ): Pick<
 	DeclaredStatistics,
-	"alsoIn" | "exclude" | "measures" | "dimensions" | "fields"
+	"alsoIn" | "copyTo" | "exclude" | "measures" | "dimensions" | "fields"
 > => ({
 	...payAreas,
 	measures: PAY_MEASURES,
