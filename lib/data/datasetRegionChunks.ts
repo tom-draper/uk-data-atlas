@@ -58,3 +58,7 @@ export const regionChunksForLocation = (
 
 export const regionChunkPath = (precompiledFile: string, region: string) =>
 	`/data/datasets/chunks/${precompiledFile}/${region}.json`;
+
+/** Each place's population, written beside a dataset's regional chunks. */
+export const locationPopulationsPath = (precompiledFile: string) =>
+	`/data/datasets/chunks/${precompiledFile}/location-populations.json`;
