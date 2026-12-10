@@ -10,20 +10,48 @@ import { resolveAggregationPartition } from "../aggregation/aggregationPartition
 import { sourceExactProvenance } from "../data/sourceExactProvenance.ts";
 import { resolveDimensionRequest } from "../dimensions/dimensionRequests";
 import { readBatchInput } from "../http/batchInput";
+import { POSTCODE_NOTE } from "../places/postcodeRoutes";
+import {
+	placeProfilePostcodes,
+	type PostcodePlacement,
+	type PostcodePlacementContext,
+} from "./areaProfilePostcodes";
 import {
 	envelope,
 	invalidQuery,
 	problem,
 	type ApiResponse,
+	type RequestBody,
 	type RouteRequestFor,
 } from "../runtime/index.ts";
 
 /** The most measures one profile reads. */
 export const MAX_PROFILE_MEASURES = 25;
 
-type ProfileContext = RouteRequestFor<
+type ProfileRequest = RouteRequestFor<
 	"area" | "crosswalk" | "indexedPathSteps" | "relationshipPath" | "places"
->["context"];
+> & { context: PostcodePlacementContext };
+type ProfileContext = ProfileRequest["context"];
+
+/** An optional array of strings from the body: absent reads as empty. */
+const readOptionalInput = (
+	body: RequestBody | undefined,
+	field: string,
+): string[] | ApiResponse => {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(body?.text ?? "");
+	} catch {
+		parsed = undefined;
+	}
+	return typeof parsed === "object" && parsed !== null && !(field in parsed)
+		? []
+		: readBatchInput(body, field);
+};
+
+const unique = (values: string[]) => [
+	...new Set(values.map((value) => value.trim()).filter(Boolean)),
+];
 
 type Refusal = { status: "refused"; code: string; detail: string };
 
@@ -230,9 +258,7 @@ export const handleAreaProfileRoutes = ({
 	segments,
 	method,
 	body,
-}: RouteRequestFor<
-	"area" | "crosswalk" | "indexedPathSteps" | "relationshipPath" | "places"
->): ApiResponse | undefined => {
+}: ProfileRequest): ApiResponse | undefined => {
 	if (
 		segments.length !== 2 ||
 		segments[0] !== "v1" ||
@@ -243,29 +269,49 @@ export const handleAreaProfileRoutes = ({
 		return problem(
 			405,
 			"Method Not Allowed",
-			"POST a JSON body with codes and measures arrays to profile an area.",
+			"POST a JSON body with a measures array, and codes or postcodes arrays naming the area, to profile it.",
 		);
 	const geography = parsedUrl.searchParams.get("geography")?.trim();
 	const codeYear = parsedUrl.searchParams.get("codeYear")?.trim();
 	const period = parsedUrl.searchParams.get("period")?.trim() || null;
+	const release = parsedUrl.searchParams.get("release")?.trim() || null;
 	if (!geography || !codeYear)
 		return invalidQuery(
 			"geography and codeYear are required: the codes are all of one geography as drawn in one year, such as geography=lsoa&codeYear=2021.",
 		);
 	if (!/^\d{4}$/.test(codeYear))
 		return invalidQuery("codeYear must be a four-digit year.");
-	const postedCodes = readBatchInput(body, "codes");
+	const postedCodes = readOptionalInput(body, "codes");
 	if (!Array.isArray(postedCodes)) return postedCodes;
+	const postedPostcodes = readOptionalInput(body, "postcodes");
+	if (!Array.isArray(postedPostcodes)) return postedPostcodes;
 	const postedMeasures = readBatchInput(body, "measures");
 	if (!Array.isArray(postedMeasures)) return postedMeasures;
-	const codes = [
-		...new Set(postedCodes.map((code) => code.trim()).filter(Boolean)),
-	];
-	const measures = [
-		...new Set(postedMeasures.map((term) => term.trim()).filter(Boolean)),
-	];
-	if (codes.length === 0)
-		return invalidQuery("codes must name at least one area.");
+	const postcodeInputs = unique(postedPostcodes);
+	const measures = unique(postedMeasures);
+	if (postcodeInputs.length === 0 && unique(postedCodes).length === 0)
+		return invalidQuery("codes or postcodes must name at least one area.");
+	if (release && postcodeInputs.length === 0)
+		return invalidQuery(
+			"release chooses the boundaries postcodes are placed in, so it is read only with postcodes.",
+		);
+	let placement: PostcodePlacement | undefined;
+	if (postcodeInputs.length > 0) {
+		const placed = placeProfilePostcodes(context, {
+			inputs: postcodeInputs,
+			geography,
+			codeYear,
+			release,
+		});
+		if ("status" in placed) return placed;
+		placement = placed;
+	}
+	const codes = unique([
+		...postedCodes,
+		...(placement?.postcodes.map(({ code }) => code) ?? []),
+	]);
+	const duplicatesRemoved =
+		postedCodes.length + (placement?.postcodes.length ?? 0) - codes.length;
 	if (codes.length > MAX_BATCH_VALUES)
 		return invalidQuery(
 			`At most ${MAX_BATCH_VALUES} codes make one area; this one has ${codes.length}.`,
@@ -315,8 +361,12 @@ export const handleAreaProfileRoutes = ({
 				geography,
 				codeYear: Number(codeYear),
 				codes,
-				...(postedCodes.length !== codes.length
-					? { duplicatesRemoved: postedCodes.length - codes.length }
+				...(duplicatesRemoved > 0 ? { duplicatesRemoved } : {}),
+				...(placement
+					? {
+							boundaryRelease: placement.boundaryRelease,
+							postcodes: placement.postcodes,
+						}
 					: {}),
 			},
 			...(period ? { period } : {}),
@@ -327,6 +377,12 @@ export const handleAreaProfileRoutes = ({
 			},
 			results,
 			note: "Counts are summed over the codes and rates or means rebuilt from their published weights, so every value is exact. A measure the codes cannot be combined for, such as a median or a rank, or one without a value for every code, is refused with its reason. /v1/areas:validate checks codes before they are profiled.",
+			...(placement
+				? {
+						postcodeNote: POSTCODE_NOTE,
+						postcodeSource: placement.source,
+					}
+				: {}),
 		}),
 	};
 };

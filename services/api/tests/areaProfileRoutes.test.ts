@@ -1,5 +1,16 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, test } from "vitest";
+import {
+	createGeographyResolver,
+	createGeographyServices,
+} from "@uk-data-atlas/atlas-loader";
+import { createAreaLookup } from "@uk-data-atlas/areas";
+import type { BoundaryRegistry } from "@uk-data-atlas/catalogue";
+import { toWgs84Point } from "@uk-data-atlas/geography";
+import { AreaGeometryCache } from "@uk-data-atlas/geometry";
 import {
 	identityDimensions,
 	measureSeriesKey,
@@ -20,6 +31,7 @@ import {
 	registry,
 	testContext,
 } from "./routeFixtures";
+import { postcodeIndexFor, postcodeRow } from "./postcodeFixtures";
 
 const context = testContext({
 	boundaryRegistry: registry,
@@ -273,4 +285,159 @@ test("rebuilds a rate as a mean weighted by its published weight", () => {
 	assert.equal(result?.value, 69);
 	assert.equal(result?.operation, "weighted-mean");
 	assert.equal((result as { weight?: { total: number } }).weight?.total, 500);
+});
+
+// Two wards a kilometre or so across, west and east of a point in London, so
+// postcodes with real grid references fall in one or the other.
+const [lng, lat] = toWgs84Point([530000, 180000], "EPSG:27700").position;
+const D = 0.02;
+const square = (x0: number, x1: number) => ({
+	type: "Polygon",
+	coordinates: [
+		[
+			[lng + x0 * D, lat - D],
+			[lng + x1 * D, lat - D],
+			[lng + x1 * D, lat + D],
+			[lng + x0 * D, lat + D],
+			[lng + x0 * D, lat - D],
+		],
+	],
+});
+const wardRelease = "2023-05-gb-ward";
+const wards = [
+	{ code: "E05000001", geometry: square(-1, 0) },
+	{ code: "W05000001", geometry: square(0, 1) },
+];
+const root = mkdtempSync(join(tmpdir(), "uk-data-atlas-profile-"));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+const input = `boundaries/ward/${wardRelease}/areas.geojson`;
+mkdirSync(join(root, "data/source", `boundaries/ward/${wardRelease}`), {
+	recursive: true,
+});
+writeFileSync(
+	join(root, "data/source", input),
+	JSON.stringify({
+		type: "FeatureCollection",
+		features: wards.map(({ code, geometry }) => ({
+			properties: { CODE: code },
+			geometry,
+		})),
+	}),
+);
+const postcodeRegistry: BoundaryRegistry = {
+	...registry,
+	releases: [
+		...registry.releases,
+		{ ...registry.releases[0]!, id: wardRelease, temporalCoverage: "2023" },
+	],
+};
+const { index: postcodeIndex } = postcodeIndexFor([
+	postcodeRow("SW1A 1AA", { east1m: "529700" }),
+	postcodeRow("SW1A 1AB", { east1m: "530300" }),
+	// Ten kilometres east, beyond both wards.
+	postcodeRow("SW1A 1AD", { east1m: "540000" }),
+]);
+const wardLookup = createAreaLookup([
+	{
+		schemaVersion: 1,
+		contentHash: "sha256:profile-wards",
+		geography: "ward",
+		boundaryRelease: wardRelease,
+		codeProperty: "CODE",
+		nameProperty: "NAME",
+		areas: wards.map(({ code }) => ({ code, name: code })),
+	},
+]);
+const areaGeometryCache = new AreaGeometryCache(
+	root,
+	new Map([
+		[
+			`ward/${wardRelease}`,
+			{ input, crs: "EPSG:4326", codeProperty: "CODE" },
+		],
+	]),
+	6,
+);
+const postcodeContext = testContext({
+	boundaryRegistry: postcodeRegistry,
+	dataCatalog,
+	measureDimensions: identityDimensions(dataCatalog),
+	measureObservations: combineObservations(dataCatalog, measureObservations),
+	postcodes: createGeographyServices({ postcodeIndex }).postcodes,
+	geographyResolver: createGeographyResolver({
+		boundaryRegistry: postcodeRegistry,
+		areaLookup: wardLookup,
+		areaGeometryCache,
+		postcodeIndex,
+	}),
+});
+const profilePostcodes = (query: string, body: unknown) =>
+	route("POST", `/v1/areas:profile?${query}`, postcodeContext, {
+		contentType: "application/json",
+		text: JSON.stringify(body),
+	});
+
+test("places postcodes in the wards of the code year and profiles them with the codes", () => {
+	const response = profilePostcodes(
+		"geography=ward&codeYear=2023&period=2022",
+		{
+			codes: ["E05000001"],
+			postcodes: ["sw1a 1aa", "SW1A1AB"],
+			measures: ["population"],
+		},
+	);
+	assert.equal(response.status, 200);
+	const data = (response.body as { data: any }).data;
+	assert.deepEqual(data.area.codes, ["E05000001", "W05000001"]);
+	assert.equal(data.area.duplicatesRemoved, 1);
+	assert.equal(data.area.boundaryRelease, wardRelease);
+	assert.deepEqual(
+		data.area.postcodes.map((entry: any) => [
+			entry.input,
+			entry.postcode,
+			entry.code,
+		]),
+		[
+			["sw1a 1aa", "SW1A 1AA", "E05000001"],
+			["SW1A1AB", "SW1A 1AB", "W05000001"],
+		],
+	);
+	assert.equal(data.results[0].value, 300);
+	assert.ok(data.postcodeSource.attribution.length > 0);
+	assert.match(data.postcodeNote, /centroid/);
+});
+
+test("refuses the profile when any postcode cannot be placed in one ward", () => {
+	const response = profilePostcodes("geography=ward&codeYear=2023", {
+		postcodes: ["SW1A 1AA", "SW1A 1AD", "SW1A"],
+		measures: ["population"],
+	});
+	assert.equal(response.status, 422);
+	const body = response.body as { rejectedCount: number; rejected: any[] };
+	assert.equal(body.rejectedCount, 2);
+	assert.deepEqual(
+		body.rejected.map((entry) => [entry.input, entry.status]),
+		[
+			["SW1A 1AD", "no-match"],
+			["SW1A", "invalid"],
+		],
+	);
+});
+
+test("refuses postcodes when no release of the code year can place them", () => {
+	const early = profilePostcodes("geography=ward&codeYear=2020", {
+		postcodes: ["SW1A 1AA"],
+		measures: ["population"],
+	});
+	assert.equal(early.status, 422);
+	assert.equal(
+		profilePostcodes(
+			"geography=ward&codeYear=2023&release=2023-05-gb-ward",
+			{
+				codes: ["E05000001"],
+				measures: ["population"],
+			},
+		).status,
+		400,
+	);
 });
