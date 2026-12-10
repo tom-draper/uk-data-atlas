@@ -197,7 +197,12 @@ export function declaredStatistics(
 				? config.name(header)
 				: config.name?.[from];
 	const recordSets: DeclaredRecords[] = config.records ?? [
-		{ from: "data", release: config.release, alsoIn: config.alsoIn },
+		{
+			from: "data",
+			release: config.release,
+			alsoIn: config.alsoIn,
+			copyTo: config.copyTo,
+		},
 	];
 	const derivedPatterns = Object.keys(config.derived ?? {});
 	const derived = derivedPatterns.map(parsePath);
@@ -366,6 +371,10 @@ export function declaredStatistics(
 							`${context} has no ${set.from} records`,
 						);
 					const candidates = held(listed(set, header), context);
+					const copies = (set.copyTo ?? []).flatMap((copy) => {
+						const match = areas.find(copy.geography, copy.year);
+						return match ? [match] : [];
+					});
 					const order: StatisticsElection["contests"] = [];
 					if (onElection) areaLists.set(set.from, order);
 					for (const [recordKey, record] of Object.entries(records)) {
@@ -395,6 +404,15 @@ export function declaredStatistics(
 							throw new Error(
 								`${context}: record ${code} is not an object`,
 							);
+						/** The record's release and every copy that holds it. */
+						const placed = [
+							release,
+							...copies.filter(
+								(copy) =>
+									copy.id !== release.id &&
+									areas.has(copy, code),
+							),
+						];
 						const nameField = nameOf(set.from, header);
 						if (nameField !== undefined && onName) {
 							const name = record[nameField];
@@ -402,7 +420,7 @@ export function declaredStatistics(
 								throw new Error(
 									`${context}: record ${code} has no ${nameField}`,
 								);
-							onName(release, code, name);
+							for (const at of placed) onName(at, code, name);
 						}
 						const parents = (config.parents ?? []).map((parent) => {
 							if (
@@ -591,7 +609,8 @@ export function declaredStatistics(
 									),
 									...statusOf(),
 								};
-								yield raw;
+								for (const at of placed)
+									yield { ...raw, release: at };
 							}
 						}
 						for (const [path] of numbers(record)) {

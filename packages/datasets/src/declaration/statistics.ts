@@ -82,6 +82,13 @@ export type DeclaredRecords = {
 	/** Releases tried, in order, for codes not in the first. */
 	alsoIn?:
 		DeclaredRelease[] | ((header: DeclaredHeader) => DeclaredRelease[]);
+	/**
+	 * Releases a record is placed on as well as the one it is found in,
+	 * wherever they hold its code. A unitary authority is a local authority
+	 * and a county or unitary authority at once, so a table of authorities
+	 * copies its unitaries onto the county and unitary release.
+	 */
+	copyTo?: DeclaredRelease[];
 };
 
 /**
@@ -187,6 +194,8 @@ export type DeclaredDataset = {
 	/** Shorthand for `alsoIn` on the default record set. */
 	alsoIn?:
 		DeclaredRelease[] | ((header: DeclaredHeader) => DeclaredRelease[]);
+	/** Shorthand for `copyTo` on the default record set. */
+	copyTo?: DeclaredRelease[];
 	/** Shorthand for `release` on the default record set. */
 	release?: (header: DeclaredHeader) => DeclaredRelease;
 	/**
