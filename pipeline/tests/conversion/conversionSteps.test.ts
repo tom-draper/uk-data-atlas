@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
+	convertProxyWeightedMeans,
 	convertThroughSteps,
 	convertWeightedMeans,
 	isRegrouped,
@@ -363,4 +364,44 @@ test("a weighted mean is rebuilt over its weights and never from half a pair", (
 		],
 	);
 	assert.deepEqual(rebuilt.uncarried, [[9]]);
+});
+
+test("a proxy-weighted mean covers whole areas only, bounded by its parts", () => {
+	const estimated = convertProxyWeightedMeans(
+		[
+			step({
+				1: [{ to: 10 }],
+				2: [{ to: 10 }],
+				// 3 has no weight, so 11 is left without a value.
+				3: [{ to: 11 }],
+				4: [{ to: 11 }],
+				// 5 is split, so 12 and 13 take part of an area.
+				5: [
+					{ to: 12, weight: 0.5, risk: 0.25 },
+					{ to: 13, weight: 0.5, risk: 0.25 },
+				],
+				6: [{ to: 12 }],
+			}),
+			step({ 10: [{ to: 20 }], 11: [{ to: 21 }], 12: [{ to: 22 }] }),
+		],
+		new Map([
+			[1, 80],
+			[2, 70],
+			[3, 60],
+			[4, 50],
+			[5, 40],
+			[6, 30],
+		]),
+		new Map([
+			[1, 100],
+			[2, 300],
+			[4, 100],
+			[5, 100],
+			[6, 100],
+		]),
+	);
+	assert.deepEqual(
+		[...estimated],
+		[[20, { value: 72.5, lower: 70, upper: 80 }]],
+	);
 });

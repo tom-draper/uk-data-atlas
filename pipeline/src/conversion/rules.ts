@@ -12,7 +12,9 @@ import type { ConversionBasis } from "./crosswalkSteps.ts";
  *   times its weight, and the weight. Neither is ever averaged unweighted.
  * - `carry`: the measure cannot be combined across areas, but a value
  *   describes its area alone, so it is carried where one source area is the
- *   whole of one target area and nothing else. Any other target is a gap.
+ *   whole of one target area and nothing else. A mean or rate of people may
+ *   also be estimated where several whole areas make up a target. Any other
+ *   target is a gap.
  * - `refuse`: nothing defensible can be done with what is held. The reason is
  *   stored beside the measure.
  */
@@ -61,7 +63,16 @@ export type ConversionRule =
 			weight: string;
 			reason: string;
 	  }
-	| { rule: "carry"; reason: string }
+	| {
+			rule: "carry";
+			/**
+			 * Where set, a target made of several whole source areas is
+			 * estimated as their mean weighted by residents, bounded by the
+			 * smallest and largest of them.
+			 */
+			proxyWeight?: "population";
+			reason: string;
+	  }
 	| { rule: "refuse"; reason: string };
 
 /**
@@ -170,14 +181,50 @@ const RELATIVE_STATISTICS: ReadonlySet<string> = new Set([
 const CARRIED =
 	"It is carried unchanged where one area of the source release is the whole of one target area, and is a gap anywhere else.";
 
+/**
+ * Means, shares and rates of people whose own weights are not held. Where
+ * whole source areas make up a target, the mean of their values weighted by
+ * residents is an estimate of the target's value. Checked against means
+ * rebuilt with their true weights, and against published values on coarser
+ * areas: see docs/conversion-accuracy.md. Medians, differences, intervals and
+ * shares of land are left out, as residents are not what they are taken over.
+ */
+const POPULATION_WEIGHTED_MEANS: ReadonlySet<string> = new Set([
+	"life-expectancy",
+	"healthy-life-expectancy",
+	"preventable-mortality",
+	"claimant-rate",
+	"unemployment-rate",
+	"children-in-relative-low-income-rate",
+	"households-in-temporary-accommodation-rate",
+	"reception-excess-weight",
+	"year-6-excess-weight",
+	"adult-excess-weight",
+	"physically-active-adults",
+	"smoking-prevalence",
+	"social-care-quality-of-life",
+	"progress-8",
+	"pm25-population-weighted",
+	"pm25-population-weighted-anthropogenic",
+]);
+
+const ESTIMATED_BY_POPULATION =
+	"It is carried unchanged where one area of the source release is the whole of one target area. Where several whole areas make up a target, it is estimated as their mean weighted by residents, bounded by the smallest and largest of them. A target that takes part of an area is a gap.";
+
 export const conversionRule = (
 	measure: MeasureRow,
 	bySlug: ReadonlyMap<string, MeasureRow>,
 ): ConversionRule => {
 	const rule = combinationRule(measure, bySlug);
-	return rule.rule === "refuse" && !RELATIVE_STATISTICS.has(measure.statistic)
-		? { rule: "carry", reason: `${rule.reason} ${CARRIED}` }
-		: rule;
+	if (rule.rule !== "refuse" || RELATIVE_STATISTICS.has(measure.statistic))
+		return rule;
+	return POPULATION_WEIGHTED_MEANS.has(measure.slug)
+		? {
+				rule: "carry",
+				proxyWeight: "population",
+				reason: `${rule.reason} ${ESTIMATED_BY_POPULATION}`,
+			}
+		: { rule: "carry", reason: `${rule.reason} ${CARRIED}` };
 };
 
 const combinationRule = (

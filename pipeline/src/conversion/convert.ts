@@ -486,3 +486,70 @@ export const convertWeightedMeans = (
 	}
 	return { values, gaps, uncarried };
 };
+
+export type BoundedMean = { value: number; lower: number; upper: number };
+
+/**
+ * Means of whole source areas regrouped onto each target, weighted by a proxy
+ * such as residents, where the weight the mean was taken over is not held.
+ * A target gets a value only where every area feeding it reached it whole and
+ * had both a mean and a weight. Any mean with positive weights lies between
+ * the smallest and largest of its parts, so those are its bounds, whatever
+ * the true weights were.
+ */
+export const convertProxyWeightedMeans = (
+	steps: readonly Step[],
+	means: ReadonlyMap<number, number>,
+	weights: ReadonlyMap<number, number>,
+): Map<number, BoundedMean> => {
+	const held = new Map(
+		[...weights].filter(
+			([area, weight]) => means.has(area) && weight > 0,
+		),
+	);
+	const rebuilt = convertWeightedMeans(steps, means, held);
+	const bottoms = convertThroughSteps(steps, startValues(held));
+	// The one target each source area lands on, where it lands on one.
+	const parts = new Map<
+		number,
+		{ lower: number; upper: number; weight: number }
+	>();
+	for (const [source, mean] of means) {
+		const weight = held.get(source);
+		if (weight === undefined) continue;
+		let at = new Set([source]);
+		for (const step of steps) {
+			const next = new Set<number>();
+			for (const area of at)
+				for (const edge of step.edges.get(area) ?? []) next.add(edge.to);
+			at = next;
+		}
+		if (at.size !== 1) continue;
+		const [target] = at as Set<number>;
+		const part = parts.get(target!);
+		if (part) {
+			part.lower = Math.min(part.lower, mean);
+			part.upper = Math.max(part.upper, mean);
+			part.weight += weight;
+		} else parts.set(target!, { lower: mean, upper: mean, weight });
+	}
+	const values = new Map<number, BoundedMean>();
+	for (const [area, value] of rebuilt.values) {
+		const part = parts.get(area);
+		const bottom = bottoms.values.get(area);
+		// Every weight that reached the target is from a part traced to it,
+		// so no part is missing from the bounds.
+		if (
+			!part ||
+			!bottom ||
+			Math.abs(part.weight - bottom.value) > 1e-6 * bottom.value
+		)
+			continue;
+		values.set(area, {
+			value: Math.min(part.upper, Math.max(part.lower, value)),
+			lower: part.lower,
+			upper: part.upper,
+		});
+	}
+	return values;
+};
