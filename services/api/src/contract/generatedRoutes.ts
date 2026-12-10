@@ -123,6 +123,7 @@ import {
 } from "../areas/areaDetailContract";
 import { areaDetailFastifyRoutes } from "../areas/areaDetailFastifyRoutes";
 import { areaContainsBatchMetadata } from "../areas/areaContainsBatchMetadata";
+import { areaProfileMetadata } from "../areas/areaProfileMetadata";
 import { areaContainsMetadata } from "../areas/areaContainsMetadata";
 import { areaIntersectsMetadata } from "../areas/areaIntersectsMetadata";
 import { areaNearMetadata } from "../areas/areaNearMetadata";
@@ -533,6 +534,10 @@ export const generatedPaths = async () => {
 	if (!containsBatchOperation)
 		throw new Error("Missing Fastify operation: area contains batch");
 	Object.assign(containsBatchOperation, areaContainsBatchMetadata);
+	const profileOperation = paths["/areas:profile"]?.post;
+	if (!profileOperation)
+		throw new Error("Missing Fastify operation: area profile");
+	Object.assign(profileOperation, areaProfileMetadata);
 	// Bulk resources and measure tables are published as the description gives
 	// them: a manifest by reference, and downloads in several media types.
 	for (const [path, metadata] of [

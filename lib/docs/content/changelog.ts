@@ -29,6 +29,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2026-12-10",
+		title: "Profiles for custom areas",
+		changes: [
+			"`POST /v1/areas:profile` combines up to 500 codes at one geography and boundary year into one area and returns up to 25 measures for it. Counts are summed and rates rebuilt from their published weights, so every value is exact. A measure that cannot be combined, has no source at that geography, or lacks a value for any code is refused with its reason while the others are answered. No existing request changes.",
+		],
+		surface: "e511626538de",
+	},
+	{
 		date: "2026-12-09",
 		title: "A boundary year for similar areas",
 		changes: [

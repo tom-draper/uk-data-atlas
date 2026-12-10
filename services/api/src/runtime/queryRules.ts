@@ -248,6 +248,12 @@ export const QUERY_RULES = {
 			default: 1000,
 		},
 	},
+	"POST /areas:profile": {
+		codeYear: {
+			minimum: 1000,
+			maximum: 9999,
+		},
+	},
 	"GET /areas/{geography}/{release}/{code}/history": {
 		depth: {
 			minimum: 1,

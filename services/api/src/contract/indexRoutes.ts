@@ -57,6 +57,7 @@ export const indexResponse = (releaseId: string): ApiResponse => {
 				"/v1/areas:contains",
 				"/v1/areas:containsBatch",
 				"/v1/areas:near",
+				"/v1/areas:profile",
 				"/v1/areas:intersects",
 				"/v1/areas:validate",
 				"/v1/areas/{geography}/{code}/similar",

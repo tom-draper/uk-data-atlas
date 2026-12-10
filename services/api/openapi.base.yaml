@@ -405,6 +405,7 @@ paths:
   /areas:contains:
   /areas:containsBatch:
   /areas:near:
+  /areas:profile:
   /areas/{geography}/{release}/{code}:
   /areas/{geography}/{release}/{code}/relationships:
   /areas/{geography}/{release}/{code}/history:
@@ -3995,6 +3996,76 @@ components:
                 description: One per entry in releases, in the same order.
                 items:
                   $ref: "#/components/schemas/PointLookupResult"
+        note: { type: string }
+
+    AreaProfileEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/AreaProfile"
+
+    AreaProfile:
+      type: object
+      required: [area, summary, results, note]
+      properties:
+        area:
+          type: object
+          required: [geography, codeYear, codes]
+          properties:
+            geography: { type: string }
+            codeYear: { type: integer }
+            codes:
+              type: array
+              items: { type: string }
+            duplicatesRemoved: { type: integer }
+        period: { type: string }
+        summary:
+          type: object
+          required: [measures, answered, refused]
+          properties:
+            measures: { type: integer }
+            answered: { type: integer }
+            refused: { type: integer }
+        results:
+          type: array
+          items:
+            type: object
+            required: [measure, status]
+            properties:
+              measure: { type: string }
+              label: { type: string }
+              dimensions:
+                type: object
+                additionalProperties: { type: string }
+              status:
+                type: string
+                enum: [answered, refused]
+              value:
+                oneOf:
+                  - type: number
+                  - type: "null"
+              period: { type: string }
+              periodDefaulted: { type: boolean }
+              operation:
+                type: string
+                enum: [sum, weighted-mean]
+              inputRecordCount: { type: integer }
+              weight:
+                type: object
+                properties:
+                  measure: { type: string }
+                  description: { type: string }
+                  total: { type: number }
+              provenance:
+                type: object
+                additionalProperties: true
+              code: { type: string }
+              detail: { type: string }
+              codesWithoutValue:
+                type: array
+                items: { type: string }
         note: { type: string }
 
     PointContainmentBatchEnvelope:

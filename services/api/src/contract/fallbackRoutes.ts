@@ -40,6 +40,7 @@ const ownedResources: [string, RouteBinding][] = [
 	["/v1/areas::contains", bindings.areaContains],
 	["/v1/areas::containsBatch", bindings.areaContainsBatch],
 	["/v1/areas::near", bindings.areaNear],
+	["/v1/areas::profile", bindings.areaProfile],
 	["/v1/areas::validate", bindings.areaValidation],
 	["/v1/attribution", bindings.governance],
 	["/v1/locations", bindings.locations],

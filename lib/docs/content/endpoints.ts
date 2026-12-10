@@ -172,6 +172,15 @@ export const ENDPOINTS: Record<string, EndpointContent> = {
 			"The response's `method` tells you whether the conversion was `exact`, meaning every area fitted neatly inside one target.",
 		],
 	},
+	profileCustomArea: {
+		title: "Profile a custom area",
+		intro: "Send a list of area codes, such as the wards in a catchment, and get each measure for them as one combined area. Counts are added up and rates are rebuilt from their published weights. Anything that can't be combined exactly is refused with a reason, never estimated.",
+		tips: [
+			"Every code must be from the same `geography` and `codeYear`. Send up to 500 codes and 25 measures.",
+			"Medians, ranks and other values that can't be added up come back `refused` with a code, while the other measures are still answered.",
+			"A measure is refused as `partial_coverage` if any code has no value, and `codesWithoutValue` names them, so a total never quietly leaves areas out.",
+		],
+	},
 	getSourceExactMeasureSeries: {
 		title: "Get a time series",
 		intro: "Get every value for one area, oldest first. Usually these are published source-exact values; a reviewed analysis geography can instead return values explicitly regrouped onto one named boundary frame.",
