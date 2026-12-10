@@ -101,7 +101,7 @@ const throughOne = (steps: readonly Step[], start: number) => {
 			const blocked = step.blocked.get(area);
 			if (edges)
 				for (const edge of edges)
-					carryOverEdge(tallyOf(edge.to), carried, edge);
+					carryOverEdge(tallyOf(edge.to), carried, edge, area);
 			else if (blocked?.reason === "ambiguous-membership")
 				nextGroups.push({
 					carried,

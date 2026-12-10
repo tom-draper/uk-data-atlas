@@ -34,9 +34,37 @@ export type CarriedValue = {
 	estimated: number;
 	/** The crosswalks whose splits the value passed through. */
 	splits: ReadonlySet<number>;
+	/**
+	 * The splits whose pieces have not all come back together, by split. All
+	 * of `atRisk` is held here, so a split that lands whole drops out of it.
+	 */
+	open: ReadonlyMap<number, OpenSplit>;
 	/** How many source areas contributed. */
 	inputs: number;
 };
+
+/**
+ * What a value holds of one split of one source area. A split's pieces can
+ * meet again later in the route, as a county split into its districts meets
+ * again in its region. Once every piece is on one area the split put nothing
+ * in the wrong place, so its risk is dropped and the value can be exact.
+ */
+export type OpenSplit = {
+	crosswalk: number;
+	/** The share of the split area's value held here. 1 once it is whole. */
+	share: number;
+	/** The part of the value's `atRisk` this split gave it. */
+	atRisk: number;
+	/** The part of the value's `estimated` this split gave it. */
+	estimated: number;
+};
+
+/** A share this close to 1 is a split whose pieces have all come together. */
+const WHOLE_AGAIN = 1 - 1e-9;
+
+/** One key per split: the crosswalk and the area it split. */
+const splitKey = (crosswalk: number, source: number) =>
+	crosswalk * 2 ** 32 + source;
 
 /** Why a target area has no value. */
 export type GapReason =
@@ -53,6 +81,7 @@ export type ConvertedValues = {
 };
 
 const NO_SPLITS: ReadonlySet<number> = new Set();
+const NO_OPEN: ReadonlyMap<number, OpenSplit> = new Map();
 
 export const startValues = (
 	values: Iterable<readonly [number, number]>,
@@ -65,14 +94,16 @@ export const startValues = (
 			pruned: 0,
 			estimated: 0,
 			splits: NO_SPLITS,
+			open: NO_OPEN,
 			inputs: 1,
 		});
 	return started;
 };
 
 /** What a target has gathered from the edges that reach it, before it is settled. */
-export type Tally = Omit<CarriedValue, "splits"> & {
+export type Tally = Omit<CarriedValue, "splits" | "open"> & {
 	splits: Set<number> | undefined;
+	open: Map<number, OpenSplit> | undefined;
 };
 
 export const newTally = (): Tally => ({
@@ -81,36 +112,99 @@ export const newTally = (): Tally => ({
 	pruned: 0,
 	estimated: 0,
 	splits: undefined,
+	open: undefined,
 	inputs: 0,
 });
 
+const addOpen = (
+	tally: Tally,
+	key: number,
+	crosswalk: number,
+	share: number,
+	atRisk: number,
+	estimated: number,
+) => {
+	const open = (tally.open ??= new Map());
+	const held = open.get(key);
+	if (held) {
+		held.share += share;
+		held.atRisk += atRisk;
+		held.estimated += estimated;
+	} else open.set(key, { crosswalk, share, atRisk, estimated });
+};
+
 /**
- * Adds what one edge takes of a carried value to the target's tally. This is
- * the one place that composes weights and accumulates error along a route, so
- * a value converted through steps and a stored chain agree. Every field is
- * linear in the carried value.
+ * Adds what one edge takes of a carried value, held on `source`, to the
+ * target's tally. This is the one place that composes weights and accumulates
+ * error along a route, so a value converted through steps and a stored chain
+ * agree. Every field is linear in the carried value.
  */
 export const carryOverEdge = (
 	tally: Tally,
 	carried: CarriedValue,
 	edge: StepEdge,
+	source: number,
 ) => {
+	const risk = carried.value * edge.risk;
 	tally.value += carried.value * edge.weight;
-	tally.atRisk += carried.atRisk * edge.weight + carried.value * edge.risk;
+	tally.atRisk += carried.atRisk * edge.weight + risk;
 	tally.pruned += carried.pruned * edge.weight + carried.value * edge.pruned;
 	const inexact = edge.risk > 0 || edge.pruned > 0;
-	tally.estimated +=
-		carried.estimated * edge.weight +
-		(inexact ? carried.value * edge.weight : 0);
+	const estimated = inexact ? carried.value * edge.weight : 0;
+	tally.estimated += carried.estimated * edge.weight + estimated;
 	tally.inputs += carried.inputs;
 	if (inexact) (tally.splits ??= new Set()).add(edge.crosswalk);
 	for (const id of carried.splits) (tally.splits ??= new Set()).add(id);
+	for (const [key, open] of carried.open)
+		addOpen(
+			tally,
+			key,
+			open.crosswalk,
+			open.share * edge.weight,
+			open.atRisk * edge.weight,
+			open.estimated * edge.weight,
+		);
+	if (edge.risk > 0)
+		addOpen(
+			tally,
+			splitKey(edge.crosswalk, source),
+			edge.crosswalk,
+			edge.weight,
+			risk,
+			estimated,
+		);
 };
 
-export const settle = (tally: Tally): CarriedValue => ({
-	...tally,
-	splits: tally.splits ?? NO_SPLITS,
-});
+/**
+ * The tally as a value. A split whose pieces are all here again is closed:
+ * its risk and estimate are taken off, and its crosswalk with them where no
+ * other open split or pruned pair of the value still names it.
+ */
+export const settle = (tally: Tally): CarriedValue => {
+	if (!tally.open)
+		return { ...tally, splits: tally.splits ?? NO_SPLITS, open: NO_OPEN };
+	const closed = new Set<number>();
+	let atRisk = 0;
+	for (const [key, open] of tally.open)
+		if (open.share >= WHOLE_AGAIN) {
+			tally.open.delete(key);
+			tally.estimated -= open.estimated;
+			closed.add(open.crosswalk);
+		} else atRisk += open.atRisk;
+	const stillOpen = new Set(
+		[...tally.open.values()].map((open) => open.crosswalk),
+	);
+	if (tally.splits && tally.pruned === 0)
+		for (const crosswalk of closed)
+			if (!stillOpen.has(crosswalk)) tally.splits.delete(crosswalk);
+	return {
+		...tally,
+		atRisk,
+		estimated: Math.max(0, tally.estimated),
+		splits: tally.splits?.size ? tally.splits : NO_SPLITS,
+		open: tally.open.size > 0 ? tally.open : NO_OPEN,
+	};
+};
 
 /**
  * A value held whole by one of several areas, though which one is not known.
@@ -131,7 +225,13 @@ export type Group = {
 };
 
 /** Edge for a group landing whole on the one area that holds all its members. */
-const WHOLE: StepEdge = { to: -1, weight: 1, risk: 0, pruned: 0, crosswalk: -1 };
+const WHOLE: StepEdge = {
+	to: -1,
+	weight: 1,
+	risk: 0,
+	pruned: 0,
+	crosswalk: -1,
+};
 
 /**
  * Where a group's members go through a step: the targets they reach, or why
@@ -142,7 +242,10 @@ export const advanceGroup = (
 	step: Step,
 	members: readonly number[],
 	isGap: (area: number) => boolean = () => false,
-): { image: Set<number>; lost?: BlockReason | "not-in-crosswalk" | GapReason } => {
+): {
+	image: Set<number>;
+	lost?: BlockReason | "not-in-crosswalk" | GapReason;
+} => {
 	const image = new Set<number>();
 	let lost: BlockReason | "not-in-crosswalk" | GapReason | undefined;
 	for (const member of members) {
@@ -161,7 +264,7 @@ export const advanceGroup = (
 
 /** Lands a group's value whole on one area's tally. */
 export const landGroup = (tally: Tally, group: Group) =>
-	carryOverEdge(tally, group.carried, WHOLE);
+	carryOverEdge(tally, group.carried, WHOLE, -1);
 
 const throughStep = (
 	step: Step,
@@ -250,7 +353,8 @@ const throughStep = (
 			if (step.blocked.get(source)?.reason === "ambiguous-membership")
 				continue;
 			for (const edge of step.edges.get(source) ?? [])
-				if (edge.to === target) carryOverEdge(tally, carried, edge);
+				if (edge.to === target)
+					carryOverEdge(tally, carried, edge, source);
 			for (const group of owed.get(source) ?? []) owes.add(group);
 		}
 		const groupsHere = landed.get(target) ?? [];

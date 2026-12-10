@@ -243,13 +243,40 @@ test("a gap and the risk of a split are carried through a later step", () => {
 			[2, 6],
 		]),
 	);
-	// Both halves of the split end in one area: the value is whole again,
-	// but it is still marked as having passed through a split.
+	// Both halves of the split end in one area, so the value is whole again
+	// and nothing of it is at risk.
 	const twenty = converted.values.get(20)!;
 	assert.equal(twenty.value, 40);
-	assert.equal(twenty.atRisk, 20);
-	assert.deepEqual([...twenty.splits], [7]);
+	assert.equal(twenty.atRisk, 0);
+	assert.equal(twenty.estimated, 0);
+	assert.deepEqual([...twenty.splits], []);
+	assert.ok(isRegrouped(twenty));
 	assert.deepEqual([...converted.gaps], [[21, "missing-input"]]);
+});
+
+test("a split stays at risk until every piece of it is on one area", () => {
+	const first = step({
+		1: [
+			{ to: 10, weight: 0.5, risk: 0.25 },
+			{ to: 11, weight: 0.25, risk: 0.1875 },
+			{ to: 12, weight: 0.25, risk: 0.1875 },
+		],
+	});
+	const second = step({
+		10: [{ to: 20, crosswalk: 8 }],
+		11: [{ to: 20, crosswalk: 8 }],
+		12: [{ to: 21, crosswalk: 8 }],
+	});
+	const converted = convertThroughSteps(
+		[first, second],
+		startValues([[1, 40]]),
+	);
+	// Three quarters of area 1 meet in 20, and the last quarter is in 21.
+	const twenty = converted.values.get(20)!;
+	assert.equal(twenty.value, 30);
+	assert.equal(twenty.atRisk, 40 * (0.25 + 0.1875));
+	assert.deepEqual([...twenty.splits], [7]);
+	assert.ok(!isRegrouped(twenty));
 });
 
 test("an area the step before gave nothing adds nothing, and is not a missing input", () => {
