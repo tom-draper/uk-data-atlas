@@ -53,7 +53,10 @@ one weight basis, and the parts landing in a target are added. Alongside the
 value, each target carries:
 
 - `atRisk`: how much of the value came through an edge with a weight below 1,
-  on any step.
+  on any step. A split stays at risk only until a later step brings every piece
+  of the source area back into one target, which then holds it whole and exact,
+  as when a local authority split by a boundary change is regrouped into its
+  ITL2 area.
 - the crosswalks that split it, and how much was pruned from its sources (pairs
   under 1% that the crosswalk dropped).
 
