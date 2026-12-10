@@ -6,6 +6,7 @@ import {
 	type AtlasVintages,
 	type LineageAnswer,
 } from "@uk-data-atlas/geography";
+import { REALIGNED_SHARE } from "../relationships/extentContinuity.ts";
 import { selectIdentityCrosswalks } from "../storage/areaChangeEvents.ts";
 
 /**
@@ -23,7 +24,8 @@ import { selectIdentityCrosswalks } from "../storage/areaChangeEvents.ts";
  * did not name one. An extent-continuity crosswalk's realigned areas, and its
  * areas that kept their extent under a new code, are then applied on top, so a
  * ward the crosswalk succeeds still succeeds itself where an official lookup's
- * slivers made the event a split or a redistribution.
+ * slivers made the event a split or a redistribution. So are the pairs a
+ * postcode overlap finds sharing nearly all of each other's residents.
  */
 
 /** What one release pair says of an area: its successor, or none. */
@@ -139,6 +141,52 @@ function readEvents(
 					: null,
 			);
 	}
+	// Successions found beside the events: each area that only one names, and
+	// whose successor only it names, succeeds itself, realigned, where the
+	// events name no successor, or, when `confirm`, the same one.
+	const settle = (
+		map: Map<string, Hop>,
+		at: string,
+		area: string,
+		other: string,
+		confirm: boolean,
+	) => {
+		const held = hop(map, at);
+		const now = held.get(area);
+		if (
+			now === undefined ||
+			now === null ||
+			(confirm && now.code === other)
+		)
+			held.set(area, { code: other, realigned: true });
+	};
+	const succeed = (
+		pair: string,
+		successions: Array<{ code: string; successor: string }>,
+		confirm: boolean,
+	) => {
+		const sources = new Map<string, number>();
+		const successors = new Map<string, number>();
+		for (const { code, successor } of successions) {
+			sources.set(code, (sources.get(code) ?? 0) + 1);
+			successors.set(successor, (successors.get(successor) ?? 0) + 1);
+		}
+		const [from, to] = pair.split(">") as [string, string];
+		for (const { code, successor } of successions)
+			if (
+				sources.get(code) === 1 &&
+				successors.get(successor) === 1 &&
+				codes.get(from)?.has(code) &&
+				codes.get(to)?.has(successor)
+			) {
+				settle(forward, pair, code, successor, confirm);
+				settle(backward, pairKey(to, from), successor, code, confirm);
+			}
+	};
+	const overlaps = new Map<
+		string,
+		Array<{ code: string; successor: string }>
+	>();
 	// The events use one crosswalk per release pair, the official lookup where
 	// there is one, so a ward that an extent-continuity crosswalk lists as
 	// realigned, or recoded with its extent kept, may sit in a split or
@@ -179,34 +227,45 @@ function readEvents(
 				WHERE e.crosswalk_id = ? AND fa.code <> ta.code`,
 			)
 			.all(row.id) as Array<{ code: string; successor: string }>;
-		const successions = [...(realigned ?? []), ...recoded];
-		const sources = new Map<string, number>();
-		const successors = new Map<string, number>();
-		for (const { code, successor } of successions) {
-			sources.set(code, (sources.get(code) ?? 0) + 1);
-			successors.set(successor, (successors.get(successor) ?? 0) + 1);
-		}
-		const [from, to] = pair.split(">") as [string, string];
-		for (const { code, successor } of successions) {
-			if (sources.get(code) !== 1 || successors.get(successor) !== 1)
-				continue;
-			const settle = (
-				map: Map<string, Hop>,
-				at: string,
-				area: string,
-				other: string,
-			) => {
-				const held = hop(map, at);
-				const now = held.get(area);
-				if (now === undefined || now === null || now.code === other)
-					held.set(area, { code: other, realigned: true });
-			};
-			if (codes.get(from)?.has(code) && codes.get(to)?.has(successor)) {
-				settle(forward, pair, code, successor);
-				settle(backward, pairKey(to, from), successor, code);
-			}
-		}
+		succeed(pair, [...(realigned ?? []), ...recoded], true);
 	}
+	// Where boundaries were redrawn too far for a geometric comparison to call
+	// any area the same, a postcode overlap can still find areas that kept
+	// nearly all their residents: a pair sharing `REALIGNED_SHARE` of each
+	// side's residents is the same area realigned, as a geometric comparison
+	// would call it by extent. An area that kept its code is already the same
+	// area, unchanged. Constituencies from 2010 to 2024 are the case:
+	// the official lookup lists every seat a sliver touches, so it names few
+	// successors, while most seats kept most of their people.
+	for (const row of database
+		.prepare(
+			`SELECT fr.release AS from_release, tr.release AS to_release,
+				fa.code AS code, ta.code AS successor
+			FROM crosswalk c
+			JOIN area_release fr ON fr.id = c.from_release_id
+			JOIN area_release tr ON tr.id = c.to_release_id
+			JOIN crosswalk_weight w ON w.crosswalk_id = c.id AND w.basis_id = 'population'
+			JOIN area_version fv ON fv.id = w.from_version_id
+			JOIN area fa ON fa.id = fv.area_id
+			JOIN area_version tv ON tv.id = w.to_version_id
+			JOIN area ta ON ta.id = tv.area_id
+			WHERE c.method = 'postcode-overlap'
+				AND fr.geography = ? AND tr.geography = ?
+				AND w.source_share >= ? AND w.target_share >= ?
+				AND fa.code <> ta.code
+			ORDER BY c.id, fa.code, ta.code`,
+		)
+		.all(geography, geography, REALIGNED_SHARE, REALIGNED_SHARE)) {
+		const pair = pairKey(String(row.from_release), String(row.to_release));
+		if (!covered.has(pair)) continue;
+		(overlaps.get(pair) ?? overlaps.set(pair, []).get(pair)!).push({
+			code: String(row.code),
+			successor: String(row.successor),
+		});
+	}
+	// A successor the events name already stands, realigned or not.
+	for (const [pair, successions] of overlaps)
+		succeed(pair, successions, false);
 	return { codes, forward, backward, covered };
 }
 
