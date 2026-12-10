@@ -22,6 +22,12 @@ export type Resolver = {
 	 * cover, as Scottish councils are for a release of England and Wales.
 	 */
 	outside(from: number, to: number): ReadonlySet<number>;
+	/**
+	 * The residents of each area of a release. Where the release holds none
+	 * for an area, those of the same area on the release nearest in year that
+	 * does, since only how areas compare matters to a weight.
+	 */
+	populations(release: number): ReadonlyMap<number, number>;
 };
 
 const NONE: ReadonlySet<number> = new Set();
@@ -38,6 +44,17 @@ export const createResolver = (database: DatabaseSync): Resolver => {
 	);
 	let releaseNations: Map<number, Nation[]> | undefined;
 	const outside = new Map<string, ReadonlySet<number>>();
+	const populations = new Map<number, ReadonlyMap<number, number>>();
+	const population = database.prepare(
+		`SELECT v.id AS id, COALESCE(v.population, (
+			SELECT o.population FROM area_version o
+			JOIN area_release r ON r.id = o.release_id
+			WHERE o.area_id = v.area_id AND o.population > 0
+			ORDER BY ABS(r.reference_year - here.reference_year), o.release_id
+			LIMIT 1)) AS population
+		FROM area_version v JOIN area_release here ON here.id = v.release_id
+		WHERE v.release_id = ?`,
+	);
 	return {
 		router: createRouter(database),
 		releaseId(key) {
@@ -79,6 +96,20 @@ export const createResolver = (database: DatabaseSync): Resolver => {
 			}
 			outside.set(key, found);
 			return found;
+		},
+		populations(release) {
+			let held = populations.get(release);
+			if (!held) {
+				const found = new Map<number, number>();
+				for (const row of population.iterate(release) as Iterable<{
+					id: number;
+					population: number | null;
+				}>)
+					if (row.population !== null && row.population > 0)
+						found.set(row.id, row.population);
+				populations.set(release, (held = found));
+			}
+			return held;
 		},
 	};
 };
