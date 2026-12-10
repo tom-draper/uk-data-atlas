@@ -60,6 +60,7 @@ export const compileDeclaredIndicators = (
 	return publishIndicators(manifest, {
 		datasetId: declaration.id,
 		rows,
+		geography: declaration.boundary.type as SourceGeography["type"],
 		boundaryYear: declaration.boundary.year,
 		period: catalogue.period,
 		...(catalogue.codes
