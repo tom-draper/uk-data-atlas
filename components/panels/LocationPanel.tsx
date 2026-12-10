@@ -15,14 +15,15 @@ import {
 	useMemo,
 } from "react";
 import { formatCount } from "@/lib/utils/formatCount";
+import { useLocationPopulations } from "@/lib/data/useLocationPopulations";
 
 interface LocationPanelProps {
 	selectedLocation: string | null;
 	onLocationClick: (location: string) => void;
 	/**
-	 * Absent whenever no population chart is enabled, because the dataset is
-	 * fetched per chart. The panel is not a chart, so it has to cope: without
-	 * it the locations carry no population and the list comes out empty.
+	 * A fallback for data releases without the standalone place populations
+	 * file (see `useLocationPopulations`). Absent whenever no population chart
+	 * is enabled, because the dataset is fetched per chart.
 	 */
 	populationDataset: PopulationDataset | undefined;
 }
@@ -44,14 +45,17 @@ export default function LocationPanel({
 
 	const deferredSearchQuery = useDeferredValue(searchQuery);
 
+	const fetchedPopulations = useLocationPopulations();
+	const locationPopulations =
+		fetchedPopulations ?? populationDataset?.locationPopulations;
+
 	const allLocations = useMemo(() => {
 		return LOCATION_NAMES.flatMap((name) => {
-			const totalPopulation =
-				populationDataset?.locationPopulations?.[name] || 0;
+			const totalPopulation = locationPopulations?.[name] || 0;
 			if (totalPopulation <= 0) return [];
 			return [{ name, totalPopulation }];
 		}).sort((a, b) => b.totalPopulation - a.totalPopulation);
-	}, [populationDataset?.locationPopulations]);
+	}, [locationPopulations]);
 
 	const filteredLocations = useMemo(() => {
 		if (!deferredSearchQuery.trim()) return allLocations;
