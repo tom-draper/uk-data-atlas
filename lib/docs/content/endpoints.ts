@@ -174,11 +174,12 @@ export const ENDPOINTS: Record<string, EndpointContent> = {
 	},
 	profileCustomArea: {
 		title: "Profile a custom area",
-		intro: "Send a list of area codes, such as the wards in a catchment, and get each measure for them as one combined area. Counts are added up and rates are rebuilt from their published weights. Anything that can't be combined exactly is refused with a reason, never estimated.",
+		intro: "Send a list of area codes or postcodes, such as the wards in a catchment, and get each measure for them as one combined area. Counts are added up and rates are rebuilt from their published weights. Anything that can't be combined exactly is refused with a reason, never estimated.",
 		tips: [
 			"Every code must be from the same `geography` and `codeYear`. Send up to 500 codes and 25 measures.",
 			"Medians, ranks and other values that can't be added up come back `refused` with a code, while the other measures are still answered.",
 			"A measure is refused as `partial_coverage` if any code has no value, and `codesWithoutValue` names them, so a total never quietly leaves areas out.",
+			"Send `postcodes` instead of, or as well as, `codes` and each is placed in the area holding its centroid. One that can't be placed refuses the request with a list of them in `rejected`.",
 		],
 	},
 	getSourceExactMeasureSeries: {
