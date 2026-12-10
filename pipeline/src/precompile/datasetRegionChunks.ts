@@ -466,6 +466,13 @@ export async function writeDatasetRegionChunks({
 					await readCouncilPopulations(root),
 				)
 			: undefined;
+		// Also written on its own, so the atlas's Locations list can order
+		// itself without waiting for a full chunk to load and parse.
+		if (locationPopulations)
+			await writeAtomically(
+				join(outDir, file, "location-populations.json"),
+				JSON.stringify(locationPopulations),
+			);
 		const locationAggregates =
 			chunkLayout.locationAggregate === "population"
 				? await populationLocationSummaries(
