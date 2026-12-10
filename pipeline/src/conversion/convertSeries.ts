@@ -427,13 +427,16 @@ function* convertSources(
 	const from = resolver.releaseId(entry.source.release);
 	const to = resolver.releaseId(entry.target);
 	const routeSteps = stepsOf(resolver, entry.route, basis, from);
-	const steps = entry.partialTarget
-		? routeSteps.map((step, index) =>
-				index === routeSteps.length - 1
-					? { ...step, partial: true as const }
-					: step,
-			)
-		: routeSteps;
+	const steps = routeSteps.map((step, index) => {
+		const outside = resolver.outside(step.fromRelease, to);
+		return {
+			...step,
+			...(outside.size > 0 ? { outside } : {}),
+			...(entry.partialTarget && index === routeSteps.length - 1
+				? { partial: true as const }
+				: {}),
+		};
+	});
 	if (steps.at(-1)?.toRelease !== to)
 		throw new Error(
 			`${entry.id}: the route does not end on ${entry.target}`,

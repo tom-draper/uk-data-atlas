@@ -111,6 +111,12 @@ export type Step = {
 	 * area with no edge lies outside it and is not dropped as `not-carried`.
 	 */
 	partial?: true;
+	/**
+	 * Sources in a nation the converted series' target does not cover, which
+	 * no crosswalk carries because they lie outside it, not because they are
+	 * lost, so they are not dropped as `not-carried`.
+	 */
+	outside?: ReadonlySet<number>;
 };
 
 type EdgeRow = {

@@ -64,15 +64,15 @@ A value with nothing at risk is **regrouped**. Anything else is **split**.
 
 A target gets no value, and a gap with a reason, when:
 
-| Reason               | Meaning                                                                                  |
-| -------------------- | ---------------------------------------------------------------------------------------- |
-| `missing-input`      | A source area that feeds the target has no observed value for the period.                |
-| `best-fit-straddler` | A best-fit edge puts a whole source area in a target that holds only part of it.         |
-| `no-weight`          | An edge on the route has no weight on the basis.                                         |
-| `unmeasured-split`   | The value was split and the split is not one the backtest has measured for this measure. |
-| `not-carried`        | Recorded against a source area: no crosswalk on the route carries it anywhere.           |
-| `no-denominator`     | A rebuilt ratio whose converted denominator is not above zero.                           |
-| `not-combinable`     | A carried measure, and the target is not the whole of one source area.                   |
+| Reason               | Meaning                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `missing-input`      | A source area that feeds the target has no observed value for the period.                                                                                          |
+| `best-fit-straddler` | A best-fit edge puts a whole source area in a target that holds only part of it.                                                                                   |
+| `no-weight`          | An edge on the route has no weight on the basis.                                                                                                                   |
+| `unmeasured-split`   | The value was split and the split is not one the backtest has measured for this measure.                                                                           |
+| `not-carried`        | Recorded against a source area: no crosswalk on the route carries it anywhere. A source area in a nation the target release does not cover is left out, not a gap. |
+| `no-denominator`     | A rebuilt ratio whose converted denominator is not above zero.                                                                                                     |
+| `not-combinable`     | A carried measure, and the target is not the whole of one source area.                                                                                             |
 
 Only observed values are converted. A source value that is suppressed, flagged
 or itself estimated is treated as missing, so the source's status flags never
@@ -526,8 +526,9 @@ Two numbers per converted series, stored in `series_conversion`:
 - `coverage`, from 0 to 1: the target areas and periods that hold a value over
   those plus every gap, including a source area that no crosswalk carries
   (`not-carried`). It counts areas, not value, so a changed ward dropped by a
-  continuity crosswalk lowers it as an empty target does. An empty series
-  scores 0.
+  continuity crosswalk lowers it as an empty target does. A source area in a
+  nation the target release does not cover (a Scottish authority on an
+  England and Wales target) is not counted. An empty series scores 0.
 
 `exact` is 1 where no value was estimated. The score describes the value, not
 its error: the bounds on an estimated value are in the section on bounds above.

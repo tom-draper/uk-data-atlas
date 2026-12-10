@@ -2,6 +2,11 @@ import type { DatabaseSync } from "node:sqlite";
 import type { CaseHop } from "./backtestCases.ts";
 import type { ConversionBasis, Step } from "./crosswalkSteps.ts";
 import { createRouter, type Router } from "./routes.ts";
+import {
+	nationOf,
+	releaseNationsOf,
+	type Nation,
+} from "../storage/seriesCoverage.ts";
 
 /**
  * Routes pinned by slug: the releases and crosswalks a backtest case or a
@@ -12,7 +17,14 @@ export type Resolver = {
 	router: Router;
 	releaseId(release: string): number;
 	crosswalkId(slug: string): number;
+	/**
+	 * The areas of release `from` in a nation that release `to` does not
+	 * cover, as Scottish councils are for a release of England and Wales.
+	 */
+	outside(from: number, to: number): ReadonlySet<number>;
 };
+
+const NONE: ReadonlySet<number> = new Set();
 
 export const createResolver = (database: DatabaseSync): Resolver => {
 	const release = database.prepare(
@@ -21,6 +33,11 @@ export const createResolver = (database: DatabaseSync): Resolver => {
 	const crosswalk = database.prepare(
 		"SELECT id FROM crosswalk WHERE slug = ?",
 	);
+	const areas = database.prepare(
+		"SELECT v.id, a.code FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.release_id = ?",
+	);
+	let releaseNations: Map<number, Nation[]> | undefined;
+	const outside = new Map<string, ReadonlySet<number>>();
 	return {
 		router: createRouter(database),
 		releaseId(key) {
@@ -34,6 +51,34 @@ export const createResolver = (database: DatabaseSync): Resolver => {
 			const row = crosswalk.get(slug) as { id: number } | undefined;
 			if (!row) throw new Error(`No crosswalk ${slug}`);
 			return row.id;
+		},
+		outside(from, to) {
+			const key = `${from}>${to}`;
+			const known = outside.get(key);
+			if (known) return known;
+			releaseNations ??= releaseNationsOf(database);
+			const covered = releaseNations.get(to) ?? [];
+			const fromNations = releaseNations.get(from) ?? [];
+			let found = NONE;
+			// A release with no recorded nations is taken to cover them all, and
+			// an area of no known nation is kept.
+			if (
+				covered.length > 0 &&
+				fromNations.some((nation) => !covered.includes(nation))
+			) {
+				const set = new Set<number>();
+				for (const row of areas.iterate(from) as Iterable<{
+					id: number;
+					code: string;
+				}>) {
+					const nation = nationOf(row.code, fromNations);
+					if (nation !== "?" && !covered.includes(nation))
+						set.add(row.id);
+				}
+				found = set;
+			}
+			outside.set(key, found);
+			return found;
 		},
 	};
 };
