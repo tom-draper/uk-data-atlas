@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { populationClassOf } from "./backtestCases.ts";
 import {
+	convertProxyWeightedMeans,
 	convertThroughSteps,
 	convertWeightedMeans,
 	isRegrouped,
@@ -731,8 +732,16 @@ function* convertSources(
 					startValues([...values.keys()].map((area) => [area, 1])),
 				);
 				const seen = collectGaps(converted, period.id, gaps);
+				const estimates = rule.proxyWeight
+					? convertProxyWeightedMeans(
+							steps,
+							plain(values),
+							resolver.populations(from),
+						)
+					: undefined;
 				for (const [area, carried] of converted.values) {
 					const whole = reached.values.get(area);
+					const estimate = estimates?.get(area);
 					if (
 						carried.inputs === 1 &&
 						isRegrouped(carried) &&
@@ -746,6 +755,16 @@ function* convertSources(
 							status: STATUS_DERIVED,
 							lower: null,
 							upper: null,
+						});
+					else if (estimate && !seen.has(area))
+						observations.push({
+							area,
+							period: period.id,
+							value: estimate.value,
+							status: STATUS_ESTIMATED,
+							estimated: Math.abs(estimate.value),
+							lower: estimate.lower,
+							upper: estimate.upper,
 						});
 					else if (!seen.has(area))
 						gaps.push({
