@@ -1,12 +1,8 @@
 import { publicSeriesMeasure } from "../dimensions/publicSeriesMeasure.ts";
 import type { RouteRequestFor } from "../runtime/index.ts";
-import { problem, type ApiResponse, type Envelope } from "../runtime/index.ts";
-import { readWeightedSource } from "../aggregation/weightedSource";
-import { calculateWeightedAggregate } from "../aggregation/weightedAggregation";
-import {
-	buildAggregateResponse,
-	type AggregateWeighting,
-} from "../aggregation/aggregateResponse";
+import { type ApiResponse, type Envelope } from "../runtime/index.ts";
+import { weightAggregate } from "../aggregation/aggregateWeighting";
+import { buildAggregateResponse } from "../aggregation/aggregateResponse";
 import { parseAggregateQuery } from "../aggregation/aggregateQuery";
 import { readAggregateObservations } from "../aggregation/aggregateObservations";
 import {
@@ -122,50 +118,21 @@ export const aggregateValue = ({
 	});
 	if ("status" in preparedAggregate) return preparedAggregate;
 	const { aggregate, locationCoverage, coverage } = preparedAggregate;
-	let aggregateValue = aggregate.value;
-	let weighting: AggregateWeighting | undefined;
-	if (weightedAggregation) {
-		const weightMeasureId = weightedAggregation.weight.measureId;
-		if (!weightMeasureId) {
-			return problem(
-				422,
-				"Operation Not Supported",
-				"This weighted measure does not publish a weight measure the API can aggregate with.",
-				{ code: "aggregation_not_supported" },
-			);
-		}
-		const weightedSource = readWeightedSource({
-			context,
-			dataCatalog: availableDataCatalog,
-			weightMeasureId,
-			weightSeriesIdentity: measure.weightSeries,
-			measureId,
-			period: period as string,
-			source,
-			artifacts: {
-				measureObservations,
-			},
-		});
-		if ("status" in weightedSource) return weightedSource;
-		const { measure: weightMeasure, source: weightSource } = weightedSource;
-		const weightObservations = weightedSource.observations;
-		const weightRecords = weightedSource.records;
-		const weightedAggregate = calculateWeightedAggregate({
-			aggregate,
-			weightRecords,
-			location,
-			regional,
-			areaCode: areaCode as string,
-		});
-		if ("status" in weightedAggregate) return weightedAggregate;
-		aggregateValue = weightedAggregate.value;
-		weighting = {
-			measure: weightMeasure,
-			source: weightSource,
-			observations: weightObservations,
-			total: weightedAggregate.totalWeight,
-		};
-	}
+	const weighted = weightAggregate({
+		context,
+		dataCatalog: availableDataCatalog,
+		measure,
+		measureId,
+		weightedAggregation,
+		period: period as string,
+		source,
+		aggregate,
+		location,
+		regional,
+		areaCode,
+	});
+	if ("status" in weighted) return weighted;
+	const { value: aggregateValue, weighting } = weighted;
 	const response = buildAggregateResponse({
 		releaseId,
 		measure: publicSeriesMeasure(
