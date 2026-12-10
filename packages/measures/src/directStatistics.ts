@@ -43,7 +43,12 @@ export function directStatistics(
 			`${type}: a direct dataset needs a payload declaration`,
 		);
 	const sets = config.records ?? [
-		{ from: "data", release: config.release, alsoIn: config.alsoIn },
+		{
+			from: "data",
+			release: config.release,
+			alsoIn: config.alsoIn,
+			copyTo: config.copyTo,
+		},
 	];
 	const measures = new Set(config.measures.map(({ slug }) => slug));
 	const dimensions = new Set(
@@ -155,6 +160,10 @@ export function directStatistics(
 				const contests: StatisticsElection["contests"] = [];
 				for (const [index, set] of sets.entries()) {
 					const candidates = heldOf(releasesOf(set, header), context);
+					const copies = (set.copyTo ?? []).flatMap((copy) => {
+						const match = areas.find(copy.geography, copy.year);
+						return match ? [match] : [];
+					});
 					const nameField = nameFieldOf(set);
 					const records =
 						index === 0
@@ -180,11 +189,21 @@ export function directStatistics(
 								`${context}: area ${code} is in no listed release`,
 							);
 						}
+						/** The record's release and every copy that holds it. */
+						const placed = [
+							release,
+							...copies.filter(
+								(copy) =>
+									copy.id !== release.id &&
+									areas.has(copy, code),
+							),
+						];
 						if (
 							nameField !== undefined &&
 							record.name !== undefined
 						)
-							onName?.(release, code, record.name);
+							for (const at of placed)
+								onName?.(at, code, record.name);
 						if (code !== record.code)
 							onKey?.(release, code, record.code);
 						if (index === 0 && config.election)
@@ -273,17 +292,18 @@ export function directStatistics(
 									codes?.get(key) ?? memberCode(key);
 							}
 							if (value.value === null) continue;
-							yield {
-								measure: value.measure,
-								members,
-								release,
-								code,
-								period: value.period ?? topPeriod,
-								value: value.value,
-								lower: value.lower,
-								upper: value.upper,
-								status: value.status,
-							};
+							for (const at of placed)
+								yield {
+									measure: value.measure,
+									members,
+									release: at,
+									code,
+									period: value.period ?? topPeriod,
+									value: value.value,
+									lower: value.lower,
+									upper: value.upper,
+									status: value.status,
+								};
 						}
 					}
 				}
