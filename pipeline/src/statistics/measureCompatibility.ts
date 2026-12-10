@@ -97,7 +97,6 @@ export const compileMeasureCompatibility = (
 		| ((
 				measureId: string,
 				source: MeasureSource,
-				seriesKey: string,
 		  ) => AnyMeasureObservationArtifact),
 ): MeasureCompatibilityInventory => {
 	if (dataCatalog.measures.length === 0) {
@@ -124,11 +123,7 @@ export const compileMeasureCompatibility = (
 			const key = measureSeriesSourceKey(measure.series, source);
 			const observations =
 				typeof measureObservations === "function"
-					? measureObservations(
-							measure.id,
-							source,
-							measureSeriesKey(measure.series),
-						)
+					? measureObservations(measure.id, source)
 					: measureObservations.get(key);
 			if (observations)
 				observationHashes.set(key, observations.contentHash);
