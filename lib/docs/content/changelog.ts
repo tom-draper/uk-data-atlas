@@ -30,6 +30,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
 	{
 		date: "2026-12-10",
+		title: "Postcodes in custom area profiles",
+		changes: [
+			"`POST /v1/areas:profile` takes up to 100 `postcodes`, alone or with `codes`. Each is placed by its directory centroid in one area of the boundaries in force at the end of `codeYear`, or of a pinned `release`, and the response lists where each went. If any postcode cannot be placed in exactly one area the request is refused with a 422 listing them, so a total never leaves one out. `codes` is no longer required when `postcodes` is given. No existing request changes.",
+		],
+		surface: "cc89d365f271",
+	},
+	{
+		date: "2026-12-10",
 		title: "Profiles for custom areas",
 		changes: [
 			"`POST /v1/areas:profile` combines up to 500 codes at one geography and boundary year into one area and returns up to 25 measures for it. Counts are summed and rates rebuilt from their published weights, so every value is exact. A measure that cannot be combined, has no source at that geography, or lacks a value for any code is refused with its reason while the others are answered. No existing request changes.",

@@ -4020,6 +4020,19 @@ components:
               type: array
               items: { type: string }
             duplicatesRemoved: { type: integer }
+            boundaryRelease:
+              type: string
+              description: The release whose boundaries the postcodes were placed in.
+            postcodes:
+              type: array
+              items:
+                type: object
+                required: [input, postcode, code, nearBoundary]
+                properties:
+                  input: { type: string }
+                  postcode: { type: string }
+                  code: { type: string }
+                  nearBoundary: { type: boolean }
         period: { type: string }
         summary:
           type: object
@@ -4067,6 +4080,20 @@ components:
                 type: array
                 items: { type: string }
         note: { type: string }
+        postcodeNote: { type: string }
+        postcodeSource:
+          type: object
+          required: [title, edition, attribution]
+          properties:
+            title: { type: string }
+            edition: { type: string }
+            publisher: { type: string }
+            licence:
+              type: object
+              additionalProperties: true
+            attribution:
+              type: array
+              items: { type: string }
 
     PointContainmentBatchEnvelope:
       allOf:
