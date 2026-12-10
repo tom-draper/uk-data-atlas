@@ -3,7 +3,6 @@ import {
 	type MeasureSource,
 	type MeasureObservation,
 	observationArtifactName,
-	measureSeriesKey,
 	type ExportField,
 	type ExportDataset,
 	type BulkExport,
@@ -179,15 +178,7 @@ export const createMeasureSourceExporter = (
 					table,
 					Buffer.byteLength(content),
 				);
-				entry.formats = download(
-					content,
-					entry,
-					table,
-					measure.unit,
-					measure.series
-						? measureSeriesKey(measure.series)
-						: measure.id,
-				);
+				entry.formats = download(content, entry, table, measure.unit);
 				return entry;
 			}
 			const parsed = table as ArtifactRecords;

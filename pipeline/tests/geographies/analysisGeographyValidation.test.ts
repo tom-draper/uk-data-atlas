@@ -11,10 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { buildAnalysisGeographyValidation } from "../../src/geographies/buildAnalysisGeographyValidation";
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import {
-	measureSeriesKey,
-	measureSeriesSourceKey,
-} from "@uk-data-atlas/measures";
+import { measureSeriesSourceKey } from "@uk-data-atlas/measures";
 import { validateAnalysisGeographies } from "@uk-data-atlas/catalogue/node";
 import type { AnalysisGeographyInventory } from "@uk-data-atlas/relationships";
 import type { CrosswalkArtifact } from "@uk-data-atlas/relationships";
@@ -290,10 +287,7 @@ test("gates a reviewed measure read from a shared census table", () => {
 		datasetId: "fixture-dataset",
 		sourceGeography: { type: "lsoa", boundaryYear: 2021 },
 		period: "2025",
-		measures: [
-			measureSeriesKey({ measure: "other" }),
-			measureSeriesKey({ measure: "fixture" }),
-		],
+		measures: ["other", "fixture"],
 		records: [
 			["E01000001", 1, 40],
 			["E01000002", 2, 60],

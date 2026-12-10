@@ -55,15 +55,15 @@ export const buildMeasureCompatibility = (repositoryRoot: string) => {
 				buildArtifactPath(repositoryRoot, "boundary-releases.json"),
 			),
 			artifacts,
-			(measureId, source, seriesKey) => {
+			(measureId, source) => {
 				const text = readArtifact(measureId, source);
 				const table = tables.get(text);
-				if (table) return tableMeasureObservations(table, seriesKey);
+				if (table) return tableMeasureObservations(table, measureId);
 				const artifact: unknown = JSON.parse(text);
 				if (!isMeasureTable(artifact))
 					return artifact as AnyMeasureObservationArtifact;
 				tables.set(text, artifact);
-				return tableMeasureObservations(artifact, seriesKey);
+				return tableMeasureObservations(artifact, measureId);
 			},
 		);
 		const outputPath = join(publicDirectory, "measure-compatibility.json");

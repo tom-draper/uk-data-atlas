@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "vitest";
-import { measureSeriesKey } from "@uk-data-atlas/measures";
 import {
 	CENSUS_SMALL_AREA_GEOGRAPHIES,
 	CENSUS_SMALL_AREA_TABLES,
@@ -91,11 +90,8 @@ test("compiles a census table into one shared artifact per small-area geography"
 		assert.equal(lsoa?.id, censusTableArtifactName("ts054", "lsoa"));
 		assert.deepEqual(
 			lsoa?.measures,
-			tenure.categories.map(([suffix, , , member]) =>
-				measureSeriesKey({
-					measure: tenure.measure,
-					dimensions: { [tenure.dimension]: member ?? suffix },
-				}),
+			tenure.categories.map(
+				([suffix]) => `${tenure.measurePrefix}-${suffix}`,
 			),
 		);
 		assert.deepEqual(
