@@ -161,8 +161,10 @@ export type SeriesCoverageSummary = {
 	belowHalf: number;
 };
 
-/** Fills a temp table with the nation of every area version. */
-const writeAreaNations = (database: DatabaseSync) => {
+/** The nations each release covers, from `boundary_release_country`. */
+export const releaseNationsOf = (
+	database: DatabaseSync,
+): Map<number, Nation[]> => {
 	const releaseNations = new Map<number, Nation[]>();
 	if (tableExists(database, "boundary_release_country"))
 		for (const row of database
@@ -176,6 +178,12 @@ const writeAreaNations = (database: DatabaseSync) => {
 			list.push(nation);
 			releaseNations.set(row.id, list);
 		}
+	return releaseNations;
+};
+
+/** Fills a temp table with the nation of every area version. */
+const writeAreaNations = (database: DatabaseSync) => {
+	const releaseNations = releaseNationsOf(database);
 	database.exec(
 		"CREATE TEMP TABLE area_nation (area_version_id INTEGER PRIMARY KEY, nation TEXT NOT NULL)",
 	);
