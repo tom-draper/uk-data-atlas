@@ -15,7 +15,6 @@ import {
 	type ExportManifest,
 } from "@uk-data-atlas/catalogue/node";
 import {
-	measureSeriesKey,
 	tableMeasureObservations,
 	type MeasureTableArtifact,
 } from "@uk-data-atlas/measures";
@@ -99,12 +98,7 @@ export const buildValidationReport = (repositoryRoot: string) => {
 					tables.set(text, artifact);
 					table = artifact;
 				}
-				return tableMeasureObservations(
-					table,
-					measure.series
-						? measureSeriesKey(measure.series)
-						: measure.id,
-				);
+				return tableMeasureObservations(table, measure.id);
 			},
 			...readMeasureTotals(
 				join(configDirectory(repositoryRoot), "measure-totals.json"),
