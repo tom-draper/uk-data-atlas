@@ -3,7 +3,8 @@ import {
 	postcodeLookupPoint,
 	type PostcodeRecord,
 } from "@uk-data-atlas/places/postcodes";
-import { locatePoints, parseLookupRequest } from "../coordinates/pointLookup";
+import { locatePoints } from "../coordinates/pointLookup";
+import { selectProfileRelease } from "./areaProfileRelease";
 import {
 	MAX_BATCH_POSTCODES,
 	postcodeOutcome,
@@ -75,27 +76,14 @@ export const placeProfilePostcodes = (
 		requireGeography(geographyResolver, "postcodes") ??
 		requireGeography(geographyResolver, "geometry");
 	if (unavailable) return unavailable;
-	const request = parseLookupRequest(
-		context,
-		new URLSearchParams(
-			release
-				? { geography, release }
-				: { geography, date: `${codeYear}-12` },
-		),
-	);
-	if ("status" in request) return request;
-	const selected = request.releases[0]!;
-	if (selected.status === "ambiguous-release")
-		return problem(409, "Ambiguous Release", selected.detail, {
-			code: "ambiguous_release",
-			choices: selected.choices ?? [],
-		});
-	if (selected.status !== "selected")
-		return problem(
-			422,
-			"No Boundary Release",
-			`No ${geography} boundary release was in force at the end of ${codeYear} to place the postcodes in. Pin one as release=.`,
-		);
+	const chosen = selectProfileRelease(context, {
+		geography,
+		codeYear,
+		release,
+		placing: "the postcodes",
+	});
+	if ("status" in chosen) return chosen;
+	const { request, boundaryRelease } = chosen;
 	const outcomes = inputs.map((input) => postcodeOutcome(context, input));
 	const found = outcomes.flatMap((outcome, index) =>
 		outcome.status === "found" && outcome.record.centroid
@@ -129,7 +117,7 @@ export const placeProfilePostcodes = (
 					result?.detail ??
 					(result && result.matches.length > 1
 						? `The centroid lies in ${result.matches.length} ${geography} areas.`
-						: `The centroid lies in no ${geography} area of ${selected.boundaryRelease}.`),
+						: `The centroid lies in no ${geography} area of ${boundaryRelease}.`),
 			});
 	});
 	outcomes.forEach((outcome, index) => {
@@ -161,7 +149,7 @@ export const placeProfilePostcodes = (
 			},
 		);
 	return {
-		boundaryRelease: selected.boundaryRelease,
+		boundaryRelease: boundaryRelease,
 		postcodes: inputs.map((_, index) => placedAt.get(index)!),
 		source: postcodeSourceSummary(context),
 	};
