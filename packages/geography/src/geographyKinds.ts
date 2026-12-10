@@ -45,6 +45,7 @@ export const isGeographyKind = (value: unknown): value is GeographyKind =>
 export type MeasureGeographyKind =
 	| "communitySafetyPartnership"
 	| "constituency"
+	| "countyAndUnitaryAuthority"
 	| "dataZone"
 	| "itl1"
 	| "itl2"
