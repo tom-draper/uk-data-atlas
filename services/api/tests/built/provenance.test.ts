@@ -14,10 +14,7 @@ import { test } from "vitest";
 import { fileURLToPath } from "node:url";
 import { route } from "../boundRoute";
 import { readApiCatalogues } from "../../src/server";
-import {
-	measureSeriesKey,
-	measureSeriesSourceKey,
-} from "@uk-data-atlas/measures";
+import { measureSeriesSourceKey } from "@uk-data-atlas/measures";
 
 /**
  * Provenance as a client receives it.
@@ -126,7 +123,6 @@ test("names an artifact that exists and hashes to what it says", () => {
 				selector,
 				{
 					measureId: partition.measure,
-					seriesKey: measureSeriesKey(seriesOf(partition.measure)),
 					sourceGeography: partition.geography,
 					periods: partition.periods,
 				},
