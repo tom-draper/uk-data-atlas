@@ -5319,6 +5319,22 @@
 				"valueColumn": "Usual resident population"
 			},
 			"minimumCoverage": 0.99
+		},
+		{
+			"id": "data-zone-2022-sc-bfc-to-itl3-2025-01-uk-bgc-v2-geometric-containment",
+			"method": "geometric-containment",
+			"quality": "derived",
+			"relationshipPurpose": "membership",
+			"weighting": { "status": "not-applicable" },
+			"from": {
+				"geography": "dataZone",
+				"boundaryRelease": "2022-sc-bfc"
+			},
+			"to": {
+				"geography": "itl3",
+				"boundaryRelease": "2025-01-uk-bgc-v2"
+			},
+			"sliverWidthM": 200
 		}
 	]
 }
