@@ -44,9 +44,7 @@ const table: MeasureTableArtifact = {
 	datasetId: "census",
 	sourceGeography: { type: "lsoa", boundaryYear: 2021 },
 	period: "2021",
-	measures: ["young", "older"].map((age) =>
-		measureSeriesKey({ measure: "residents", dimensions: { age } }),
-	),
+	measures: ["old-young", "old-older"],
 	records: [],
 };
 const observed = (id: string): AnyMeasureObservationArtifact => ({
@@ -57,7 +55,7 @@ const observed = (id: string): AnyMeasureObservationArtifact => ({
 	periods: [],
 });
 
-test("validates individual and shared table observations by canonical series and source", () => {
+test("validates canonical individual observations and shared table columns named by measure id", () => {
 	const first = measure("old-young", "young", source("census", table.id));
 	const second = measure("old-older", "older", source("census", table.id));
 	const third = measure("old-total", "all", source("population"));
