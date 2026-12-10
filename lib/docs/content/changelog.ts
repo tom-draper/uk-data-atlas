@@ -30,6 +30,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
 	{
 		date: "2026-12-10",
+		title: "Drawn shapes in custom area profiles",
+		changes: [
+			"`POST /v1/areas:profile` takes a GeoJSON `polygon` or a `circle` (`center` and `radiusM`, up to 20 km) in place of `codes` or `postcodes`. Each area whose label point falls inside the shape is included whole, so values stay exact, and `area.shape` reports the shape's area beside the selected areas'. A shape whose bounding box meets more than 2,000 areas, or that selects none, is refused with a 422. `release` now also pins the boundaries a shape is drawn on. No existing request changes.",
+		],
+		surface: "d645afe1b701",
+	},
+	{
+		date: "2026-12-10",
 		title: "Postcodes in custom area profiles",
 		changes: [
 			"`POST /v1/areas:profile` takes up to 100 `postcodes`, alone or with `codes`. Each is placed by its directory centroid in one area of the boundaries in force at the end of `codeYear`, or of a pinned `release`, and the response lists where each went. If any postcode cannot be placed in exactly one area the request is refused with a 422 listing them, so a total never leaves one out. `codes` is no longer required when `postcodes` is given. No existing request changes.",

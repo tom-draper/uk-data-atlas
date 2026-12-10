@@ -17,6 +17,12 @@ import {
 	type PostcodePlacementContext,
 } from "./areaProfilePostcodes";
 import {
+	readProfileShape,
+	selectShapeAreas,
+	type ShapeSelection,
+	type ShapeSelectionContext,
+} from "./areaProfileShapes";
+import {
 	envelope,
 	invalidQuery,
 	problem,
@@ -30,7 +36,7 @@ export const MAX_PROFILE_MEASURES = 25;
 
 type ProfileRequest = RouteRequestFor<
 	"area" | "crosswalk" | "indexedPathSteps" | "relationshipPath" | "places"
-> & { context: PostcodePlacementContext };
+> & { context: PostcodePlacementContext & ShapeSelectionContext };
 type ProfileContext = ProfileRequest["context"];
 
 /** An optional array of strings from the body: absent reads as empty. */
@@ -246,7 +252,8 @@ const profileMeasure = ({
 };
 
 /**
- * A profile of an area the caller defines as a list of codes: each measure
+ * A profile of an area the caller defines as a list of codes, postcodes or a
+ * drawn shape, each selecting whole areas of one geography: each measure
  * summed over them, or for a rate or mean rebuilt from its published weights.
  * Nothing is apportioned or estimated, so a measure that cannot be combined
  * exactly is refused with its reason while the others are answered.
@@ -269,7 +276,7 @@ export const handleAreaProfileRoutes = ({
 		return problem(
 			405,
 			"Method Not Allowed",
-			"POST a JSON body with a measures array, and codes or postcodes arrays naming the area, to profile it.",
+			"POST a JSON body with a measures array, and codes or postcodes arrays or a polygon or circle naming the area, to profile it.",
 		);
 	const geography = parsedUrl.searchParams.get("geography")?.trim();
 	const codeYear = parsedUrl.searchParams.get("codeYear")?.trim();
@@ -287,14 +294,34 @@ export const handleAreaProfileRoutes = ({
 	if (!Array.isArray(postedPostcodes)) return postedPostcodes;
 	const postedMeasures = readBatchInput(body, "measures");
 	if (!Array.isArray(postedMeasures)) return postedMeasures;
+	const shape = readProfileShape(body);
+	if (shape && "status" in shape) return shape;
 	const postcodeInputs = unique(postedPostcodes);
 	const measures = unique(postedMeasures);
-	if (postcodeInputs.length === 0 && unique(postedCodes).length === 0)
-		return invalidQuery("codes or postcodes must name at least one area.");
-	if (release && postcodeInputs.length === 0)
+	const listed = postcodeInputs.length + unique(postedCodes).length;
+	if (shape && listed > 0)
 		return invalidQuery(
-			"release chooses the boundaries postcodes are placed in, so it is read only with postcodes.",
+			"A shape selects the whole area, so it is not combined with codes or postcodes.",
 		);
+	if (!shape && listed === 0)
+		return invalidQuery(
+			"codes, postcodes, a polygon or a circle must name the area.",
+		);
+	if (release && !shape && postcodeInputs.length === 0)
+		return invalidQuery(
+			"release chooses the boundaries postcodes or a shape are placed on, so it is read only with them.",
+		);
+	let selection: ShapeSelection | undefined;
+	if (shape) {
+		const selected = selectShapeAreas(context, {
+			shape,
+			geography,
+			codeYear,
+			release,
+		});
+		if ("status" in selected) return selected;
+		selection = selected;
+	}
 	let placement: PostcodePlacement | undefined;
 	if (postcodeInputs.length > 0) {
 		const placed = placeProfilePostcodes(context, {
@@ -308,10 +335,14 @@ export const handleAreaProfileRoutes = ({
 	}
 	const codes = unique([
 		...postedCodes,
+		...(selection?.codes ?? []),
 		...(placement?.postcodes.map(({ code }) => code) ?? []),
 	]);
 	const duplicatesRemoved =
-		postedCodes.length + (placement?.postcodes.length ?? 0) - codes.length;
+		postedCodes.length +
+		(selection?.codes.length ?? 0) +
+		(placement?.postcodes.length ?? 0) -
+		codes.length;
 	if (codes.length > MAX_BATCH_VALUES)
 		return invalidQuery(
 			`At most ${MAX_BATCH_VALUES} codes make one area; this one has ${codes.length}.`,
@@ -366,6 +397,12 @@ export const handleAreaProfileRoutes = ({
 					? {
 							boundaryRelease: placement.boundaryRelease,
 							postcodes: placement.postcodes,
+						}
+					: {}),
+				...(selection
+					? {
+							boundaryRelease: selection.boundaryRelease,
+							shape: selection.shape,
 						}
 					: {}),
 			},
