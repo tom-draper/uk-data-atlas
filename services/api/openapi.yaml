@@ -7674,7 +7674,7 @@ paths:
         other area is left out whole. Nothing is apportioned, so values stay exact, but the areas
         cover the shape only as closely as the geography allows: `area.shape` gives the shape's area
         beside the selected areas' so the fit can be judged. A shape whose bounding box meets more
-        than 2,000 areas is refused, as is one that selects none.
+        than 2,000 areas, or that selects more than 500, is refused, as is one that selects none.
       x-rate-limit-cost: 10
       x-likely-refusal:
         status: 400
@@ -7721,7 +7721,7 @@ paths:
             A postcode could not be placed in exactly one area, a shape meets too many areas or
             selects none, or no boundary release was in force at the end of `codeYear`. `rejected`
             lists each unplaced postcode with its status and detail, and `areaCount` the areas a
-            shape's bounding box meets.
+            shape's bounding box meets or, past 500, selects.
           content:
             application/problem+json:
               schema:

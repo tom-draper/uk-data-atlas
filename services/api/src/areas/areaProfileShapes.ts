@@ -6,6 +6,7 @@ import {
 	type GeometryBounds,
 } from "@uk-data-atlas/geography";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geometry";
+import { MAX_BATCH_VALUES } from "@uk-data-atlas/relationships";
 import { areaMetrics } from "./areaMetrics";
 import type { PostcodePlacementContext } from "./areaProfilePostcodes";
 import { selectProfileRelease } from "./areaProfileRelease";
@@ -261,6 +262,13 @@ export const selectShapeAreas = (
 			"No Areas Selected",
 			`No ${geography} area of ${boundaryRelease} has its label point inside the shape. Draw a larger shape or choose a finer geography.`,
 			{ areaCount: found.matched },
+		);
+	if (codes.length > MAX_BATCH_VALUES)
+		return problem(
+			422,
+			"Shape Too Large",
+			`${codes.length} ${geography} areas of ${boundaryRelease} have their label points inside the shape, and at most ${MAX_BATCH_VALUES} make one area. Draw a smaller shape or choose a coarser geography.`,
+			{ areaCount: codes.length },
 		);
 	const shapeAreaKm2 =
 		shape.type === "circle"
