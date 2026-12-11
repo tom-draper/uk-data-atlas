@@ -43,6 +43,7 @@ import { areaPostcodeDistricts } from "@/lib/places/postcodes";
 import {
 	releaseLabel,
 	type AreaProfile,
+	type PlaceGeography,
 } from "@uk-data-atlas/catalogue/place-profile";
 import { areaSummary } from "@/lib/places/summary";
 import { placeTrends } from "@/lib/places/trends";
@@ -263,20 +264,25 @@ function RankMarker({ rank }: { rank: Rank }) {
 }
 
 /** The area's value on a few ranked maps, and where it ranks on each. */
-function AreaFigures({
-	profile,
+export function AreaFigures({
+	name,
+	geography,
 	headlines,
+	id = "figures",
+	title = "Key figures",
 }: {
-	profile: AreaProfile;
+	name: string;
+	geography: PlaceGeography;
 	headlines: PlaceHeadline[];
+	id?: string;
+	title?: string;
 }) {
 	return (
-		<Section id="figures" title="Key figures">
+		<Section id={id} title={title}>
 			<p>
-				How {profile.name} compares with other{" "}
-				{geographyNoun(profile.geography, true)}. Each marker runs from
-				the lowest on the left to the highest on the right, and each
-				rank links to its full table.
+				How {name} compares with other {geographyNoun(geography, true)}.
+				Each marker runs from the lowest on the left to the highest on
+				the right, and each rank links to its full table.
 			</p>
 			<Card className="mt-4 divide-y divide-slate-900/[0.06]">
 				{headlines.map((headline) => (
@@ -638,7 +644,11 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 					/>
 				))}
 				{headlines.length > 0 && (
-					<AreaFigures profile={profile} headlines={headlines} />
+					<AreaFigures
+						name={profile.name}
+						geography={profile.geography}
+						headlines={headlines}
+					/>
 				)}
 				{elections}
 				{postcodeDistricts.length > 0 && (
