@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
 	subject: "Fix your area codes",
 	description:
-		"Drop in an Excel, ODS or CSV file of UK area codes, names or postcodes. Find out which boundaries they are, fix typos and retired GSS codes, add the areas each postcode is in, and download the corrected file in the same format.",
+		"Drop in an Excel, ODS or CSV file of UK area codes, names, postcodes or coordinates. Find out which boundaries they are, fix typos and retired GSS codes, add the areas each postcode or location is in, and download the corrected file in the same format.",
 	path: "/fix",
 });
 
@@ -33,9 +33,9 @@ export default function FixPage() {
 									boundaries
 								</TextLink>{" "}
 								they are, say what&apos;s wrong with them, and
-								find what retired codes became. Got postcodes
-								instead? We&apos;ll add the areas they&apos;re
-								in.
+								find what retired codes became. Got postcodes or
+								coordinates instead? We&apos;ll add the areas
+								they&apos;re in.
 							</p>
 							<div className="mt-8">
 								<FixTool />
