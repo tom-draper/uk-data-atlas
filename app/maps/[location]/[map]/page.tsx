@@ -198,6 +198,18 @@ export default async function RankingPage({ params }: { params: Params }) {
 							scale={barScale(areas)}
 						/>
 					</Card>
+					<p className="mt-3 text-[13px] text-slate-500">
+						<a
+							href={`/data/rankings/${location.slug}/${key}/csv`}
+							download
+							className={rankingLinkClass}
+						>
+							Download all {areas.length.toLocaleString("en-GB")}{" "}
+							{plural} as CSV
+						</a>
+						. If you reuse it, credit {map.source.source} (
+						{map.source.licence}).
+					</p>
 
 					<RankingLinks
 						location={location}
