@@ -34,6 +34,9 @@ import {
 const count = (value: number) => value.toLocaleString("en-GB");
 const rows = (value: number) => `${count(value)} row${value === 1 ? "" : "s"}`;
 
+const suppressed = (items: LeftOut[]) =>
+	items.filter((item) => item.reason === "suppressed").length;
+
 function Lines({ items }: { items: LeftOut[] }) {
 	return (
 		<details className="mt-1">
@@ -320,6 +323,18 @@ export default function ConvertPanel({
 								: {rows(input.rows.length)} go in
 								{input.leftOut.length > 0 &&
 									`, ${rows(input.leftOut.length)} left out`}
+								{suppressed(input.leftOut) > 0 && (
+									<p className="text-[13px] text-slate-600">
+										{suppressed(input.leftOut) ===
+										input.leftOut.length
+											? "All of them are"
+											: `${count(suppressed(input.leftOut))} are`}{" "}
+										suppressed, such as [c] or
+										&ldquo;..&rdquo;. They hold no number to
+										share out, so the areas they fall in
+										come out partial.
+									</p>
+								)}
 								{input.leftOut.length > 0 && (
 									<Lines items={input.leftOut} />
 								)}
