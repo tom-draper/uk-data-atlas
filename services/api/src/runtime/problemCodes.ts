@@ -1,8 +1,11 @@
+import type { RequestBody } from "./routing.ts";
+
 /**
  * Every stable `code` a problem response can carry. A client branches on
  * `code` rather than on prose, so each one is declared here with the statuses
  * it comes with, the extension members it always carries, the alternatives it
- * may offer, and a request that produces it against the compiled catalogues.
+ * may offer, and a request that produces it against the compiled catalogues:
+ * a GET of `example`, or a POST of `body` to it.
  * The OpenAPI document gives each a schema, and a contract test sends each
  * example and checks the response against this entry.
  */
@@ -14,7 +17,21 @@ export type ProblemCodeDefinition = {
 	alternatives: readonly string[];
 	meaning: string;
 	example: string;
+	/** A JSON request body; with one, the example is a POST to `example`. */
+	body?: string;
 };
+
+/** The method, URL and body that send a code's example request. */
+export const problemExampleRequest = (
+	definition: ProblemCodeDefinition,
+): [method: string, url: string, body?: RequestBody] =>
+	definition.body === undefined
+		? ["GET", definition.example]
+		: [
+				"POST",
+				definition.example,
+				{ contentType: "application/json", text: definition.body },
+			];
 
 export const PROBLEM_CODES = {
 	place_not_served: {

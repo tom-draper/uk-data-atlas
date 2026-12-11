@@ -14,7 +14,10 @@ import {
 	COMPATIBILITY_STATUSES,
 	readAtlasPayload,
 } from "@uk-data-atlas/catalogue/node";
-import { PROBLEM_CODES } from "../../src/runtime/index.ts";
+import {
+	PROBLEM_CODES,
+	problemExampleRequest,
+} from "../../src/runtime/index.ts";
 import { route as domainRoute } from "../boundRoute";
 import { indexResponse } from "../../src/contract/indexRoutes";
 import { GEOMETRY_TIERS } from "@uk-data-atlas/geometry/tiles";
@@ -138,7 +141,8 @@ test("answers every concrete README example successfully", () => {
 
 test("produces every documented problem code from its example request", () => {
 	for (const [code, definition] of Object.entries(PROBLEM_CODES)) {
-		const response = route("GET", definition.example, catalogues);
+		const [method, url, sent] = problemExampleRequest(definition);
+		const response = route(method, url, catalogues, sent);
 		const body = response.body as Record<string, unknown>;
 		assert.ok(
 			(definition.statuses as readonly number[]).includes(
@@ -370,9 +374,10 @@ test("shows each problem code's live response as its OpenAPI example", () => {
 				.map((word) => word[0]!.toUpperCase() + word.slice(1))
 				.join("")}Problem`;
 			const [example] = openapi.components.schemas[name]?.examples ?? [];
+			const [method, url, sent] = problemExampleRequest(definition);
 			return departures(
 				example,
-				route("GET", definition.example, catalogues).body,
+				route(method, url, catalogues, sent).body,
 				"",
 			).map((departure) => `${name}${departure}`);
 		},
