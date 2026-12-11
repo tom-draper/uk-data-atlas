@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card, Pill } from "@/components/docs/Page";
+import { compareHref } from "@/components/places/ComparePlacesPage";
 import PlaceMap from "@/components/places/PlaceMap";
 import {
 	AreaGroups,
@@ -412,6 +413,24 @@ function AreaNeighbours({ profile }: { profile: AreaProfile }) {
 					</li>
 				))}
 			</ul>
+			<p className="mt-3 text-[14px]">
+				Compare {profile.name} with{" "}
+				{profile.neighbours
+					.slice(0, 3)
+					.map((neighbour, index, shown) => (
+						<span key={neighbour.code}>
+							{index > 0 &&
+								(index === shown.length - 1 ? " or " : ", ")}
+							<Link
+								href={compareHref(profile.code, neighbour.code)}
+								className={linkClass}
+							>
+								{neighbour.name}
+							</Link>
+						</span>
+					))}
+				.
+			</p>
 		</Section>
 	);
 }
