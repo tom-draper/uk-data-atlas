@@ -7,6 +7,7 @@ import type {
 	Crosswalk,
 	ExactValidation,
 	InferredValidation,
+	PointBatch,
 	PostcodeBatch,
 	ReleaseRef,
 } from "./types";
@@ -111,6 +112,30 @@ export function postcodeBatch(
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify({ postcodes }),
+		signal,
+	});
+}
+
+/** Most points one batch request takes. */
+export const POINT_BATCH = 100;
+
+/**
+ * Up to 100 points, each with the areas it falls in. Points are "x,y" in
+ * `crs`: "lng,lat" for EPSG:4326, "easting,northing" or a grid reference for
+ * EPSG:27700. They go in the body, so locations stay out of URLs.
+ */
+export function pointBatch(
+	points: string[],
+	geographies: string[],
+	crs: string,
+	signal?: AbortSignal,
+): Promise<PointBatch> {
+	const params = new URLSearchParams({ geography: geographies.join(",") });
+	if (crs !== "EPSG:4326") params.set("crs", crs);
+	return request(`/areas:containsBatch?${params}`, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ points }),
 		signal,
 	});
 }
