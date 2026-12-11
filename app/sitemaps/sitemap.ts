@@ -5,6 +5,14 @@ import { ATLAS_LOCATIONS, atlasMapsFor } from "@/lib/atlas/pages";
 import { RANKING_PAGES } from "@/lib/atlas/rankingPages";
 import { loadPlaceIndex } from "@/lib/places/load";
 import { SITE_URL } from "@/lib/site";
+import dataRelease from "../../data-release.json";
+
+/**
+ * When the data behind the maps and places pages last changed: the date in
+ * the data release's tag.
+ */
+const DATA_UPDATED = /\d{4}-\d{2}-\d{2}/.exec(dataRelease.tag)?.[0];
+const dataUpdated = DATA_UPDATED ? { lastModified: DATA_UPDATED } : {};
 
 /** Every page of the API docs. */
 function docsEntries(): MetadataRoute.Sitemap {
@@ -21,23 +29,27 @@ function mapEntries(): MetadataRoute.Sitemap {
 	return [
 		{
 			url: `${SITE_URL}/maps`,
+			...dataUpdated,
 			changeFrequency: "monthly" as const,
 			priority: 0.8,
 		},
 		...ATLAS_LOCATIONS.flatMap((location) => [
 			{
 				url: `${SITE_URL}/maps/${location.slug}`,
+				...dataUpdated,
 				changeFrequency: "monthly" as const,
 				priority: 0.7,
 			},
 			...atlasMapsFor(location).map((map) => ({
 				url: `${SITE_URL}/atlas/${location.slug}/${map.slug}`,
+				...dataUpdated,
 				changeFrequency: "monthly" as const,
 				priority: 0.6,
 			})),
 		]),
 		...RANKING_PAGES.map(({ location, map }) => ({
 			url: `${SITE_URL}/maps/${location}/${map}`,
+			...dataUpdated,
 			changeFrequency: "monthly" as const,
 			priority: 0.6,
 		})),
@@ -71,6 +83,7 @@ async function placeEntries(id: SitemapId): Promise<MetadataRoute.Sitemap> {
 			? [
 					{
 						url: `${SITE_URL}/places`,
+						...dataUpdated,
 						changeFrequency: "monthly" as const,
 						priority: 0.8,
 					},
@@ -82,6 +95,7 @@ async function placeEntries(id: SitemapId): Promise<MetadataRoute.Sitemap> {
 			)
 			.map(([place, , , , , lastYear]) => ({
 				url: `${SITE_URL}/places/${place}`,
+				...dataUpdated,
 				changeFrequency: "monthly" as const,
 				// Current councils and named places lead; wards, parishes and
 				// areas no longer in use are many and narrow.
