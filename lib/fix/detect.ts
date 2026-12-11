@@ -24,6 +24,7 @@ const NUMBER_SHARE = 0.9;
 export interface ColumnProfile {
 	index: number;
 	header: string;
+	/** Cells with a value, leaving out suppression markers. */
 	filled: number;
 	codeShare: number;
 	numberShare: number;
@@ -47,6 +48,17 @@ export interface Detection {
 }
 
 /** Reads "1,234", "12.5" or "-3" as numbers; anything else is not one. */
+/**
+ * Cells statistics publishers write where they withhold a number or have
+ * none: "[c]" confidential, "[x]" not available, "[low]", "..", "-", "*".
+ */
+const MARKER =
+	/^\[?(?:c|x|z|u|w|s|low|n\/?a|\.{2,3}|:|-|–|—|~|\*{1,3}|suppressed|redacted)\]?$/i;
+
+export function isSuppressionMarker(value: string): boolean {
+	return MARKER.test(value.trim());
+}
+
 export function parseNumber(value: string): number | null {
 	const trimmed = value.trim();
 	if (!trimmed || !NUMBER.test(trimmed) || !/\d/.test(trimmed)) return null;
@@ -64,7 +76,8 @@ export function profileColumns(table: Table): ColumnProfile[] {
 		let gridRefs = 0;
 		for (const row of table.rows) {
 			const value = row[index]?.trim() ?? "";
-			if (!value) continue;
+			// A marker stands in for a number, so it counts against nothing.
+			if (!value || isSuppressionMarker(value)) continue;
 			filled++;
 			if (CODE_LIKE.test(value)) codes++;
 			else if (parseNumber(value) !== null) numbers++;

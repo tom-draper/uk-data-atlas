@@ -1,4 +1,4 @@
-import { parseNumber } from "./detect";
+import { isSuppressionMarker, parseNumber } from "./detect";
 import type { Diagnosis } from "./diagnose";
 import {
 	compareReleasesNewestFirst,
@@ -138,7 +138,11 @@ export function countInput(
 			leftOut.push({
 				line,
 				value: result.value,
-				reason: cell.trim() ? "not a count" : "no value",
+				reason: !cell.trim()
+					? "no value"
+					: isSuppressionMarker(cell)
+						? "suppressed"
+						: "not a count",
 			});
 			continue;
 		}

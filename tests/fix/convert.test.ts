@@ -54,16 +54,18 @@ describe("countInput", () => {
 		expect(input.repeats).toEqual([]);
 	});
 
-	it("leaves out cells that are not counts, and flags repeated areas", () => {
+	it("leaves out cells that are not counts or are suppressed, and flags repeated areas", () => {
 		const edited = {
 			...table,
 			sourceLines: [...table.sourceLines, 29],
 			rows: table.rows.map((row, i) =>
 				i === 0
-					? [row[0], row[1], "n/a"]
+					? [row[0], row[1], "lots"]
 					: i === 1
 						? [row[0], row[1], ""]
-						: row,
+						: i === 4
+							? [row[0], row[1], "[c]"]
+							: row,
 			),
 		};
 		const repeated = {
@@ -75,9 +77,10 @@ describe("countInput", () => {
 		};
 		edited.rows.push([...table.rows[2]]);
 		const input = countInput(edited, repeated, 2);
-		expect(input.leftOut.slice(0, 2)).toEqual([
+		expect(input.leftOut.slice(0, 3)).toEqual([
 			{ line: 2, value: "E05013400", reason: "not a count" },
 			{ line: 3, value: "E05013403", reason: "no value" },
+			{ line: 6, value: "E05013417", reason: "suppressed" },
 		]);
 		expect(input.repeats).toEqual([
 			{ line: 29, value: "E05013408", reason: "same area as line 4" },

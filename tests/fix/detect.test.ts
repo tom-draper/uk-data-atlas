@@ -97,6 +97,13 @@ describe("detectColumns", () => {
 		expect(detection.values).toEqual([2]);
 	});
 
+	it("reads suppression markers as gaps in a value column", () => {
+		const table = readTable(
+			"code,count\nE05013408,12\nE05013471,[c]\nE05013457,..\nE05013400,7\n",
+		);
+		expect(detectColumns(table).values).toEqual([1]);
+	});
+
 	it("still finds a code column with a typo in it", () => {
 		const table = readTable(
 			"place,code\nA,E05013408\nB,E0513457\nC,E05013471\n",
