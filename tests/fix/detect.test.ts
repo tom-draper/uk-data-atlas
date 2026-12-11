@@ -104,6 +104,20 @@ describe("detectColumns", () => {
 		expect(detectColumns(table).values).toEqual([1]);
 	});
 
+	it("finds a year column and keeps it out of the numbers", () => {
+		const table = readTable(
+			"code,year,count\nE06000061,2021,5\nE07000150,2019,7\n",
+		);
+		expect(detectColumns(table)).toMatchObject({ period: 1, values: [2] });
+	});
+
+	it("finds financial years whatever the header", () => {
+		const table = readTable(
+			"code,when,count\nE06000061,2021/22,5\nE07000150,2019/20,7\n",
+		);
+		expect(detectColumns(table)).toMatchObject({ period: 1, values: [2] });
+	});
+
 	it("still finds a code column with a typo in it", () => {
 		const table = readTable(
 			"place,code\nA,E05013408\nB,E0513457\nC,E05013471\n",
@@ -122,6 +136,7 @@ describe("detectColumns", () => {
 			values: [2],
 			postcode: null,
 			coordinates: null,
+			period: null,
 		});
 	});
 

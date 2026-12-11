@@ -17,6 +17,14 @@ const NAME_HEADER =
 const NOT_A_VALUE_HEADER =
 	/^(year|yr|period|date|month|quarter|id|row|index)$/i;
 
+/**
+ * A year or period: "2021", "2019/20", "2019-2020", "2021-03", "2021-03-31",
+ * "2021 Q1", "Q1 2021" or "FY2021".
+ */
+const PERIOD =
+	/^(?:(?:19|20)\d{2}(?:[/-]\d{2,4}(?:[/-]\d{2})?|\s*-?\s*Q[1-4])?|Q[1-4]\s*(?:19|20)\d{2}|FY\s?\d{2,4}(?:[/-]\d{2,4})?)$/i;
+const PERIOD_WORD = /^(year|yr|years|period|date|time|month|quarter|fy)$/;
+
 /** Least share of filled cells that must look like codes or numbers. */
 const CODE_SHARE = 0.6;
 const NUMBER_SHARE = 0.9;
@@ -31,6 +39,7 @@ export interface ColumnProfile {
 	textShare: number;
 	postcodeShare: number;
 	gridRefShare: number;
+	periodShare: number;
 }
 
 export interface Detection {
@@ -45,6 +54,8 @@ export interface Detection {
 	postcode: number | null;
 	/** Columns of coordinates, whose areas can be looked up. */
 	coordinates: CoordinateColumns | null;
+	/** A column of years or periods, for files that span several. */
+	period: number | null;
 }
 
 /** Reads "1,234", "12.5" or "-3" as numbers; anything else is not one. */
@@ -74,11 +85,13 @@ export function profileColumns(table: Table): ColumnProfile[] {
 		let text = 0;
 		let postcodes = 0;
 		let gridRefs = 0;
+		let periods = 0;
 		for (const row of table.rows) {
 			const value = row[index]?.trim() ?? "";
 			// A marker stands in for a number, so it counts against nothing.
 			if (!value || isSuppressionMarker(value)) continue;
 			filled++;
+			if (PERIOD.test(value)) periods++;
 			if (CODE_LIKE.test(value)) codes++;
 			else if (parseNumber(value) !== null) numbers++;
 			else if (/[A-Za-z]/.test(value)) {
@@ -97,6 +110,7 @@ export function profileColumns(table: Table): ColumnProfile[] {
 			textShare: share(text),
 			postcodeShare: share(postcodes),
 			gridRefShare: share(gridRefs),
+			periodShare: share(periods),
 		};
 	});
 }
@@ -184,10 +198,25 @@ export function detectColumns(table: Table): Detection {
 			: undefined;
 	const parent = parentHeader ? table.headers.indexOf(parentHeader) : -1;
 
+	// Bare years read as numbers too, so they need a header that says so.
+	const period = profiles
+		.filter(
+			(column) =>
+				column.index !== area?.index &&
+				column.filled > 0 &&
+				column.periodShare >= NUMBER_SHARE &&
+				(column.numberShare < NUMBER_SHARE ||
+					headerWords(column.header).some((word) =>
+						PERIOD_WORD.test(word),
+					)),
+		)
+		.sort((a, b) => b.periodShare - a.periodShare)[0];
+
 	const values = profiles
 		.filter(
 			(column) =>
 				column.index !== area?.index &&
+				column.index !== period?.index &&
 				!coordinateColumns.includes(column.index) &&
 				column.filled > 0 &&
 				column.numberShare >= NUMBER_SHARE &&
@@ -202,6 +231,7 @@ export function detectColumns(table: Table): Detection {
 		values,
 		postcode: postcodeColumn?.index ?? null,
 		coordinates,
+		period: period?.index ?? null,
 	};
 }
 
