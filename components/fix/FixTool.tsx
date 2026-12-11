@@ -16,6 +16,7 @@ import {
 	matchReportCsv,
 	validateCurl,
 } from "@/lib/fix/report";
+import type { CoordinateColumns } from "@/lib/fix/points";
 import type { FileFormat } from "@/lib/fix/spreadsheet";
 import { ROW_LIMIT } from "@/lib/fix/table";
 import type { BoundaryRelease, ReleaseRef } from "@/lib/fix/types";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/fix/upload";
 import ColumnsPanel, { type ColumnChoice } from "./ColumnsPanel";
 import ConvertPanel from "./ConvertPanel";
+import CoordinatePanel from "./CoordinatePanel";
 import InputPanel from "./InputPanel";
 import MapPanel from "./MapPanel";
 import PostcodePanel from "./PostcodePanel";
@@ -49,6 +51,9 @@ export default function FixTool() {
 	const [inputError, setInputError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [postcode, setPostcode] = useState<number | null>(null);
+	const [coordinates, setCoordinates] = useState<CoordinateColumns | null>(
+		null,
+	);
 	const columns = useRef<HTMLElement>(null);
 	const resultHeading = useRef<HTMLHeadingElement>(null);
 	const activeCheck = useRef<AbortController | null>(null);
@@ -95,6 +100,7 @@ export default function FixTool() {
 			values: detected.values,
 		});
 		setPostcode(detected.postcode);
+		setCoordinates(detected.coordinates);
 	}
 
 	function load(upload: Upload) {
@@ -159,6 +165,21 @@ export default function FixTool() {
 		format: source.format,
 		sheetName: source.sheets[source.sheet]?.name ?? "Sheet1",
 	};
+
+	/** Resets the area lookups whenever the table they read changes. */
+	const lookupKey =
+		source && table
+			? `${source.name}/${source.sheet}/${table.headerRow}/${table.headers.length}`
+			: "";
+
+	/** Carries on with the columns an area lookup added. */
+	function carryOnWith(headers: string[], rows: string[][], added: number) {
+		if (!source) return;
+		selectSource(withColumns(source, headers, rows), added);
+		requestAnimationFrame(() =>
+			columns.current?.scrollIntoView({ block: "start" }),
+		);
+	}
 
 	async function downloadChecked(format: FileFormat) {
 		if (!file || !table || !diagnosis || area === null) return;
@@ -249,22 +270,27 @@ export default function FixTool() {
 									Find areas for postcodes
 								</h3>
 								<PostcodePanel
-									key={`${source.name}/${source.sheet}/${table.headerRow}/${table.headers.length}`}
+									key={lookupKey}
 									table={table}
 									initialColumn={postcode}
 									source={file!}
 									disabled={busy}
-									onUse={(headers, rows, added) => {
-										selectSource(
-											withColumns(source, headers, rows),
-											added,
-										);
-										requestAnimationFrame(() =>
-											columns.current?.scrollIntoView({
-												block: "start",
-											}),
-										);
-									}}
+									onUse={carryOnWith}
+								/>
+							</div>
+						)}
+						{coordinates !== null && (
+							<div className="mt-6">
+								<h3 className="mb-2 text-[15px] font-semibold text-slate-900">
+									Find areas for coordinates
+								</h3>
+								<CoordinatePanel
+									key={lookupKey}
+									table={table}
+									initial={coordinates}
+									source={file!}
+									disabled={busy}
+									onUse={carryOnWith}
 								/>
 							</div>
 						)}
@@ -312,7 +338,9 @@ export default function FixTool() {
 									<p className="text-[14px] text-slate-600">
 										{postcode !== null
 											? "Find the areas for your postcodes first, or choose an area column."
-											: "Choose the area column to check."}
+											: coordinates !== null
+												? "Find the areas for your coordinates first, or choose an area column."
+												: "Choose the area column to check."}
 									</p>
 								)
 							)}
