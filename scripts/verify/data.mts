@@ -61,8 +61,10 @@ async function verifyRawInputs(path: string): Promise<void> {
 	if (input.mtimeMs > compiledAt)
 		fail(`Raw input ${path} changed since precompilation.`);
 	if (input.isDirectory()) {
+		// The download marker is rewritten without any source changing.
 		for (const name of await readdir(path))
-			await verifyRawInputs(join(path, name));
+			if (name !== ".source-release.json")
+				await verifyRawInputs(join(path, name));
 	}
 }
 await verifyRawInputs(join(root, "data/source"));
