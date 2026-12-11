@@ -410,7 +410,7 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 			id: "ambiguous",
 			tone: "warn",
 			title: `${plural(ambiguous.length, "name")} match more than one area`,
-			detail: "Choose a parent column, such as local authority, to settle them.",
+			detail: "Choose the area each name means below, or a parent column such as local authority.",
 			rows: affected(ambiguous, (row) => {
 				const count =
 					primary.values.find(

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import CodePanel from "@/components/docs/CodePanel";
 import { Card } from "@/components/docs/Page";
 import { boundaryReleases } from "@/lib/fix/api";
 import { runCheck, type CheckResult } from "@/lib/fix/check";
+import { ambiguousNames, applyChoices, type Choices } from "@/lib/fix/choices";
 import { columnKind, detectColumns } from "@/lib/fix/detect";
+import { diagnose } from "@/lib/fix/diagnose";
 import { saveTable, type SourceFile } from "@/lib/fix/download";
 import {
 	checkedTable,
@@ -31,6 +33,7 @@ import ConvertPanel from "./ConvertPanel";
 import CoordinatePanel from "./CoordinatePanel";
 import InputPanel from "./InputPanel";
 import MapPanel from "./MapPanel";
+import NamePicker from "./NamePicker";
 import PostcodePanel from "./PostcodePanel";
 import ResultSummary from "./ResultSummary";
 import UpdatePanel from "./UpdatePanel";
@@ -46,6 +49,8 @@ export default function FixTool() {
 	const [release, setRelease] = useState<ReleaseRef | null>(null);
 	const [releases, setReleases] = useState<BoundaryRelease[]>([]);
 	const [result, setResult] = useState<CheckResult | null>(null);
+	/** The area chosen for each name that means more than one. */
+	const [choices, setChoices] = useState<Choices>(new Map());
 	const [progress, setProgress] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [inputError, setInputError] = useState<string | null>(null);
@@ -84,6 +89,7 @@ export default function FixTool() {
 		activeCheck.current?.abort();
 		activeCheck.current = null;
 		setResult(null);
+		setChoices(new Map());
 		setError(null);
 		setProgress("");
 		setBusy(false);
@@ -142,6 +148,7 @@ export default function FixTool() {
 			);
 			if (controller.signal.aborted) return;
 			setResult(checked);
+			setChoices(new Map());
 			setReleases(checked.releases);
 			setProgress(
 				`Checked ${checked.diagnosis.total.toLocaleString("en-GB")} rows.`,
@@ -159,7 +166,17 @@ export default function FixTool() {
 	}
 
 	const table = source?.table;
-	const diagnosis = result?.diagnosis;
+	const names = useMemo(
+		() => (result ? ambiguousNames(result.input) : []),
+		[result],
+	);
+	const diagnosis = useMemo(
+		() =>
+			result && choices.size > 0
+				? diagnose(applyChoices(result.input, choices))
+				: result?.diagnosis,
+		[result, choices],
+	);
 	const file: SourceFile | null = source && {
 		name: source.name,
 		format: source.format,
@@ -369,12 +386,22 @@ export default function FixTool() {
 							file &&
 							table &&
 							area !== null && (
-								<ResultSummary
-									source={file}
-									table={table}
-									diagnosis={diagnosis}
-									area={area}
-								/>
+								<>
+									<ResultSummary
+										source={file}
+										table={table}
+										diagnosis={diagnosis}
+										area={area}
+									/>
+									{names.length > 0 && diagnosis.release && (
+										<NamePicker
+											names={names}
+											release={diagnosis.release}
+											choices={choices}
+											onChange={setChoices}
+										/>
+									)}
+								</>
 							)
 						)}
 					</section>

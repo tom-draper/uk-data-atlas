@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ambiguousNames, applyChoices, nameKey } from "@/lib/fix/choices";
+import {
+	ambiguousNames,
+	applyChoices,
+	nameKey,
+	parentLabel,
+} from "@/lib/fix/choices";
 import { diagnose, type DiagnoseInput } from "@/lib/fix/diagnose";
 import type { ExactValidation, ValidatedValue } from "@/lib/fix/types";
 import { releases } from "./sample";
@@ -136,5 +141,38 @@ describe("applyChoices", () => {
 		});
 		// The chosen area is not a candidate in the latest release.
 		expect(diagnosis.results[2].latestStatus).toBe("ambiguous");
+	});
+});
+
+describe("parentLabel", () => {
+	const within = (geography: string, label: string) => ({
+		relation: "within",
+		counterpart: { geography, code: "X", labels: [label] },
+	});
+
+	it("names the local authority before wider areas", () => {
+		expect(
+			parentLabel({
+				code: "E05000001",
+				relationships: [
+					within("region", "South East"),
+					within("localAuthority", "Reading"),
+				],
+			}),
+		).toBe("Reading");
+	});
+
+	it("names nothing when no area holds it", () => {
+		expect(
+			parentLabel({
+				code: "E05000001",
+				relationships: [
+					{
+						relation: "overlaps",
+						counterpart: { geography: "constituency", code: "Y" },
+					},
+				],
+			}),
+		).toBeUndefined();
 	});
 });
