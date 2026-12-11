@@ -1,4 +1,10 @@
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { merge } from "topojson-client";
 import { topology } from "topojson-server";
@@ -104,8 +110,18 @@ const licence = {
 	url: "http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
 };
 
-const writeJson = (path: string, value: unknown, indent?: string) =>
-	writeFileSync(path, JSON.stringify(value, null, indent) + "\n");
+/** Leaves an identical file untouched, so a downloaded release still matches. */
+const writeJson = (path: string, value: unknown, indent?: string) => {
+	const text = JSON.stringify(value, null, indent) + "\n";
+	if (existsSync(path) && readFileSync(path, "utf8") === text) return;
+	writeFileSync(path, text);
+};
+
+/** The date a `meta.json` was first built, which a rebuild keeps. */
+const retrievedDate = (path: string) =>
+	existsSync(path)
+		? (readJsonSync(path) as { retrieved: string }).retrieved
+		: new Date().toISOString().slice(0, 10);
 
 export const buildCeremonialCounties = (root: string) => {
 	const counties = readCounties(root);
@@ -201,7 +217,7 @@ export const buildCeremonialCounties = (root: string) => {
 			sourceUrl:
 				"https://www.ordnancesurvey.co.uk/products/boundary-line",
 			licence,
-			retrieved: new Date().toISOString().slice(0, 10),
+			retrieved: retrievedDate(join(boundaryDirectory, "meta.json")),
 			temporalCoverage: "2025",
 			spatialCoverage: {
 				geography: "ceremonialCounty",
@@ -258,7 +274,7 @@ export const buildCeremonialCounties = (root: string) => {
 			publisher: "UK Data Atlas",
 			sourceUrl:
 				"https://www.ordnancesurvey.co.uk/products/boundary-line",
-			retrieved: new Date().toISOString().slice(0, 10),
+			retrieved: retrievedDate(join(lookupDirectory, "meta.json")),
 			temporalCoverage: "2025-12",
 			licence,
 			files: [
