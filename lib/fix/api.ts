@@ -1,6 +1,7 @@
 import { API_BASE_URL, API_ORIGIN } from "@/lib/site";
 import type {
 	AreaHistory,
+	AreaParents,
 	BoundaryRelease,
 	BulkLookup,
 	ConvertedCounts,
@@ -15,7 +16,7 @@ import type {
 /**
  * The fix page's calls to the public API, made from the browser. Values go
  * in POST bodies, so area codes do not end up in URLs or access logs, except
- * for history, which the API only serves one code at a time.
+ * for history and parents, which the API only serves one code at a time.
  */
 
 export class ApiError extends Error {
@@ -265,6 +266,17 @@ export function areaHistory(
 		.map(encodeURIComponent)
 		.join("/");
 	return request(`/areas/${path}/history?depth=20`, { signal });
+}
+
+export function areaParents(
+	release: ReleaseRef,
+	code: string,
+	signal?: AbortSignal,
+): Promise<AreaParents> {
+	const path = [release.geography, release.boundaryRelease, code]
+		.map(encodeURIComponent)
+		.join("/");
+	return request(`/areas/${path}/parents`, { signal });
 }
 
 /** Runs `task` over `items`, at most `limit` at once, keeping their order. */

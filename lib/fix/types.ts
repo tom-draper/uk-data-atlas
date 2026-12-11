@@ -107,6 +107,15 @@ export interface AreaHistory {
 	lineage: LineageEntry[];
 }
 
+/** `/areas/{geography}/{release}/{code}/parents`, the areas holding one area. */
+export interface AreaParents {
+	code: string;
+	relationships: {
+		relation: string;
+		counterpart: { geography: string; code: string; labels?: string[] };
+	}[];
+}
+
 /** One entry of `/crosswalks`. */
 export interface Crosswalk {
 	id: string;
