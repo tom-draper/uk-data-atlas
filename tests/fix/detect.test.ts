@@ -114,6 +114,7 @@ describe("detectColumns", () => {
 			parent: 1,
 			values: [2],
 			postcode: null,
+			coordinates: null,
 		});
 	});
 
@@ -133,6 +134,34 @@ describe("detectColumns", () => {
 		expect(detectColumns(table)).toMatchObject({
 			area: null,
 			postcode: 0,
+		});
+	});
+
+	it("finds longitude and latitude and does not offer them as values", () => {
+		const table = readTable(
+			"Site,Latitude (WGS84),Long,Visits\nA,51.5072,-0.1276,3\nB,53.48,-2.24,4\n",
+		);
+		expect(detectColumns(table)).toMatchObject({
+			area: null,
+			coordinates: { mode: "lngLat", x: 2, y: 1 },
+			values: [3],
+		});
+	});
+
+	it("finds eastings and northings", () => {
+		const table = readTable("EASTING,NORTHING\n530000,180000\n");
+		expect(detectColumns(table).coordinates).toEqual({
+			mode: "eastingNorthing",
+			x: 0,
+			y: 1,
+		});
+	});
+
+	it("finds a grid reference column by its values", () => {
+		const table = readTable("site,where\nA,TQ 300 800\nB,SJ8398\n");
+		expect(detectColumns(table)).toMatchObject({
+			area: null,
+			coordinates: { mode: "gridRef", x: 1 },
 		});
 	});
 
