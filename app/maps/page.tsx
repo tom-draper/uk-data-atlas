@@ -10,6 +10,8 @@ import {
 	atlasLocationsFor,
 	findAtlasLocation,
 } from "@/lib/atlas/pages";
+import { hasRankingFor } from "@/lib/atlas/rankingPages";
+import { rankedAreaNoun } from "@/lib/atlas/rankings";
 import { JsonLd, mapsIndexJsonLd } from "@/lib/atlas/structuredData";
 import { atlasMapSections } from "@/lib/atlas/mapSections";
 import type { DatasetCountry } from "@uk-data-atlas/datasets";
@@ -149,6 +151,23 @@ export default function MapsIndexPage() {
 													<span className="text-slate-400">
 														{location.name}
 													</span>
+													{hasRankingFor(
+														location.slug,
+														map.slug,
+													) && (
+														<>
+															<span className="text-slate-400">
+																{" · "}
+															</span>
+															<Link
+																href={`/maps/${location.slug}/${map.slug}`}
+																className={`text-slate-500 ${linkClass}`}
+																title={`Every ${rankedAreaNoun(map)} ranked`}
+															>
+																ranked
+															</Link>
+														</>
+													)}
 												</li>
 											);
 										})}
