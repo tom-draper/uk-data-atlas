@@ -4,7 +4,7 @@
  * the pick as a match from then on.
  */
 import type { DiagnoseInput } from "./diagnose";
-import type { ValidatedArea, ValidatedValue } from "./types";
+import type { AreaParents, ValidatedArea, ValidatedValue } from "./types";
 
 export type Candidate = ValidatedArea & { match?: string };
 
@@ -98,4 +98,30 @@ export function applyChoices(
 			}),
 		},
 	};
+}
+
+const PARENT_ORDER = [
+	"localAuthority",
+	"county",
+	"combinedAuthority",
+	"region",
+	"country",
+];
+
+/** The name of the area holding a candidate, to tell same-named areas apart. */
+export function parentLabel(parents: AreaParents): string | undefined {
+	const within = parents.relationships
+		.filter(
+			(entry) =>
+				entry.relation === "within" && entry.counterpart.labels?.length,
+		)
+		.map((entry) => {
+			const rank = PARENT_ORDER.indexOf(entry.counterpart.geography);
+			return {
+				rank: rank === -1 ? PARENT_ORDER.length : rank,
+				label: entry.counterpart.labels![0],
+			};
+		})
+		.sort((a, b) => a.rank - b.rank);
+	return within[0]?.label;
 }
