@@ -145,3 +145,19 @@ const resolvePlaceRegions = async (): Promise<Map<string, string>> => {
 
 /** The region lookup shared by the places directory and place pages. */
 export const placeRegions = resolvePlaceRegions;
+
+/**
+ * The place page of a maps location: its named place, else the council it
+ * is.
+ */
+export async function placeHrefFor(location: {
+	slug: string;
+	kind: string;
+	members: readonly string[];
+}): Promise<string | undefined> {
+	if (await placeEntry(location.slug)) return `/places/${location.slug}`;
+	const code = location.members[0];
+	if (location.kind === "local-authority" && code && (await placeEntry(code)))
+		return `/places/${code}`;
+	return undefined;
+}

@@ -18,6 +18,7 @@ import { atlasMapSections } from "@/lib/atlas/mapSections";
 import type { RankingRow } from "@/lib/atlas/rankingRows";
 import { rankedAreaNoun, rankedValueLabel } from "@/lib/atlas/rankings";
 import { JsonLd, locationMapsJsonLd } from "@/lib/atlas/structuredData";
+import { placeHrefFor } from "@/lib/places/load";
 import { pageMetadata } from "@/lib/site";
 
 type Params = Promise<{ location: string }>;
@@ -85,6 +86,7 @@ function Extreme({ label, row }: { label: string; row: RankingRow }) {
 export default async function LocationMapsPage({ params }: { params: Params }) {
 	const location = await resolveLocation(params);
 	const maps = atlasMapsFor(location);
+	const placeHref = await placeHrefFor(location);
 	const extremes = new Map(
 		await Promise.all(
 			maps.map(
@@ -133,6 +135,16 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 							opens in the atlas, coloured area by area, with
 							charts summarising {placeName(location)} as a whole.
 						</p>
+						{placeHref && (
+							<p className="mt-2 text-[14px] text-slate-500">
+								Its boundary, the areas it contains and its
+								figures are on{" "}
+								<Link href={placeHref} className={linkClass}>
+									{location.name}&apos;s place page
+								</Link>
+								.
+							</p>
+						)}
 					</div>
 
 					<PlaceContents
