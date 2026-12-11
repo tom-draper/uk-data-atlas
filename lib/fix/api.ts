@@ -9,6 +9,8 @@ import type {
 	ExactValidation,
 	InferredValidation,
 	JoinedCollection,
+	Measure,
+	MeasureRecord,
 	PointBatch,
 	PostcodeBatch,
 	ReleaseRef,
@@ -332,4 +334,42 @@ export function joinGeojson(
 			signal,
 		},
 	) as Promise<JoinedCollection>;
+}
+
+/** Every published measure, with where and when each is published. */
+export const measures = once(() => request<Measure[]>("/measures"));
+
+/** Most records one page of `/data` holds. */
+const DATA_PAGE = 500;
+
+/**
+ * One measure's values for every area of a geography in one period,
+ * read page by page.
+ */
+export async function measureRecords(
+	measure: string,
+	params: Record<string, string>,
+	signal?: AbortSignal,
+	onPage?: (records: number) => void,
+): Promise<MeasureRecord[]> {
+	const records: MeasureRecord[] = [];
+	let cursor: string | null = null;
+	do {
+		const query = new URLSearchParams({
+			...params,
+			limit: String(DATA_PAGE),
+		});
+		if (cursor) query.set("cursor", cursor);
+		const body = (await fetchBody(
+			`/data/${encodeURIComponent(measure)}?${query}`,
+			{ signal },
+		)) as {
+			data: { records: MeasureRecord[] };
+			meta?: { nextCursor?: string | null };
+		};
+		records.push(...body.data.records);
+		onPage?.(records.length);
+		cursor = body.meta?.nextCursor ?? null;
+	} while (cursor);
+	return records;
 }
