@@ -41,6 +41,8 @@ import {
 } from "@/lib/places/headlines";
 import { loadAreaProfile, loadPlaceIndex } from "@/lib/places/load";
 import { areaPostcodeDistricts } from "@/lib/places/postcodes";
+import { similarAreas, type SimilarAreas } from "@/lib/places/similar";
+import { loadPlaceCodes } from "@/lib/atlas/rankingRows";
 import {
 	releaseLabel,
 	type AreaProfile,
@@ -435,6 +437,57 @@ function AreaNeighbours({ profile }: { profile: AreaProfile }) {
 	);
 }
 
+/** The areas of its kind whose figures sit nearest its own. */
+function AreaSimilar({
+	profile,
+	similar,
+	placeCodes,
+}: {
+	profile: AreaProfile;
+	similar: SimilarAreas;
+	placeCodes: ReadonlySet<string>;
+}) {
+	const measures = similar.measures.map((label) => label.toLowerCase());
+	return (
+		<Section
+			id="similar"
+			title={`Similar ${geographyNoun(profile.geography, true)}`}
+		>
+			<p>
+				The {geographyNoun(profile.geography, true)} whose{" "}
+				{measures.length > 4
+					? `${measures.length} key figures`
+					: measures.length > 1
+						? `${measures.slice(0, -1).join(", ")} and ${measures.at(-1)}`
+						: measures[0]}{" "}
+				rank closest to {profile.name}&apos;s across the country, most
+				alike first.
+			</p>
+			<ul className="mt-3 space-y-1.5">
+				{similar.areas.map((area) => (
+					<li key={area.code}>
+						{placeCodes.has(area.code) ? (
+							<>
+								<PlaceLink href={`/places/${area.code}`}>
+									{area.name}
+								</PlaceLink>{" "}
+								<Link
+									href={compareHref(profile.code, area.code)}
+									className={`text-[13px] ${linkClass}`}
+								>
+									compare
+								</Link>
+							</>
+						) : (
+							area.name
+						)}
+					</li>
+				))}
+			</ul>
+		</Section>
+	);
+}
+
 function AreaData({
 	profile,
 	council,
@@ -573,6 +626,8 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 		elections,
 		postcodeDistricts,
 		trends,
+		similar,
+		placeCodes,
 	] = await Promise.all([
 		loadAreaContext(profile),
 		placeFacts(profile.code),
@@ -582,6 +637,8 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 		profile.current && profile.geography === "localAuthority"
 			? placeTrends(profile.code)
 			: [],
+		profile.current ? similarAreas(profile.code, profile.geography) : null,
+		loadPlaceCodes(),
 	]);
 
 	return (
@@ -702,6 +759,13 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 				)}
 				{profile.neighbours.length > 0 && (
 					<AreaNeighbours profile={profile} />
+				)}
+				{similar && similar.areas.length > 0 && (
+					<AreaSimilar
+						profile={profile}
+						similar={similar}
+						placeCodes={placeCodes}
+					/>
 				)}
 				<AreaData
 					profile={profile}
