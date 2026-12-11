@@ -192,6 +192,33 @@ export const PROBLEM_CODES = {
 			"The request leaves the measure several series and the operation answers one, or the series are not parts of one breakdown; `choices` lists a request for each.",
 		example: "/v1/data/party-votes?party=lab",
 	},
+	postcodes_not_placed: {
+		statuses: [422],
+		members: ["rejectedCount", "rejected"],
+		alternatives: [],
+		meaning:
+			"A postcode in a custom area could not be placed in exactly one area of the geography; `rejected` lists each, with its status and detail.",
+		example: "/v1/areas:profile?geography=localAuthority&codeYear=2024",
+		body: '{"postcodes":["SW1A 9ZZ"],"measures":["population"]}',
+	},
+	shape_too_large: {
+		statuses: [422],
+		members: ["areaCount"],
+		alternatives: [],
+		meaning:
+			"A drawn shape meets or selects more areas than one custom area takes; `areaCount` is how many. A smaller shape or a coarser geography fits.",
+		example: "/v1/areas:profile?geography=ward&codeYear=2024",
+		body: '{"circle":{"center":[-0.1276,51.5072],"radiusM":20000},"measures":["population"]}',
+	},
+	no_areas_selected: {
+		statuses: [422],
+		members: ["areaCount"],
+		alternatives: [],
+		meaning:
+			"No area of the geography has its label point inside a drawn shape; `areaCount` is how many the shape's bounding box met. A larger shape or a finer geography fits.",
+		example: "/v1/areas:profile?geography=localAuthority&codeYear=2024",
+		body: '{"circle":{"center":[-0.1276,51.5072],"radiusM":10},"measures":["population"]}',
+	},
 } as const satisfies Record<string, ProblemCodeDefinition>;
 
 export type ProblemCode = keyof typeof PROBLEM_CODES;

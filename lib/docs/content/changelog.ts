@@ -29,6 +29,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2026-12-11",
+		title: "Problem codes for custom area profiles",
+		changes: [
+			"A refused `POST /v1/areas:profile` now carries a `code` a client can branch on: `postcodes_not_placed` when a postcode cannot be placed in one area, `shape_too_large` when a drawn shape meets or selects too many areas, and `no_areas_selected` when it selects none. Each has a typed schema in the OpenAPI document. Statuses, titles and the other members are unchanged, so no existing request breaks.",
+		],
+		surface: "95188aace425",
+	},
+	{
 		date: "2026-12-10",
 		title: "Drawn shapes in custom area profiles",
 		changes: [

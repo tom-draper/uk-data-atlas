@@ -140,6 +140,7 @@ export const placeProfilePostcodes = (
 			"Postcodes Not Placed",
 			`${unplaced.length} of the ${inputs.length} postcodes could not be placed in one ${geography} area, so no profile was calculated without ${unplaced.length === 1 ? "it" : "them"}.`,
 			{
+				code: "postcodes_not_placed",
 				rejectedCount: unplaced.length,
 				rejected: unplaced.sort(
 					(left, right) =>
