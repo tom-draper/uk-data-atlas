@@ -4,8 +4,11 @@ import { resolve } from "node:path";
 import { parseDocument } from "yaml";
 import { readApiCatalogues } from "../src/catalogueLoader";
 import { publicJson } from "@uk-data-atlas/atlas-db";
-import { PROBLEM_CODES } from "../src/runtime/index.ts";
-import { route } from "../src/routes";
+import {
+	PROBLEM_CODES,
+	problemExampleRequest,
+} from "../src/runtime/index.ts";
+import { route } from "../tests/boundRoute";
 
 const root = resolve(import.meta.dirname, "..");
 const path = resolve(root, "openapi.yaml");
@@ -17,7 +20,8 @@ for (const [code, definition] of Object.entries(PROBLEM_CODES)) {
 			.split("_")
 			.map((word) => word[0]!.toUpperCase() + word.slice(1))
 			.join("") + "Problem";
-	const response = route("GET", definition.example, context);
+	const [method, url, body] = problemExampleRequest(definition);
+	const response = route(method, url, context, body);
 	if (!("code" in response.body) || response.body.code !== code)
 		throw new Error(`${definition.example} did not produce ${code}`);
 	document.setIn(
