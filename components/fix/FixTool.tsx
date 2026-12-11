@@ -29,6 +29,7 @@ import {
 	type Upload,
 } from "@/lib/fix/upload";
 import ColumnsPanel, { type ColumnChoice } from "./ColumnsPanel";
+import ContextPanel from "./ContextPanel";
 import ConvertPanel from "./ConvertPanel";
 import CoordinatePanel from "./CoordinatePanel";
 import InputPanel from "./InputPanel";
@@ -464,6 +465,21 @@ export default function FixTool() {
 										/>
 									</OptionalPanel>
 								)}
+
+							{diagnosis.release && diagnosis.matched > 0 && (
+								<OptionalPanel
+									id="fix-context"
+									label="Add published figures"
+								>
+									<ContextPanel
+										key={`${source.name}/${source.sheet}/${area}/${diagnosis.release.boundaryRelease}`}
+										table={table}
+										diagnosis={diagnosis}
+										release={diagnosis.release}
+										source={file}
+									/>
+								</OptionalPanel>
+							)}
 
 							{diagnosis.release && diagnosis.matched > 0 && (
 								<OptionalPanel

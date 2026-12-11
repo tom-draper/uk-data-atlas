@@ -230,3 +230,25 @@ export interface JoinedCollection {
 		geometry: unknown;
 	}[];
 }
+
+/** A published measure, as `/measures` lists it, with only what /fix reads. */
+export interface Measure {
+	id: string;
+	label: string;
+	unit?: string;
+	valueKind?: string;
+	series: {
+		/** Dimension id to member, empty for a measure with no breakdowns. */
+		dimensions: Record<string, string>;
+		label: string;
+		sources: {
+			periods: string[];
+			sourceGeography: { type: string; codeYear?: number };
+		}[];
+	}[];
+}
+
+export interface MeasureRecord {
+	areaCode: string;
+	value: unknown;
+}
