@@ -241,7 +241,7 @@ export const selectShapeAreas = (
 			422,
 			"Shape Too Large",
 			`The shape's bounding box meets ${found.matched} ${geography} areas of ${boundaryRelease}, and at most ${MAX_SHAPE_CANDIDATES} are tested. Draw a smaller shape or choose a coarser geography.`,
-			{ areaCount: found.matched },
+			{ code: "shape_too_large", areaCount: found.matched },
 		);
 	const codes: string[] = [];
 	let selectedAreaKm2 = 0;
@@ -261,14 +261,14 @@ export const selectShapeAreas = (
 			422,
 			"No Areas Selected",
 			`No ${geography} area of ${boundaryRelease} has its label point inside the shape. Draw a larger shape or choose a finer geography.`,
-			{ areaCount: found.matched },
+			{ code: "no_areas_selected", areaCount: found.matched },
 		);
 	if (codes.length > MAX_BATCH_VALUES)
 		return problem(
 			422,
 			"Shape Too Large",
 			`${codes.length} ${geography} areas of ${boundaryRelease} have their label points inside the shape, and at most ${MAX_BATCH_VALUES} make one area. Draw a smaller shape or choose a coarser geography.`,
-			{ areaCount: codes.length },
+			{ code: "shape_too_large", areaCount: codes.length },
 		);
 	const shapeAreaKm2 =
 		shape.type === "circle"

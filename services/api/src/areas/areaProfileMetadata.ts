@@ -181,11 +181,22 @@ export const areaProfileMetadata = {
 		},
 		"422": {
 			description:
-				"A postcode could not be placed in exactly one area, a shape meets too many areas or selects none, or no boundary release was in force at the end of `codeYear`. `rejected` lists each unplaced postcode with its status and detail, and `areaCount` the areas a shape's bounding box meets or, past 500, selects.\n",
+				"A postcode could not be placed in exactly one area (`postcodes_not_placed`), a shape meets or selects too many areas (`shape_too_large`) or selects none (`no_areas_selected`), or no boundary release was in force at the end of `codeYear`. `rejected` lists each unplaced postcode with its status and detail, and `areaCount` the areas a shape's bounding box meets or, past 500, selects.\n",
 			content: {
 				"application/problem+json": {
 					schema: {
-						$ref: "#/components/schemas/Problem",
+						anyOf: [
+							{
+								$ref: "#/components/schemas/PostcodesNotPlacedProblem",
+							},
+							{
+								$ref: "#/components/schemas/ShapeTooLargeProblem",
+							},
+							{
+								$ref: "#/components/schemas/NoAreasSelectedProblem",
+							},
+							{ $ref: "#/components/schemas/Problem" },
+						],
 					},
 				},
 			},

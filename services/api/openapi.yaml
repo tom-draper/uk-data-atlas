@@ -7718,14 +7718,19 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "422":
           description: >
-            A postcode could not be placed in exactly one area, a shape meets too many areas or
-            selects none, or no boundary release was in force at the end of `codeYear`. `rejected`
-            lists each unplaced postcode with its status and detail, and `areaCount` the areas a
-            shape's bounding box meets or, past 500, selects.
+            A postcode could not be placed in exactly one area (`postcodes_not_placed`), a shape meets
+            or selects too many areas (`shape_too_large`) or selects none (`no_areas_selected`), or no
+            boundary release was in force at the end of `codeYear`. `rejected` lists each unplaced
+            postcode with its status and detail, and `areaCount` the areas a shape's bounding box
+            meets or, past 500, selects.
           content:
             application/problem+json:
               schema:
-                $ref: "#/components/schemas/Problem"
+                anyOf:
+                  - $ref: "#/components/schemas/PostcodesNotPlacedProblem"
+                  - $ref: "#/components/schemas/ShapeTooLargeProblem"
+                  - $ref: "#/components/schemas/NoAreasSelectedProblem"
+                  - $ref: "#/components/schemas/Problem"
         "503":
           $ref: "#/components/responses/CatalogueUnavailable"
       parameters:
@@ -11395,19 +11400,31 @@ components:
             type: object
         rejectedCount:
           type: integer
-          description: Total rejected input rows for supplied-count conversion.
+          description: >
+            Total rejected input rows for supplied-count conversion, or
+            postcodes that could not be placed in a custom area.
         rejected:
           type: array
           maxItems: 1000
-          description: The first rejected rows in input order. No conversion was applied.
+          description: >
+            The first rejected rows in input order; no conversion was applied.
+            On `postcodes_not_placed`: each postcode that could not be placed,
+            in input order; no profile was calculated.
           items:
-            type: object
-            required: [index, area, reason, validation]
-            properties:
-              index: { type: integer }
-              area: { type: string }
-              reason: { type: string }
-              validation: { type: object }
+            anyOf:
+              - type: object
+                required: [index, area, reason, validation]
+                properties:
+                  index: { type: integer }
+                  area: { type: string }
+                  reason: { type: string }
+                  validation: { type: object }
+              - type: object
+                required: [input, status, detail]
+                properties:
+                  input: { type: string }
+                  status: { type: string }
+                  detail: { type: string }
         code:
           type: string
           enum:
@@ -11430,6 +11447,9 @@ components:
             - unknown_filter_value
             - no_matching_series
             - ambiguous_dimension
+            - postcodes_not_placed
+            - shape_too_large
+            - no_areas_selected
           description: >
             On a 404 from an area or boundary release route:
             `unsupported_geography` when the geography is not published or the
@@ -11458,7 +11478,11 @@ components:
             and `ambiguous_dimension` (409) when the request leaves several series
             and the operation answers one. From a catalogue listing's `theme`,
             `topic` or `module` filter: `unknown_filter_value` (400) for a value
-            the registry does not hold, with the values it does.
+            the registry does not hold, with the values it does. From a custom
+            area profile (422): `postcodes_not_placed` when a postcode cannot be
+            placed in one area, `shape_too_large` when a drawn shape meets or
+            selects too many areas, and `no_areas_selected` when it selects
+            none.
         absence:
           type: string
           enum:
@@ -11509,7 +11533,9 @@ components:
           type: integer
           description: >
             With `source-areas-not-mapped` or `unweighted-split`: how many
-            source areas the conversion could not carry.
+            source areas the conversion could not carry. With
+            `shape_too_large` or `no_areas_selected`: how many areas the drawn
+            shape met or selected.
         areaSample:
           type: array
           items: { type: string }
@@ -12091,6 +12117,88 @@ components:
               datasetId: local-election
               label: Local election votes for Labour
               href: /v1/data/party-votes?party=lab&datasetId=local-election
+
+    PostcodesNotPlacedProblem:
+      description: >
+        A postcode in a custom area could not be placed in exactly one area of
+        the geography; `rejected` lists each, with its status and detail.
+        Produced by `POST
+        /v1/areas:profile?geography=localAuthority&codeYear=2024` with the body
+        `{"postcodes":["SW1A 9ZZ"],"measures":["population"]}`.
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [code, rejectedCount, rejected]
+          properties:
+            status: { enum: [422] }
+            code:
+              const: postcodes_not_placed
+      examples:
+        - type: https://api.ukdataatlas.com/problems/postcodes-not-placed
+          title: Postcodes Not Placed
+          status: 422
+          detail:
+            1 of the 1 postcodes could not be placed in one localAuthority area,
+            so no profile was calculated without it.
+          code: postcodes_not_placed
+          rejectedCount: 1
+          rejected:
+            - input: SW1A 9ZZ
+              status: not-found
+              detail:
+                SW1A 9ZZ is not in the ONS Postcode Directory (August 2026). It
+                may never have been issued, or be newer than that edition.
+
+    ShapeTooLargeProblem:
+      description: >
+        A drawn shape meets or selects more areas than one custom area takes;
+        `areaCount` is how many. A smaller shape or a coarser geography fits.
+        Produced by `POST /v1/areas:profile?geography=ward&codeYear=2024` with
+        the body
+        `{"circle":{"center":[-0.1276,51.5072],"radiusM":20000},"measures":["population"]}`.
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [code, areaCount]
+          properties:
+            status: { enum: [422] }
+            code:
+              const: shape_too_large
+      examples:
+        - type: https://api.ukdataatlas.com/problems/shape-too-large
+          title: Shape Too Large
+          status: 422
+          detail:
+            653 ward areas of 2024-12-uk-bgc have their label points inside the
+            shape, and at most 500 make one area. Draw a smaller shape or choose
+            a coarser geography.
+          code: shape_too_large
+          areaCount: 653
+
+    NoAreasSelectedProblem:
+      description: >
+        No area of the geography has its label point inside a drawn shape;
+        `areaCount` is how many the shape's bounding box met. A larger shape or
+        a finer geography fits. Produced by `POST
+        /v1/areas:profile?geography=localAuthority&codeYear=2024` with the body
+        `{"circle":{"center":[-0.1276,51.5072],"radiusM":10},"measures":["population"]}`.
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [code, areaCount]
+          properties:
+            status: { enum: [422] }
+            code:
+              const: no_areas_selected
+      examples:
+        - type: https://api.ukdataatlas.com/problems/no-areas-selected
+          title: No Areas Selected
+          status: 422
+          detail:
+            No localAuthority area of 2024-12-uk-bgc has its label point inside
+            the shape. Draw a larger shape or choose a finer geography.
+          code: no_areas_selected
+          areaCount: 1
 
     AmbiguousPlaceProblem:
       description: >

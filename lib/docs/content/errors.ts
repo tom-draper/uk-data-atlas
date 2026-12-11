@@ -119,4 +119,22 @@ export const ERROR_CODES: Record<string, ErrorCodeContent> = {
 			"The request leaves several series of the measure and this operation answers one.",
 		fix: "Pick one of the `choices`, or ask `/value` or `/series`, which answer several members at once.",
 	},
+	postcodes_not_placed: {
+		status: 422,
+		meaning:
+			"A postcode in a custom area couldn't be placed in exactly one area of the geography, so no profile was calculated.",
+		fix: "Read each entry in `rejected`: correct or drop a postcode that isn't found or has no grid reference, then send the rest again.",
+	},
+	shape_too_large: {
+		status: 422,
+		meaning:
+			"The drawn shape meets or selects more areas than one custom area can hold; `areaCount` says how many.",
+		fix: "Draw a smaller shape, or choose a coarser `geography` so fewer, larger areas cover it.",
+	},
+	no_areas_selected: {
+		status: 422,
+		meaning:
+			"No area of the geography has its label point inside the drawn shape.",
+		fix: "Draw a larger shape, or choose a finer `geography` whose areas are small enough to fall inside it.",
+	},
 };
