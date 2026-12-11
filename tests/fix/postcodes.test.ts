@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { areaTable, summariseAreas } from "@/lib/fix/locate";
 import {
+	placePostcodes,
 	postcodeKey,
-	postcodeTable,
-	summarisePostcodes,
 	type PostcodeLookup,
 } from "@/lib/fix/postcodes";
 
@@ -69,12 +69,14 @@ describe("postcodeKey", () => {
 	});
 });
 
-describe("postcodeTable", () => {
+describe("areaTable", () => {
 	it("adds code, name and status columns to every row", () => {
-		const out = postcodeTable(table, 0, lookup, {
-			names: true,
-			status: true,
-		});
+		const out = areaTable(
+			table,
+			placePostcodes(table, 0, lookup),
+			lookup.geographies,
+			{ names: true, status: true, statusHeader: "postcode_status" },
+		);
 		expect(out.headers).toEqual([
 			"postcode",
 			"count",
@@ -93,17 +95,19 @@ describe("postcodeTable", () => {
 	});
 });
 
-describe("summarisePostcodes", () => {
+describe("summariseAreas", () => {
 	it("counts rows by what happened to their postcode", () => {
-		const summary = summarisePostcodes(table, 0, lookup);
-		expect(summary).toMatchObject({
-			rows: 5,
-			found: 1,
-			notFound: 1,
-			notServed: 1,
-			invalid: 1,
-			blank: 1,
-		});
+		const summary = summariseAreas(
+			placePostcodes(table, 0, lookup),
+			lookup.geographies,
+		);
+		expect(summary).toMatchObject({ rows: 5, placed: 1 });
+		expect(summary.outcomes.map((entry) => entry.rows)).toEqual([
+			1, 1, 1, 1, 1,
+		]);
+		expect(summary.outcomes[0].outcome.text).toBe(
+			"with a postcode we found",
+		);
 		expect(summary.geographies[0]).toEqual({
 			geography: "localAuthority",
 			matched: 1,

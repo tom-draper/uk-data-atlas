@@ -154,8 +154,8 @@ export interface BulkLookup {
 	formats: { csv?: { href: string; bytes: number } };
 }
 
-/** An area a postcode falls in, for one geography. */
-export interface PostcodeAreaResult {
+/** The areas a postcode or point falls in, for one geography. */
+export interface AreaResult {
 	geography: string;
 	boundaryRelease?: string;
 	/** "matched", "no-match", "outside-coverage", "geometry-unavailable", … */
@@ -182,7 +182,7 @@ export interface PostcodeEntry {
 		country: string;
 	};
 	point?: { lng: number; lat: number };
-	results?: PostcodeAreaResult[];
+	results?: AreaResult[];
 }
 
 /** `/postcodes:batch`, compact view. */
