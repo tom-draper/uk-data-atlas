@@ -20,12 +20,12 @@
 		"bytes": 18856
 	},
 	"adult-social-care-activity": {
-		"sha256": "71ea38e2d99bc137d902248f648b94f54abf8d163edfe4dfa86f6edbbc286b83",
-		"bytes": 8894
+		"sha256": "7a331723dab8a192de6c3604dd17fc8b313234b8bcded0f93222879fc28aef46",
+		"bytes": 10315
 	},
 	"adult-social-care-outcomes": {
-		"sha256": "d3b48882f8bd448431cb997644db2e1dae9d3329d5de40e1f8376a5bcad62eab",
-		"bytes": 8807
+		"sha256": "84948819f7530d52d21a584c1bb84a33a74897149f6f5fea8b917fec23b25478",
+		"bytes": 10210
 	},
 	"housing-affordability": {
 		"sha256": "b2a5c9db16dd67550ccb1c2c59e3be8059963a66236de27aeb7991d1e234888f",
@@ -64,11 +64,11 @@
 		"bytes": 22771412
 	},
 	"income": {
-		"sha256": "659852b9b7de5cbc632b13348afe3cbd108552c47dca079fb6141ea9072d0258",
+		"sha256": "f390f9e3f5bcd4f0910833c17b5066efeab455d0148443eb48572c72d791176a",
 		"bytes": 3095223
 	},
 	"workplace-income": {
-		"sha256": "1979dee613b0941fdcfd15d652b2aad267c84b4bed6d9d878716f3c6685cd169",
+		"sha256": "8ae92f1c843542a36eb0e2540577591979ee14d4c9c0e5fb37d1d8810e9b5846",
 		"bytes": 3095875
 	},
 	"claimant-count": {
@@ -92,8 +92,8 @@
 		"bytes": 42573
 	},
 	"waste": {
-		"sha256": "e95a9b41900e9c4b1354dd835e8e30d028ed1847b4dd3df97d21aec74aa38bc5",
-		"bytes": 30470
+		"sha256": "cb4443be6f1ae29d09e6f9f71e3896beee9fe495ded40cd7321121cb95505302",
+		"bytes": 47405
 	},
 	"electric-vehicle-chargers": {
 		"sha256": "9d2b5c410a4b49e7a7f76425d5169dcddb5b39c1e5c0f7707b4341a0c4973833",
@@ -140,7 +140,7 @@
 		"bytes": 7153907
 	},
 	"life-expectancy": {
-		"sha256": "7b061a55e1ecaa8b064faa9713ff7a5fb1af7180d18a3b01e0c336dacacbed78",
+		"sha256": "3236acd442486839e2ef6003d59285165881f32d8fc12fd3862b9a66eba9b7bb",
 		"bytes": 60555
 	},
 	"life-expectancy-series": {
