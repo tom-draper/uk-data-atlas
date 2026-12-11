@@ -32,7 +32,7 @@ export interface ConvertChoice {
 	weighting?: "area" | "population";
 }
 
-const snake = (geography: string) =>
+export const snake = (geography: string) =>
 	geography.replace(/([a-z\d])([A-Z])/g, "$1_$2").toLowerCase();
 
 /**

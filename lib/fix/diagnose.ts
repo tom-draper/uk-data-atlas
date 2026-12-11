@@ -428,7 +428,7 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 			id: "periods",
 			tone: "warn",
 			title: "The file changes release over time",
-			detail: `${parts.join(". ")}.`,
+			detail: `${parts.join(". ")}. Line up the years, below, to put every year on the latest release.`,
 			rows: [],
 		});
 	}
