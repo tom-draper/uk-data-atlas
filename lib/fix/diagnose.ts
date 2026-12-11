@@ -78,6 +78,21 @@ export interface RetiredCode {
 }
 
 /**
+ * The release a retired code is read from: the matched release when it
+ * holds the code, otherwise the newest release that does.
+ */
+function retiredFrom(
+	inPrimary: ValidatedValue | undefined,
+	current: ValidatedValue,
+	primaryRelease: string,
+): string | undefined {
+	if (inPrimary?.status === "valid") return primaryRelease;
+	return current.presentIn
+		?.map((entry) => entry.boundaryRelease)
+		.sort(compareReleasesNewestFirst)[0];
+}
+
+/**
  * Codes the latest release no longer holds but an older one does. Their
  * history is read from the matched release when it holds them, otherwise
  * from the newest release that does.
@@ -94,12 +109,11 @@ export function retiredCodes(
 		if (result.kind !== "code" || result.status !== "superseded") continue;
 		if (result.duplicateOf !== undefined) continue;
 		const inPrimary = primary.values[result.index];
-		const release =
-			inPrimary?.status === "valid"
-				? primary.release.boundaryRelease
-				: result.presentIn
-						?.map((entry) => entry.boundaryRelease)
-						.sort(compareReleasesNewestFirst)[0];
+		const release = retiredFrom(
+			inPrimary,
+			result,
+			primary.release.boundaryRelease,
+		);
 		if (!release) continue;
 		retired.push({
 			index: result.index,
