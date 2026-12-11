@@ -52,6 +52,14 @@ const HEADLINES: Readonly<Record<PlaceGeography, readonly HeadlineSpec[]>> =
 export const headlineMapsFor = (geography: PlaceGeography) =>
 	HEADLINES[geography].map((spec) => spec.map);
 
+/** What each of a kind of place's headlines measures: its map and column. */
+export const headlineMeasures = (geography: PlaceGeography) =>
+	HEADLINES[geography].map(({ map, column, label }) => ({
+		map,
+		column,
+		label,
+	}));
+
 export type Rank = { rank: number; of: number; href?: string };
 
 const DEFAULT_ENDS = ["highest", "lowest"] as const;
