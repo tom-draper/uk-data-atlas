@@ -216,3 +216,17 @@ export interface PostcodeBatch {
 	postcodes: PostcodeEntry[];
 	source: { title: string; edition: string; attribution: string[] };
 }
+
+/** A join answered as GeoJSON: one feature per joined area. */
+export interface JoinedCollection {
+	type: "FeatureCollection";
+	name?: string;
+	attribution?: string;
+	atlasRelease?: string;
+	features: {
+		type: "Feature";
+		id?: number;
+		properties: { code: string; name: string; value: unknown };
+		geometry: unknown;
+	}[];
+}

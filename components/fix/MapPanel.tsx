@@ -8,7 +8,11 @@ import type {
 } from "maplibre-gl";
 import { Card } from "@/components/docs/Page";
 import { MAP_CONFIG } from "@/lib/config/map";
-import { mapTiles, type MapTiles } from "@/lib/fix/api";
+import { Download } from "lucide-react";
+import { ApiError, joinGeojson, mapTiles, type MapTiles } from "@/lib/fix/api";
+import type { SourceFile } from "@/lib/fix/download";
+import { joinInput, withColumns } from "@/lib/fix/geojson";
+import { derivedName, downloadBlob } from "@/lib/fix/report";
 import type { Diagnosis } from "@/lib/fix/diagnose";
 import {
 	statusColouring,
@@ -17,7 +21,7 @@ import {
 	type MapColouring,
 } from "@/lib/fix/mapView";
 import type { Table } from "@/lib/fix/table";
-import { labelClass, selectClass, ToneIcon } from "./ui";
+import { Button, labelClass, selectClass, ToneIcon } from "./ui";
 
 const SOURCE = "fix-areas";
 const count = (value: number) => value.toLocaleString("en-GB");
@@ -74,11 +78,13 @@ export default function MapPanel({
 	table,
 	diagnosis,
 	values,
+	source,
 }: {
 	table: Table;
 	diagnosis: Diagnosis;
 	/** The number columns chosen in step 2. */
 	values: number[];
+	source: SourceFile;
 }) {
 	const release = diagnosis.release;
 	const [by, setBy] = useState("status");
@@ -94,6 +100,43 @@ export default function MapPanel({
 	const container = useRef<HTMLDivElement>(null);
 	const map = useRef<MapLibreMap | null>(null);
 	const id = useId();
+	const [saving, setSaving] = useState(false);
+	const [saved, setSaved] = useState("");
+
+	async function downloadGeojson() {
+		if (!release) return;
+		setSaving(true);
+		setSaved("Joining boundaries…");
+		const input = joinInput(diagnosis);
+		try {
+			const joined = await joinGeojson(
+				release,
+				input.rows,
+				"medium",
+			).catch((error: unknown) => {
+				// A release too large at medium detail is offered at low.
+				if (error instanceof ApiError && error.status === 422)
+					return joinGeojson(release, input.rows, "low");
+				throw error;
+			});
+			const collection = withColumns(joined, table, values);
+			downloadBlob(
+				new Blob([JSON.stringify(collection)], {
+					type: "application/geo+json",
+				}),
+				derivedName(source.name, "map", "geojson"),
+			);
+			setSaved(
+				`${count(collection.features.length)} areas saved${input.repeats > 0 ? `. ${rows(input.repeats)} repeating an area ${input.repeats === 1 ? "is" : "are"} left off, as a map has one shape per area` : ""}.`,
+			);
+		} catch (error) {
+			setSaved(
+				error instanceof Error ? error.message : "The download failed.",
+			);
+		} finally {
+			setSaving(false);
+		}
+	}
 
 	const column = by === "status" ? null : Number(by);
 	const colouring: MapColouring =
@@ -335,6 +378,17 @@ export default function MapPanel({
 				{colouring.noValue > 0 &&
 					` ${rows(colouring.noValue)} with no number, or repeating an area, ${colouring.noValue === 1 ? "isn't" : "aren't"} shaded.`}
 			</p>
+
+			<div className="mt-4 flex flex-wrap items-center gap-3">
+				<Button onClick={downloadGeojson} disabled={saving || !release}>
+					<Download aria-hidden="true" className="h-4 w-4" />
+					Download as GeoJSON
+				</Button>
+				<span role="status" className="text-[13px] text-slate-600">
+					{saved ||
+						"Matched areas with every column of your file, for QGIS, Tableau or Power BI."}
+				</span>
+			</div>
 		</Card>
 	);
 }
