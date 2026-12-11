@@ -7675,6 +7675,13 @@ paths:
         cover the shape only as closely as the geography allows: `area.shape` gives the shape's area
         beside the selected areas' so the fit can be judged. A shape whose bounding box meets more
         than 2,000 areas, or that selects more than 500, is refused, as is one that selects none.
+
+
+        Name a benchmark place in `compareTo` to set each answered measure against the same measure
+        there for the same period, as `GET /v1/data/{measure}/value?place=` answers it. Each
+        `comparison` gives the benchmark's value with its `via`, the `difference` and the `ratio`,
+        which for a count is the area's share of the place's total. A benchmark that cannot be read is
+        refused inside its comparison alone.
       x-rate-limit-cost: 10
       x-likely-refusal:
         status: 400
@@ -7690,8 +7697,8 @@ paths:
         "400":
           description: >
             `geography` or `codeYear` is missing or malformed, the body gives no code, postcode, shape
-            or measure, or too many, a shape is malformed or combined with codes or postcodes, and the
-            detail says which.
+            or measure, or too many, a shape is malformed or combined with codes or postcodes, or
+            `compareTo` is not one place, and the detail says which.
           content:
             application/problem+json:
               schema:
@@ -7837,12 +7844,21 @@ paths:
                   items:
                     type: string
                   description: Measure ids or aliases to profile.
+                compareTo:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description:
+                    "A place to set each measure against, read as the value route reads `place`: a code
+                    such as `E92000001`, a name or a location id such as `location/london`. Each
+                    answered measure gains a `comparison`."
             example:
               codes:
                 - E09000033
                 - E09000007
               measures:
                 - population
+              compareTo: E92000001
 
   /areas/{geography}/{release}/{code}:
     get:
@@ -14639,7 +14655,48 @@ components:
               codesWithoutValue:
                 type: array
                 items: { type: string }
+              comparison:
+                type: object
+                description: >
+                  With `compareTo`, an answered measure's value set against the
+                  same measure for that place in the same period, as its value
+                  route answers it at `via`. A benchmark that route refuses is
+                  refused here with its `code` and `detail`, and the measure's
+                  own value stands.
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [answered, refused]
+                  place:
+                    type: string
+                    description: The place `compareTo` resolved to.
+                  name: { type: string }
+                  value: { type: number }
+                  period: { type: string }
+                  method:
+                    type: string
+                    description: How the value route answered for the place.
+                  via: { type: string }
+                  difference:
+                    type: number
+                    description: The area's value minus the benchmark's.
+                  ratio:
+                    oneOf:
+                      - type: number
+                      - type: "null"
+                    description: >
+                      The area's value divided by the benchmark's, null when the
+                      benchmark is zero. For a count it is the area's share of the
+                      benchmark's total when the area lies inside the place; for a
+                      rate or mean, how many times the benchmark's it is.
+                  code: { type: string }
+                  detail: { type: string }
+        compareTo:
+          type: string
+          description: The benchmark place, as given.
         note: { type: string }
+        comparisonNote: { type: string }
         postcodeNote: { type: string }
         postcodeSource:
           type: object

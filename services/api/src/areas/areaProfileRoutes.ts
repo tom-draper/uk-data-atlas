@@ -11,6 +11,7 @@ import { sourceExactProvenance } from "../data/sourceExactProvenance.ts";
 import { resolveDimensionRequest } from "../dimensions/dimensionRequests";
 import { readBatchInput } from "../http/batchInput";
 import { POSTCODE_NOTE } from "../places/postcodeRoutes";
+import { compareWithBenchmark, readCompareTo } from "./areaProfileComparison";
 import {
 	placeProfilePostcodes,
 	type PostcodePlacement,
@@ -30,6 +31,9 @@ import {
 	type RequestBody,
 	type RouteRequestFor,
 } from "../runtime/index.ts";
+
+const COMPARISON_NOTE =
+	"Each comparison is the measure's value route answer for compareTo in the same period, at via. difference is the area's value minus the benchmark's and ratio the area's divided by it: for a count, the area's share of the benchmark's total when the area lies inside it; for a rate or mean, how many times the benchmark's it is.";
 
 /** The most measures one profile reads. */
 export const MAX_PROFILE_MEASURES = 25;
@@ -265,6 +269,7 @@ export const handleAreaProfileRoutes = ({
 	segments,
 	method,
 	body,
+	dispatch,
 }: ProfileRequest): ApiResponse | undefined => {
 	if (
 		segments.length !== 2 ||
@@ -296,6 +301,8 @@ export const handleAreaProfileRoutes = ({
 	if (!Array.isArray(postedMeasures)) return postedMeasures;
 	const shape = readProfileShape(body);
 	if (shape && "status" in shape) return shape;
+	const compareTo = readCompareTo(body);
+	if (compareTo !== null && typeof compareTo !== "string") return compareTo;
 	const postcodeInputs = unique(postedPostcodes);
 	const measures = unique(postedMeasures);
 	const listed = postcodeInputs.length + unique(postedCodes).length;
@@ -371,8 +378,8 @@ export const handleAreaProfileRoutes = ({
 		validity: { from: null, to: null },
 		bbox: [0, 0, 0, 0],
 	};
-	const results = measures.map((term) =>
-		profileMeasure({
+	const results = measures.map((term) => {
+		const result = profileMeasure({
 			context,
 			releaseId,
 			term,
@@ -380,8 +387,20 @@ export const handleAreaProfileRoutes = ({
 			codeYear,
 			period,
 			area,
-		}),
-	);
+		});
+		return compareTo !== null && result.status === "answered"
+			? {
+					...result,
+					comparison: compareWithBenchmark({
+						dispatch,
+						term,
+						compareTo,
+						period: result.period,
+						value: result.value,
+					}),
+				}
+			: result;
+	});
 	const answered = results.filter(
 		(result) => result.status === "answered",
 	).length;
@@ -407,6 +426,7 @@ export const handleAreaProfileRoutes = ({
 					: {}),
 			},
 			...(period ? { period } : {}),
+			...(compareTo !== null ? { compareTo } : {}),
 			summary: {
 				measures: results.length,
 				answered,
@@ -414,6 +434,7 @@ export const handleAreaProfileRoutes = ({
 			},
 			results,
 			note: "Counts are summed over the codes and rates or means rebuilt from their published weights, so every value is exact. A measure the codes cannot be combined for, such as a median or a rank, or one without a value for every code, is refused with its reason. /v1/areas:validate checks codes before they are profiled.",
+			...(compareTo !== null ? { comparisonNote: COMPARISON_NOTE } : {}),
 			...(placement
 				? {
 						postcodeNote: POSTCODE_NOTE,
