@@ -185,6 +185,21 @@ export interface PostcodeEntry {
 	results?: AreaResult[];
 }
 
+/** One point of `/areas:containsBatch`. */
+export interface PointEntry {
+	index: number;
+	point: { lng: number; lat: number };
+	/** The UK nation the point is in, or null outside the UK. */
+	country: { code: string | null };
+	results: AreaResult[];
+}
+
+/** `/areas:containsBatch`. */
+export interface PointBatch {
+	releases: ReleaseRef[];
+	points: PointEntry[];
+}
+
 /** `/postcodes:batch`, compact view. */
 export interface PostcodeBatch {
 	date: string;
