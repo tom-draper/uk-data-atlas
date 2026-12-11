@@ -90,6 +90,18 @@ function NamedMap({
 			)}
 			<p className="mt-2 text-[12.5px] text-slate-500">
 				Its local authorities today. Select one to open its page.
+				{profile.mapsSlug && (
+					<>
+						{" "}
+						<Link
+							href={`/maps/${profile.mapsSlug}`}
+							className={linkClass}
+						>
+							Every map of {profile.label}
+						</Link>
+						.
+					</>
+				)}
 			</p>
 		</>
 	);

@@ -87,9 +87,11 @@ async function loadAreaContext(profile: AreaProfile) {
 function AreaMap({
 	profile,
 	lastRelease,
+	maps,
 }: {
 	profile: AreaProfile;
 	lastRelease: string;
+	maps?: { href: string; name: string };
 }) {
 	return (
 		<>
@@ -112,6 +114,15 @@ function AreaMap({
 			<p className="mt-2 text-[12.5px] text-slate-500">
 				The {releaseLabel(lastRelease)} boundary, generalised to about
 				100 m.
+				{maps && (
+					<>
+						{" "}
+						<Link href={maps.href} className={linkClass}>
+							Every map of {maps.name}
+						</Link>
+						.
+					</>
+				)}
 			</p>
 		</>
 	);
@@ -578,7 +589,23 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 			<PlaceLayout
 				aside={<PlaceTimeline profile={profile} releases={releases} />}
 			>
-				<AreaMap profile={profile} lastRelease={lastRelease} />
+				<AreaMap
+					profile={profile}
+					lastRelease={lastRelease}
+					maps={
+						profile.mapsSlug
+							? {
+									href: `/maps/${profile.mapsSlug}`,
+									name: profile.name,
+								}
+							: councilProfile?.mapsSlug
+								? {
+										href: `/maps/${councilProfile.mapsSlug}`,
+										name: councilProfile.name,
+									}
+								: undefined
+					}
+				/>
 				<AreaFacts
 					profile={profile}
 					releases={releases}
