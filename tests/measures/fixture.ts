@@ -11,7 +11,6 @@ import {
 	ObservationCache,
 	lazySourceObservations,
 	measureSeriesSourceKey,
-	measureSeriesKey,
 	registerSeriesObservations,
 	type MeasureDimensions,
 	type MeasureSeriesIdentity,
@@ -481,7 +480,6 @@ export const createMeasureFixture = (): {
 			entry.id,
 			source.sourceGeography,
 			cache,
-			measureSeriesKey(identity),
 		);
 		bySeriesSource.set(measureSeriesSourceKey(identity, source), view);
 		return view;
