@@ -11,6 +11,8 @@ export interface ColumnChoice {
 	area: number | null;
 	parent: number | null;
 	values: number[];
+	/** A column of years, for files that span several. */
+	period: number | null;
 }
 
 const PREVIEW_ROWS = 5;
@@ -48,6 +50,7 @@ export default function ColumnsPanel({
 	const ids = {
 		area: useId(),
 		parent: useId(),
+		period: useId(),
 		release: useId(),
 		header: useId(),
 		sheet: useId(),
@@ -152,6 +155,10 @@ export default function ColumnsPanel({
 										? null
 										: choice.parent,
 								values: choice.values.filter((v) => v !== area),
+								period:
+									choice.period === area
+										? null
+										: choice.period,
 							});
 						}}
 					>
@@ -182,6 +189,42 @@ export default function ColumnsPanel({
 										: Number(event.target.value),
 							})
 						}
+					>
+						<option value="">None</option>
+						{table.headers.map((header, index) =>
+							index === choice.area ? null : (
+								<option key={index} value={index}>
+									{header}
+								</option>
+							),
+						)}
+					</select>
+				</div>
+				<div>
+					<label htmlFor={ids.period} className={labelClass}>
+						Year column{" "}
+						<span className="font-normal text-slate-500">
+							(optional, for files that span years)
+						</span>
+					</label>
+					<select
+						id={ids.period}
+						className={selectClass}
+						value={choice.period ?? ""}
+						disabled={disabled}
+						onChange={(event) => {
+							const period =
+								event.target.value === ""
+									? null
+									: Number(event.target.value);
+							onChoice({
+								...choice,
+								period,
+								values: choice.values.filter(
+									(v) => v !== period,
+								),
+							});
+						}}
 					>
 						<option value="">None</option>
 						{table.headers.map((header, index) =>
@@ -296,6 +339,11 @@ export default function ColumnsPanel({
 									{index === choice.parent && (
 										<span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
 											parent
+										</span>
+									)}
+									{index === choice.period && (
+										<span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+											year
 										</span>
 									)}
 									{choice.values.includes(index) && (

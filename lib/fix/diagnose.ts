@@ -154,6 +154,8 @@ export interface RowResult {
 	latestArea?: ValidatedArea;
 	/** The areas a retired code became, when its history was read. */
 	successors?: Successor[];
+	/** For a code the latest release no longer holds, the release it is read from. */
+	retiredFrom?: string;
 	detail?: string;
 	duplicateOf?: number;
 }
@@ -196,6 +198,8 @@ export interface DiagnoseInput {
 	/** The values sent, in order. */
 	sentValues: string[];
 	releases: BoundaryRelease[];
+	/** Each table row's year or period, when the file has a column of them. */
+	periods?: readonly string[];
 }
 
 const NATIONS: Record<string, { name: string; country: string }> = {
@@ -214,6 +218,62 @@ const count = (value: number) => value.toLocaleString("en-GB");
 export function listWords(words: string[]): string {
 	if (words.length <= 1) return words.join("");
 	return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
+
+export interface PeriodRelease {
+	period: string;
+	/** The newest release holding every retired code that year, or null if none is retired. */
+	release: string | null;
+	rows: number;
+	retired: number;
+}
+
+/**
+ * Which release each year's codes fit, when the file has a year column. A
+ * year whose codes the latest release still holds fits it; otherwise the
+ * newest release holding all its retired codes is the latest it can be on.
+ */
+export function releaseByPeriod(
+	results: RowResult[],
+	periods: readonly string[],
+): PeriodRelease[] {
+	const byPeriod = new Map<string, PeriodRelease>();
+	for (const result of results) {
+		if (result.status === "empty") continue;
+		const period = periods[result.row]?.trim();
+		if (!period) continue;
+		const entry = byPeriod.get(period) ?? {
+			period,
+			release: null,
+			rows: 0,
+			retired: 0,
+		};
+		entry.rows++;
+		if (result.retiredFrom) {
+			entry.retired++;
+			if (
+				!entry.release ||
+				compareReleasesNewestFirst(result.retiredFrom, entry.release) >
+					0
+			)
+				entry.release = result.retiredFrom;
+		}
+		byPeriod.set(period, entry);
+	}
+	return [...byPeriod.values()].sort((a, b) =>
+		a.period.localeCompare(b.period, "en", { numeric: true }),
+	);
+}
+
+/** Runs of consecutive years on the same release. */
+function periodRuns(periods: PeriodRelease[]) {
+	const runs: { from: string; to: string; release: string | null }[] = [];
+	for (const { period, release } of periods) {
+		const last = runs[runs.length - 1];
+		if (last && last.release === release) last.to = period;
+		else runs.push({ from: period, to: period, release });
+	}
+	return runs;
 }
 
 export function diagnose(input: DiagnoseInput): Diagnosis {
@@ -242,6 +302,7 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 				}));
 	values.forEach((value, index) => {
 		const inLatest = latestValues[index];
+		const current = latestIsOther ? inLatest : value;
 		results.push({
 			row: input.rowOf[value.index] ?? index,
 			value: value.value,
@@ -251,6 +312,10 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 				latestIsOther && inLatest ? inLatest.status : undefined,
 			latestArea: latestIsOther ? inLatest?.area : undefined,
 			successors: input.successors.get(value.index),
+			retiredFrom:
+				release && current?.status === "superseded"
+					? retiredFrom(value, current, release.boundaryRelease)
+					: undefined,
 			detail: value.detail,
 			duplicateOf:
 				value.duplicateOf !== undefined
@@ -343,6 +408,27 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 			tone: "info",
 			title: `History not checked for ${plural(input.successorsUnchecked, "retired code")}`,
 			detail: "Only the first retired codes are looked up, to keep the check quick.",
+			rows: [],
+		});
+	}
+
+	const runs =
+		input.periods && release
+			? periodRuns(releaseByPeriod(results, input.periods))
+			: [];
+	if (runs.length > 1 && runs.some((run) => run.release)) {
+		const parts = runs.map((run) => {
+			const when =
+				run.from === run.to ? run.from : `${run.from} to ${run.to}`;
+			return run.release
+				? `${when} has codes from ${label({ geography: release!.geography, boundaryRelease: run.release })} or earlier`
+				: `${when} has codes ${latestName ? `still in ${latestName}` : "still current"}`;
+		});
+		findings.push({
+			id: "periods",
+			tone: "warn",
+			title: "The file changes release over time",
+			detail: `${parts.join(". ")}.`,
 			rows: [],
 		});
 	}
@@ -446,12 +532,19 @@ export function diagnose(input: DiagnoseInput): Diagnosis {
 		});
 	}
 
-	const duplicates = results.filter((r) => r.duplicateOf !== undefined);
+	// In a file of several years, each area repeats once a year.
+	const duplicates = results.filter(
+		(r) =>
+			r.duplicateOf !== undefined &&
+			(!input.periods ||
+				input.periods[r.row]?.trim() ===
+					input.periods[r.duplicateOf]?.trim()),
+	);
 	if (duplicates.length > 0) {
 		findings.push({
 			id: "duplicates",
 			tone: "info",
-			title: `${plural(duplicates.length, "row")} repeat${duplicates.length === 1 ? "s" : ""} an earlier ${noun}`,
+			title: `${plural(duplicates.length, "row")} repeat${duplicates.length === 1 ? "s" : ""} an earlier ${noun}${input.periods ? " in the same year" : ""}`,
 			rows: affected(
 				duplicates,
 				(row) => `Same as row ${input.sourceLines[row.duplicateOf!]}`,
