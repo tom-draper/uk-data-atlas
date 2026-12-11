@@ -153,3 +153,42 @@ export interface BulkLookup {
 	source: { artifact: string };
 	formats: { csv?: { href: string; bytes: number } };
 }
+
+/** An area a postcode falls in, for one geography. */
+export interface PostcodeAreaResult {
+	geography: string;
+	boundaryRelease?: string;
+	/** "matched", "no-match", "outside-coverage", "geometry-unavailable", … */
+	status: string;
+	detail?: string;
+	matches: {
+		id: string;
+		code: string;
+		name: string;
+		nearBoundary: boolean;
+	}[];
+}
+
+/** One postcode of `/postcodes:batch`, compact view. */
+export interface PostcodeEntry {
+	index: number;
+	input: string;
+	status: "placed" | "not-placed" | "invalid" | "not-found" | "not-served";
+	detail?: string;
+	postcode?: {
+		postcode: string;
+		status: "live" | "terminated";
+		terminated?: string;
+		country: string;
+	};
+	point?: { lng: number; lat: number };
+	results?: PostcodeAreaResult[];
+}
+
+/** `/postcodes:batch`, compact view. */
+export interface PostcodeBatch {
+	date: string;
+	releases: ReleaseRef[];
+	postcodes: PostcodeEntry[];
+	source: { title: string; edition: string; attribution: string[] };
+}
