@@ -113,6 +113,26 @@ describe("detectColumns", () => {
 			kind: "name",
 			parent: 1,
 			values: [2],
+			postcode: null,
+		});
+	});
+
+	it("finds a postcode column and takes no other text for names", () => {
+		const table = readTable(
+			"Customer,Postcode,Spend\nAnn,SW1A 1AA,10\nBob,m11ae,12\n",
+		);
+		expect(detectColumns(table)).toMatchObject({
+			area: null,
+			postcode: 1,
+			values: [2],
+		});
+	});
+
+	it("finds a postcode column alone", () => {
+		const table = readTable("postcode\nSW1A 1AA\nCF10 1EP\n");
+		expect(detectColumns(table)).toMatchObject({
+			area: null,
+			postcode: 0,
 		});
 	});
 
