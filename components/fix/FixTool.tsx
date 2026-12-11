@@ -427,6 +427,7 @@ export default function FixTool() {
 										table={table}
 										diagnosis={diagnosis}
 										values={choice.values}
+										source={file}
 									/>
 								</OptionalPanel>
 							)}

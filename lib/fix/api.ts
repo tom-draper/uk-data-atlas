@@ -8,6 +8,7 @@ import type {
 	Crosswalk,
 	ExactValidation,
 	InferredValidation,
+	JoinedCollection,
 	PointBatch,
 	PostcodeBatch,
 	ReleaseRef,
@@ -305,4 +306,30 @@ export async function mapLimit<T, R>(
 		Array.from({ length: Math.min(limit, items.length) }, worker),
 	);
 	return results;
+}
+
+export type GeoJsonTier = "medium" | "low";
+
+/**
+ * The release's areas for the rows given, as GeoJSON, each feature carrying
+ * its row's `value`. Rows go in the body, so codes stay out of URLs.
+ */
+export function joinGeojson(
+	release: ReleaseRef,
+	rows: { code: string; value: number }[],
+	tier: GeoJsonTier,
+	signal?: AbortSignal,
+): Promise<JoinedCollection> {
+	const path = [release.geography, release.boundaryRelease]
+		.map(encodeURIComponent)
+		.join("/");
+	return fetchBody(
+		`/boundary-releases/${path}:join?${new URLSearchParams({ format: "geojson", tier })}`,
+		{
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ rows }),
+			signal,
+		},
+	) as Promise<JoinedCollection>;
 }
