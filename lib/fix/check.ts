@@ -15,6 +15,7 @@ import {
 	fromExact,
 	fromInferred,
 	retiredCodes,
+	type DiagnoseInput,
 	type Diagnosis,
 	type RetiredCode,
 } from "./diagnose";
@@ -50,6 +51,8 @@ export interface CheckResult {
 	body: ValidateBody;
 	/** The latest release's validation, kept for updating codes. */
 	latest: ExactValidation | null;
+	/** What the diagnosis was made from, to make it again with chosen areas. */
+	input: DiagnoseInput;
 }
 
 /** The area cells to send, with the rows they came from. */
@@ -187,7 +190,7 @@ export async function runCheck(
 		});
 	}
 
-	const diagnosis = diagnose({
+	const input: DiagnoseInput = {
 		column: table.headers[area],
 		kind,
 		rowOf,
@@ -200,6 +203,6 @@ export async function runCheck(
 		successors,
 		successorsUnchecked: unread.length - toCheck.length,
 		releases,
-	});
-	return { diagnosis, releases, body, latest };
+	};
+	return { diagnosis: diagnose(input), releases, body, latest, input };
 }
