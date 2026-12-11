@@ -16,7 +16,7 @@
 		"typecheck": "tsc --noEmit -p tsconfig.json"
 	},
 	"dependencies": {
-		"papaparse": "^5.7.0",
+		"papaparse": "^5.7.1",
 		"topojson-client": "^3.1.0",
 		"zod": "^4.6.7"
 	},

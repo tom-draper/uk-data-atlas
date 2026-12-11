@@ -38,7 +38,7 @@
 		"usage:report": "tsx scripts/usage-report.ts"
 	},
 	"dependencies": {
-		"@fastify/swagger": "^9.9.3",
+		"@fastify/swagger": "^9.9.5",
 		"@uk-data-atlas/areas": "workspace:*",
 		"@uk-data-atlas/artifacts": "workspace:*",
 		"@uk-data-atlas/atlas-db": "workspace:*",
@@ -58,10 +58,10 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.6",
+		"@types/node": "^26.6.11",
 		"esbuild": "^0.28.2",
 		"jsts": "2.12.1",
-		"prettier": "3.9.7",
+		"prettier": "3.10.2",
 		"typescript": "^7.0.2"
 	}
 }
