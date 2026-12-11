@@ -30,7 +30,11 @@ export class ApiError extends Error {
 	}
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** A response body as sent, for routes that answer outside the envelope. */
+async function fetchBody(
+	path: string,
+	init: RequestInit = {},
+): Promise<unknown> {
 	let response: Response;
 	try {
 		response = await fetch(`${API_BASE_URL}${path}`, init);
@@ -55,7 +59,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 				: undefined,
 		);
 	}
-	return (body as { data: T }).data;
+	return body;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+	return ((await fetchBody(path, init)) as { data: T }).data;
 }
 
 const query = (ref?: ReleaseRef) =>
