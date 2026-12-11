@@ -4202,7 +4202,48 @@ components:
               codesWithoutValue:
                 type: array
                 items: { type: string }
+              comparison:
+                type: object
+                description: >
+                  With `compareTo`, an answered measure's value set against the
+                  same measure for that place in the same period, as its value
+                  route answers it at `via`. A benchmark that route refuses is
+                  refused here with its `code` and `detail`, and the measure's
+                  own value stands.
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [answered, refused]
+                  place:
+                    type: string
+                    description: The place `compareTo` resolved to.
+                  name: { type: string }
+                  value: { type: number }
+                  period: { type: string }
+                  method:
+                    type: string
+                    description: How the value route answered for the place.
+                  via: { type: string }
+                  difference:
+                    type: number
+                    description: The area's value minus the benchmark's.
+                  ratio:
+                    oneOf:
+                      - type: number
+                      - type: "null"
+                    description: >
+                      The area's value divided by the benchmark's, null when the
+                      benchmark is zero. For a count it is the area's share of the
+                      benchmark's total when the area lies inside the place; for a
+                      rate or mean, how many times the benchmark's it is.
+                  code: { type: string }
+                  detail: { type: string }
+        compareTo:
+          type: string
+          description: The benchmark place, as given.
         note: { type: string }
+        comparisonNote: { type: string }
         postcodeNote: { type: string }
         postcodeSource:
           type: object

@@ -110,6 +110,69 @@ test("names an unknown measure without failing the others", () => {
 	assert.equal(population?.value, 100);
 });
 
+type Comparison = {
+	status: string;
+	place?: string;
+	value?: number;
+	period?: string;
+	via?: string;
+	difference?: number;
+	ratio?: number | null;
+	code?: string;
+};
+
+test("sets each measure against the same measure for a benchmark place", () => {
+	const response = profile("geography=ward&codeYear=2023&period=2022", {
+		codes: ["E05000001", "W05000001"],
+		measures: ["population", "house-price-median"],
+		compareTo: "E05000001",
+	});
+	assert.equal(response.status, 200);
+	const data = dataOf(response) as Profile & { compareTo?: string };
+	assert.equal(data.compareTo, "E05000001");
+	const [population, median] = data.results as Array<
+		Result & { comparison?: Comparison }
+	>;
+	assert.equal(population?.value, 300);
+	const comparison = population?.comparison;
+	assert.equal(comparison?.status, "answered");
+	assert.equal(comparison?.place, "ward/E05000001");
+	assert.equal(comparison?.value, 100);
+	assert.equal(comparison?.period, "2022");
+	assert.equal(comparison?.difference, 200);
+	assert.equal(comparison?.ratio, 3);
+	assert.ok(comparison?.via?.startsWith("/v1/data/population"));
+	// A refused measure has nothing to compare.
+	assert.equal(median?.comparison, undefined);
+});
+
+test("refuses a benchmark it cannot read without failing the measure", () => {
+	const response = profile("geography=ward&codeYear=2023&period=2022", {
+		codes: ["E05000001"],
+		measures: ["population"],
+		compareTo: "Nowhere At All",
+	});
+	assert.equal(response.status, 200);
+	const [population] = dataOf(response).results as Array<
+		Result & { comparison?: Comparison }
+	>;
+	assert.equal(population?.status, "answered");
+	assert.equal(population?.comparison?.status, "refused");
+	assert.equal(population?.comparison?.code, "unknown_place");
+});
+
+test("reads compareTo as one place", () => {
+	for (const compareTo of [42, "", " "])
+		assert.equal(
+			profile("geography=ward&codeYear=2023", {
+				codes: ["E05000001"],
+				measures: ["population"],
+				compareTo,
+			}).status,
+			400,
+		);
+});
+
 test("checks the request before profiling anything", () => {
 	assert.equal(
 		profile("codeYear=2023", {
@@ -275,6 +338,7 @@ test("rebuilds a rate as a mean weighted by its published weight", () => {
 			text: JSON.stringify({
 				codes: ["E05000001", "E05000002"],
 				measures: [shareId],
+				compareTo: "E05000001",
 			}),
 		},
 	);
@@ -285,6 +349,21 @@ test("rebuilds a rate as a mean weighted by its published weight", () => {
 	assert.equal(result?.value, 69);
 	assert.equal(result?.operation, "weighted-mean");
 	assert.equal((result as { weight?: { total: number } }).weight?.total, 500);
+	// The mean set against the one ward's own share, in percentage points.
+	assert.deepEqual(
+		(result as { comparison?: Record<string, unknown> }).comparison,
+		{
+			status: "answered",
+			place: "ward/E05000001",
+			name: (result as { comparison?: { name: string } }).comparison?.name,
+			value: 25,
+			period: "2024",
+			method: "source-exact",
+			via: (result as { comparison?: { via: string } }).comparison?.via,
+			difference: 44,
+			ratio: 69 / 25,
+		},
+	);
 });
 
 // Two wards a kilometre or so across, west and east of a point in London, so
