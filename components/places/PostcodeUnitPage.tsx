@@ -8,6 +8,7 @@ import {
 	districtHref,
 	NearbyLinks,
 } from "@/components/places/PostcodePlacePage";
+import { AreaFigures } from "@/components/places/AreaPlacePage";
 import {
 	ApiRequests,
 	Facts,
@@ -19,6 +20,7 @@ import {
 	Section,
 } from "@/components/places/PlaceUi";
 import { NATIONS, placeTrail, regionIn } from "@/components/places/trail";
+import { placeHeadlines } from "@/lib/places/headlines";
 import { areaHref, dateLabel, geographyNoun } from "@/lib/places/labels";
 import { loadAreaProfiles, loadPlaceIndex } from "@/lib/places/load";
 import { postcodeHref, type PostcodeUnit } from "@/lib/places/postcodeUnit";
@@ -112,9 +114,16 @@ export async function PostcodeUnitPage({
 	const council = named("localAuthority");
 	const ward = named("ward");
 	const constituency = named("constituency");
-	const profiles = await loadAreaProfiles(
-		[council?.code, ward?.code].filter((code) => code !== undefined),
-	);
+	const [profiles, wardHeadlines, councilHeadlines] = await Promise.all([
+		loadAreaProfiles(
+			[council?.code, ward?.code].filter((code) => code !== undefined),
+		),
+		ward ? placeHeadlines(ward.code, "ward") : [],
+		council ? placeHeadlines(council.code, "localAuthority") : [],
+	]);
+	const councilMaps = council
+		? profiles.get(council.code)?.mapsSlug
+		: undefined;
 	const region = council
 		? regionIn(profiles.get(council.code)?.namedPlaces)
 		: undefined;
@@ -344,7 +353,36 @@ export async function PostcodeUnitPage({
 								: []),
 						]}
 					/>
+					{council && councilMaps && (
+						<p className="mt-4">
+							<Link
+								href={`/maps/${councilMaps}`}
+								className={linkClass}
+							>
+								Every map of {council.name}
+							</Link>
+							.
+						</p>
+					)}
 				</Section>
+				{ward && wardHeadlines.length > 0 && (
+					<AreaFigures
+						id="ward-figures"
+						title={`${ward.name} in figures`}
+						name={ward.name}
+						geography="ward"
+						headlines={wardHeadlines}
+					/>
+				)}
+				{council && councilHeadlines.length > 0 && (
+					<AreaFigures
+						id="council-figures"
+						title={`${council.name} in figures`}
+						name={council.name}
+						geography="localAuthority"
+						headlines={councilHeadlines}
+					/>
+				)}
 				{neighbourhood && (
 					<Section id="deprivation" title="Deprivation">
 						<p>
