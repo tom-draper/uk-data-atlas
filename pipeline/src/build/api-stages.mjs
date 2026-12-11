@@ -1,6 +1,7 @@
 import { sourcesMatchRelease } from "../../../scripts/data-release.mjs";
 import { stage, checkStage } from "./stage.mjs";
 import {
+	ceremonialCountyInputs,
 	countyShapeInputs,
 	datasetInputs,
 	crosswalkInputs,
@@ -57,6 +58,24 @@ export const apiStages = [
 		cacheable: false,
 		isCurrent: () => sourcesMatchRelease(),
 	}),
+	// A source release built from other source releases. The registry stages
+	// and everything after them read it, so it writes before they start.
+	stage(
+		"ceremonial-counties",
+		["sources"],
+		["pipeline/src/sources/build-ceremonial-counties.ts"],
+		{
+			exclusive: true,
+			rawInputs: ceremonialCountyInputs,
+			requiredOutputs: [
+				"data/source/boundaries/ceremonial-county/2025-12-ew-bgc/CCTY_DEC_2025_EW_BGC.geojson",
+				"data/source/boundaries/ceremonial-county/2025-12-ew-bgc/meta.json",
+				"data/source/core/lookups/local-authority-to-ceremonial-county/2025-12-ew/LAD25_CCTY25_EW_LU.geojson",
+				"data/source/core/lookups/local-authority-to-ceremonial-county/2025-12-ew/meta.json",
+				"lib/data/boundaries/localAuthorityCeremonialCounty.json",
+			],
+		},
+	),
 	stage("operations", [], ["pipeline/src/stages/build-operations.ts"], {
 		rawInputs: [],
 		writes: [`${artifacts}/operations.json`],
@@ -68,7 +87,7 @@ export const apiStages = [
 	}),
 	stage(
 		"catalogue-registry",
-		["sources"],
+		["ceremonial-counties"],
 		["pipeline/src/stages/build-catalogue-registry.ts"],
 		{
 			// Writes files other stages import, so nothing runs beside it.
@@ -183,7 +202,7 @@ export const apiStages = [
 	),
 	stage(
 		"boundary-registry",
-		["sources"],
+		["ceremonial-counties"],
 		["pipeline/src/stages/build-boundary-registry.ts"],
 		{
 			rawInputs: (root) => [
@@ -195,7 +214,7 @@ export const apiStages = [
 	),
 	stage(
 		"derived-boundaries",
-		["sources"],
+		["ceremonial-counties"],
 		["pipeline/src/stages/build-derived-boundaries.ts"],
 		{
 			rawInputs: derivedBoundaryInputs,

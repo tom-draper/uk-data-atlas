@@ -26,7 +26,12 @@ test("only the stages that rewrite sources or checked-in code run alone", () => 
 		stages
 			.filter((stage) => !stageScope(stage) || stage.exclusive)
 			.map(({ name }) => name),
-		["sources", "catalogue-registry", "website-registry"],
+		[
+			"sources",
+			"ceremonial-counties",
+			"catalogue-registry",
+			"website-registry",
+		],
 	);
 });
 

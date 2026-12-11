@@ -267,6 +267,18 @@ const boundaryOffsetInputs = (root) => {
 	}
 };
 
+export const ceremonialCountyInputs = [
+	sourceDir(
+		"ceremonial-counties",
+		"source/Boundary-line-ceremonial-counties_region.shp",
+	),
+	sourceDir(
+		"ceremonial-counties",
+		"source/Boundary-line-ceremonial-counties_region.dbf",
+	),
+	"boundaries/local-authority/2025-12-uk-bgc",
+];
+
 export const countyShapeInputs = [
 	sourceDir(
 		"ceremonial-counties",

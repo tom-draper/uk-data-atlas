@@ -145,6 +145,7 @@ const expectedStages = async (names: string[]) => {
 
 const apiOrder = [
 	"sources",
+	"ceremonial-counties",
 	"operations",
 	"catalogue-registry",
 	"datasets",
@@ -442,6 +443,7 @@ test("--only builds a stage and its prerequisites without unrelated or downstrea
 	const build = fixture(context);
 	assert.deepEqual(stages(build.run(["--only", "boundary-tiles"])), [
 		...(await expectedStages(["sources"])),
+		"ceremonial-counties",
 		"boundary-registry",
 		"derived-boundaries",
 		"area-inventory",
@@ -453,6 +455,7 @@ test("--only builds a stage and its prerequisites without unrelated or downstrea
 	]);
 	assert.deepEqual(build.commands(), [
 		...((await sourcesMatchRelease()) ? [] : [["data:download"]]),
+		["pipeline/src/sources/build-ceremonial-counties.ts"],
 		["pipeline/src/stages/build-boundary-registry.ts"],
 		["pipeline/src/stages/build-derived-boundaries.ts"],
 		["pipeline/src/stages/build-area-inventory.ts"],
