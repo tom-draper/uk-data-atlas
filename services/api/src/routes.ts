@@ -87,6 +87,21 @@ const buildRequest = (
 		dispatch: (nextUrl) => {
 			const target = new URL(nextUrl, "http://localhost");
 			const targetSegments = target.pathname.split("/").filter(Boolean);
+			// A value is read as its own route reads it, measure alias and
+			// dimension filters resolved to the series they name.
+			if (
+				targetSegments.length === 4 &&
+				targetSegments[0] === "v1" &&
+				targetSegments[1] === "data" &&
+				targetSegments[3] === "value"
+			)
+				return routeResolved(
+					"GET",
+					nextUrl,
+					context,
+					undefined,
+					bindings.dataValue,
+				);
 			if (
 				series &&
 				segments[0] === "v1" &&
