@@ -8,7 +8,9 @@ import {
 	type AtlasLocation,
 	type AtlasMap,
 	atlasLocationsFor,
+	findAtlasLocation,
 } from "@/lib/atlas/pages";
+import { JsonLd, mapsIndexJsonLd } from "@/lib/atlas/structuredData";
 import { atlasMapSections } from "@/lib/atlas/mapSections";
 import type { DatasetCountry } from "@uk-data-atlas/datasets";
 import { pageMetadata } from "@/lib/site";
@@ -57,6 +59,14 @@ function widestLocation(map: AtlasMap): AtlasLocation {
 export default function MapsIndexPage() {
 	return (
 		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
+			<JsonLd
+				data={mapsIndexJsonLd(
+					WIDEST_FIRST.map((slug) => findAtlasLocation(slug)).filter(
+						(location) => location !== undefined,
+					),
+					"Maps of the UK",
+				)}
+			/>
 			<Navigation />
 			<main className="mx-auto max-w-[1480px] px-3 sm:px-4">
 				<Sheet>

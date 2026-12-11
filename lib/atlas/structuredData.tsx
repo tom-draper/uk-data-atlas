@@ -111,6 +111,36 @@ export function atlasMapJsonLd(location: AtlasLocation, map: AtlasMap) {
 	};
 }
 
+/** The maps index: the places whose maps it lists, widest first. */
+export function mapsIndexJsonLd(
+	locations: readonly AtlasLocation[],
+	name: string,
+) {
+	return {
+		"@context": "https://schema.org",
+		"@graph": [
+			{
+				"@type": "CollectionPage",
+				"@id": `${SITE_URL}/maps`,
+				url: `${SITE_URL}/maps`,
+				name,
+				isPartOf: { "@id": WEBSITE["@id"] },
+				breadcrumb: breadcrumbList([{ name: "Maps", path: "/maps" }]),
+				mainEntity: {
+					"@type": "ItemList",
+					itemListElement: locations.map((location, index) => ({
+						"@type": "ListItem",
+						position: index + 1,
+						name: `Maps of ${location.name}`,
+						url: `${SITE_URL}/maps/${location.slug}`,
+					})),
+				},
+			},
+			WEBSITE,
+		],
+	};
+}
+
 /** A browse page listing every map of one place. */
 export function locationMapsJsonLd(
 	location: AtlasLocation,
