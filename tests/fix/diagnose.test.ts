@@ -208,7 +208,7 @@ describe("releaseByPeriod", () => {
 			(entry) => entry.id === "periods",
 		);
 		expect(finding?.detail).toBe(
-			"2024 has codes from Wards, December 2024 or earlier. 2026 has codes still in Wards, May 2026.",
+			"2024 has codes from Wards, December 2024 or earlier. 2026 has codes still in Wards, May 2026. Line up the years, below, to put every year on the latest release.",
 		);
 	});
 

@@ -36,6 +36,7 @@ import MapPanel from "./MapPanel";
 import NamePicker from "./NamePicker";
 import PostcodePanel from "./PostcodePanel";
 import ResultSummary from "./ResultSummary";
+import SeriesPanel from "./SeriesPanel";
 import UpdatePanel from "./UpdatePanel";
 import { Button, DownloadButtons, OptionalPanel, StepHeading } from "./ui";
 
@@ -444,6 +445,24 @@ export default function FixTool() {
 									/>
 								</OptionalPanel>
 							)}
+
+							{diagnosis.latest &&
+								diagnosis.matched > 0 &&
+								choice.period !== null &&
+								choice.values.length > 0 && (
+									<OptionalPanel
+										id="fix-series"
+										label="Line up the years"
+									>
+										<SeriesPanel
+											table={table}
+											diagnosis={diagnosis}
+											period={choice.period}
+											values={choice.values}
+											source={file}
+										/>
+									</OptionalPanel>
+								)}
 
 							{diagnosis.release && diagnosis.matched > 0 && (
 								<OptionalPanel
