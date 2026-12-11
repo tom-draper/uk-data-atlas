@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/docs/Page";
 import { areaParents, mapLimit } from "@/lib/fix/api";
 import {
@@ -9,7 +9,7 @@ import {
 	type Choices,
 } from "@/lib/fix/choices";
 import type { ReleaseRef } from "@/lib/fix/types";
-import { Button, labelClass, selectClass } from "./ui";
+import { Button, Choice } from "./ui";
 
 const PAGE = 20;
 const PARENT_CONCURRENCY = 4;
@@ -17,9 +17,10 @@ const PARENT_CONCURRENCY = 4;
 const count = (value: number) => value.toLocaleString("en-GB");
 
 /**
- * One choice per name that means more than one area. The areas holding each
- * candidate are read as the names come into view, so same-named areas can be
- * told apart.
+ * One choice per name that means more than one area. The areas holding a
+ * name's candidates are read when it is opened, one request each, so
+ * same-named areas can be told apart without spending a request on every
+ * candidate up front.
  */
 export default function NamePicker({
 	names,
@@ -33,39 +34,41 @@ export default function NamePicker({
 	onChange: (choices: Choices) => void;
 }) {
 	const [shown, setShown] = useState(PAGE);
-	// Undefined while loading, null when the area has no parent to show.
+	// A code maps to null when no area holds it or its parents failed to load.
 	const [parents, setParents] = useState<ReadonlyMap<string, string | null>>(
 		new Map(),
 	);
-
-	const visible = names.slice(0, shown);
-	const wanted = useMemo(() => {
-		const codes = new Set<string>();
-		for (const name of names.slice(0, shown))
-			for (const candidate of name.candidates) codes.add(candidate.code);
-		return [...codes];
-	}, [names, shown]);
+	const requested = useRef(new Set<string>());
+	const controller = useRef<AbortController | null>(null);
 
 	useEffect(() => {
-		const missing = wanted.filter((code) => !parents.has(code));
-		if (missing.length === 0) return;
-		const controller = new AbortController();
+		requested.current = new Set();
+		setParents(new Map());
+		const active = new AbortController();
+		controller.current = active;
+		return () => active.abort();
+	}, [release]);
+
+	/** Reads the areas holding a name's candidates, once each. */
+	function loadParents(name: AmbiguousName) {
+		const signal = controller.current?.signal;
+		const missing = name.candidates
+			.map((candidate) => candidate.code)
+			.filter((code) => !requested.current.has(code));
+		if (!signal || missing.length === 0) return;
+		for (const code of missing) requested.current.add(code);
 		void mapLimit(missing, PARENT_CONCURRENCY, async (code) => {
 			let label: string | null = null;
 			try {
 				label =
-					parentLabel(
-						await areaParents(release, code, controller.signal),
-					) ?? null;
+					parentLabel(await areaParents(release, code, signal)) ??
+					null;
 			} catch (error) {
 				if ((error as Error).name === "AbortError") return;
 			}
 			setParents((current) => new Map(current).set(code, label));
 		}).catch(() => {});
-		return () => controller.abort();
-		// `parents` is read only to skip codes already loaded.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [wanted, release]);
+	}
 
 	const chosen = names.filter((name) => choices.has(name.key)).length;
 
@@ -85,48 +88,94 @@ export default function NamePicker({
 				{names.length === 1
 					? "One name in your column matches"
 					: `${count(names.length)} names in your column match`}{" "}
-				several areas. Choose the one you mean, and every row with that
-				name uses it. A parent column, such as local authority, can
-				settle them too.
+				several areas. Open a name to see where each area is, then
+				choose the one you mean. Every row with that name uses it. A
+				parent column, such as local authority, can settle them too.
 			</p>
-			<ul className="mt-4 space-y-3">
-				{visible.map((name) => {
-					const id = `fix-name-${name.key.replace(/[^a-z0-9]+/gi, "-")}`;
+			<ul className="mt-4 divide-y divide-slate-900/[0.06] border-y border-slate-900/[0.06]">
+				{names.slice(0, shown).map((name, index) => {
+					const code = choices.get(name.key) ?? "";
+					const picked = name.candidates.find(
+						(candidate) => candidate.code === code,
+					);
+					const pickedParent = picked && parents.get(picked.code);
 					return (
 						<li key={name.key}>
-							<label htmlFor={id} className={labelClass}>
-								<span className="font-mono text-slate-900">
-									{name.value}
-								</span>
-								{name.parent && ` in ${name.parent}`}
-								<span className="font-normal text-slate-500">
-									{" "}
-									· {count(name.rows)}{" "}
-									{name.rows === 1 ? "row" : "rows"},{" "}
-									{name.candidates.length} areas
-								</span>
-							</label>
-							<select
-								id={id}
-								className={selectClass}
-								value={choices.get(name.key) ?? ""}
-								onChange={(event) =>
-									choose(name.key, event.target.value)
-								}
+							<details
+								onToggle={(event) => {
+									if (event.currentTarget.open)
+										loadParents(name);
+								}}
 							>
-								<option value="">Not chosen</option>
-								{name.candidates.map((candidate) => {
-									const parent = parents.get(candidate.code);
-									return (
-										<option
-											key={candidate.code}
-											value={candidate.code}
-										>
-											{`${candidate.name}${parent ? `, in ${parent}` : ""} (${candidate.code})`}
-										</option>
-									);
-								})}
-							</select>
+								<summary className="flex cursor-pointer flex-wrap items-baseline gap-x-2 py-2.5 text-[14px] text-slate-700 hover:text-slate-900">
+									<span className="font-mono text-slate-900">
+										{name.value}
+									</span>
+									{name.parent && (
+										<span>in {name.parent}</span>
+									)}
+									<span className="text-[13px] text-slate-500">
+										{count(name.rows)}{" "}
+										{name.rows === 1 ? "row" : "rows"},{" "}
+										{name.candidates.length} areas
+									</span>
+									<span
+										className={
+											picked
+												? "ml-auto text-[13px] font-medium text-emerald-800"
+												: "ml-auto text-[13px] text-slate-500"
+										}
+									>
+										{picked
+											? `${picked.code}${pickedParent ? `, ${pickedParent}` : ""}`
+											: "Not chosen"}
+									</span>
+								</summary>
+								<fieldset className="space-y-1.5 pb-3 pl-1">
+									<legend className="sr-only">
+										The area &ldquo;{name.value}&rdquo;
+										means
+									</legend>
+									<Choice
+										name={`fix-name-${index}`}
+										value=""
+										checked={!picked}
+										onChange={(value) =>
+											choose(name.key, value)
+										}
+									>
+										Not chosen
+									</Choice>
+									{name.candidates.map((candidate) => {
+										const parent = parents.get(
+											candidate.code,
+										);
+										return (
+											<Choice
+												key={candidate.code}
+												name={`fix-name-${index}`}
+												value={candidate.code}
+												checked={
+													code === candidate.code
+												}
+												onChange={(value) =>
+													choose(name.key, value)
+												}
+											>
+												{candidate.name}
+												{parent
+													? `, in ${parent}`
+													: parent === undefined
+														? "…"
+														: ""}{" "}
+												<span className="font-mono text-[13px] text-slate-500">
+													{candidate.code}
+												</span>
+											</Choice>
+										);
+									})}
+								</fieldset>
+							</details>
 						</li>
 					);
 				})}
