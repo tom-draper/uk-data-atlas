@@ -67,6 +67,25 @@ export function withHeader(upload: Upload, headerRow: number | null): Upload {
 		: withSheet(upload, upload.sheet, headerRow);
 }
 
+/**
+ * The same upload with columns added to its table. The sheet and header are
+ * fixed from here, since reading them again would lose the new columns.
+ */
+export function withColumns(
+	upload: Upload,
+	headers: string[],
+	rows: string[][],
+): Upload {
+	const sheet = upload.sheets[upload.sheet];
+	return {
+		name: upload.name,
+		format: upload.format,
+		sheets: sheet ? [sheet] : [],
+		sheet: 0,
+		table: { ...upload.table, headers, rows, headerOptions: [] },
+	};
+}
+
 function workbookUpload(name: string, workbook: Workbook): Upload {
 	const upload: Upload = {
 		name,

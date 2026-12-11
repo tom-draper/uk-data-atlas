@@ -19,11 +19,17 @@ import {
 import type { FileFormat } from "@/lib/fix/spreadsheet";
 import { ROW_LIMIT } from "@/lib/fix/table";
 import type { BoundaryRelease, ReleaseRef } from "@/lib/fix/types";
-import { withHeader, withSheet, type Upload } from "@/lib/fix/upload";
+import {
+	withColumns,
+	withHeader,
+	withSheet,
+	type Upload,
+} from "@/lib/fix/upload";
 import ColumnsPanel, { type ColumnChoice } from "./ColumnsPanel";
 import ConvertPanel from "./ConvertPanel";
 import InputPanel from "./InputPanel";
 import MapPanel from "./MapPanel";
+import PostcodePanel from "./PostcodePanel";
 import ResultSummary from "./ResultSummary";
 import UpdatePanel from "./UpdatePanel";
 import { Button, DownloadButtons, OptionalPanel, StepHeading } from "./ui";
@@ -42,6 +48,7 @@ export default function FixTool() {
 	const [error, setError] = useState<string | null>(null);
 	const [inputError, setInputError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [postcode, setPostcode] = useState<number | null>(null);
 	const columns = useRef<HTMLElement>(null);
 	const resultHeading = useRef<HTMLHeadingElement>(null);
 	const activeCheck = useRef<AbortController | null>(null);
@@ -77,12 +84,17 @@ export default function FixTool() {
 		setBusy(false);
 	}
 
-	function selectSource(upload: Upload) {
+	function selectSource(upload: Upload, chosenArea?: number) {
 		resetResult();
 		setRelease(null);
-		const { area, parent, values } = detectColumns(upload.table);
+		const detected = detectColumns(upload.table);
 		setSource(upload);
-		setChoice({ area, parent, values });
+		setChoice({
+			area: chosenArea ?? detected.area,
+			parent: chosenArea === undefined ? detected.parent : null,
+			values: detected.values,
+		});
+		setPostcode(detected.postcode);
 	}
 
 	function load(upload: Upload) {
@@ -231,6 +243,31 @@ export default function FixTool() {
 								selectSource(withHeader(source, headerRow))
 							}
 						/>
+						{postcode !== null && (
+							<div className="mt-6">
+								<h3 className="mb-2 text-[15px] font-semibold text-slate-900">
+									Find areas for postcodes
+								</h3>
+								<PostcodePanel
+									key={`${source.name}/${source.sheet}/${table.headerRow}/${table.headers.length}`}
+									table={table}
+									initialColumn={postcode}
+									source={file!}
+									disabled={busy}
+									onUse={(headers, rows, added) => {
+										selectSource(
+											withColumns(source, headers, rows),
+											added,
+										);
+										requestAnimationFrame(() =>
+											columns.current?.scrollIntoView({
+												block: "start",
+											}),
+										);
+									}}
+								/>
+							</div>
+						)}
 						{table.droppedRows > 0 && (
 							<p className="mt-3 text-[14px] text-slate-600">
 								Only the first{" "}
@@ -273,7 +310,9 @@ export default function FixTool() {
 							) : (
 								area === null && (
 									<p className="text-[14px] text-slate-600">
-										Choose the area column to check.
+										{postcode !== null
+											? "Find the areas for your postcodes first, or choose an area column."
+											: "Choose the area column to check."}
 									</p>
 								)
 							)}
