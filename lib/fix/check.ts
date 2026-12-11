@@ -40,6 +40,8 @@ export interface CheckRequest {
 	area: number;
 	kind: "code" | "name";
 	parent: number | null;
+	/** A column of years, for files that span several. */
+	period?: number | null;
 	/** A release the user chose, or null to let the API infer one. */
 	release: ReleaseRef | null;
 }
@@ -203,6 +205,10 @@ export async function runCheck(
 		successors,
 		successorsUnchecked: unread.length - toCheck.length,
 		releases,
+		periods:
+			request.period != null
+				? table.rows.map((row) => row[request.period!] ?? "")
+				: undefined,
 	};
 	return { diagnosis: diagnose(input), releases, body, latest, input };
 }

@@ -3,6 +3,7 @@ import {
 	diagnose,
 	fromExact,
 	fromInferred,
+	releaseByPeriod,
 	retiredCodes,
 } from "@/lib/fix/diagnose";
 import { latestRelease, releaseLabel } from "@/lib/fix/releases";
@@ -179,5 +180,49 @@ describe("diagnose", () => {
 		expect(diagnosis.findings.map((f) => f.title)).toEqual([
 			"2 codes not recognised",
 		]);
+	});
+});
+
+describe("releaseByPeriod", () => {
+	/** The sample with its retired codes in 2024 and the rest in 2026. */
+	function byYear() {
+		const input = sampleInput();
+		const { results } = diagnose(input);
+		const periods: string[] = [];
+		for (const result of results)
+			periods[result.row] = result.retiredFrom ? "2024" : "2026";
+		return { ...input, periods };
+	}
+
+	it("finds the latest release each year's codes can be on", () => {
+		const input = byYear();
+		const { results } = diagnose(input);
+		expect(releaseByPeriod(results, input.periods)).toEqual([
+			{ period: "2024", release: "2024-12-uk-bgc", rows: 5, retired: 5 },
+			{ period: "2026", release: null, rows: 22, retired: 0 },
+		]);
+	});
+
+	it("says when the file changes release over time", () => {
+		const finding = diagnose(byYear()).findings.find(
+			(entry) => entry.id === "periods",
+		);
+		expect(finding?.detail).toBe(
+			"2024 has codes from Wards, December 2024 or earlier. 2026 has codes still in Wards, May 2026.",
+		);
+	});
+
+	it("does not count an area once a year as a repeat", () => {
+		const input = byYear();
+		input.primary.values = [
+			...input.primary.values,
+			{ ...input.primary.values[0], index: 99, duplicateOf: 0 },
+		];
+		input.rowOf = [...input.rowOf];
+		input.rowOf[99] = 40;
+		input.periods[40] =
+			input.periods[input.rowOf[0]] === "2024" ? "2026" : "2024";
+		const titles = diagnose(input).findings.map((entry) => entry.id);
+		expect(titles).not.toContain("duplicates");
 	});
 });

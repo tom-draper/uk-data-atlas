@@ -45,6 +45,7 @@ export default function FixTool() {
 		area: null,
 		parent: null,
 		values: [],
+		period: null,
 	});
 	const [release, setRelease] = useState<ReleaseRef | null>(null);
 	const [releases, setReleases] = useState<BoundaryRelease[]>([]);
@@ -104,6 +105,7 @@ export default function FixTool() {
 			area: chosenArea ?? detected.area,
 			parent: chosenArea === undefined ? detected.parent : null,
 			values: detected.values,
+			period: detected.period,
 		});
 		setPostcode(detected.postcode);
 		setCoordinates(detected.coordinates);
@@ -139,6 +141,7 @@ export default function FixTool() {
 					area,
 					kind: columnKind(source.table, area),
 					parent: choice.parent,
+					period: choice.period,
 					release,
 				},
 				controller.signal,
@@ -259,7 +262,8 @@ export default function FixTool() {
 							onChoice={(next) => {
 								if (
 									next.area !== area ||
-									next.parent !== choice.parent
+									next.parent !== choice.parent ||
+									next.period !== choice.period
 								)
 									resetResult();
 								setChoice(next);
