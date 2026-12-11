@@ -7,6 +7,7 @@ import type {
 	Crosswalk,
 	ExactValidation,
 	InferredValidation,
+	PostcodeBatch,
 	ReleaseRef,
 } from "./types";
 
@@ -20,6 +21,8 @@ export class ApiError extends Error {
 	constructor(
 		message: string,
 		readonly status: number,
+		/** Seconds to wait before trying again, when the API says. */
+		readonly retryAfter?: number,
 	) {
 		super(message);
 	}
@@ -39,11 +42,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 	const body = await response.json().catch(() => null);
 	if (!response.ok) {
 		const problem = body as { title?: string; detail?: string } | null;
+		const retryAfter = Number(response.headers.get("retry-after"));
 		throw new ApiError(
 			problem?.detail ??
 				problem?.title ??
 				`The API answered ${response.status}.`,
 			response.status,
+			Number.isFinite(retryAfter) && retryAfter > 0
+				? retryAfter
+				: undefined,
 		);
 	}
 	return (body as { data: T }).data;
@@ -80,6 +87,30 @@ export function validateAgainst(
 		method: "POST",
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify(body),
+		signal,
+	});
+}
+
+/** Most postcodes one batch request takes. */
+export const POSTCODE_BATCH = 100;
+
+/**
+ * Up to 100 postcodes, each with the areas it falls in. Postcodes go in the
+ * body, as codes do, so they stay out of URLs.
+ */
+export function postcodeBatch(
+	postcodes: string[],
+	geographies: string[],
+	signal?: AbortSignal,
+): Promise<PostcodeBatch> {
+	const params = new URLSearchParams({
+		view: "compact",
+		geography: geographies.join(","),
+	});
+	return request(`/postcodes:batch?${params}`, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ postcodes }),
 		signal,
 	});
 }
