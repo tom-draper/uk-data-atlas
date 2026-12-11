@@ -11,7 +11,10 @@ import {
 	loadPlaceIndex,
 	placeEntry,
 } from "@/lib/places/load";
-import { isAreaCode } from "@uk-data-atlas/catalogue/place-profile";
+import {
+	isAreaCode,
+	type AreaProfile,
+} from "@uk-data-atlas/catalogue/place-profile";
 import { areaSummary } from "@/lib/places/summary";
 import { decodeParam } from "@/lib/utils/routeParams";
 import { pageMetadata, titleCase } from "@/lib/site";
@@ -56,6 +59,12 @@ async function resolvePlace(params: Params) {
 	return profile;
 }
 
+/** What a search for the place is after, and its page has. */
+function titleTopics(profile: AreaProfile) {
+	if (!profile.current) return "Boundary History";
+	return profile.population ? "Population and Map" : "Map and Boundary";
+}
+
 export async function generateMetadata({
 	params,
 }: {
@@ -74,7 +83,7 @@ export async function generateMetadata({
 			? (await placeTrends(profile.code)).slice(0, 1).map(trendSentence)
 			: [];
 	return pageMetadata({
-		subject: `${profile.name} (${profile.code}), ${titleCase(areaKindName(profile))}`,
+		subject: `${profile.name} (${profile.code}), ${titleCase(areaKindName(profile))}: ${titleTopics(profile)}`,
 		description: `${[...figures, await areaSummary(profile)].join(" ")} Its boundary history, the areas it sits within and borders, and the datasets published for it.`,
 		path: `/places/${profile.code}`,
 	});
