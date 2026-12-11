@@ -1,4 +1,5 @@
 import { guessParentColumn } from "@/lib/data/custom/columns";
+import { postcodeKey } from "./postcodes";
 import type { Table } from "./table";
 
 /**
@@ -26,6 +27,7 @@ export interface ColumnProfile {
 	codeShare: number;
 	numberShare: number;
 	textShare: number;
+	postcodeShare: number;
 }
 
 export interface Detection {
@@ -36,6 +38,8 @@ export interface Detection {
 	parent: number | null;
 	/** Numeric columns, in table order. */
 	values: number[];
+	/** A column of unit postcodes, whose areas can be looked up. */
+	postcode: number | null;
 }
 
 /** Reads "1,234", "12.5" or "-3" as numbers; anything else is not one. */
@@ -52,13 +56,17 @@ export function profileColumns(table: Table): ColumnProfile[] {
 		let codes = 0;
 		let numbers = 0;
 		let text = 0;
+		let postcodes = 0;
 		for (const row of table.rows) {
 			const value = row[index]?.trim() ?? "";
 			if (!value) continue;
 			filled++;
 			if (CODE_LIKE.test(value)) codes++;
 			else if (parseNumber(value) !== null) numbers++;
-			else if (/[A-Za-z]/.test(value)) text++;
+			else if (/[A-Za-z]/.test(value)) {
+				text++;
+				if (postcodeKey(value)) postcodes++;
+			}
 		}
 		const share = (count: number) => (filled ? count / filled : 0);
 		return {
@@ -68,6 +76,7 @@ export function profileColumns(table: Table): ColumnProfile[] {
 			codeShare: share(codes),
 			numberShare: share(numbers),
 			textShare: share(text),
+			postcodeShare: share(postcodes),
 		};
 	});
 }
@@ -84,12 +93,20 @@ export function detectColumns(table: Table): Detection {
 					Number(NAME_HEADER.test(a.header)),
 		)[0];
 
+	const postcodeColumn = profiles
+		.filter((column) => column.postcodeShare >= CODE_SHARE)
+		.sort((a, b) => b.postcodeShare - a.postcodeShare)[0];
+
 	const textColumns = profiles.filter(
-		(column) => column.textShare >= 0.8 && column.filled > 0,
+		(column) =>
+			column.textShare >= 0.8 &&
+			column.filled > 0 &&
+			column.index !== postcodeColumn?.index,
 	);
 	const nameColumn =
 		textColumns.find((column) => NAME_HEADER.test(column.header)) ??
-		textColumns[0];
+		// Beside postcodes, other text is more likely people or notes.
+		(postcodeColumn ? undefined : textColumns[0]);
 
 	const area = codeColumn ?? nameColumn ?? null;
 	const kind = codeColumn ? "code" : nameColumn ? "name" : null;
@@ -115,6 +132,7 @@ export function detectColumns(table: Table): Detection {
 		kind,
 		parent: parent >= 0 ? parent : null,
 		values,
+		postcode: postcodeColumn?.index ?? null,
 	};
 }
 
