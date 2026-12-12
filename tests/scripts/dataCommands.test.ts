@@ -91,6 +91,7 @@ test("dev startup skips compilation when website data verifies", () => {
 	expect(commands).toEqual([
 		["exec", "tsx", "scripts/verify/data.mts"],
 		["exec", "tsx", "scripts/build-seo-data.mts"],
+		["exec", "tsx", "scripts/build-conversion-manifests.mts"],
 	]);
 });
 
@@ -100,6 +101,8 @@ test("dev startup builds missing data through the pipeline before any copy comma
 	expect(commands).toEqual([
 		["exec", "tsx", "scripts/verify/data.mts"],
 		["data:build"],
+		["exec", "tsx", "scripts/build-seo-data.mts"],
+		["exec", "tsx", "scripts/build-conversion-manifests.mts"],
 	]);
 });
 
