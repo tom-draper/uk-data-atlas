@@ -270,6 +270,13 @@
 			"check": "geometry-servable",
 			"reason": "A planned release is declared from its order before ONS publishes boundaries, so it has no geometry until it is retired for the published release. Remove this waiver when it is.",
 			"resources": ["boundary-releases/localAuthority/2027-04-en-planned"]
+		},
+		{
+			"check": "source-names-consistent",
+			"reason": "The publisher lookup names E05014284 Hunmanby & Sherburn (part Ryedale) in one row and Hunmanby & Sherburn (part Scarborough) in another, because the December 2022 ward crossed the Ryedale and Scarborough boundary. Both names are kept as labels rather than the Atlas correcting the source.",
+			"resources": [
+				"crosswalks/ward-2022-12-uk-bgc-to-constituency-2022-12-uk-bgc-official-lookup"
+			]
 		}
 	]
 }
