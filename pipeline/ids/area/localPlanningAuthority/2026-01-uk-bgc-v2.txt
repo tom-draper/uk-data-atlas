@@ -1,0 +1,23 @@
+# area localPlanningAuthority/2026-01-uk-bgc-v2.txt: id registry. A key (2 fields) is on each line below that is not a directive, and its id is the one after the line before it, from 1.
+# Append only: a file is written once and never changed. Never edit, reorder, remove or reuse a line. See docs/stable-ids.md.
+@localPlanningAuthority
+=325912
+E60000331
+E60000332
+E60000333
+E60000334
+E60000335
+E60000336
+E60000337
+E60000338
+E60000339
+E60000340
+E60000341
+E60000342
+E60000343
+E60000344
+E60000345
+E60000346
+E60000347
+E60000348
+E60000349
