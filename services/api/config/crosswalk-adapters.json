@@ -5812,6 +5812,185 @@
 				"codeProperty": "LAD24CD",
 				"nameProperty": "LAD24NM"
 			}
+		},
+		{
+			"id": "output-area-2021-12-ew-bgc-v2-to-ward-2023-05-uk-bgc-official-lookup",
+			"input": "lookups/output-area-to-ward/2023-ew/OA21_WD23_LAD23_EW_LU_v2.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2",
+				"codeProperty": "OA21CD",
+				"nameProperty": "OA21CD"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2023-05-uk-bgc",
+				"codeProperty": "WD23CD",
+				"nameProperty": "WD23NM"
+			}
+		},
+		{
+			"id": "output-area-2021-12-ew-bgc-v2-to-ward-2024-05-uk-bgc-official-lookup",
+			"input": "lookups/output-area-to-ward/2024-ew/OA21_WD24_LAD24_EW_LU_v2.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2",
+				"codeProperty": "OA21CD",
+				"nameProperty": "OA21CD"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2024-05-uk-bgc",
+				"codeProperty": "WD24CD",
+				"nameProperty": "WD24NM"
+			}
+		},
+		{
+			"id": "output-area-2021-12-ew-bgc-v2-to-ward-2025-05-uk-bgc-v2-official-lookup",
+			"input": "lookups/output-area-to-ward/2025-ew/OA21_WD25_LAD25_EW_LU_v3.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2",
+				"codeProperty": "OA21CD",
+				"nameProperty": "OA21CD"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2025-05-uk-bgc-v2",
+				"codeProperty": "WD25CD",
+				"nameProperty": "WD25NM"
+			}
+		},
+		{
+			"id": "output-area-2021-12-ew-bgc-v2-to-ward-2026-05-uk-bgc-official-lookup",
+			"input": "lookups/output-area-to-ward/2026-ew/OA21_WD26_LAD26_EW_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2",
+				"codeProperty": "OA21CD",
+				"nameProperty": "OA21CD"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2026-05-uk-bgc",
+				"codeProperty": "WD26CD",
+				"nameProperty": "WD26NM"
+			}
+		},
+		{
+			"id": "output-area-2021-12-ew-bgc-v2-to-constituency-2024-07-uk-bgc-official-lookup",
+			"input": "lookups/output-area-to-constituency/2025-ew/OA21_PCON25_LAD21_EW_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2",
+				"codeProperty": "OA21CD",
+				"nameProperty": "OA21CD"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2024-07-uk-bgc",
+				"codeProperty": "PCON25CD",
+				"nameProperty": "PCON25NM"
+			}
+		},
+		{
+			"id": "output-area-2021-12-ew-bgc-v2-to-parish-2024-12-ew-bgc-official-lookup",
+			"input": "lookups/output-area-to-parish/2024-ew/OA21_PARNCP24_LAD_CTYUA_RGN_CTRY_EW_LU_v2.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2",
+				"codeProperty": "OA21CD",
+				"nameProperty": "OA21CD"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2024-12-ew-bgc",
+				"codeProperty": "PARNCP24CD",
+				"nameProperty": "PARNCP24NM"
+			}
+		},
+		{
+			"id": "output-area-2021-12-ew-bgc-v2-to-parish-2025-05-ew-bgc-official-lookup",
+			"input": "lookups/output-area-to-parish/2025-ew/OA21_PARNCP25_LAD_CTYUA_RGN_CTRY_EW_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2",
+				"codeProperty": "OA21CD",
+				"nameProperty": "OA21CD"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2025-05-ew-bgc",
+				"codeProperty": "PARNCP25CD",
+				"nameProperty": "PARNCP25NM"
+			}
+		},
+		{
+			"id": "output-area-2021-12-ew-bgc-v2-to-parish-2026-05-ew-bgc-official-lookup",
+			"input": "lookups/output-area-to-parish/2026-ew/OA21_PARNCP26_LAD_CTYUA_RGN_CTRY_EW_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2",
+				"codeProperty": "OA21CD",
+				"nameProperty": "OA21CD"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2026-05-ew-bgc",
+				"codeProperty": "PARNCP26CD",
+				"nameProperty": "PARNCP26NM"
+			}
 		}
 	]
 }
