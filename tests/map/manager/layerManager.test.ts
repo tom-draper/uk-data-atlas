@@ -458,13 +458,18 @@ describe("LayerManager boundary values", () => {
 
 		onData?.({ sourceId: "location-wards-next" });
 		loaded = true;
+		map.setFeatureState.mockClear();
 		onData?.({ sourceId: "location-wards-next", tile: {} });
-		// The old release is parked, hidden with its tiles kept.
+		// The old release is parked, held hidden with its tiles kept, and the
+		// new one shown in the same frame.
 		expect(removeSource).not.toHaveBeenCalled();
-		expect(map.setPaintProperty).toHaveBeenCalledWith(
-			"wards-fill",
-			"fill-opacity",
-			0,
+		expect(map.setFeatureState).toHaveBeenCalledWith(
+			{ source: "location-wards", id: 1, sourceLayer: "boundaries" },
+			{ held: true },
+		);
+		expect(map.setFeatureState).toHaveBeenLastCalledWith(
+			{ source: "location-wards-next", id: 1, sourceLayer: "boundaries" },
+			{ held: false },
 		);
 		expect(map.sources.has("location-wards-next")).toBe(true);
 	});
@@ -513,12 +518,16 @@ describe("LayerManager boundary values", () => {
 			"wards-fill-next",
 		);
 		// The cached tiles raise no tile event, so a frame drops the old one.
+		map.setFeatureState.mockClear();
 		handlers.get("render")?.({});
 		expect(removeSource).not.toHaveBeenCalled();
-		expect(map.setPaintProperty).toHaveBeenCalledWith(
-			"wards-line-next",
-			"line-opacity",
-			0,
+		expect(map.setFeatureState).toHaveBeenCalledWith(
+			{ source: "location-wards-next", id: 1, sourceLayer: "boundaries" },
+			{ held: true },
+		);
+		expect(map.setFeatureState).toHaveBeenLastCalledWith(
+			{ source: "location-wards", id: 1, sourceLayer: "boundaries" },
+			{ held: false },
 		);
 	});
 
