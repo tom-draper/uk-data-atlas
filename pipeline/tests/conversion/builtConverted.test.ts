@@ -9,6 +9,7 @@ import {
 	STANDARD_RELEASES,
 	STANDARD_TOTAL_DATASETS,
 } from "../../src/conversion/standardPlan";
+import { nationOf, releaseNationsOf } from "../../src/storage/seriesCoverage";
 
 /**
  * The converted series in the built atlas, checked against the contract the
@@ -175,11 +176,13 @@ test("a summed series that scores full coverage keeps the total of its source", 
 
 	const rows = database
 		.prepare(
-			`SELECT s.id, s.key,
+			`SELECT s.id, s.key, s.derived_from_id AS sourceId,
+				s.release_id AS toRelease, k.release_id AS fromRelease,
 				(SELECT sum(value) FROM observation WHERE series_id = s.id) AS converted,
 				(SELECT sum(value) FROM observation WHERE series_id = s.derived_from_id) AS source,
-				(SELECT k.key FROM series k WHERE k.id = s.derived_from_id) AS sourceKey
+				k.key AS sourceKey
 			FROM series s JOIN series_conversion c ON c.series_id = s.id
+			JOIN series k ON k.id = s.derived_from_id
 			JOIN area_release r ON r.id = s.release_id
 			WHERE s.method = 'converted' AND c.rule = 'sum' AND c.coverage = 1
 				-- A planned release holds only the areas its order creates, so it
@@ -188,10 +191,35 @@ test("a summed series that scores full coverage keeps the total of its source", 
 		)
 		.all() as {
 		key: string;
+		sourceId: number;
+		toRelease: number;
+		fromRelease: number;
 		converted: number;
 		source: number;
 		sourceKey: string;
 	}[];
+	// A source area in a nation the target release does not cover, as a
+	// Scottish council is for England and Wales, is left out, not dropped.
+	const nations = releaseNationsOf(database);
+	const sourceValues = database.prepare(
+		`SELECT a.code, o.value FROM observation o
+		JOIN area_version v ON v.id = o.area_version_id
+		JOIN area a ON a.id = v.area_id
+		WHERE o.series_id = ?`,
+	);
+	for (const row of rows) {
+		const covered = nations.get(row.toRelease) ?? [];
+		const from = nations.get(row.fromRelease) ?? [];
+		if (covered.length === 0 || from.every((n) => covered.includes(n)))
+			continue;
+		row.source = 0;
+		for (const { code, value } of sourceValues.iterate(
+			row.sourceId,
+		) as Iterable<{ code: string; value: number }>) {
+			const nation = nationOf(code, from);
+			if (nation === "?" || covered.includes(nation)) row.source += value;
+		}
+	}
 	// A total of persons of all ages is summed from the single years of age, and
 	// names one of them as its source. What it must keep is the sum of them all.
 	const ages = database.prepare(
