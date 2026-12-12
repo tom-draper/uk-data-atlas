@@ -33,7 +33,10 @@ import { createRelationshipPathIndex } from "@uk-data-atlas/relationships";
  */
 export type TestContextInputs = Partial<RouteContext> & {
 	areaLookup?: GeographyResolverInputs["areaLookup"];
-	crosswalkLookup?: GeographyResolverInputs["crosswalkLookup"];
+	/** A route context's own, which only exposes stats, is ignored. */
+	crosswalkLookup?:
+		| GeographyResolverInputs["crosswalkLookup"]
+		| RouteContext["crosswalkLookup"];
 	namedLocationLookup?: GeographyResolverInputs["namedLocationLookup"];
 	areaGeometryCache?: GeographyResolverInputs["areaGeometryCache"];
 };
@@ -61,7 +64,10 @@ const resolverFor = (inputs: TestContextInputs) => {
 				)
 			: undefined,
 		crosswalkInventory: inputs.crosswalkInventory,
-		crosswalkLookup: inputs.crosswalkLookup,
+		crosswalkLookup:
+			inputs.crosswalkLookup && "get" in inputs.crosswalkLookup
+				? inputs.crosswalkLookup
+				: undefined,
 		areaGeometryCache: inputs.areaGeometryCache,
 		namedLocationInventory: inputs.namedLocationInventory,
 		namedLocationLookup: inputs.namedLocationLookup,
