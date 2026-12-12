@@ -465,3 +465,11 @@ local-authority-2023-05-uk-bgc-v2-to-combined-authority-2023-12-en-bgc-official-
 local-authority-2024-12-uk-bgc-to-county-and-unitary-authority-2024-12-uk-bgc-official-lookup
 county-electoral-division-2024-05-en-bgc-v3-to-local-authority-2024-05-uk-bgc-official-lookup
 county-electoral-division-2024-05-en-bgc-v3-to-local-authority-2024-12-uk-bgc-official-lookup
+output-area-2021-12-ew-bgc-v2-to-ward-2023-05-uk-bgc-official-lookup
+output-area-2021-12-ew-bgc-v2-to-ward-2024-05-uk-bgc-official-lookup
+output-area-2021-12-ew-bgc-v2-to-ward-2025-05-uk-bgc-v2-official-lookup
+output-area-2021-12-ew-bgc-v2-to-ward-2026-05-uk-bgc-official-lookup
+output-area-2021-12-ew-bgc-v2-to-constituency-2024-07-uk-bgc-official-lookup
+output-area-2021-12-ew-bgc-v2-to-parish-2024-12-ew-bgc-official-lookup
+output-area-2021-12-ew-bgc-v2-to-parish-2025-05-ew-bgc-official-lookup
+output-area-2021-12-ew-bgc-v2-to-parish-2026-05-ew-bgc-official-lookup

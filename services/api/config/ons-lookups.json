@@ -322,5 +322,69 @@
 		"title": "Local authority district to county and unitary authority, December 2024 (England and Wales)",
 		"description": "Official ONS lookup from Local Authority Districts to the counties and unitary authorities that hold them, as at December 2024.",
 		"temporalCoverage": "2024-12"
+	},
+	{
+		"service": "OA21_WD23_LAD23_EW_LU_v2",
+		"directory": "output-area-to-ward/2023-ew",
+		"title": "2021 Output Area to electoral ward, 2023 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2021 Output Areas to the 2023 electoral wards. An Output Area is assigned to the ward that holds most of its population, so it is a membership lookup, not containment. Only the Output Area and ward columns are stored.",
+		"temporalCoverage": "2023",
+		"distinctColumns": ["OA21CD", "WD23CD", "WD23NM"]
+	},
+	{
+		"service": "OA21_WD24_LAD24_EW_LU_v2",
+		"directory": "output-area-to-ward/2024-ew",
+		"title": "2021 Output Area to electoral ward, 2024 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2021 Output Areas to the 2024 electoral wards. An Output Area is assigned to the ward that holds most of its population, so it is a membership lookup, not containment. Only the Output Area and ward columns are stored.",
+		"temporalCoverage": "2024",
+		"distinctColumns": ["OA21CD", "WD24CD", "WD24NM"]
+	},
+	{
+		"service": "OA21_WD25_LAD25_EW_LU_v3",
+		"directory": "output-area-to-ward/2025-ew",
+		"title": "2021 Output Area to electoral ward, 2025 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2021 Output Areas to the 2025 electoral wards. An Output Area is assigned to the ward that holds most of its population, so it is a membership lookup, not containment. Only the Output Area and ward columns are stored.",
+		"temporalCoverage": "2025",
+		"distinctColumns": ["OA21CD", "WD25CD", "WD25NM"]
+	},
+	{
+		"service": "OA21_WD26_LAD26_EW_LU",
+		"directory": "output-area-to-ward/2026-ew",
+		"title": "2021 Output Area to electoral ward, 2026 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2021 Output Areas to the 2026 electoral wards. An Output Area is assigned to the ward that holds most of its population, so it is a membership lookup, not containment. Only the Output Area and ward columns are stored.",
+		"temporalCoverage": "2026",
+		"distinctColumns": ["OA21CD", "WD26CD", "WD26NM"]
+	},
+	{
+		"service": "OA21_PCON25_LAD21_EW_LU",
+		"directory": "output-area-to-constituency/2025-ew",
+		"title": "2021 Output Area to Westminster Parliamentary Constituency, 2025 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2021 Output Areas to the Westminster Parliamentary Constituencies first used in July 2024. Only the Output Area and constituency columns are stored.",
+		"temporalCoverage": "2025",
+		"distinctColumns": ["OA21CD", "PCON25CD", "PCON25NM"]
+	},
+	{
+		"service": "OA21_PARNCP24_LAD_CTYUA_RGN_CTRY_EW_LU_v2",
+		"directory": "output-area-to-parish/2024-ew",
+		"title": "2021 Output Area to parish and non-civil parished area, 2024 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2021 Output Areas to the 2024 parishes and non-civil parished areas. Only the Output Area and parish columns are stored.",
+		"temporalCoverage": "2024",
+		"distinctColumns": ["OA21CD", "PARNCP24CD", "PARNCP24NM"]
+	},
+	{
+		"service": "OA21_PARNCP25_LAD_CTYUA_RGN_CTRY_EW_LU",
+		"directory": "output-area-to-parish/2025-ew",
+		"title": "2021 Output Area to parish and non-civil parished area, 2025 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2021 Output Areas to the 2025 parishes and non-civil parished areas. Only the Output Area and parish columns are stored.",
+		"temporalCoverage": "2025",
+		"distinctColumns": ["OA21CD", "PARNCP25CD", "PARNCP25NM"]
+	},
+	{
+		"service": "OA21_PARNCP26_LAD_CTYUA_RGN_CTRY_EW_LU",
+		"directory": "output-area-to-parish/2026-ew",
+		"title": "2021 Output Area to parish and non-civil parished area, 2026 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2021 Output Areas to the 2026 parishes and non-civil parished areas. Only the Output Area and parish columns are stored.",
+		"temporalCoverage": "2026",
+		"distinctColumns": ["OA21CD", "PARNCP26CD", "PARNCP26NM"]
 	}
 ]
