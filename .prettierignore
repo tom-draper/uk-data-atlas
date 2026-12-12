@@ -3,6 +3,8 @@
 /services/api/contract/
 /services/api/public/
 /pnpm-lock.yaml
+# pnpm rewrites this itself, in its own quote style.
+/pnpm-workspace.yaml
 
 # Restored raw source data and transient data-release workspaces.
 /data/*
