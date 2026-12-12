@@ -5356,6 +5356,462 @@
 				"boundaryRelease": "2025-01-uk-bgc-v2"
 			},
 			"sliverWidthM": 200
+		},
+		{
+			"id": "ward-2023-05-uk-bgc-to-county-electoral-division-2023-05-en-bgc-official-lookup",
+			"input": "lookups/ward-to-county-electoral-division/2023-05-en/WD23_LAD23_CTY23_CED23_EN_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2023-05-uk-bgc",
+				"codeProperty": "WD23CD",
+				"nameProperty": "WD23NM"
+			},
+			"to": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2023-05-en-bgc",
+				"codeProperty": "CED23CD",
+				"nameProperty": "CED23NM"
+			}
+		},
+		{
+			"id": "ward-2024-05-uk-bgc-to-county-electoral-division-2024-05-en-bgc-v3-official-lookup",
+			"input": "lookups/ward-to-county-electoral-division/2024-05-en/WD24_LAD24_CTY24_CED24_EN_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2024-05-uk-bgc",
+				"codeProperty": "WD24CD",
+				"nameProperty": "WD24NM"
+			},
+			"to": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2024-05-en-bgc-v3",
+				"codeProperty": "CED24CD",
+				"nameProperty": "CED24NM"
+			}
+		},
+		{
+			"id": "ward-2025-05-uk-bgc-v2-to-county-electoral-division-2025-05-en-bgc-official-lookup",
+			"input": "lookups/ward-to-county-electoral-division/2025-05-en/WD25_LAD25_CTY25_CED25_EN_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2025-05-uk-bgc-v2",
+				"codeProperty": "WD25CD",
+				"nameProperty": "WD25NM"
+			},
+			"to": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2025-05-en-bgc",
+				"codeProperty": "CED25CD",
+				"nameProperty": "CED25NM"
+			}
+		},
+		{
+			"id": "ward-2026-05-uk-bgc-to-county-electoral-division-2026-05-en-bgc-official-lookup",
+			"input": "lookups/ward-to-county-electoral-division/2026-05-en/WD26_LAD26_CTY26_CED26_EN_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2026-05-uk-bgc",
+				"codeProperty": "WD26CD",
+				"nameProperty": "WD26NM"
+			},
+			"to": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2026-05-en-bgc",
+				"codeProperty": "CED26CD",
+				"nameProperty": "CED26NM"
+			}
+		},
+		{
+			"id": "parish-2022-12-ew-bgc-v3-to-ward-2022-12-uk-bgc-official-lookup",
+			"input": "lookups/parish-to-ward/2022-ew/PAR22_WD22_LAD22_EW_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2022-12-ew-bgc-v3",
+				"codeProperty": "PAR22CD",
+				"nameProperty": "PAR22NM"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2022-12-uk-bgc",
+				"codeProperty": "WD22CD",
+				"nameProperty": "WD22NM"
+			}
+		},
+		{
+			"id": "parish-2023-12-ew-bgc-to-ward-2023-12-uk-bgc-official-lookup",
+			"input": "lookups/parish-to-ward/2023-ew/PAR23_WD23_LAD23_EW_LU_v1.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2023-12-ew-bgc",
+				"codeProperty": "PAR23CD",
+				"nameProperty": "PAR23NM",
+				"aliasProperty": "PAR23NMW"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2023-12-uk-bgc",
+				"codeProperty": "WD23CD",
+				"nameProperty": "WD23NM",
+				"aliasProperty": "WD23NMW"
+			}
+		},
+		{
+			"id": "parish-2024-12-ew-bgc-to-ward-2024-12-uk-bgc-official-lookup",
+			"input": "lookups/parish-to-ward/2024-ew/PAR24_WD24_LAD24_EW_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2024-12-ew-bgc",
+				"codeProperty": "PAR24CD",
+				"nameProperty": "PAR24NM",
+				"aliasProperty": "PAR24NMW"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2024-12-uk-bgc",
+				"codeProperty": "WD24CD",
+				"nameProperty": "WD24NM",
+				"aliasProperty": "WD24NMW"
+			}
+		},
+		{
+			"id": "parish-2025-05-ew-bgc-to-ward-2025-05-uk-bgc-v2-official-lookup",
+			"input": "lookups/parish-to-ward/2025-ew/PAR25_WD25_LAD25_EW_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2025-05-ew-bgc",
+				"codeProperty": "PAR25CD",
+				"nameProperty": "PAR25NM",
+				"aliasProperty": "PAR25NMW"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2025-05-uk-bgc-v2",
+				"codeProperty": "WD25CD",
+				"nameProperty": "WD25NM",
+				"aliasProperty": "WD25NMW"
+			}
+		},
+		{
+			"id": "parish-2026-05-ew-bgc-to-ward-2026-05-uk-bgc-official-lookup",
+			"input": "lookups/parish-to-ward/2026-ew/PAR26_WD26_LAD26_EW_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2026-05-ew-bgc",
+				"codeProperty": "PARNCP26CD",
+				"nameProperty": "PARNCP26NM",
+				"aliasProperty": "PARNCP26NMW"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2026-05-uk-bgc",
+				"codeProperty": "WD26CD",
+				"nameProperty": "WD26NM",
+				"aliasProperty": "WD26NMW"
+			}
+		},
+		{
+			"id": "scottish-parliamentary-constituency-2022-12-sc-bgc-to-scottish-parliamentary-region-2022-12-sc-bgc-official-lookup",
+			"input": "lookups/scottish-parliamentary-constituency-to-region/2022-12-sc/SPC22_SPR22_SC_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "scottishParliamentaryConstituency",
+				"boundaryRelease": "2022-12-sc-bgc",
+				"codeProperty": "SPC22CD",
+				"nameProperty": "SPC22NM"
+			},
+			"to": {
+				"geography": "scottishParliamentaryRegion",
+				"boundaryRelease": "2022-12-sc-bgc",
+				"codeProperty": "SPR22CD",
+				"nameProperty": "SPR22NM"
+			}
+		},
+		{
+			"id": "scottish-parliamentary-constituency-2026-05-sc-bgc-to-scottish-parliamentary-region-2026-05-sc-bgc-official-lookup",
+			"input": "lookups/scottish-parliamentary-constituency-to-region/2026-05-sc/SPC26_SPR26_SC_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "scottishParliamentaryConstituency",
+				"boundaryRelease": "2026-05-sc-bgc",
+				"codeProperty": "SPC26CD",
+				"nameProperty": "SPC26NM"
+			},
+			"to": {
+				"geography": "scottishParliamentaryRegion",
+				"boundaryRelease": "2026-05-sc-bgc",
+				"codeProperty": "SPR26CD",
+				"nameProperty": "SPR26NM"
+			}
+		},
+		{
+			"id": "ward-2022-12-uk-bgc-to-constituency-2022-12-uk-bgc-official-lookup",
+			"input": "lookups/ward-to-constituency/2022-12-uk/WD22_PCON22_LAD22_UTLA22_UK_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2022-12-uk-bgc",
+				"codeProperty": "WD22CD",
+				"nameProperty": "WD22NM"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2022-12-uk-bgc",
+				"codeProperty": "PCON22CD",
+				"nameProperty": "PCON22NM"
+			}
+		},
+		{
+			"id": "ward-2023-05-uk-bgc-to-constituency-2022-12-uk-bgc-official-lookup",
+			"input": "lookups/ward-to-constituency/2023-05-uk/WD23_PCON23_LAD23_UTLA23_UK_LU_v1.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2023-05-uk-bgc",
+				"codeProperty": "WD23CD",
+				"nameProperty": "WD23NM",
+				"aliasProperty": "WD23NMW"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2022-12-uk-bgc",
+				"codeProperty": "PCON23CD",
+				"nameProperty": "PCON23NM",
+				"aliasProperty": "PCON23NMW"
+			}
+		},
+		{
+			"id": "ward-2024-05-uk-bgc-to-constituency-2024-07-uk-bgc-official-lookup",
+			"input": "lookups/ward-to-constituency/2024-05-to-2024-07-uk/WD24_PCON24_LAD24_UTLA24_UK_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2024-05-uk-bgc",
+				"codeProperty": "WD24CD",
+				"nameProperty": "WD24NM",
+				"aliasProperty": "WD24NMW"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2024-07-uk-bgc",
+				"codeProperty": "PCON24CD",
+				"nameProperty": "PCON24NM",
+				"aliasProperty": "PCON24NMW"
+			}
+		},
+		{
+			"id": "ward-2026-05-uk-bgc-to-constituency-2024-07-uk-bgc-official-lookup",
+			"input": "lookups/ward-to-constituency/2026-05-to-2024-07-uk/WD26_PCON24_LAD26_CTYUA26_UK_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2026-05-uk-bgc",
+				"codeProperty": "WD26CD",
+				"nameProperty": "WD26NM",
+				"aliasProperty": "WD26NMW"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2024-07-uk-bgc",
+				"codeProperty": "PCON24CD",
+				"nameProperty": "PCON24NM",
+				"aliasProperty": "PCON24NMW"
+			}
+		},
+		{
+			"id": "local-authority-2022-12-uk-bgc-v2-to-combined-authority-2022-12-en-bgc-official-lookup",
+			"input": "lookups/local-authority-to-combined-authority/2022-12-en/LAD22_CAUTH22_EN_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2022-12-uk-bgc-v2",
+				"codeProperty": "LAD22CD",
+				"nameProperty": "LAD22NM"
+			},
+			"to": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2022-12-en-bgc",
+				"codeProperty": "CAUTH22CD",
+				"nameProperty": "CAUTH22NM"
+			}
+		},
+		{
+			"id": "local-authority-2023-05-uk-bgc-v2-to-combined-authority-2023-12-en-bgc-official-lookup",
+			"input": "lookups/local-authority-to-combined-authority/2023-05-en/LAD23_CAUTH23_EN_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2023-05-uk-bgc-v2",
+				"codeProperty": "LAD23CD",
+				"nameProperty": "LAD23NM"
+			},
+			"to": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2023-12-en-bgc",
+				"codeProperty": "CAUTH23CD",
+				"nameProperty": "CAUTH23NM"
+			}
+		},
+		{
+			"id": "local-authority-2024-12-uk-bgc-to-county-and-unitary-authority-2024-12-uk-bgc-official-lookup",
+			"input": "lookups/local-authority-to-county-and-unitary-authority/2024-12-ew/LAD24_CTYUA24_EW_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2024-12-uk-bgc",
+				"codeProperty": "LAD24CD",
+				"nameProperty": "LAD24NM"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2024-12-uk-bgc",
+				"codeProperty": "CTYUA24CD",
+				"nameProperty": "CTYUA24NM"
+			}
+		},
+		{
+			"id": "county-electoral-division-2024-05-en-bgc-v3-to-local-authority-2024-05-uk-bgc-official-lookup",
+			"input": "boundaries/county-electoral-division/2024-05-en-bgc-v3/source.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2024-05-en-bgc-v3",
+				"codeProperty": "CED24CD",
+				"nameProperty": "CED24NM"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2024-05-uk-bgc",
+				"codeProperty": "LAD24CD",
+				"nameProperty": "LAD24NM"
+			}
+		},
+		{
+			"id": "county-electoral-division-2024-05-en-bgc-v3-to-local-authority-2024-12-uk-bgc-official-lookup",
+			"input": "boundaries/county-electoral-division/2024-05-en-bgc-v3/source.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2024-05-en-bgc-v3",
+				"codeProperty": "CED24CD",
+				"nameProperty": "CED24NM"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2024-12-uk-bgc",
+				"codeProperty": "LAD24CD",
+				"nameProperty": "LAD24NM"
+			}
 		}
 	]
 }

@@ -196,5 +196,131 @@
 		"title": "ITL2 2021 to ITL2 2025 changes (United Kingdom)",
 		"description": "Official ONS lookup from the 2021 International Territorial Level 2 areas to their January 2025 successors.",
 		"temporalCoverage": "2025-01"
+	},
+	{
+		"service": "WD23_LAD23_CTY23_CED23_EN_LU",
+		"directory": "ward-to-county-electoral-division/2023-05-en",
+		"title": "Ward to county electoral division, May 2023 (England)",
+		"description": "Official ONS best-fit lookup from May 2023 electoral wards to the county electoral divisions of the English two-tier counties, with their Local Authority Districts and counties. Wards outside a two-tier county are not listed.",
+		"temporalCoverage": "2023-05"
+	},
+	{
+		"service": "WD24_LAD24_CTY24_CED24_EN_LU",
+		"directory": "ward-to-county-electoral-division/2024-05-en",
+		"title": "Ward to county electoral division, May 2024 (England)",
+		"description": "Official ONS best-fit lookup from May 2024 electoral wards to the county electoral divisions of the English two-tier counties, with their Local Authority Districts and counties. Wards outside a two-tier county are not listed.",
+		"temporalCoverage": "2024-05"
+	},
+	{
+		"service": "WD25_LAD25_CTY25_CED25_EN_LU",
+		"directory": "ward-to-county-electoral-division/2025-05-en",
+		"title": "Ward to county electoral division, May 2025 (England)",
+		"description": "Official ONS best-fit lookup from May 2025 electoral wards to the county electoral divisions of the English two-tier counties, with their Local Authority Districts and counties. Wards outside a two-tier county are not listed.",
+		"temporalCoverage": "2025-05"
+	},
+	{
+		"service": "WD26_LAD26_CTY26_CED26_EN_LU",
+		"directory": "ward-to-county-electoral-division/2026-05-en",
+		"title": "Ward to county electoral division, May 2026 (England)",
+		"description": "Official ONS best-fit lookup from May 2026 electoral wards to the county electoral divisions of the English two-tier counties, with their Local Authority Districts and counties. Wards outside a two-tier county are not listed.",
+		"temporalCoverage": "2026-05"
+	},
+	{
+		"service": "PAR22_WD22_LAD22_EW_LU",
+		"directory": "parish-to-ward/2022-ew",
+		"title": "Parish to electoral ward, 2022 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2022 parishes to the electoral wards and Local Authority Districts that hold them. A parish split by a ward boundary is assigned to one ward, so it is a membership lookup, not containment.",
+		"temporalCoverage": "2022"
+	},
+	{
+		"service": "PAR23_WD23_LAD23_EW_LU_v1",
+		"directory": "parish-to-ward/2023-ew",
+		"title": "Parish to electoral ward, 2023 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2023 parishes to the electoral wards and Local Authority Districts that hold them. A parish split by a ward boundary is assigned to one ward, so it is a membership lookup, not containment.",
+		"temporalCoverage": "2023"
+	},
+	{
+		"service": "PAR24_WD24_LAD24_EW_LU",
+		"directory": "parish-to-ward/2024-ew",
+		"title": "Parish to electoral ward, 2024 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2024 parishes to the electoral wards and Local Authority Districts that hold them. A parish split by a ward boundary is assigned to one ward, so it is a membership lookup, not containment.",
+		"temporalCoverage": "2024"
+	},
+	{
+		"service": "PAR25_WD25_LAD25_EW_LU",
+		"directory": "parish-to-ward/2025-ew",
+		"title": "Parish to electoral ward, 2025 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2025 parishes to the electoral wards and Local Authority Districts that hold them. A parish split by a ward boundary is assigned to one ward, so it is a membership lookup, not containment.",
+		"temporalCoverage": "2025"
+	},
+	{
+		"service": "PAR26_WD26_LAD26_EW_LU",
+		"directory": "parish-to-ward/2026-ew",
+		"title": "Parish and non-civil parished areas to electoral ward, 2026 (England and Wales)",
+		"description": "Official ONS best-fit lookup from 2026 parishes and non-civil parished areas to the electoral wards and Local Authority Districts that hold them. A parish split by a ward boundary is assigned to one ward, so it is a membership lookup, not containment.",
+		"temporalCoverage": "2026"
+	},
+	{
+		"service": "SPC22_SPR22_SC_LU",
+		"directory": "scottish-parliamentary-constituency-to-region/2022-12-sc",
+		"title": "Scottish Parliamentary Constituency to Region, December 2022 (Scotland)",
+		"description": "Official ONS lookup from Scottish Parliamentary Constituencies to the electoral regions that contain them, as at December 2022.",
+		"temporalCoverage": "2022-12"
+	},
+	{
+		"service": "SPC26_SPR26_SC_LU",
+		"directory": "scottish-parliamentary-constituency-to-region/2026-05-sc",
+		"title": "Scottish Parliamentary Constituency to Region, May 2026 (Scotland)",
+		"description": "Official ONS lookup from Scottish Parliamentary Constituencies to the electoral regions that contain them, as at May 2026.",
+		"temporalCoverage": "2026-05"
+	},
+	{
+		"service": "WD22_PCON22_LAD22_UTLA22_UK_LU",
+		"directory": "ward-to-constituency/2022-12-uk",
+		"title": "Ward to Westminster Parliamentary Constituency, December 2022 (United Kingdom)",
+		"description": "Official ONS best-fit lookup from December 2022 wards to the Westminster Parliamentary Constituencies of the 2010 boundaries, with their Local Authority Districts and upper-tier authorities.",
+		"temporalCoverage": "2022-12"
+	},
+	{
+		"service": "WD23_PCON23_LAD23_UTLA23_UK_LU_v1",
+		"directory": "ward-to-constituency/2023-05-uk",
+		"title": "Ward to Westminster Parliamentary Constituency, May 2023 (United Kingdom)",
+		"description": "Official ONS best-fit lookup from May 2023 wards to the Westminster Parliamentary Constituencies of the 2010 boundaries, with their Local Authority Districts and upper-tier authorities.",
+		"temporalCoverage": "2023-05"
+	},
+	{
+		"service": "WD24_PCON24_LAD24_UTLA24_UK_LU",
+		"directory": "ward-to-constituency/2024-05-to-2024-07-uk",
+		"title": "Ward to Westminster Parliamentary Constituency, May 2024 to July 2024 (United Kingdom)",
+		"description": "Official ONS best-fit lookup from May 2024 wards to the 2024 Westminster Parliamentary Constituencies, with their Local Authority Districts and upper-tier authorities.",
+		"temporalCoverage": "2024-05-to-2024-07"
+	},
+	{
+		"service": "WD26_PCON24_LAD26_CTYUA26_UK_LU",
+		"directory": "ward-to-constituency/2026-05-to-2024-07-uk",
+		"title": "Ward to Westminster Parliamentary Constituency, May 2026 to July 2024 (United Kingdom)",
+		"description": "Official ONS best-fit lookup from May 2026 wards to the 2024 Westminster Parliamentary Constituencies, with their Local Authority Districts and counties and unitary authorities.",
+		"temporalCoverage": "2026-05-to-2024-07"
+	},
+	{
+		"service": "LAD22_CAUTH22_EN_LU",
+		"directory": "local-authority-to-combined-authority/2022-12-en",
+		"title": "Local authority district to combined authority, December 2022 (England)",
+		"description": "Official ONS lookup from English Local Authority Districts to the combined authorities they belong to, as at December 2022. Districts outside any combined authority are not listed.",
+		"temporalCoverage": "2022-12"
+	},
+	{
+		"service": "LAD23_CAUTH23_EN_LU",
+		"directory": "local-authority-to-combined-authority/2023-05-en",
+		"title": "Local authority district to combined authority, May 2023 (England)",
+		"description": "Official ONS lookup from English Local Authority Districts to the combined authorities they belong to, as at May 2023. Districts outside any combined authority are not listed.",
+		"temporalCoverage": "2023-05"
+	},
+	{
+		"service": "LAD24_CTYUA24_EW_LU",
+		"directory": "local-authority-to-county-and-unitary-authority/2024-12-ew",
+		"title": "Local authority district to county and unitary authority, December 2024 (England and Wales)",
+		"description": "Official ONS lookup from Local Authority Districts to the counties and unitary authorities that hold them, as at December 2024.",
+		"temporalCoverage": "2024-12"
 	}
 ]
