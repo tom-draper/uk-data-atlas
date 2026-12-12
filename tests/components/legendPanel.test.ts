@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import BoundaryScale from "@/components/legend/BoundaryScale";
 import LegendPanel from "@/components/legend/LegendPanel";
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
+import { SCALE_GEOGRAPHIES } from "@/lib/conversion/types";
 import { useBoundaryScale } from "@/lib/conversion/useBoundaryScale";
 import { EMPTY_BOUNDARY_DATA } from "@/lib/data/boundaries/propertyLoader";
 import type { Dataset, Datasets, LocalElectionDataset } from "@/lib/types";
@@ -92,7 +93,7 @@ it("shows the new dataset's published scale before conversions load", () => {
 		expect(selected[0]).toContain(`>${label}</span>`);
 		expect(selected[0]).not.toContain("disabled");
 		expect(rows.filter((row) => row.includes('disabled=""'))).toHaveLength(
-			5,
+			SCALE_GEOGRAPHIES.length - 1,
 		);
 	}
 });
@@ -113,7 +114,7 @@ it("keeps the constituency Brexit estimates on their published boundaries", () =
 	expect(html.match(/role="radio" aria-checked="true"/g)).toHaveLength(1);
 	expect(
 		html.match(/role="radio" aria-checked="false" disabled/g),
-	).toHaveLength(5);
+	).toHaveLength(SCALE_GEOGRAPHIES.length - 1);
 });
 
 it("checks conversions for the official Brexit results", () => {
