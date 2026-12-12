@@ -1215,13 +1215,13 @@ export const conversionManifest = (
 		return declaration && manifestOf(database, declaration, request);
 	});
 
-/** The years a dataset has observations for, from the build's coverage. */
+/** The years a dataset publishes observations for, from the build's coverage. */
 const YEARS_SQL = `SELECT DISTINCT substr(p.label, 1, 4) AS year
 	FROM series s
 	JOIN dataset d ON d.id = s.dataset_id
 	JOIN series_coverage c ON c.series_id = s.id
 	JOIN period p ON p.id = c.period_id
-	WHERE d.slug = ?`;
+	WHERE d.slug = ? AND s.method = 'published'`;
 
 const yearsCache = new WeakMap<ReadOnlyDatabase, Map<string, number[]>>();
 
