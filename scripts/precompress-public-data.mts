@@ -18,6 +18,7 @@ import {
 	gunzipSync,
 	gzip,
 } from "node:zlib";
+import { buildLog } from "@uk-data-atlas/atlas-db";
 
 /**
  * Writes `.br` and `.gz` copies beside the JSON files Nginx serves from
@@ -253,7 +254,7 @@ if (
 			);
 			process.exit(1);
 		}
-		console.log(
+		buildLog.info(
 			`Precompressed data matches its sources: ${trees
 				.map((tree) => relative(root, tree.directory))
 				.join(", ")}.`,
@@ -261,7 +262,7 @@ if (
 	} else {
 		for (const tree of trees) {
 			const { written, unchanged, removed } = await precompressTree(tree);
-			console.log(
+			buildLog.info(
 				`Precompressed ${relative(root, tree.directory)}: ${written} written, ${unchanged} unchanged, ${removed} stale copies removed.`,
 			);
 		}
