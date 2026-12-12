@@ -1,6 +1,10 @@
 {
 	"schemaVersion": 1,
 	"releases": {
+		"countyElectoralDivision/2024-05-en-bgc-v3": {
+			"codeProperty": "CED24CD",
+			"nameProperty": "CED24NM"
+		},
 		"dataZone/2001-sc-bfc": {
 			"codeProperty": "DZ_CODE",
 			"nameProperty": "DZ_NAME",
