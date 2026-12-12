@@ -52,6 +52,7 @@ const step: Step = {
 const resolver = {
 	releaseId: (key: string) => (key === "ward:from" ? 10 : 11),
 	crosswalkId: () => 1,
+	outside: () => new Set<number>(),
 	router: {
 		hop: () => ({
 			fromRelease: 10,
