@@ -1,0 +1,14 @@
+# area-version combinedAuthority/2021-12-en-bgc.txt: id registry. A key (3 fields) is on each line below that is not a directive, and its id is the one after the line before it, from 1.
+# Append only: a file is written once and never changed. Never edit, reorder, remove or reuse a line. See docs/stable-ids.md.
+@combinedAuthority	2021-12-en-bgc
+=1032509
+E47000001
+E47000002
+E47000003
+E47000004
+E47000006
+E47000007
+E47000008
+E47000009
+E47000010
+E47000011

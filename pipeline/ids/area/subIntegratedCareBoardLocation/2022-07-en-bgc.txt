@@ -1,0 +1,8 @@
+# area subIntegratedCareBoardLocation/2022-07-en-bgc.txt: id registry. A key (2 fields) is on each line below that is not a directive, and its id is the one after the line before it, from 1.
+# Append only: a file is written once and never changed. Never edit, reorder, remove or reuse a line. See docs/stable-ids.md.
+@subIntegratedCareBoardLocation
+=325941
+E38000246
+E38000248
+E38000252
+E38000253

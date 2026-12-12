@@ -1,0 +1,6 @@
+# area fireAndRescueAuthority/2019-12-ew-bgc.txt: id registry. A key (2 fields) is on each line below that is not a directive, and its id is the one after the line before it, from 1.
+# Append only: a file is written once and never changed. Never edit, reorder, remove or reuse a line. See docs/stable-ids.md.
+@fireAndRescueAuthority
+=325908
+E31000017
+E31000021
