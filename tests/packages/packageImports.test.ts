@@ -149,7 +149,7 @@ describe("shared packages", () => {
 				"./tiles/featureIds",
 			],
 		],
-		["datasets", [".", "./types", "./registry"]],
+		["datasets", [".", "./build", "./types", "./registry"]],
 		[
 			"catalogue",
 			[
