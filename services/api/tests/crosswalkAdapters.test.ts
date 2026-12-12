@@ -62,7 +62,8 @@ test("rejects an adapter whose quality or weighting contradicts its method", () 
 	for (const adapter of [
 		{ ...areaOverlap, quality: "publisher-supplied" },
 		{ ...areaOverlap, weighting: { status: "not-applicable" } },
-		{ ...containment, quality: "derived" },
+		// Only clean containment may be derived; official lookups are published.
+		{ ...containment, method: "official-lookup", quality: "derived" },
 		{ ...containment, weighting: { status: "provided" } },
 	]) {
 		assert.throws(() => read([adapter]), /Invalid crosswalk adapter/);
