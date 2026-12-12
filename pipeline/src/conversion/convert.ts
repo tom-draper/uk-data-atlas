@@ -503,9 +503,7 @@ export const convertProxyWeightedMeans = (
 	weights: ReadonlyMap<number, number>,
 ): Map<number, BoundedMean> => {
 	const held = new Map(
-		[...weights].filter(
-			([area, weight]) => means.has(area) && weight > 0,
-		),
+		[...weights].filter(([area, weight]) => means.has(area) && weight > 0),
 	);
 	const rebuilt = convertWeightedMeans(steps, means, held);
 	const bottoms = convertThroughSteps(steps, startValues(held));
@@ -521,7 +519,8 @@ export const convertProxyWeightedMeans = (
 		for (const step of steps) {
 			const next = new Set<number>();
 			for (const area of at)
-				for (const edge of step.edges.get(area) ?? []) next.add(edge.to);
+				for (const edge of step.edges.get(area) ?? [])
+					next.add(edge.to);
 			at = next;
 		}
 		if (at.size !== 1) continue;

@@ -34,7 +34,6 @@ describe("getThemeColor", () => {
 			getThemeColor(0, "viridis"),
 		);
 	});
-
 });
 
 describe("getColor", () => {

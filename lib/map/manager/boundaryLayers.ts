@@ -540,8 +540,10 @@ export class BoundaryLayerController {
 		this.parked.delete(href);
 		this.parked.set(href, slot);
 		while (this.parked.size > PARKED_RELEASES) {
-			const [oldest, oldestSlot] = this.parked.entries().next()
-				.value as [string, number];
+			const [oldest, oldestSlot] = this.parked.entries().next().value as [
+				string,
+				number,
+			];
 			this.parked.delete(oldest);
 			this.removeLayers(slotIds(oldestSlot));
 		}

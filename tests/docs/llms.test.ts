@@ -86,7 +86,6 @@ describe("llms.txt", () => {
 			).toHaveLength(1);
 		}
 	});
-
 });
 
 describe("llms-full.txt", () => {

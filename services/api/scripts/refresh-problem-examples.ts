@@ -4,10 +4,7 @@ import { resolve } from "node:path";
 import { parseDocument } from "yaml";
 import { readApiCatalogues } from "../src/catalogueLoader";
 import { publicJson } from "@uk-data-atlas/atlas-db";
-import {
-	PROBLEM_CODES,
-	problemExampleRequest,
-} from "../src/runtime/index.ts";
+import { PROBLEM_CODES, problemExampleRequest } from "../src/runtime/index.ts";
 import { route } from "../tests/boundRoute";
 
 const root = resolve(import.meta.dirname, "..");

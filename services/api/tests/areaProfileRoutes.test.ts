@@ -355,7 +355,8 @@ test("rebuilds a rate as a mean weighted by its published weight", () => {
 		{
 			status: "answered",
 			place: "ward/E05000001",
-			name: (result as { comparison?: { name: string } }).comparison?.name,
+			name: (result as { comparison?: { name: string } }).comparison
+				?.name,
 			value: 25,
 			period: "2024",
 			method: "source-exact",

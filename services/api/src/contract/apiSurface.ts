@@ -206,7 +206,9 @@ export const breakingChanges = (
 		const after = current.operations[key];
 		if (before.experimental) continue;
 		if (after?.experimental) {
-			breaks.push(`${key} was made experimental, which ends its promise.`);
+			breaks.push(
+				`${key} was made experimental, which ends its promise.`,
+			);
 			continue;
 		}
 		if (!after) {

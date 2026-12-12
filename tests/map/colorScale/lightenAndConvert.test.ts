@@ -23,7 +23,6 @@ describe("lightenHex", () => {
 		const result = lightenHex("#ff0000", 0.5);
 		expect(result).toBe("rgb(255, 128, 128)");
 	});
-
 });
 
 describe("rgbToHex", () => {

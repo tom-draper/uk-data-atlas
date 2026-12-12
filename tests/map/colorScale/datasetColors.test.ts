@@ -45,7 +45,6 @@ describe("getColorForBrexitLeave", () => {
 		expect(g).toBeCloseTo((240 + 20) / 2, 0);
 		expect(b).toBeCloseTo((240 + 20) / 2, 0);
 	});
-
 });
 
 describe("getColorForGenderRatio", () => {

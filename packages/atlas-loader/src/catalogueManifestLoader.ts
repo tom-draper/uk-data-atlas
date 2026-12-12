@@ -34,7 +34,10 @@ export const readValidationReport = (
 // Most exports repeat one of a few schemas; holding each distinct schema once
 // keeps the parsed manifest a fraction of its size. Schemas are read-only.
 const shareRepeatedSchemas = (exports: ExportManifest["exports"]) => {
-	const shared = new Map<string, ExportManifest["exports"][number]["schema"]>();
+	const shared = new Map<
+		string,
+		ExportManifest["exports"][number]["schema"]
+	>();
 	for (const entry of exports) {
 		if (!entry.schema) continue;
 		const key = JSON.stringify(entry.schema);

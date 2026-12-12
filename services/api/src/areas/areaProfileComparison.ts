@@ -1,4 +1,8 @@
-import { invalidQuery, type ApiResponse, type RequestBody } from "../runtime/index.ts";
+import {
+	invalidQuery,
+	type ApiResponse,
+	type RequestBody,
+} from "../runtime/index.ts";
 
 /** The longest place a profile is compared with, as its value route reads one. */
 const MAX_COMPARE_TO_LENGTH = 200;
@@ -16,7 +20,11 @@ export const readCompareTo = (
 	} catch {
 		return null;
 	}
-	if (typeof parsed !== "object" || parsed === null || !("compareTo" in parsed))
+	if (
+		typeof parsed !== "object" ||
+		parsed === null ||
+		!("compareTo" in parsed)
+	)
 		return null;
 	const { compareTo } = parsed as { compareTo: unknown };
 	const place = typeof compareTo === "string" ? compareTo.trim() : "";

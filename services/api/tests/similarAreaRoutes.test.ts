@@ -234,7 +234,9 @@ test("reads every measure on the boundary year codeYear pins", () => {
 	assert.equal(unpublished.status, 400, JSON.stringify(unpublished.body));
 	assert.match(
 		String((unpublished.body as { detail?: string }).detail),
-		new RegExp(`no source on localAuthority ${sourceGeography.boundaryYear - 1}`),
+		new RegExp(
+			`no source on localAuthority ${sourceGeography.boundaryYear - 1}`,
+		),
 	);
 });
 

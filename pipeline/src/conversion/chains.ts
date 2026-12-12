@@ -93,7 +93,8 @@ const throughOne = (steps: readonly Step[], start: number) => {
 		for (const group of groups) {
 			const { image, lost: reason } = advanceGroup(step, group.members);
 			if (reason) lost.push(reason);
-			else if (image.size === 1) landGroup(tallyOf([...image][0]!), group);
+			else if (image.size === 1)
+				landGroup(tallyOf([...image][0]!), group);
 			else nextGroups.push({ ...group, members: [...image] });
 		}
 		for (const [area, carried] of held) {

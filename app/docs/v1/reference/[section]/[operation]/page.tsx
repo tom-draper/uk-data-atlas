@@ -113,8 +113,9 @@ export default async function OperationPage({ params }: { params: Params }) {
 			)}
 			{op.experimental && (
 				<Callout tone="warning" title="Experimental">
-					This operation is outside the v1 compatibility promise. It may
-					change or be withdrawn in any release, without deprecation.
+					This operation is outside the v1 compatibility promise. It
+					may change or be withdrawn in any release, without
+					deprecation.
 				</Callout>
 			)}
 
