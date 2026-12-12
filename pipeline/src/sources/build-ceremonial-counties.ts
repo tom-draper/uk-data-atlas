@@ -8,7 +8,6 @@ import {
 import { join, resolve } from "node:path";
 import { merge } from "topojson-client";
 import { topology } from "topojson-server";
-import type { GeometryCollection, Topology } from "topojson-specification";
 import { geometryBounds, toWgs84Geometry } from "@uk-data-atlas/geography";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geometry";
 import { readShapefileFeatures } from "@uk-data-atlas/geometry/shapefile";
@@ -18,6 +17,7 @@ import {
 	type CountyShape,
 } from "@uk-data-atlas/places";
 import { sourceDir } from "@uk-data-atlas/datasets";
+import { buildLog } from "@uk-data-atlas/atlas-db";
 import { isMainModule } from "../lib/entrypoint.ts";
 import { readJsonSync } from "../lib/json.ts";
 
@@ -165,7 +165,9 @@ export const buildCeremonialCounties = (root: string) => {
 			type: "FeatureCollection",
 			features: districts,
 		} as never,
-	}) as Topology<{ districts: GeometryCollection }>;
+	}) as TopoJSON.Topology<{
+		districts: TopoJSON.GeometryCollection;
+	}>;
 	const byCode = new Map(
 		shapes.objects.districts.geometries.map((geometry, index) => [
 			String(districts[index]!.properties.LAD25CD),
@@ -307,9 +309,11 @@ if (isMainModule(import.meta.url)) {
 	const { counties, districts, split } = buildCeremonialCounties(
 		resolve(import.meta.dirname, "../../.."),
 	);
-	console.log(`${counties} ceremonial counties from ${districts} districts`);
+	buildLog.info(
+		`${counties} ceremonial counties from ${districts} districts`,
+	);
 	for (const { district, assignment } of split)
-		console.log(
+		buildLog.info(
 			`  ${district.properties.LAD25NM}: ${Math.round(assignment.share * 100)}% ${assignment.county}`,
 		);
 }
