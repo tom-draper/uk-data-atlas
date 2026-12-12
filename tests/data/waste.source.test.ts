@@ -3,7 +3,7 @@ import { sourceDir } from "@uk-data-atlas/datasets";
 import { wasteStatisticsPart } from "@uk-data-atlas/datasets/build";
 
 describe("wasteStatisticsPart", () => {
-	it("reads collection rows as they are read from the ODS table", async () => {
+	it("reads authority rows as they are read from the ODS table", async () => {
 		const parts = await wasteStatisticsPart(
 			async (path, options, visit) => {
 				expect(path).toBe(
@@ -26,9 +26,29 @@ describe("wasteStatisticsPart", () => {
 				row[6] = "100";
 				row[20] = "25";
 				visit(row);
-				// Disposal authorities are left out so tonnes are not counted twice.
+				// Counties report as disposal authorities.
 				visit(
-					Object.assign([...row], { 2: "E10000003", 5: "Disposal" }),
+					Object.assign([...row], {
+						2: "E10000003",
+						4: "Cambridgeshire",
+						5: "Disposal",
+					}),
+				);
+				// Buckinghamshire reports on the code of the county it replaced.
+				visit(
+					Object.assign([...row], {
+						2: "E10000002",
+						4: "Buckinghamshire",
+						5: "Unitary",
+					}),
+				);
+				// Joint waste authorities have no area in the atlas.
+				visit(
+					Object.assign([...row], {
+						2: "E50000001",
+						4: "Greater Manchester",
+						5: "Disposal",
+					}),
 				);
 			},
 		);
@@ -40,6 +60,22 @@ describe("wasteStatisticsPart", () => {
 					{
 						code: "E06000001",
 						name: "Hartlepool",
+						values: [
+							{ measure: "collected-waste", value: 100 },
+							{ measure: "household-waste-recycled", value: 25 },
+						],
+					},
+					{
+						code: "E10000003",
+						name: "Cambridgeshire",
+						values: [
+							{ measure: "collected-waste", value: 100 },
+							{ measure: "household-waste-recycled", value: 25 },
+						],
+					},
+					{
+						code: "E06000060",
+						name: "Buckinghamshire",
 						values: [
 							{ measure: "collected-waste", value: 100 },
 							{ measure: "household-waste-recycled", value: 25 },
