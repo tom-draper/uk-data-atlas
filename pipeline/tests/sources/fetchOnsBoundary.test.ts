@@ -139,6 +139,22 @@ test("downloads every page and compiles the resulting boundary snapshot", async 
 	);
 });
 
+test("reads a boundary layer other than the first", async (context) => {
+	const repositoryRoot = mkdtempSync(join(tmpdir(), "atlas-ons-boundaries-"));
+	context.onTestFinished(() =>
+		rmSync(repositoryRoot, { recursive: true, force: true }),
+	);
+	const { request, urls } = fetcher();
+	await fetchOnsBoundary({
+		repositoryRoot,
+		source: { ...source, layer: 1 },
+		fetcher: request,
+	});
+	assert.ok(urls.length > 0);
+	for (const url of urls)
+		assert.match(url.pathname, /\/test-boundaries\/FeatureServer\/1(\/|$)/);
+});
+
 test("rejects duplicates and missing geometry without publishing a snapshot", async (context) => {
 	const repositoryRoot = mkdtempSync(
 		join(tmpdir(), "atlas-ons-boundaries-invalid-"),

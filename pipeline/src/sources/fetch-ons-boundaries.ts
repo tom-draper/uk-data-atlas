@@ -52,7 +52,7 @@ export const fetchOnsBoundary = async ({
 }) => {
 	if (!/^[a-zA-Z0-9-]+$/.test(source.release))
 		throw new Error("Invalid boundary release directory.");
-	const layer = `${SERVICES}/${source.service}/FeatureServer/0`;
+	const layer = `${SERVICES}/${source.service}/FeatureServer/${source.layer ?? 0}`;
 	// The publisher's service drops the odd connection, so retry dropped,
 	// timed-out and server-error requests before giving up.
 	const request = async (url: URL | string) => {

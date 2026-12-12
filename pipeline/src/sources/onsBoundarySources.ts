@@ -5,6 +5,8 @@ export type OnsBoundarySource = {
 	release: string;
 	itemId: string;
 	service: string;
+	/** The feature layer holding the boundaries, when it is not layer 0. */
+	layer?: number;
 	title: string;
 	count: number;
 	contentHash: `sha256:${string}`;
