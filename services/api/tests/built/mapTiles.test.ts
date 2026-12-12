@@ -11,6 +11,7 @@ import { simplifyGeometry } from "@uk-data-atlas/geometry/tiles";
 import { decomposeArcs } from "@uk-data-atlas/geometry/tiles";
 import {
 	compileTiers,
+	isGeometryTier,
 	isTileTier,
 	TILE_TIERS,
 } from "@uk-data-atlas/geometry/tiles";
@@ -258,6 +259,8 @@ test("keeps more borders through a coarse tile than generalising alone does", ()
 	// borders wholesale.
 	const band = ZOOM_TIERS[0]!;
 	const zoom = band.maxZoom;
+	const tier = band.tier;
+	assert.ok(isGeometryTier(tier), "the coarsest zoom draws a published tier");
 	const shared = drawn(
 		mapFeatures(tiers.get(band.tier)!.areas),
 		zoom,
@@ -267,7 +270,7 @@ test("keeps more borders through a coarse tile than generalising alone does", ()
 		mapFeatures(
 			new Map(
 				[...release].flatMap(([code, geometry]) => {
-					const simplified = simplifyGeometry(geometry, band.tier);
+					const simplified = simplifyGeometry(geometry, tier);
 					return simplified
 						? [[code, simplified.geometry] as const]
 						: [];
