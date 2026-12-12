@@ -59,7 +59,13 @@ it("loads regional payloads only when writing their chunks", async () => {
 								),
 							).toEqual({
 								"2025": {
-									data: { W01: payload["2025"].data.W01 },
+									// Chunk records are written as columns.
+									dataColumns: {
+										codes: ["W01"],
+										fields: ["ladCode", "value"],
+										keyFields: [],
+										values: [["W06000001"], [20]],
+									},
 									results: { W01: [20] },
 								},
 							});
@@ -85,7 +91,12 @@ it("loads regional payloads only when writing their chunks", async () => {
 			JSON.parse(await readFile(chunkPath("second", "Scotland"), "utf8")),
 		).toEqual({
 			"2025": {
-				data: { S01: payload["2025"].data.S01 },
+				dataColumns: {
+					codes: ["S01"],
+					fields: ["ladCode", "value"],
+					keyFields: [],
+					values: [["S12000001"], [10]],
+				},
 				results: { S01: [10] },
 			},
 		});
