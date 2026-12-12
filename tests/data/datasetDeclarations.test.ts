@@ -806,7 +806,7 @@ describe("declared dataset rows", () => {
 			database.close();
 		}
 	});
-	it("stores adult social care activity on the 2025 authority release", () => {
+	it("stores adult social care activity on the 2025 county and unitary release", () => {
 		const id = "adult-social-care-activity";
 		const declaration = DATASET_DECLARATIONS.find(
 			(entry) => entry.id === id,
@@ -817,7 +817,7 @@ describe("declared dataset rows", () => {
 				id: `${id}2025`,
 				type: id,
 				year: 2025,
-				boundaryType: "localAuthority",
+				boundaryType: "countyAndUnitaryAuthority",
 				boundaryYear: 2025,
 				coverageCountries: ["GB-ENG"],
 				data: {
@@ -840,7 +840,12 @@ describe("declared dataset rows", () => {
 					...areas.area_release,
 					rows: [
 						...areas.area_release.rows,
-						[2, "localAuthority", "2025-05-uk-bgc-v2", "available"],
+						[
+							2,
+							"countyAndUnitaryAuthority",
+							"2025-12-uk-bgc",
+							"available",
+						],
 					],
 				},
 				area_version: {
@@ -869,7 +874,7 @@ describe("declared dataset rows", () => {
 			database.close();
 		}
 	});
-	it("stores adult social care outcomes on the 2025 authority release", () => {
+	it("stores adult social care outcomes on the 2025 county and unitary release", () => {
 		const id = "adult-social-care-outcomes";
 		const declaration = DATASET_DECLARATIONS.find(
 			(entry) => entry.id === id,
@@ -880,7 +885,7 @@ describe("declared dataset rows", () => {
 				id: `${id}2025`,
 				type: id,
 				year: 2025,
-				boundaryType: "localAuthority",
+				boundaryType: "countyAndUnitaryAuthority",
 				boundaryYear: 2025,
 				coverageCountries: ["GB-ENG"],
 				data: {
@@ -903,7 +908,12 @@ describe("declared dataset rows", () => {
 					...areas.area_release,
 					rows: [
 						...areas.area_release.rows,
-						[2, "localAuthority", "2025-05-uk-bgc-v2", "available"],
+						[
+							2,
+							"countyAndUnitaryAuthority",
+							"2025-12-uk-bgc",
+							"available",
+						],
 					],
 				},
 				area_version: {
