@@ -749,4 +749,43 @@ export const ONS_BOUNDARY_SOURCES: OnsBoundarySource[] = [
 		nameProperty: "NHSER21NM",
 		countries: ["GB-ENG"],
 	},
+	{
+		geography: "builtUpArea",
+		release: "2011-12-ew-bgg-v2",
+		itemId: "0249dcf56c7d41e5a82bcd89cc37668f",
+		service: "Built_up_Areas_Dec_2011_Boundaries_V2_2022",
+		title: "Built-up areas, December 2011 (England and Wales, generalised to a grid, version 2)",
+		count: 5830,
+		contentHash:
+			"sha256:a828aa6b4d2b41720a8efc77262ca2551dd5f3e6708daf8860628e9d9f66372f",
+		codeProperty: "BUA11CD",
+		nameProperty: "BUA11NM",
+		countries: ["GB-ENG", "GB-WLS"],
+	},
+	{
+		geography: "builtUpArea",
+		release: "2022-12-gb-bgg",
+		itemId: "ad30b234308f4b02b4bb9b0f4766f7bb",
+		service: "BUA_2022_GB",
+		title: "Built-up areas, December 2022 (Great Britain, generalised to a grid)",
+		count: 8545,
+		contentHash:
+			"sha256:8bfd5b81d7f2a9191bf1ef7f9ac66b2bc6d5f2dbe8f47f262995ad1c76bd9b04",
+		codeProperty: "BUA22CD",
+		nameProperty: "BUA22NM",
+		countries: ["GB-ENG", "GB-WLS", "GB-SCT"],
+	},
+	{
+		geography: "builtUpArea",
+		release: "2024-12-ew-bgg-v2",
+		itemId: "8d5b9097972c41a2b3d84e2a10c9c8dc",
+		service: "main_ONS_BUA_2024_EW_V2",
+		title: "Built-up areas, December 2024 (England and Wales, generalised to a grid, version 2)",
+		count: 7775,
+		contentHash:
+			"sha256:9944dbe327278c37dbab8c75eb2ca164141972d8a2fbda8a6567f4cd1f286ba3",
+		codeProperty: "BUA24CD",
+		nameProperty: "BUA24NM",
+		countries: ["GB-ENG", "GB-WLS"],
+	},
 ];
