@@ -216,6 +216,13 @@ export const GEOGRAPHIES: Record<string, GeographyContent> = {
 		group: "statistical",
 		intro: "Areas where most residents also work, drawn from commuting patterns rather than administrative lines. They're a good approximation of local labour markets.",
 	},
+	builtUpArea: {
+		slug: "built-up-areas",
+		title: "Built-up areas",
+		singular: "Built-up area",
+		group: "statistical",
+		intro: "The towns, cities and villages of Great Britain, drawn around their built-up land rather than council lines.",
+	},
 	majorTownAndCity: {
 		slug: "major-towns-and-cities",
 		title: "Major towns and cities",

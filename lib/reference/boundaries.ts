@@ -50,6 +50,8 @@ export const BOUNDARY_DETAILS: Record<string, string> = {
 	itl3: "ITL3 areas are mostly single local authorities or small groups of them. There are 182, and they're the most detailed level at which regional GDP is published.",
 	travelToWorkArea:
 		"Travel to work areas are drawn so that at least three quarters of the people who live in an area also work there, and the other way round. They cross council and county lines wherever commuting does, so they show real local job markets better than administrative areas.",
+	builtUpArea:
+		"Built-up areas are drawn by Ordnance Survey around land that has been built on, and the ONS names each one after the town, city or village it covers. They leave out the countryside between settlements, so they don't cover the whole country.",
 	majorTownAndCity:
 		"These boundaries show where the largest towns and cities actually are on the map, rather than the council areas that contain them, which can include large rural areas.",
 	integratedCareBoard:

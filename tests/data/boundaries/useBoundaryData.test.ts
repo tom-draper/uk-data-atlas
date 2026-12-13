@@ -51,6 +51,7 @@ const boundaryData = (code: string): BoundaryData => {
 		itl2: { 2021: geojson },
 		itl3: { 2021: geojson },
 		majorTownAndCity: { 2015: geojson },
+		builtUpArea: { 2024: geojson },
 		scottishParliamentaryConstituency: { 2021: geojson },
 		scottishParliamentaryRegion: { 2022: geojson },
 		seneddConstituency: { 2022: geojson },
