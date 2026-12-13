@@ -288,6 +288,7 @@ export const SOURCES_SINCE_MIGRATION = [
 	"education/qualifications/census-2021-ts067",
 	"transport/vehicles/census-2021-ts045",
 	"transport/commuting/census-2021-ts061",
+	"core/os-open-uprn",
 ];
 
 /**
