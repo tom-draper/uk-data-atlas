@@ -509,6 +509,27 @@
 			"minimumCoverage": 0.99
 		},
 		{
+			"id": "london-assembly-constituency-2018-12-en-bgc-to-local-authority-2018-12-uk-bgc-area-overlap",
+			"method": "area-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "area",
+				"normalisation": "per-source"
+			},
+			"from": {
+				"geography": "londonAssemblyConstituency",
+				"boundaryRelease": "2018-12-en-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2018-12-uk-bgc"
+			},
+			"sliverWidthM": 100,
+			"minimumCoverage": 0.99,
+			"minimumTargetCoverage": 0
+		},
+		{
 			"id": "national-park-2020-12-gb-bgc-to-local-authority-2020-12-uk-bgc-area-overlap",
 			"method": "area-overlap",
 			"quality": "derived",
