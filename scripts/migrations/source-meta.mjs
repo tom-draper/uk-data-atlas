@@ -168,6 +168,7 @@ export const SUPPORT_FOLDERS = [
 	"core/population-weighted-centroids/oa-2021-ew-v4",
 	"core/population-weighted-centroids/oa-2022-sc",
 	"core/council-tax-stock/2026",
+	"core/os-open-uprn/2026-12",
 	"core/census-2021-lsoa",
 	"core/census-2021-ni-data-zone",
 	"core/historic-counties",
