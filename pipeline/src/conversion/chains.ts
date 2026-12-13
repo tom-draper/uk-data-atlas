@@ -189,7 +189,7 @@ const sameChain = (a: Chain, b: Chain) =>
 
 /**
  * The chains from one release to another, one per basis, or one for every
- * basis where the four bases give the same chain: an exact regrouping weighs 1
+ * basis where every basis gives the same chain: an exact regrouping weighs 1
  * whatever the basis, and nothing in it depends on a held count. Undefined where
  * no route joins the releases.
  */

@@ -22,7 +22,7 @@ import type { IdRegistries } from "../ids/idRegistries.ts";
  * `area_version` lists for the release without being in it (the same code
  * kept in another release's boundary file) has no value to carry.
  *
- * A chain that is the same on all four conversion bases (an exact regrouping
+ * A chain that is the same on every conversion basis (an exact regrouping
  * weighs 1 whatever the basis) is stored once, with a null `basis_id`, which
  * `v_crosswalk_chain_edge` reads as every basis.
  */
@@ -67,11 +67,12 @@ CREATE TABLE crosswalk_chain_gap (
 ) WITHOUT ROWID, STRICT;`;
 
 /** The bases a chain with a null `basis_id` stands for. */
-const CHAIN_BASES = "('population', 'households', 'dwellings', 'postcodes')";
+const CHAIN_BASES =
+	"('population', 'households', 'dwellings', 'addresses', 'postcodes')";
 
 /**
  * One readable row per (old area, current area, basis). A chain stored once for
- * every basis is read once for each of the four.
+ * every basis is read once for each of the five.
  */
 export const CROSSWALK_CHAIN_EDGE_VIEW = `
 SELECT r.geography, r.release AS from_release, tr.release AS to_release,
