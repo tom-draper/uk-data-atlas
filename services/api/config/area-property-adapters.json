@@ -22,6 +22,10 @@
 			"codeProperty": "dzcode",
 			"nameProperty": "dzname"
 		},
+		"districtElectoralArea/2012-ni": {
+			"codeProperty": "DEA14CD",
+			"nameProperty": "DEA14NM"
+		},
 		"intermediateZone/2011-12-sc-bfc": {
 			"codeProperty": "InterZone",
 			"nameProperty": "Name"

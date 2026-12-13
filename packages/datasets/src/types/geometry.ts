@@ -464,6 +464,11 @@ interface CountyElectoralDivisionProperties2025 {
 	CED25NM: string;
 }
 
+interface DistrictElectoralAreaProperties2012 {
+	DEA14CD: string;
+	DEA14NM: string;
+}
+
 interface BuiltUpAreaProperties2011 {
 	BUA11CD: string;
 	BUA11NM: string;
@@ -630,6 +635,7 @@ export type YearToProperties = {
 	countyElectoralDivision_2017: CountyElectoralDivisionProperties2017;
 	countyElectoralDivision_2023: CountyElectoralDivisionProperties2023;
 	countyElectoralDivision_2025: CountyElectoralDivisionProperties2025;
+	districtElectoralArea_2012: DistrictElectoralAreaProperties2012;
 	travelToWorkArea_2011: TravelToWorkAreaProperties2011;
 	parish_2024: ParishProperties2024;
 	parish_2025: ParishProperties2025;
