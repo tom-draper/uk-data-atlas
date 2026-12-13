@@ -9,6 +9,7 @@ const GEOGRAPHY_ALIASES: Readonly<Record<string, GeographyKind>> = {
 	ca: "combinedAuthority",
 	ccty: "ceremonialCounty",
 	csp: "communitySafetyPartnership",
+	ccg: "clinicalCommissioningGroup",
 	ctyua: "countyAndUnitaryAuthority",
 	ced: "countyElectoralDivision",
 	dea: "districtElectoralArea",

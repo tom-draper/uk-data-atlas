@@ -258,6 +258,13 @@ export const GEOGRAPHIES: Record<string, GeographyContent> = {
 		group: "services",
 		intro: "The areas within each integrated care board, which took over from clinical commissioning groups.",
 	},
+	clinicalCommissioningGroup: {
+		slug: "clinical-commissioning-groups",
+		title: "Clinical commissioning groups",
+		singular: "Clinical commissioning group",
+		group: "services",
+		intro: "The NHS bodies that commissioned local health services in England until July 2022, when integrated care boards replaced them. Older NHS statistics are published on them.",
+	},
 	nhsEnglandRegion: {
 		slug: "nhs-england-regions",
 		title: "NHS England regions",
