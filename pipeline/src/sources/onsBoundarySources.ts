@@ -841,4 +841,43 @@ export const ONS_BOUNDARY_SOURCES: OnsBoundarySource[] = [
 		nameProperty: "CCG19NM",
 		countries: ["GB-ENG"],
 	},
+	{
+		geography: "itl1",
+		release: "2018-01-uk-bgc",
+		itemId: "da54eace6ebc43689367792ff4de39e0",
+		service: "NUTS_Level_1_January_2018_GCB_in_the_United_Kingdom_2022",
+		title: "NUTS level 1 regions, January 2018 (United Kingdom, generalised, clipped)",
+		count: 12,
+		contentHash:
+			"sha256:9366f04e211d535c9d3be1e27b2efebcadfd44afb921e1ba5f3f28978d6898e8",
+		codeProperty: "nuts118cd",
+		nameProperty: "nuts118nm",
+		countries: ["GB-ENG", "GB-WLS", "GB-SCT", "GB-NIR"],
+	},
+	{
+		geography: "itl2",
+		release: "2018-01-uk-bgc",
+		itemId: "eef8ddfea431439ba368903eec6b4e54",
+		service: "NUTS_Level_2_January_2018_GCB_in_the_United_Kingdom_2022",
+		title: "NUTS level 2 regions, January 2018 (United Kingdom, generalised, clipped)",
+		count: 41,
+		contentHash:
+			"sha256:ee49b3919ae0b6e1b469223ed39655e78be0af12e9a8892985480b013b4678e5",
+		codeProperty: "nuts218cd",
+		nameProperty: "nuts218nm",
+		countries: ["GB-ENG", "GB-WLS", "GB-SCT", "GB-NIR"],
+	},
+	{
+		geography: "itl3",
+		release: "2018-01-uk-bgc",
+		itemId: "3c851d22cf84446ab448139da388f422",
+		service: "NUTS_Level_3_January_2018_GCB_in_the_United_Kingdom_2022",
+		title: "NUTS level 3 regions, January 2018 (United Kingdom, generalised, clipped)",
+		count: 179,
+		contentHash:
+			"sha256:a938d9137bd307782059b45b9a4d815f5fe7b6fad9c8579ec1d81962689b212f",
+		codeProperty: "nuts318cd",
+		nameProperty: "nuts318nm",
+		countries: ["GB-ENG", "GB-WLS", "GB-SCT", "GB-NIR"],
+	},
 ];
