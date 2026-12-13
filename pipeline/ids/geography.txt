@@ -41,3 +41,4 @@ healthAndSocialCarePartnership
 scottishHealthBoard
 builtUpArea
 districtElectoralArea
+londonAssemblyConstituency
