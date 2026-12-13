@@ -16,6 +16,11 @@ const GEOGRAPHY_NAMES: Record<string, [singular: string, plural: string]> = {
 	majorTownAndCity: ["Major town or city", "Major towns and cities"],
 	dataZone: ["Data zone", "Data zones"],
 	intermediateZone: ["Intermediate zone", "Intermediate zones"],
+	scottishHealthBoard: ["Scottish health board", "Scottish health boards"],
+	healthAndSocialCarePartnership: [
+		"Health and social care partnership",
+		"Health and social care partnerships",
+	],
 	superOutputArea: ["Super Output Area", "Super Output Areas"],
 	itl1: ["ITL1", "ITL1 areas"],
 	itl2: ["ITL2", "ITL2 areas"],

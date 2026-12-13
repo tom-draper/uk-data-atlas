@@ -1255,6 +1255,14 @@ export const API_ONLY_GEOGRAPHIES: Readonly<
 		geography: "intermediateZone",
 		reason: "It is published only as a British National Grid shapefile, which the map compiler cannot read; the API reads the shapefile itself.",
 	},
+	"scottish-health-board": {
+		geography: "scottishHealthBoard",
+		reason: "It is published only as a British National Grid shapefile, which the map compiler cannot read; the API reads the shapefile itself.",
+	},
+	"health-and-social-care-partnership": {
+		geography: "healthAndSocialCarePartnership",
+		reason: "It is published only as a British National Grid shapefile, which the map compiler cannot read; the API reads the shapefile itself.",
+	},
 };
 
 /**

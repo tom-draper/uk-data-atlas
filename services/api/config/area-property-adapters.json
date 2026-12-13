@@ -30,6 +30,14 @@
 			"codeProperty": "IZCode",
 			"nameProperty": "IZName"
 		},
+		"scottishHealthBoard/2019-sc-bfc": {
+			"codeProperty": "HBCode",
+			"nameProperty": "HBName"
+		},
+		"healthAndSocialCarePartnership/2019-sc-bfc": {
+			"codeProperty": "HIACode",
+			"nameProperty": "HIAName"
+		},
 		"outputArea/2001-12-ew-bgc": {
 			"codeProperty": "OA01CD",
 			"nameProperty": "OA01CD"
