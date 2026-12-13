@@ -1172,6 +1172,20 @@ const CATALOG = {
 			},
 		],
 	},
+	districtElectoralArea: {
+		releases: [
+			{
+				// OSNI names the areas only; the fetch script keys them by
+				// NISRA's DEA2014 codes.
+				id: "2012-ni",
+				year: 2012,
+				extent: "ni",
+				codeKey: "DEA14CD",
+				nameKey: "DEA14NM",
+				asset: asset("district-electoral-area", "2012-ni"),
+			},
+		],
+	},
 	travelToWorkArea: {
 		releases: [
 			{

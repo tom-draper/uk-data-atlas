@@ -111,6 +111,13 @@ export const GEOGRAPHIES: Record<string, GeographyContent> = {
 		group: "electoral",
 		intro: "The areas English county councils are elected by, the county council equivalent of wards.",
 	},
+	districtElectoralArea: {
+		slug: "district-electoral-areas",
+		title: "District electoral areas",
+		singular: "District electoral area",
+		group: "electoral",
+		intro: "The groups of wards that elect Northern Ireland's 11 councils, each returning five to seven councillors by single transferable vote.",
+	},
 	scottishParliamentaryConstituency: {
 		slug: "scottish-parliament-constituencies",
 		title: "Scottish Parliament constituencies",

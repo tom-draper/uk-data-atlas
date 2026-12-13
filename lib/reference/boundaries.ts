@@ -25,6 +25,8 @@ export const BOUNDARY_DETAILS: Record<string, string> = {
 	ward: "Wards are the building blocks of local elections: each elects one or more councillors to its local authority. With several thousand across the UK, they're also small enough to show variation within a town or city, so the Atlas uses them for house prices, population and local election results.",
 	countyElectoralDivision:
 		"County councils in two-tier areas of England don't use district wards for their elections. They draw their own, larger, divisions, each electing one or two county councillors.",
+	districtElectoralArea:
+		"Northern Ireland's councils are elected by single transferable vote from district electoral areas, each a group of wards returning five to seven councillors. The 80 areas were drawn in 2012 and first used in 2014, when the 11 councils replaced the old 26.",
 	scottishParliamentaryConstituency:
 		"Scottish Parliament elections give each voter two votes. The first elects a constituency member by first past the post, much like a Westminster election.",
 	scottishParliamentaryRegion:

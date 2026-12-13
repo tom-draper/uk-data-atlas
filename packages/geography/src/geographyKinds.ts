@@ -9,6 +9,7 @@ export const GEOGRAPHY_KINDS = [
 	"countyAndUnitaryAuthority",
 	"countyElectoralDivision",
 	"dataZone",
+	"districtElectoralArea",
 	"fireAndRescueAuthority",
 	"healthAndSocialCarePartnership",
 	"integratedCareBoard",

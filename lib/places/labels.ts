@@ -35,6 +35,10 @@ const GEOGRAPHY_NAMES: Record<string, [singular: string, plural: string]> = {
 		"County electoral division",
 		"County electoral divisions",
 	],
+	districtElectoralArea: [
+		"District electoral area",
+		"District electoral areas",
+	],
 	region: ["Region", "Regions"],
 	country: ["Country", "Countries"],
 };
