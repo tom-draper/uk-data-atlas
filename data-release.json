@@ -1,38 +1,38 @@
 {
 	"version": 2,
-	"tag": "data-2026-12-12",
-	"commit": "e5bbb5635afb820fa440dc258b5f6f7818c9b5ab",
+	"tag": "data-2026-12-14",
+	"commit": "c8eeca06607d109c666defde4e9b3639095a6baa",
 	"repository": "tom-draper/uk-data-atlas",
 	"assets": [
 		{
-			"name": "data-2026-12-12.1.tar.gz",
+			"name": "data-2026-12-14.1.tar.gz",
 			"bytes": 1777348095,
-			"sha256": "d40847267d887732ad41c9ad2ff42ee2e0087199b1e9ed39b6c62c30fbaf336d"
+			"sha256": "c55af6bbf6e8cab30253ae3757823e8e146eae2bfab1274a738712025c30100c"
 		},
 		{
-			"name": "data-2026-12-12.2.tar.gz",
-			"bytes": 672223133,
-			"sha256": "1daaa7efdd02d75b58e9dd49402705acfb6d8754046ee4c855d275342d7fd739"
+			"name": "data-2026-12-14.2.tar.gz",
+			"bytes": 667591013,
+			"sha256": "cff3864df0e4a4ca1844f6bf711071c0ea473ec6e2f1fcbf19dae7ceec4c1a32"
 		},
 		{
-			"name": "data-2026-12-12.3.tar.gz",
-			"bytes": 586824743,
-			"sha256": "6dda6b93924cbd88d4480c0efe89671bd1e96ed55b170e2eac33b95450cfd5cf"
+			"name": "data-2026-12-14.3.tar.gz",
+			"bytes": 694437316,
+			"sha256": "b9e8a5a1a33419831845a2bce70e6211b99f175ac3525e3fe5d8c3f650bac261"
 		},
 		{
-			"name": "data-2026-12-12.4.tar.gz",
-			"bytes": 585729185,
-			"sha256": "c111cba6635cab751d96d10221dcb74e28f42b34e6225a6a30c9e78ac555b6b4"
+			"name": "data-2026-12-14.4.tar.gz",
+			"bytes": 571431874,
+			"sha256": "712cfea3291ca7ab84886d87cadc0455ed3d7b421565d417e7cf68321df921a7"
 		},
 		{
-			"name": "data-2026-12-12.5.tar.gz",
-			"bytes": 767017576,
-			"sha256": "8e1b621c16c818c5d588ec7ef77ceab0eb5751309cadc477728b72427aa65a2d"
+			"name": "data-2026-12-14.5.tar.gz",
+			"bytes": 777089931,
+			"sha256": "11956d8ce0bde23f7c3673a3ceed95b85a4e8f41bff6acb5fa858c72263bd087"
 		},
 		{
-			"name": "data-2026-12-12.6.tar.gz",
-			"bytes": 968994081,
-			"sha256": "58f97343b8cb4ac4d93fd6c5fc79e110d1bf04d3a4704e177ccfc458ee360619"
+			"name": "data-2026-12-14.6.tar.gz",
+			"bytes": 1154283149,
+			"sha256": "bc33da59f32a91edd1facb0132064bc228593fb1a340d73b3bc75b9e24dfa38a"
 		}
 	]
 }
