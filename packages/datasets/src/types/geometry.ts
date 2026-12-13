@@ -464,6 +464,21 @@ interface CountyElectoralDivisionProperties2025 {
 	CED25NM: string;
 }
 
+interface BuiltUpAreaProperties2011 {
+	BUA11CD: string;
+	BUA11NM: string;
+}
+
+interface BuiltUpAreaProperties2022 {
+	BUA22CD: string;
+	BUA22NM: string;
+}
+
+interface BuiltUpAreaProperties2024 {
+	BUA24CD: string;
+	BUA24NM: string;
+}
+
 interface TravelToWorkAreaProperties2011 {
 	TTWA11CD: string;
 	TTWA11NM: string;
@@ -595,6 +610,9 @@ export type YearToProperties = {
 	itl2_2025: Itl2Properties2025;
 	itl3_2025: Itl3Properties2025;
 	majorTownAndCity_2015: MajorTownAndCityProperties2015;
+	builtUpArea_2024: BuiltUpAreaProperties2024;
+	builtUpArea_2022: BuiltUpAreaProperties2022;
+	builtUpArea_2011: BuiltUpAreaProperties2011;
 	scottishParliamentaryConstituency_2021: ScottishParliamentaryConstituencyProperties2021;
 	scottishParliamentaryConstituency_2022: ScottishParliamentaryConstituencyProperties2022;
 	scottishParliamentaryConstituency_2026: ScottishParliamentaryConstituencyProperties2026;

@@ -66,6 +66,7 @@ const GEOGRAPHY_ORDER = [
 	"countyAndUnitaryAuthority",
 	"localAuthority",
 	"majorTownAndCity",
+	"builtUpArea",
 	"constituency",
 	"seneddConstituency",
 	"scottishParliamentaryConstituency",

@@ -5,6 +5,7 @@ import { GEOGRAPHY_KINDS, type GeographyKind } from "./geographyKinds.ts";
  * links always use the more descriptive published geography identifiers.
  */
 const GEOGRAPHY_ALIASES: Readonly<Record<string, GeographyKind>> = {
+	bua: "builtUpArea",
 	ca: "combinedAuthority",
 	ccty: "ceremonialCounty",
 	csp: "communitySafetyPartnership",
