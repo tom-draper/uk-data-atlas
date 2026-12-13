@@ -140,3 +140,4 @@
 ["Office for National Statistics","https://www.arcgis.com/home/item.html?id=2b09461f649f44ffaadef3130df06513","Open Government Licence v3.0"]
 ["Office for National Statistics","https://www.arcgis.com/home/item.html?id=df8297765dd04c469c33b0c34adac822","Open Government Licence v3.0"]
 ["Office for National Statistics","https://www.arcgis.com/home/item.html?id=90eb0b526c034a929d7f5cfe3e5e7e82","Open Government Licence v3.0"]
+["Scottish Government","https://maps.gov.scot/ATOM/shapefiles/SG_IntermediateZoneBdry_2022.zip","Open Government Licence v3.0"]
