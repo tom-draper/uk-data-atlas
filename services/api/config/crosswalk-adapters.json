@@ -675,6 +675,69 @@
 			"minimumTargetCoverage": 0
 		},
 		{
+			"id": "local-enterprise-partnership-2020-04-en-bgc-to-local-authority-2020-12-uk-bgc-area-overlap",
+			"method": "area-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "area",
+				"normalisation": "per-source"
+			},
+			"from": {
+				"geography": "localEnterprisePartnership",
+				"boundaryRelease": "2020-04-en-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"sliverWidthM": 100,
+			"minimumCoverage": 0.99,
+			"minimumTargetCoverage": 0
+		},
+		{
+			"id": "local-enterprise-partnership-2021-05-en-bgc-to-local-authority-2021-12-uk-bgc-area-overlap",
+			"method": "area-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "area",
+				"normalisation": "per-source"
+			},
+			"from": {
+				"geography": "localEnterprisePartnership",
+				"boundaryRelease": "2021-05-en-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"sliverWidthM": 100,
+			"minimumCoverage": 0.99,
+			"minimumTargetCoverage": 0
+		},
+		{
+			"id": "local-enterprise-partnership-2022-12-en-bgc-to-local-authority-2022-12-uk-bgc-v2-area-overlap",
+			"method": "area-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "area",
+				"normalisation": "per-source"
+			},
+			"from": {
+				"geography": "localEnterprisePartnership",
+				"boundaryRelease": "2022-12-en-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2022-12-uk-bgc-v2"
+			},
+			"sliverWidthM": 100,
+			"minimumCoverage": 0.99,
+			"minimumTargetCoverage": 0
+		},
+		{
 			"id": "national-park-2020-12-gb-bgc-to-local-authority-2020-12-uk-bgc-area-overlap",
 			"method": "area-overlap",
 			"quality": "derived",
