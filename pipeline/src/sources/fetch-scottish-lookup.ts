@@ -17,6 +17,9 @@ import { csvRecords } from "@uk-data-atlas/artifacts";
  * a whole collection itself, so the rows are sorted here.
  */
 const ENDPOINT = "https://statistics.gov.scot/sparql.csv";
+// statistics.gov.scot was retired in 2026 and now redirects to data.gov.scot,
+// so the SCOTTISH_LOOKUPS below are held as their last snapshots. New
+// lookups read the Scottish Government's 2022 data zone lookup table instead.
 
 export type ScottishLookupSource = {
 	/** The statistics.gov.scot collection, such as `data-zones-2011`. */
@@ -176,26 +179,59 @@ export const fetchScottishLookup = async (
 		throw new Error(`${source.directory}: unexpected columns ${header}`);
 	rows.sort(([left], [right]) => left!.localeCompare(right!));
 	const codes = new Set<string>();
-	const features = rows.map(([code, name, parentCode, parentName]) => {
-		if (!code || !name || !parentCode || !parentName)
-			throw new Error(`${source.directory}: incomplete row for ${code}`);
-		// One parent per area: a second would mean the record is not a
-		// hierarchy, and the build should not have to find that out.
-		if (codes.has(code))
-			throw new Error(`${source.directory}: ${code} has two parents`);
-		codes.add(code);
-		const { columns } = source;
-		return {
-			type: "Feature",
-			geometry: null,
-			properties: {
-				[columns.code]: code,
-				[columns.name]: name,
-				[columns.parentCode]: parentCode,
-				[columns.parentName]: parentName,
-			},
-		};
-	});
+	const features: LookupFeature[] = rows.map(
+		([code, name, parentCode, parentName]) => {
+			if (!code || !name || !parentCode || !parentName)
+				throw new Error(
+					`${source.directory}: incomplete row for ${code}`,
+				);
+			// One parent per area: a second would mean the record is not a
+			// hierarchy, and the build should not have to find that out.
+			if (codes.has(code))
+				throw new Error(`${source.directory}: ${code} has two parents`);
+			codes.add(code);
+			const { columns } = source;
+			return {
+				type: "Feature",
+				geometry: null,
+				properties: {
+					[columns.code]: code,
+					[columns.name]: name,
+					[columns.parentCode]: parentCode,
+					[columns.parentName]: parentName,
+				},
+			};
+		},
+	);
+	return writeLookup(
+		repositoryRoot,
+		source,
+		features,
+		sourceUrl,
+		`Queried from the statistics.gov.scot SPARQL endpoint as the ${features.length} areas of the ${source.collection} collection with the code and label of each one's ${source.parentEntity ? `${source.parentEntity} within area` : "parentcode"}, ordered by code.`,
+		retrieved,
+	);
+};
+
+type LookupFeature = {
+	type: "Feature";
+	geometry: null;
+	properties: Record<string, string>;
+};
+
+type LookupDescription = Pick<
+	ScottishLookupSource,
+	"directory" | "file" | "title" | "description" | "temporalCoverage"
+>;
+
+const writeLookup = (
+	repositoryRoot: string,
+	source: LookupDescription,
+	features: LookupFeature[],
+	sourceUrl: string,
+	note: string,
+	retrieved: string,
+) => {
 	const directory = join(
 		repositoryRoot,
 		"data/source",
@@ -222,13 +258,7 @@ export const fetchScottishLookup = async (
 					name: "Open Government Licence v3.0",
 					url: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
 				},
-				files: [
-					{
-						path: source.file,
-						role: "source",
-						note: `Queried from the statistics.gov.scot SPARQL endpoint as the ${features.length} areas of the ${source.collection} collection with the code and label of each one's ${source.parentEntity ? `${source.parentEntity} within area` : "parentcode"}, ordered by code.`,
-					},
-				],
+				files: [{ path: source.file, role: "source", note }],
 			},
 			null,
 			"\t",
@@ -237,19 +267,159 @@ export const fetchScottishLookup = async (
 	return { path: join(directory, source.file), rows: features.length };
 };
 
+/**
+ * The Scottish Government's 2022 data zone lookup: one row per 2022 data
+ * zone with the code and name of every area it is assigned to. It is
+ * published in Windows-1252, and some names carry a trailing no-break space.
+ */
+const DATA_ZONE_LOOKUP_2022 =
+	"https://data.gov.scot/dataset/2022_data_zone_lookup/resource/81b010f5-0207-4ee5-bd2d-e7821aa6a3dc/download";
+
+export type ScottishLookupTableSource = LookupDescription & {
+	/** The table's column prefixes for the area and its parent, such as `IZ22`. */
+	from: string;
+	to: string;
+	/** Property names for the area and its parent, such as `IZ22CD`. */
+	columns: ScottishLookupSource["columns"];
+};
+
+export const SCOTTISH_LOOKUP_TABLES: ScottishLookupTableSource[] = [
+	{
+		directory: "data-zone-to-intermediate-zone/2022-sc",
+		file: "DZ22_IZ22_SC_LU.geojson",
+		title: "2022 data zone to 2022 intermediate zone (Scotland)",
+		description:
+			"The Scottish Government's record of the intermediate zone each 2022 data zone belongs to. Intermediate zones are built from whole data zones.",
+		temporalCoverage: "2022",
+		from: "DZ22",
+		to: "IZ22",
+		columns: {
+			code: "DZ22CD",
+			name: "DZ22NM",
+			parentCode: "IZ22CD",
+			parentName: "IZ22NM",
+		},
+	},
+	{
+		directory: "intermediate-zone-to-local-authority/2022-sc",
+		file: "IZ22_CA_SC_LU.geojson",
+		title: "2022 intermediate zone to council area (Scotland)",
+		description:
+			"The council area each 2022 intermediate zone lies within, read from the Scottish Government's 2022 data zone lookup. Intermediate zones are built within council areas.",
+		temporalCoverage: "2022",
+		from: "IZ22",
+		to: "LA",
+		columns: {
+			code: "IZ22CD",
+			name: "IZ22NM",
+			parentCode: "CACD",
+			parentName: "CANM",
+		},
+	},
+];
+
+/**
+ * Write one area-to-parent lookup from the 2022 data zone lookup table, one
+ * row per distinct area ordered by code. An area the table assigns to two
+ * parents is an error, since the lookup is read as a hierarchy.
+ */
+export const fetchScottishLookupTable = async (
+	repositoryRoot: string,
+	source: ScottishLookupTableSource,
+	table: string[][],
+	retrieved = new Date().toISOString().slice(0, 10),
+) => {
+	const [header, ...rows] = table;
+	const column = (name: string) => {
+		const index = header?.indexOf(name) ?? -1;
+		if (index < 0)
+			throw new Error(
+				`${source.directory}: no ${name} column in the table`,
+			);
+		return index;
+	};
+	const indices = [
+		column(`${source.from}_Code`),
+		column(`${source.from}_Name`),
+		column(`${source.to}_Code`),
+		column(`${source.to}_Name`),
+	];
+	const parents = new Map<string, string[]>();
+	for (const row of rows) {
+		const [code, name, parentCode, parentName] = indices.map((index) =>
+			(row[index] ?? "").trim(),
+		);
+		if (!code || !name || !parentCode || !parentName)
+			throw new Error(`${source.directory}: incomplete row for ${code}`);
+		const record = [code, name, parentCode, parentName];
+		const seen = parents.get(code);
+		if (seen && seen.join("\u0000") !== record.join("\u0000"))
+			throw new Error(`${source.directory}: ${code} has two parents`);
+		parents.set(code, record);
+	}
+	const { columns } = source;
+	const features: LookupFeature[] = [...parents.values()]
+		.sort(([left], [right]) => left!.localeCompare(right!))
+		.map(([code, name, parentCode, parentName]) => ({
+			type: "Feature",
+			geometry: null,
+			properties: {
+				[columns.code]: code!,
+				[columns.name]: name!,
+				[columns.parentCode]: parentCode!,
+				[columns.parentName]: parentName!,
+			},
+		}));
+	return writeLookup(
+		repositoryRoot,
+		source,
+		features,
+		DATA_ZONE_LOOKUP_2022,
+		`Read from the Scottish Government's 2022 data zone lookup on data.gov.scot as the ${features.length} distinct ${source.from} areas with the code and name of the ${source.to} area each is assigned to, ordered by code, names trimmed.`,
+		retrieved,
+	);
+};
+
+export const downloadDataZoneLookup2022 = async () => {
+	const response = await fetch(DATA_ZONE_LOOKUP_2022);
+	if (!response.ok)
+		throw new Error(
+			`${response.status} ${response.statusText} for ${DATA_ZONE_LOOKUP_2022}`,
+		);
+	return csvRecords(
+		new TextDecoder("windows-1252").decode(await response.arrayBuffer()),
+	);
+};
+
 const scriptPath = fileURLToPath(import.meta.url);
 if (isMainModule(import.meta.url)) {
 	const repositoryRoot = resolve(dirname(scriptPath), "../../..");
 	// Directories named on the command line limit the download to those
 	// sources, so adding one does not refresh the others' snapshots.
 	const only = process.argv.slice(2);
-	for (const source of SCOTTISH_LOOKUPS.filter(
-		({ directory }) => only.length === 0 || only.includes(directory),
-	)) {
+	const selected = <T extends { directory: string }>(sources: T[]) =>
+		sources.filter(
+			({ directory }) => only.length === 0 || only.includes(directory),
+		);
+	for (const source of selected(SCOTTISH_LOOKUPS)) {
 		const { path, rows } = await fetchScottishLookup(
 			repositoryRoot,
 			source,
 		);
 		buildLog.info(`Wrote ${formatCount(rows)} rows to ${repoPath(path)}`);
+	}
+	const tables = selected(SCOTTISH_LOOKUP_TABLES);
+	if (tables.length > 0) {
+		const table = await downloadDataZoneLookup2022();
+		for (const source of tables) {
+			const { path, rows } = await fetchScottishLookupTable(
+				repositoryRoot,
+				source,
+				table,
+			);
+			buildLog.info(
+				`Wrote ${formatCount(rows)} rows to ${repoPath(path)}`,
+			);
+		}
 	}
 }
