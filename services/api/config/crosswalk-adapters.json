@@ -632,6 +632,50 @@
 			}
 		},
 		{
+			"id": "built-up-area-2011-12-ew-bgg-v2-to-local-authority-2011-12-gb-bgc-official-lookup",
+			"input": "lookups/built-up-area-to-local-authority/2011-12-ew/BUA11_LAD11_EW_LU_ccfff9f71c3c48b9b49ecc9d0e79c8c8.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "builtUpArea",
+				"boundaryRelease": "2011-12-ew-bgg-v2",
+				"codeProperty": "BUA11CD",
+				"nameProperty": "BUA11NM"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2011-12-gb-bgc",
+				"codeProperty": "LAD11CD",
+				"nameProperty": "LAD11NM"
+			}
+		},
+		{
+			"id": "built-up-area-2022-12-gb-bgg-to-local-authority-2022-12-uk-bgc-v2-official-lookup",
+			"input": "lookups/built-up-area-to-local-authority/2022-12-gb/Built_Up_Area_to_Local_Authority_District_(December_2022)_Lookup_in_Great_Britain.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "builtUpArea",
+				"boundaryRelease": "2022-12-gb-bgg",
+				"codeProperty": "BUA22CD",
+				"nameProperty": "BUA22NM"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2022-12-uk-bgc-v2",
+				"codeProperty": "LAD22CD",
+				"nameProperty": "LAD22NM"
+			}
+		},
+		{
 			"id": "super-output-area-2011-ni-to-local-authority-2018-12-uk-bgc-official-lookup",
 			"input": "lookups/super-output-area-to-local-authority/2018-ni/SA11_LSOA11_LAD18_NI_LU_classificationv2_942e0f54c76a4998becb14986dc0b0ca.geojson",
 			"method": "official-lookup",
