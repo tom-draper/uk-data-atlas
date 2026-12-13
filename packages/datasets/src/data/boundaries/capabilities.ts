@@ -110,6 +110,7 @@ export const BOUNDARY_CAPABILITIES = {
 	localHealthBoard: COUNTRY_PREFIX_ONLY,
 	nhsEnglandRegion: COUNTRY_PREFIX_ONLY,
 	subIntegratedCareBoardLocation: COUNTRY_PREFIX_ONLY,
+	clinicalCommissioningGroup: COUNTRY_PREFIX_ONLY,
 	fireAndRescueAuthority: COUNTRY_PREFIX_ONLY,
 	nationalPark: COUNTRY_PREFIX_ONLY,
 	countyElectoralDivision: COUNTRY_PREFIX_ONLY,

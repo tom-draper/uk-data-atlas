@@ -1113,6 +1113,37 @@ const CATALOG = {
 			},
 		],
 	},
+	clinicalCommissioningGroup: {
+		releases: [
+			{
+				id: "2021-04-en-bgc",
+				year: 2021,
+				month: 4,
+				extent: "en",
+				codeKey: "CCG21CD",
+				nameKey: "CCG21NM",
+				asset: asset("clinical-commissioning-group", "2021-04-en-bgc"),
+			},
+			{
+				id: "2020-04-en-bgc",
+				year: 2020,
+				month: 4,
+				extent: "en",
+				codeKey: "ccg20cd",
+				nameKey: "ccg20nm",
+				asset: asset("clinical-commissioning-group", "2020-04-en-bgc"),
+			},
+			{
+				id: "2019-04-en-bgc",
+				year: 2019,
+				month: 4,
+				extent: "en",
+				codeKey: "CCG19CD",
+				nameKey: "CCG19NM",
+				asset: asset("clinical-commissioning-group", "2019-04-en-bgc"),
+			},
+		],
+	},
 	fireAndRescueAuthority: {
 		releases: [
 			{
