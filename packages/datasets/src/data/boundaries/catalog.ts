@@ -1171,6 +1171,37 @@ const CATALOG = {
 			},
 		],
 	},
+	localEnterprisePartnership: {
+		releases: [
+			{
+				id: "2022-12-en-bgc",
+				year: 2022,
+				month: 12,
+				extent: "en",
+				codeKey: "LEP22CD",
+				nameKey: "LEP22NM",
+				asset: asset("local-enterprise-partnership", "2022-12-en-bgc"),
+			},
+			{
+				id: "2021-05-en-bgc",
+				year: 2021,
+				month: 5,
+				extent: "en",
+				codeKey: "LEP21CD",
+				nameKey: "LEP21NM",
+				asset: asset("local-enterprise-partnership", "2021-05-en-bgc"),
+			},
+			{
+				id: "2020-04-en-bgc",
+				year: 2020,
+				month: 4,
+				extent: "en",
+				codeKey: "lep20cd",
+				nameKey: "lep20nm",
+				asset: asset("local-enterprise-partnership", "2020-04-en-bgc"),
+			},
+		],
+	},
 	fireAndRescueAuthority: {
 		releases: [
 			{

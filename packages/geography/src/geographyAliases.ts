@@ -21,6 +21,7 @@ const GEOGRAPHY_ALIASES: Readonly<Record<string, GeographyKind>> = {
 	icb: "integratedCareBoard",
 	iz: "intermediateZone",
 	lad: "localAuthority",
+	lep: "localEnterprisePartnership",
 	lhb: "localHealthBoard",
 	lpa: "localPlanningAuthority",
 	mtc: "majorTownAndCity",

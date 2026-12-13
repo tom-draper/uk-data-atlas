@@ -60,6 +60,7 @@ const boundaryData = (code: string): BoundaryData => {
 		nhsEnglandRegion: { 2022: geojson },
 		subIntegratedCareBoardLocation: { 2026: geojson },
 		clinicalCommissioningGroup: { 2021: geojson },
+		localEnterprisePartnership: { 2022: geojson },
 		fireAndRescueAuthority: { 2021: geojson },
 		nationalPark: { 2020: geojson },
 		countyElectoralDivision: { 2023: geojson },

@@ -19,6 +19,7 @@ export const GEOGRAPHY_KINDS = [
 	"itl2",
 	"itl3",
 	"localAuthority",
+	"localEnterprisePartnership",
 	"localHealthBoard",
 	"localPlanningAuthority",
 	"londonAssemblyConstituency",

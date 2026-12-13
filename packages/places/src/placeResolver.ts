@@ -63,6 +63,7 @@ const GEOGRAPHY_ORDER = [
 	"region",
 	"named-location",
 	"combinedAuthority",
+	"localEnterprisePartnership",
 	"countyAndUnitaryAuthority",
 	"localAuthority",
 	"majorTownAndCity",
