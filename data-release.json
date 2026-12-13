@@ -1,38 +1,38 @@
 {
 	"version": 2,
-	"tag": "data-2026-12-13",
-	"commit": "152cd76e5e2a70e2cadb72ab8ef375a6e4fd2ffa",
+	"tag": "data-2026-12-13-health",
+	"commit": "cdc471331ac0c4cade5919a1a566ae66e5aa9a8f",
 	"repository": "tom-draper/uk-data-atlas",
 	"assets": [
 		{
-			"name": "data-2026-12-13.1.tar.gz",
+			"name": "data-2026-12-13-health.1.tar.gz",
 			"bytes": 1777348095,
-			"sha256": "7c9438fc1dc011ff6925a76f5b7e41439ac92a0645ecc07b086e10825d4cba48"
+			"sha256": "d3e391e67188c32c29349f5104ceae20c1ed7edcde08427750bef7f537ce43e3"
 		},
 		{
-			"name": "data-2026-12-13.2.tar.gz",
+			"name": "data-2026-12-13-health.2.tar.gz",
 			"bytes": 672223133,
-			"sha256": "4ac660389ffcf97ca6b8e4e79bea5c02dc70989567176fc17c5782b17e307084"
+			"sha256": "c29bd157aed535e5f54911bbad6c12738fc65b1319ce5a127a3887ab94584d17"
 		},
 		{
-			"name": "data-2026-12-13.3.tar.gz",
-			"bytes": 608806526,
-			"sha256": "1d13fd9d5c5d52d2c509cf15f5276e65e09d82057a04805b20d381a69b2a9468"
+			"name": "data-2026-12-13-health.3.tar.gz",
+			"bytes": 622214986,
+			"sha256": "dfbf3f1fff6ae614306d15cdcad7539a33fb8c3b9259a59d8014be2979d609de"
 		},
 		{
-			"name": "data-2026-12-13.4.tar.gz",
-			"bytes": 585729185,
-			"sha256": "bc311b04253f542187452c21d52bbe1d35dd61e626db880927b2e17fc943831e"
+			"name": "data-2026-12-13-health.4.tar.gz",
+			"bytes": 582260863,
+			"sha256": "a22eef51217addf4e84992810a00f79df59a4990fb9524bb3b001726b25a0858"
 		},
 		{
-			"name": "data-2026-12-13.5.tar.gz",
-			"bytes": 767246958,
-			"sha256": "0d66b9fff325ea169ff9abbc0eae471cf37e05c242af18cc234366d3bccce730"
+			"name": "data-2026-12-13-health.5.tar.gz",
+			"bytes": 704123685,
+			"sha256": "b400907aec84d789fb1d6d181fa8d98db368e3aedbae13343f0eb66441a20bac"
 		},
 		{
-			"name": "data-2026-12-13.6.tar.gz",
-			"bytes": 968994081,
-			"sha256": "84d4b5157322ffce6511d4d1a4383d84b0666775358513b250f8adf726d9c06f"
+			"name": "data-2026-12-13-health.6.tar.gz",
+			"bytes": 1048542403,
+			"sha256": "877f50c4524812d1913aa4e037b9d18fe2e77a59ae99c4ddf033c879f91c57a6"
 		}
 	]
 }
