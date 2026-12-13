@@ -5,6 +5,7 @@ import type { GeometrySourceLookup } from "@uk-data-atlas/geometry";
 import {
 	areaBoundsIntersect as boundsIntersect,
 	candidatePieces,
+	roundedMultiPolygon,
 	type AreaGeometry,
 } from "@uk-data-atlas/geography";
 import type { AreaLookup } from "@uk-data-atlas/areas";
@@ -28,6 +29,26 @@ import { readGeometries } from "@uk-data-atlas/areas";
 
 export const round = (value: number, places: number) =>
 	Math.round(value * 10 ** places) / 10 ** places;
+
+// About a millimetre. Rounding only feeds a retry, when polygon-clipping's
+// sweep line fails on near-coincident edges.
+const RETRY_PRECISION = 1e8;
+
+type Piece = Parameters<typeof intersectWithin>[0];
+
+const roundedPiece = (piece: Piece): Piece => ({
+	...piece,
+	geometry: roundedMultiPolygon([piece.geometry], RETRY_PRECISION)[0]!,
+});
+
+/** Two pieces' intersection, retried at a millimetre's precision on failure. */
+const intersectRetried = (source: Piece, target: Piece) => {
+	try {
+		return intersectWithin(source, target);
+	} catch {
+		return intersectWithin(roundedPiece(source), roundedPiece(target));
+	}
+};
 
 export const labelsFor = (
 	crosswalkId: string,
@@ -149,7 +170,7 @@ export const compileAreaOverlapCrosswalk = (
 			const intersectionPieces = source.pieces.flatMap((sourcePiece) =>
 				candidatePieces(target, sourcePiece).flatMap((targetPiece) =>
 					boundsIntersect(sourcePiece.bounds, targetPiece.bounds)
-						? intersectWithin(sourcePiece, targetPiece)
+						? intersectRetried(sourcePiece, targetPiece)
 						: [],
 				),
 			);
