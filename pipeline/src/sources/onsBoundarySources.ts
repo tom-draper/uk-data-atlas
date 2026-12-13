@@ -880,4 +880,43 @@ export const ONS_BOUNDARY_SOURCES: OnsBoundarySource[] = [
 		nameProperty: "nuts318nm",
 		countries: ["GB-ENG", "GB-WLS", "GB-SCT", "GB-NIR"],
 	},
+	{
+		geography: "localEnterprisePartnership",
+		release: "2022-12-en-bgc",
+		itemId: "3d6b5bb53a4748e2977feb4b4999987a",
+		service: "LEP_DEC_2022_EN_BGC_V2",
+		title: "Local enterprise partnerships, December 2022 (England, generalised clipped)",
+		count: 38,
+		contentHash:
+			"sha256:01e02ed7297a4f0f740397858f6a3f0b141abbbd978428879e2765725222a1d8",
+		codeProperty: "LEP22CD",
+		nameProperty: "LEP22NM",
+		countries: ["GB-ENG"],
+	},
+	{
+		geography: "localEnterprisePartnership",
+		release: "2021-05-en-bgc",
+		itemId: "d76f8db40ffe4e80805d43be3779b10b",
+		service: "Local_Enterprise_Partnerships_May_2021_EN_BGC_2022",
+		title: "Local enterprise partnerships, May 2021 (England, generalised clipped)",
+		count: 38,
+		contentHash:
+			"sha256:4ad97fe9269a34bc168d0f7c876f266d4b4300565b0c1eb1fa4366985d606d20",
+		codeProperty: "LEP21CD",
+		nameProperty: "LEP21NM",
+		countries: ["GB-ENG"],
+	},
+	{
+		geography: "localEnterprisePartnership",
+		release: "2020-04-en-bgc",
+		itemId: "46f25ddd7e0c4f6b81039312887956a8",
+		service: "Local_Enterprise_Partnerships_April_2020_GCB_EN_2022",
+		title: "Local enterprise partnerships, April 2020 (England, generalised clipped)",
+		count: 38,
+		contentHash:
+			"sha256:b6e5db6e15d5f5444736da0e9e7ba813ec6e514b51f9da8fb00c744dc3930e5e",
+		codeProperty: "lep20cd",
+		nameProperty: "lep20nm",
+		countries: ["GB-ENG"],
+	},
 ];
