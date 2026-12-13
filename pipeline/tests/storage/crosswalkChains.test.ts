@@ -10,7 +10,13 @@ const near = (actual: number, expected: number) =>
 		`${actual} is not ${expected}`,
 	);
 
-const BASES = ["population", "households", "dwellings", "postcodes"] as const;
+const BASES = [
+	"population",
+	"households",
+	"dwellings",
+	"addresses",
+	"postcodes",
+] as const;
 
 /**
  * Wards in three releases (2011, 2018, 2026) and the columns a step reads.
@@ -39,7 +45,7 @@ const fixture = () => {
 		CREATE TABLE crosswalk_weight (crosswalk_id INTEGER, from_version_id INTEGER, to_version_id INTEGER, basis_id TEXT, weight REAL, source_share REAL);
 		CREATE TABLE crosswalk_source (crosswalk_id INTEGER, from_version_id INTEGER, coverage REAL);
 		CREATE TABLE conversion_error (method TEXT, basis_id TEXT, measure_class TEXT, factor REAL);
-		INSERT INTO weight_basis VALUES ('area'), ('population'), ('households'), ('dwellings'), ('postcodes');
+		INSERT INTO weight_basis VALUES ('area'), ('population'), ('households'), ('dwellings'), ('addresses'), ('postcodes');
 		INSERT INTO area_release (id, geography, release, inventory_position) VALUES
 		  (1, 'ward', '2011', 3), (2, 'ward', '2018', 2), (3, 'ward', '2026', 1),
 		  (4, 'localAuthority', '2023', 5), (5, 'localAuthority', '2026', 4),
@@ -121,6 +127,7 @@ describe("writeCrosswalkChains", () => {
 				["ward", "2011", "population", 2, 0],
 				["ward", "2011", "households", 2, 0],
 				["ward", "2011", "dwellings", 2, 0],
+				["ward", "2011", "addresses", 2, 0],
 				["ward", "2011", "postcodes", 2, 0],
 			].map(([geography, release, basis_id, hops, exact]) => ({
 				geography,
@@ -133,7 +140,7 @@ describe("writeCrosswalkChains", () => {
 		assert.deepEqual(summary.unrouted, [
 			{ geography: "constituency", release: "2010" },
 		]);
-		assert.equal(summary.chains, 6);
+		assert.equal(summary.chains, 7);
 		assert.equal(
 			summary.edges,
 			(
@@ -244,7 +251,7 @@ describe("writeCrosswalkChains", () => {
 		);
 		assert.deepEqual(
 			rows.map((row) => row.basis),
-			["dwellings", "households", "population", "postcodes"],
+			["addresses", "dwellings", "households", "population", "postcodes"],
 		);
 		for (const row of rows) {
 			assert.equal(row.weight, 1);
@@ -260,7 +267,7 @@ describe("writeCrosswalkChains", () => {
 
 	test("a chain that is the same on every basis is stored once", () => {
 		const { database } = written();
-		// 2018 to 2026 has the same weights on all four bases.
+		// 2018 to 2026 has the same weights on all five bases.
 		assert.equal(
 			(
 				database
@@ -276,7 +283,7 @@ describe("writeCrosswalkChains", () => {
 				database,
 				"SELECT 1 FROM v_crosswalk_chain_edge WHERE from_release = '2018' AND from_code = 'C' AND to_code = 'X'",
 			).length,
-			4,
+			5,
 		);
 	});
 
@@ -288,14 +295,18 @@ describe("writeCrosswalkChains", () => {
 		);
 		assert.deepEqual(
 			gaps.filter((row) => row.from_code === "E"),
-			["dwellings", "households", "population", "postcodes"].map(
-				(basis) => ({
-					from_code: "E",
-					basis,
-					reason: "not-in-crosswalk",
-					has_edge: 0,
-				}),
-			),
+			[
+				"addresses",
+				"dwellings",
+				"households",
+				"population",
+				"postcodes",
+			].map((basis) => ({
+				from_code: "E",
+				basis,
+				reason: "not-in-crosswalk",
+				has_edge: 0,
+			})),
 		);
 		assert.equal(
 			all(
@@ -326,9 +337,13 @@ describe("writeCrosswalkChains", () => {
 				row.reason,
 				row.has_edge,
 			]),
-			["dwellings", "households", "population", "postcodes"].map(
-				(basis) => ["2011", basis, "not-in-crosswalk", 1],
-			),
+			[
+				"addresses",
+				"dwellings",
+				"households",
+				"population",
+				"postcodes",
+			].map((basis) => ["2011", basis, "not-in-crosswalk", 1]),
 		);
 		// Its value that is carried on still arrives: half of H reaches X and Y by C.
 		near(
@@ -340,7 +355,7 @@ describe("writeCrosswalkChains", () => {
 				database,
 				"SELECT g.chain_id FROM crosswalk_chain_gap g JOIN area_version v ON v.id = g.from_version_id WHERE v.area_id = 12",
 			).length,
-			4,
+			5,
 		);
 	});
 

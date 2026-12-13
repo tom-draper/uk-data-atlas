@@ -138,6 +138,7 @@ const ALL_BASES: ConversionBasis[] = [
 	"population",
 	"households",
 	"dwellings",
+	"addresses",
 	"postcodes",
 ];
 
