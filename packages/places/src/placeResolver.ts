@@ -89,6 +89,7 @@ const GEOGRAPHY_ORDER = [
 	"itl3",
 	"ward",
 	"countyElectoralDivision",
+	"districtElectoralArea",
 	"parish",
 	"msoa",
 	"lsoa",

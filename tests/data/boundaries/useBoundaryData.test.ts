@@ -62,6 +62,7 @@ const boundaryData = (code: string): BoundaryData => {
 		fireAndRescueAuthority: { 2021: geojson },
 		nationalPark: { 2020: geojson },
 		countyElectoralDivision: { 2023: geojson },
+		districtElectoralArea: { 2012: geojson },
 		travelToWorkArea: { 2011: geojson },
 		parish: { 2024: geojson },
 	};
