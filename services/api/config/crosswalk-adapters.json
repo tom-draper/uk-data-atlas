@@ -6033,6 +6033,29 @@
 				"codeProperty": "CACD",
 				"nameProperty": "CANM"
 			}
+		},
+		{
+			"id": "ward-2017-12-gb-bgc-to-county-electoral-division-2017-05-en-names-official-lookup",
+			"input": "lookups/ward-to-county-electoral-division/2017-05-en/Ward_to_LAD_to_County_to_County_Electoral_Division__May_2017__Lookup_for_England.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"filterToEndpoints": true,
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2017-12-gb-bgc",
+				"codeProperty": "WD17CD",
+				"nameProperty": "WD17NM"
+			},
+			"to": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2017-05-en-names",
+				"codeProperty": "CED17CD",
+				"nameProperty": "CED17NM"
+			}
 		}
 	]
 }

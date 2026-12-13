@@ -386,5 +386,12 @@
 		"description": "Official ONS best-fit lookup from 2021 Output Areas to the 2026 parishes and non-civil parished areas. Only the Output Area and parish columns are stored.",
 		"temporalCoverage": "2026",
 		"distinctColumns": ["OA21CD", "PARNCP26CD", "PARNCP26NM"]
+	},
+	{
+		"service": "Ward_to_LAD_to_County_to_County_Electoral_Division__May_2017__Lookup_for_England",
+		"directory": "ward-to-county-electoral-division/2017-05-en",
+		"title": "Ward to county electoral division, May 2017 (England)",
+		"description": "Official ONS best-fit lookup from May 2017 electoral wards to the county electoral divisions of the English two-tier counties, with their Local Authority Districts and counties. Wards outside a two-tier county are not listed.",
+		"temporalCoverage": "2017-05"
 	}
 ]
