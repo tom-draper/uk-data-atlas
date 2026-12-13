@@ -476,3 +476,7 @@ output-area-2021-12-ew-bgc-v2-to-parish-2026-05-ew-bgc-official-lookup
 data-zone-2022-sc-bfc-to-intermediate-zone-2022-sc-bfc-official-lookup
 intermediate-zone-2022-sc-bfc-to-local-authority-2024-12-uk-bgc-official-lookup
 ward-2017-12-gb-bgc-to-county-electoral-division-2017-05-en-names-official-lookup
+intermediate-zone-2022-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-lookup
+intermediate-zone-2022-sc-bfc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup
+local-authority-2024-12-uk-bgc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup
+health-and-social-care-partnership-2019-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-lookup

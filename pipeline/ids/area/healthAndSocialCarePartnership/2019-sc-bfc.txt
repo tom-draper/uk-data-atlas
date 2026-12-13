@@ -1,0 +1,35 @@
+# area healthAndSocialCarePartnership/2019-sc-bfc.txt: id registry. A key (2 fields) is on each line below that is not a directive, and its id is the one after the line before it, from 1.
+# Append only: a file is written once and never changed. Never edit, reorder, remove or reuse a line. See docs/stable-ids.md.
+@healthAndSocialCarePartnership
+=327279
+S37000001
+S37000002
+S37000003
+S37000004
+S37000005
+S37000006
+S37000007
+S37000008
+S37000009
+S37000010
+S37000011
+S37000012
+S37000013
+S37000016
+S37000017
+S37000018
+S37000019
+S37000020
+S37000022
+S37000024
+S37000025
+S37000026
+S37000027
+S37000028
+S37000029
+S37000030
+S37000031
+S37000032
+S37000033
+S37000034
+S37000035

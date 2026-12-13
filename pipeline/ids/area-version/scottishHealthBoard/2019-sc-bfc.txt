@@ -1,0 +1,18 @@
+# area-version scottishHealthBoard/2019-sc-bfc.txt: id registry. A key (3 fields) is on each line below that is not a directive, and its id is the one after the line before it, from 1.
+# Append only: a file is written once and never changed. Never edit, reorder, remove or reuse a line. See docs/stable-ids.md.
+@scottishHealthBoard	2019-sc-bfc
+=1042874
+S08000015
+S08000016
+S08000017
+S08000019
+S08000020
+S08000022
+S08000024
+S08000025
+S08000026
+S08000028
+S08000029
+S08000030
+S08000031
+S08000032
