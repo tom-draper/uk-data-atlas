@@ -251,6 +251,20 @@ export const GEOGRAPHIES: Record<string, GeographyContent> = {
 		group: "services",
 		intro: "The seven boards that plan and deliver NHS services in Wales.",
 	},
+	scottishHealthBoard: {
+		slug: "scottish-health-boards",
+		title: "Scottish health boards",
+		singular: "Scottish health board",
+		group: "services",
+		intro: "The 14 territorial boards that plan and deliver NHS services in Scotland.",
+	},
+	healthAndSocialCarePartnership: {
+		slug: "health-and-social-care-partnerships",
+		title: "Health and social care partnerships",
+		singular: "Health and social care partnership",
+		group: "services",
+		intro: "The 31 partnerships of NHS boards and councils that run community health and social care in Scotland.",
+	},
 	policeForceArea: {
 		slug: "police-force-areas",
 		title: "Police force areas",

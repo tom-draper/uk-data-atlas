@@ -12,6 +12,8 @@ const GEOGRAPHY_ALIASES: Readonly<Record<string, GeographyKind>> = {
 	ced: "countyElectoralDivision",
 	dz: "dataZone",
 	fra: "fireAndRescueAuthority",
+	hb: "scottishHealthBoard",
+	hscp: "healthAndSocialCarePartnership",
 	icb: "integratedCareBoard",
 	iz: "intermediateZone",
 	lad: "localAuthority",

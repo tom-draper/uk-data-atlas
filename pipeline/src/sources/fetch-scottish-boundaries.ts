@@ -71,6 +71,28 @@ export const SCOTTISH_BOUNDARIES: ScottishBoundarySource[] = [
 			"IZCode, IZName, TotPop2022, HHRes2022, HHCnt2022, StdAreaHa, StdAreaKM2, Shape_Leng, Shape_Area.",
 		shapefile: "SG_IntermediateZoneBdry_2022_MHW",
 	},
+	{
+		directory: "scottish-health-board/2019-sc-bfc",
+		geography: "scottishHealthBoard",
+		vintage: 2019,
+		url: "https://maps.gov.scot/ATOM/shapefiles/SG_NHS_HealthBoards_2019.zip",
+		title: "NHS health boards, 2019 (Scotland, full resolution, clipped)",
+		description:
+			"The 14 territorial NHS health boards in Scotland, on their 2019 boundaries. Each board is made up of whole council areas. Full resolution, clipped to the coastline, on the British National Grid (EPSG:27700). Served by the API only, which reads the shapefile itself; the map does not draw them.",
+		temporalCoverage: "2019",
+		attributes: "HBCode, HBName, Shape_Leng, Shape_Area.",
+	},
+	{
+		directory: "health-and-social-care-partnership/2019-sc-bfc",
+		geography: "healthAndSocialCarePartnership",
+		vintage: 2019,
+		url: "https://maps.gov.scot/ATOM/shapefiles/SG_HealthIntegrationAuthority_2019.zip",
+		title: "Health and social care partnerships, 2019 (Scotland, full resolution, clipped)",
+		description:
+			"The 31 health integration authorities in Scotland, known as health and social care partnerships, on their 2019 boundaries. Each follows a single council area, except Clackmannanshire and Stirling, which share one. Full resolution, clipped to the coastline, on the British National Grid (EPSG:27700). Served by the API only, which reads the shapefile itself; the map does not draw them.",
+		temporalCoverage: "2019",
+		attributes: "HIACode, HIAName, Shape_Leng, Shape_Area.",
+	},
 ];
 
 const download = async (url: string) => {
