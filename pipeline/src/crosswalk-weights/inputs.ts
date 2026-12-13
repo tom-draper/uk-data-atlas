@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { csvRecords } from "@uk-data-atlas/artifacts";
 import {
 	buildWeightAtoms,
 	onspdEdition,
 	readColumn,
 	readPostcodeRows,
+	type AddressSquares,
 	type OutputAreaCounts,
 	type WeightAtoms,
 } from "./atoms.ts";
@@ -135,9 +137,38 @@ export const readOutputAreaCounts = (root: string): OutputAreaCounts => {
 	};
 };
 
+/** OS Open UPRN, counted by 50 metre square (pipeline/src/sources/fetch-os-open-uprn.ts). */
+export const ADDRESS_SQUARES = sourceDir(
+	"os-open-uprn",
+	"2026-12/uprn-cells-50m.csv.gz",
+);
+
+export const readAddressSquares = (path: string): AddressSquares => {
+	const lines = gunzipSync(readFileSync(path)).toString("utf8").split("\n");
+	if (lines[0] !== "easting,northing,addresses")
+		throw new Error(`${path} has unexpected columns`);
+	const count = lines.length - 1 - (lines.at(-1) === "" ? 1 : 0);
+	const squares: AddressSquares = {
+		size: 50,
+		easting: new Float64Array(count),
+		northing: new Float64Array(count),
+		addresses: new Float64Array(count),
+	};
+	for (let at = 0; at < count; at += 1) {
+		const [easting, northing, addresses] = lines[at + 1]!.split(",");
+		squares.easting[at] = Number(easting);
+		squares.northing[at] = Number(northing);
+		squares.addresses[at] = Number(addresses);
+		if (!(squares.addresses[at]! > 0))
+			throw new Error(`${path} line ${at + 2} has no usable count`);
+	}
+	return squares;
+};
+
 export const readWeightAtoms = (root: string): Promise<WeightAtoms> =>
 	buildWeightAtoms(
 		readOutputAreaCounts(root),
 		readPostcodeRows(onspdEdition(root)),
 		2_800_000,
+		readAddressSquares(join(root, "data/source", ADDRESS_SQUARES)),
 	);

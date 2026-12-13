@@ -55,6 +55,7 @@ test.each(["SW1A", "SW1A 1"])(
 				population: Float64Array.of(10, 30, 40, 60, 0, 0, 10),
 				households: new Float64Array(7),
 				dwellings: new Float64Array(7),
+				addresses: new Float64Array(7),
 			},
 			{
 				codes: [code, "SW1A 2"],

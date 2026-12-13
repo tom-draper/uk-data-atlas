@@ -24,12 +24,17 @@ import { toWgs84Point } from "@uk-data-atlas/geography";
  * weighted centroid. Dwellings are held for each LSOA only: an LSOA's count is
  * split between its output areas in proportion to their households, then
  * between their atoms.
+ *
+ * Addresses (OS Open UPRN, Great Britain) are held for each 50 metre square:
+ * a square's count goes to the postcode atom nearest its centre, within
+ * `ADDRESS_REACH_METRES`. Output areas without a postcode get none.
  */
 export const MEASURES = [
 	"postcodes",
 	"population",
 	"households",
 	"dwellings",
+	"addresses",
 ] as const;
 export type Measure = (typeof MEASURES)[number];
 
@@ -54,6 +59,18 @@ export type OutputAreaCounts = {
 	/** Population weighted centroids by output area code: [longitude, latitude]. */
 	centroids: ReadonlyMap<string, readonly [number, number]>;
 };
+
+/** Address counts by square of the British National Grid, in metres. */
+export type AddressSquares = {
+	/** The side of a square; a square is named by its south-west corner. */
+	size: number;
+	easting: Float64Array;
+	northing: Float64Array;
+	addresses: Float64Array;
+};
+
+/** How far from a square's centre its nearest postcode may lie. */
+export const ADDRESS_REACH_METRES = 20_000;
 
 export type PostcodeRow = {
 	postcode: string;
@@ -88,6 +105,7 @@ export const buildWeightAtoms = async (
 	counts: OutputAreaCounts,
 	rows: AsyncIterable<PostcodeRow> | Iterable<PostcodeRow>,
 	capacity: number,
+	squares?: AddressSquares,
 ): Promise<WeightAtoms> => {
 	const index = new Map<string, number>();
 	const codes: string[] = [];
@@ -109,6 +127,8 @@ export const buildWeightAtoms = async (
 	let longitude = new Float64Array(capacity);
 	let latitude = new Float64Array(capacity);
 	let owner = new Int32Array(capacity);
+	let eastings = new Float64Array(capacity);
+	let northings = new Float64Array(capacity);
 	let used = 0;
 	let areaAtoms = new Int32Array(Math.max(codes.length, 1));
 	for await (const row of rows) {
@@ -132,6 +152,12 @@ export const buildWeightAtoms = async (
 			const grown = new Int32Array(size);
 			grown.set(owner);
 			owner = grown;
+			const east = new Float64Array(size);
+			east.set(eastings);
+			eastings = east;
+			const north = new Float64Array(size);
+			north.set(northings);
+			northings = north;
 		}
 		const [lng, lat] = toWgs84Point(
 			[row.easting, row.northing],
@@ -140,6 +166,8 @@ export const buildWeightAtoms = async (
 		longitude[used] = lng;
 		latitude[used] = lat;
 		owner[used] = area;
+		eastings[used] = row.easting;
+		northings[used] = row.northing;
 		areaAtoms[area] += 1;
 		used += 1;
 	}
@@ -224,7 +252,102 @@ export const buildWeightAtoms = async (
 	result.totals.dwellings.held = sum(counts.dwellings.values());
 	for (const measure of ["population", "households", "dwellings"] as const)
 		result.totals[measure].allocated = sum(result.measures[measure]);
+	if (squares) {
+		result.totals.addresses.held = sum(squares.addresses);
+		const nearest = nearestPoints(
+			eastings.subarray(0, postcodes),
+			northings.subarray(0, postcodes),
+		);
+		const half = squares.size / 2;
+		for (let square = 0; square < squares.addresses.length; square += 1) {
+			const atom = nearest(
+				squares.easting[square]! + half,
+				squares.northing[square]! + half,
+				ADDRESS_REACH_METRES,
+			);
+			if (atom >= 0)
+				result.measures.addresses[atom] += squares.addresses[square]!;
+		}
+		result.totals.addresses.allocated = sum(result.measures.addresses);
+	}
 	return result;
+};
+
+/**
+ * A finder of the nearest of a set of planar points, through a grid of
+ * kilometre cells. It returns the point's index, or -1 when none lies within
+ * `reach`; ties go to the lower index.
+ */
+export const nearestPoints = (x: Float64Array, y: Float64Array) => {
+	const cell = 1000;
+	let minX = Infinity;
+	let minY = Infinity;
+	let maxX = -Infinity;
+	let maxY = -Infinity;
+	for (let i = 0; i < x.length; i += 1) {
+		minX = Math.min(minX, x[i]!);
+		minY = Math.min(minY, y[i]!);
+		maxX = Math.max(maxX, x[i]!);
+		maxY = Math.max(maxY, y[i]!);
+	}
+	if (x.length === 0) return () => -1;
+	const columns = Math.floor((maxX - minX) / cell) + 1;
+	const rows = Math.floor((maxY - minY) / cell) + 1;
+	const cellOf = (i: number) =>
+		Math.floor((y[i]! - minY) / cell) * columns +
+		Math.floor((x[i]! - minX) / cell);
+	// Points by cell: those of cell c are order[start[c]] to order[start[c + 1]].
+	const start = new Int32Array(columns * rows + 1);
+	for (let i = 0; i < x.length; i += 1) start[cellOf(i) + 1] += 1;
+	for (let c = 0; c < columns * rows; c += 1) start[c + 1] += start[c]!;
+	const order = new Int32Array(x.length);
+	const filled = start.slice(0, -1);
+	for (let i = 0; i < x.length; i += 1) order[filled[cellOf(i)]++] = i;
+	return (px: number, py: number, reach: number) => {
+		const column = Math.floor((px - minX) / cell);
+		const row = Math.floor((py - minY) / cell);
+		let best = -1;
+		let bestDistance = reach * reach;
+		const rings = Math.ceil(reach / cell) + 1;
+		for (let ring = 0; ring <= rings; ring += 1) {
+			// Every point in this ring or beyond is at least (ring - 1) cells away.
+			const floor = Math.max(0, ring - 1) * cell;
+			if (best >= 0 && floor * floor > bestDistance) break;
+			if (ring > 0 && floor > reach) break;
+			for (let r = row - ring; r <= row + ring; r += 1) {
+				if (r < 0 || r >= rows) continue;
+				const edge = r === row - ring || r === row + ring;
+				for (
+					let c = column - ring;
+					c <= column + ring;
+					c += edge ? 1 : 2 * ring
+				) {
+					if (c >= 0 && c < columns) {
+						const base = r * columns + c;
+						for (
+							let k = start[base]!;
+							k < start[base + 1]!;
+							k += 1
+						) {
+							const i = order[k]!;
+							const dx = x[i]! - px;
+							const dy = y[i]! - py;
+							const distance = dx * dx + dy * dy;
+							if (
+								distance < bestDistance ||
+								(distance === bestDistance && i < best)
+							) {
+								best = i;
+								bestDistance = distance;
+							}
+						}
+					}
+					if (ring === 0) break;
+				}
+			}
+		}
+		return best;
+	};
 };
 
 /** Counts by code from one column of a CSV whose first row names its columns. */

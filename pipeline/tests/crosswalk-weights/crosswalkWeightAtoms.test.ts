@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "vitest";
 import {
 	buildWeightAtoms,
+	nearestPoints,
 	readColumn,
 	type OutputAreaCounts,
 	type PostcodeRow,
@@ -82,6 +83,56 @@ test("an output area with no postcode and no centroid keeps its count out", asyn
 	);
 	assert.equal(atoms.count, 2);
 	assert.deepEqual(atoms.totals.population, { held: 170, allocated: 160 });
+});
+
+test("an address square goes to the postcode nearest its centre, within reach", async () => {
+	const atoms = await buildWeightAtoms(
+		counts,
+		[
+			row("A", { easting: 400000, northing: 300000 }),
+			row("B", { easting: 400200, northing: 300000 }),
+		],
+		2,
+		{
+			size: 50,
+			// Centres at 400025, 400175 and far beyond reach.
+			easting: Float64Array.of(400000, 400150, 500000),
+			northing: Float64Array.of(300000, 300000, 300000),
+			addresses: Float64Array.of(7, 3, 5),
+		},
+	);
+	// C has no postcode: its atom at the centroid gets no addresses.
+	assert.deepEqual([...atoms.measures.addresses], [7, 3, 0]);
+	assert.deepEqual(atoms.totals.addresses, { held: 15, allocated: 10 });
+});
+
+test("the nearest point search looks past empty cells and breaks ties by index", () => {
+	const nearest = nearestPoints(
+		Float64Array.of(0, 5000, 5000, 12_000),
+		Float64Array.of(0, 0, 0, 9000),
+	);
+	assert.equal(nearest(4900, 100, 10_000), 1);
+	assert.equal(nearest(100, 2900, 10_000), 0);
+	assert.equal(nearest(11_000, 8000, 10_000), 3);
+	assert.equal(nearest(40_000, 40_000, 10_000), -1);
+	// A brute force check over a scatter of points.
+	const x = Float64Array.from({ length: 500 }, (_, i) => (i * 7919) % 30_011);
+	const y = Float64Array.from(
+		{ length: 500 },
+		(_, i) => (i * 104_729) % 20_011,
+	);
+	const find = nearestPoints(x, y);
+	for (let q = 0; q < 200; q += 1) {
+		const px = (q * 3571) % 30_000;
+		const py = (q * 2903) % 20_000;
+		let best = -1;
+		let distance = Infinity;
+		for (let i = 0; i < x.length; i += 1) {
+			const d = (x[i]! - px) ** 2 + (y[i]! - py) ** 2;
+			if (d < distance) [best, distance] = [i, d];
+		}
+		assert.equal(find(px, py, 100_000), best);
+	}
 });
 
 test("a column reads by code, refusing unusable counts unless they are marked", () => {

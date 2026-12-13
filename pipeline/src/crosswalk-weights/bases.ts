@@ -7,4 +7,5 @@ export const WEIGHT_BASES_FROM_COUNTS: Record<string, string> = {
 	postcodes: "Live small-user postcodes in the overlap",
 	households: "Households in the overlap",
 	dwellings: "Dwellings (Council Tax properties) in the overlap",
+	addresses: "Addresses (OS Open UPRN) in the overlap",
 };
