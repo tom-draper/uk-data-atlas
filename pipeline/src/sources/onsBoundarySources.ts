@@ -801,4 +801,44 @@ export const ONS_BOUNDARY_SOURCES: OnsBoundarySource[] = [
 		nameProperty: "lac18nm",
 		countries: ["GB-ENG"],
 	},
+	{
+		geography: "clinicalCommissioningGroup",
+		release: "2021-04-en-bgc",
+		itemId: "242d8a8869f94944ad699f3d80ad76a5",
+		service: "Clinical_Commissioning_Groups_April_2021_EN_BGC_2022",
+		title: "Clinical commissioning groups, April 2021 (England, generalised clipped)",
+		count: 106,
+		contentHash:
+			"sha256:c8f0d91a50fe4b92bc7d8f2e6aab8c6ee4341903de6df82b7cb07caa9d7d7b1c",
+		codeProperty: "CCG21CD",
+		nameProperty: "CCG21NM",
+		countries: ["GB-ENG"],
+	},
+	{
+		geography: "clinicalCommissioningGroup",
+		release: "2020-04-en-bgc",
+		itemId: "3c38cc88d0b741b08488f0f063504911",
+		service: "Clinical_Commissioning_Groups_April_2020_GCB_EN_2022",
+		title: "Clinical commissioning groups, April 2020 (England, generalised clipped)",
+		count: 135,
+		contentHash:
+			"sha256:86dfcb7aaff0a6bea48ede5e216d1fd8083931ac67b385433d1afb25b223ee98",
+		codeProperty: "ccg20cd",
+		nameProperty: "ccg20nm",
+		countries: ["GB-ENG"],
+	},
+	{
+		geography: "clinicalCommissioningGroup",
+		release: "2019-04-en-bgc",
+		itemId: "364ad086a1d34a95bf5ccc69d8956aa1",
+		service:
+			"Clinical_Commissioning_Groups_April_2019_Boundaries_EN_BGC_2022",
+		title: "Clinical commissioning groups, April 2019 (England, generalised clipped)",
+		count: 191,
+		contentHash:
+			"sha256:ff2133ee3e4c3496949fd3304917965fd6de53bd99dba13d02493f1b43528136",
+		codeProperty: "CCG19CD",
+		nameProperty: "CCG19NM",
+		countries: ["GB-ENG"],
+	},
 ];
