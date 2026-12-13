@@ -6035,6 +6035,90 @@
 			}
 		},
 		{
+			"id": "intermediate-zone-2022-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-lookup",
+			"input": "lookups/intermediate-zone-to-scottish-health-board/2022-sc/IZ22_HB_SC_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "intermediateZone",
+				"boundaryRelease": "2022-sc-bfc",
+				"codeProperty": "IZ22CD",
+				"nameProperty": "IZ22NM"
+			},
+			"to": {
+				"geography": "scottishHealthBoard",
+				"boundaryRelease": "2019-sc-bfc",
+				"codeProperty": "HBCD",
+				"nameProperty": "HBNM"
+			}
+		},
+		{
+			"id": "intermediate-zone-2022-sc-bfc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup",
+			"input": "lookups/intermediate-zone-to-health-and-social-care-partnership/2022-sc/IZ22_HSCP_SC_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "intermediateZone",
+				"boundaryRelease": "2022-sc-bfc",
+				"codeProperty": "IZ22CD",
+				"nameProperty": "IZ22NM"
+			},
+			"to": {
+				"geography": "healthAndSocialCarePartnership",
+				"boundaryRelease": "2019-sc-bfc",
+				"codeProperty": "HSCPCD",
+				"nameProperty": "HSCPNM"
+			}
+		},
+		{
+			"id": "local-authority-2024-12-uk-bgc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup",
+			"input": "lookups/local-authority-to-health-and-social-care-partnership/2022-sc/CA_HSCP_SC_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2024-12-uk-bgc",
+				"codeProperty": "CACD",
+				"nameProperty": "CANM"
+			},
+			"to": {
+				"geography": "healthAndSocialCarePartnership",
+				"boundaryRelease": "2019-sc-bfc",
+				"codeProperty": "HSCPCD",
+				"nameProperty": "HSCPNM"
+			}
+		},
+		{
+			"id": "health-and-social-care-partnership-2019-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-lookup",
+			"input": "lookups/health-and-social-care-partnership-to-scottish-health-board/2022-sc/HSCP_HB_SC_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "healthAndSocialCarePartnership",
+				"boundaryRelease": "2019-sc-bfc",
+				"codeProperty": "HSCPCD",
+				"nameProperty": "HSCPNM"
+			},
+			"to": {
+				"geography": "scottishHealthBoard",
+				"boundaryRelease": "2019-sc-bfc",
+				"codeProperty": "HBCD",
+				"nameProperty": "HBNM"
+			}
+		},
+		{
 			"id": "ward-2017-12-gb-bgc-to-county-electoral-division-2017-05-en-names-official-lookup",
 			"input": "lookups/ward-to-county-electoral-division/2017-05-en/Ward_to_LAD_to_County_to_County_Electoral_Division__May_2017__Lookup_for_England.geojson",
 			"method": "official-lookup",
