@@ -1,0 +1,45 @@
+# area-version itl2/2018-01-uk-bgc.txt: id registry. A key (3 fields) is on each line below that is not a directive, and its id is the one after the line before it, from 1.
+# Append only: a file is written once and never changed. Never edit, reorder, remove or reuse a line. See docs/stable-ids.md.
+@itl2	2018-01-uk-bgc
+=1065576
+UKC1
+UKC2
+UKD1
+UKD3
+UKD4
+UKD6
+UKD7
+UKE1
+UKE2
+UKE3
+UKE4
+UKF1
+UKF2
+UKF3
+UKG1
+UKG2
+UKG3
+UKH1
+UKH2
+UKH3
+UKI3
+UKI4
+UKI5
+UKI6
+UKI7
+UKJ1
+UKJ2
+UKJ3
+UKJ4
+UKK1
+UKK2
+UKK3
+UKK4
+UKL1
+UKL2
+UKM5
+UKM6
+UKM7
+UKM8
+UKM9
+UKN0

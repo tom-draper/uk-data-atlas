@@ -488,3 +488,9 @@ lsoa-2011-12-ew-bgc-v3-to-clinical-commissioning-group-2021-04-en-bgc-official-l
 clinical-commissioning-group-2019-04-en-bgc-to-2020-04-en-bgc-postcode-overlap
 clinical-commissioning-group-2020-04-en-bgc-to-2021-04-en-bgc-postcode-overlap
 clinical-commissioning-group-2021-04-en-bgc-to-sub-integrated-care-board-location-2026-04-en-bgc-postcode-overlap
+itl1-2018-01-uk-bgc-to-2021-01-uk-bgc-area-overlap
+itl2-2018-01-uk-bgc-to-2021-01-uk-bgc-v2-area-overlap
+itl3-2018-01-uk-bgc-to-2021-01-uk-bgc-v3-area-overlap
+local-enterprise-partnership-2020-04-en-bgc-to-local-authority-2020-12-uk-bgc-area-overlap
+local-enterprise-partnership-2021-05-en-bgc-to-local-authority-2021-12-uk-bgc-area-overlap
+local-enterprise-partnership-2022-12-en-bgc-to-local-authority-2022-12-uk-bgc-v2-area-overlap
