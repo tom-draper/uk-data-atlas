@@ -270,7 +270,14 @@ const view = (database: DatabaseSync, slug: string, extra = "") =>
 		`SELECT from_code, to_code, basis, weight, overlap, source_share, target_share, derivation FROM v_crosswalk_weight WHERE crosswalk = '${slug}' ${extra} ORDER BY from_code, to_code, basis`,
 	);
 
-const BASES = ["area", "dwellings", "households", "population", "postcodes"];
+const BASES = [
+	"addresses",
+	"area",
+	"dwellings",
+	"households",
+	"population",
+	"postcodes",
+];
 
 test("exact edges weigh 1 on every basis without a stored row, others come from the table", (context) => {
 	const { path } = fixture(context);
@@ -425,7 +432,7 @@ test("bases beside a crosswalk's own do not change the artifact its edges rebuil
 			)
 			.get()!.id,
 	);
-	for (const basis of ["postcodes", "households", "dwellings"])
+	for (const basis of ["postcodes", "households", "dwellings", "addresses"])
 		database
 			.prepare(
 				`INSERT INTO crosswalk_weight SELECT crosswalk_id, from_version_id, to_version_id, '${basis}', 0.5, 1, 0.5, 0.5 FROM crosswalk_weight WHERE crosswalk_id = ? AND basis_id = 'population'`,

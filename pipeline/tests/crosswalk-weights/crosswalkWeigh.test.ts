@@ -120,6 +120,7 @@ test("a basis the crosswalk declares itself is left alone", () => {
 		new Set(["population"]),
 	);
 	assert.deepEqual([...new Set(rows.map((row) => row.basis))].sort(), [
+		"addresses",
 		"dwellings",
 		"households",
 		"postcodes",
