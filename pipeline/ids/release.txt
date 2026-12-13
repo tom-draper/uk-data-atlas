@@ -235,3 +235,5 @@
 2011-12-ew-bgg-v2
 @districtElectoralArea
 2012-ni
+@londonAssemblyConstituency
+2018-12-en-bgc
