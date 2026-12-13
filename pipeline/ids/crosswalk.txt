@@ -480,3 +480,5 @@ intermediate-zone-2022-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-look
 intermediate-zone-2022-sc-bfc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup
 local-authority-2024-12-uk-bgc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup
 health-and-social-care-partnership-2019-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-lookup
+built-up-area-2011-12-ew-bgg-v2-to-local-authority-2011-12-gb-bgc-official-lookup
+built-up-area-2022-12-gb-bgg-to-local-authority-2022-12-uk-bgc-v2-official-lookup

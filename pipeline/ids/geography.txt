@@ -39,3 +39,4 @@ postcodeSector
 ceremonialCounty
 healthAndSocialCarePartnership
 scottishHealthBoard
+builtUpArea
