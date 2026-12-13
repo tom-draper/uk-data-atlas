@@ -65,6 +65,7 @@ const fixture = (
 			population: new Float64Array(count).fill(10),
 			households: new Float64Array(count).fill(2),
 			dwellings: new Float64Array(count).fill(3),
+			addresses: new Float64Array(count).fill(4),
 		},
 		totals: Object.fromEntries(
 			MEASURES.map((name) => [name, { held: 0, allocated: 0 }]),

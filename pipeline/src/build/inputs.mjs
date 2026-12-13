@@ -335,7 +335,7 @@ const censusSmallAreaInputs = () => {
 };
 
 // The files `weight-atoms` and `crosswalk-weights` share between postcodes: counts of residents,
-// households and dwellings, the centroids of output areas with no postcode, and
+// households, dwellings and addresses, the centroids of output areas with no postcode, and
 // each postcode's output area. pipeline/src/crosswalk-weights/atoms.ts and
 // build-crosswalk-weights.ts read these.
 const postcodeEditionInputs = (root) => {
@@ -380,6 +380,7 @@ const crosswalkWeightInputs = (root) => {
 			"oa-2022-sc/oa-2022-sc-pwc.csv",
 		),
 		sourceDir("council-tax-stock", "2026/CTSOP1_1_2026_03_31.csv"),
+		sourceDir("os-open-uprn", "2026-12/uprn-cells-50m.csv.gz"),
 		// The postcode lookups that place atoms in releases with no boundaries:
 		// POSTCODE_LOOKUP_PLACEMENTS in crosswalk-weights/postcodeLookupPlacement.ts.
 		sourceDir(
