@@ -227,6 +227,13 @@
 			]
 		},
 		{
+			"check": "containment-verified",
+			"reason": "The 2022 intermediate zones are full-detail, built from whole 2022 data zones, and the 2024 council areas are generalised. 22 of 1,334 intermediate zones overhang their council by 106 m to 806 m, all on the same coasts as the waived data zones: Shetland, Na h-Eileanan Siar, Orkney, Argyll and Bute, Highland, Aberdeenshire and Fife. Every data zone in each intermediate zone belongs to the same council in the Scottish Government's lookup, so the assignment is correct.",
+			"resources": [
+				"crosswalks/intermediate-zone-2022-sc-bfc-to-local-authority-2024-12-uk-bgc-official-lookup"
+			]
+		},
+		{
 			"check": "source-names-consistent",
 			"reason": "The ONS code history database names E05008165 both Loton and Luton. It is Loton, in Shropshire, as every boundary release names it; both names are kept as the publisher's labels rather than the Atlas correcting the source.",
 			"resources": [
