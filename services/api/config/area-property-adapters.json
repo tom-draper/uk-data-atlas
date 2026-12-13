@@ -26,6 +26,10 @@
 			"codeProperty": "InterZone",
 			"nameProperty": "Name"
 		},
+		"intermediateZone/2022-sc-bfc": {
+			"codeProperty": "IZCode",
+			"nameProperty": "IZName"
+		},
 		"outputArea/2001-12-ew-bgc": {
 			"codeProperty": "OA01CD",
 			"nameProperty": "OA01CD"

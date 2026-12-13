@@ -5991,6 +5991,48 @@
 				"codeProperty": "PARNCP26CD",
 				"nameProperty": "PARNCP26NM"
 			}
+		},
+		{
+			"id": "data-zone-2022-sc-bfc-to-intermediate-zone-2022-sc-bfc-official-lookup",
+			"input": "lookups/data-zone-to-intermediate-zone/2022-sc/DZ22_IZ22_SC_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "dataZone",
+				"boundaryRelease": "2022-sc-bfc",
+				"codeProperty": "DZ22CD",
+				"nameProperty": "DZ22NM"
+			},
+			"to": {
+				"geography": "intermediateZone",
+				"boundaryRelease": "2022-sc-bfc",
+				"codeProperty": "IZ22CD",
+				"nameProperty": "IZ22NM"
+			}
+		},
+		{
+			"id": "intermediate-zone-2022-sc-bfc-to-local-authority-2024-12-uk-bgc-official-lookup",
+			"input": "lookups/intermediate-zone-to-local-authority/2022-sc/IZ22_CA_SC_LU.geojson",
+			"method": "clean-containment",
+			"quality": "publisher-supplied",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "intermediateZone",
+				"boundaryRelease": "2022-sc-bfc",
+				"codeProperty": "IZ22CD",
+				"nameProperty": "IZ22NM"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2024-12-uk-bgc",
+				"codeProperty": "CACD",
+				"nameProperty": "CANM"
+			}
 		}
 	]
 }
