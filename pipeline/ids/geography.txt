@@ -40,3 +40,4 @@ ceremonialCounty
 healthAndSocialCarePartnership
 scottishHealthBoard
 builtUpArea
+districtElectoralArea
