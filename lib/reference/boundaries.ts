@@ -27,6 +27,8 @@ export const BOUNDARY_DETAILS: Record<string, string> = {
 		"County councils in two-tier areas of England don't use district wards for their elections. They draw their own, larger, divisions, each electing one or two county councillors.",
 	districtElectoralArea:
 		"Northern Ireland's councils are elected by single transferable vote from district electoral areas, each a group of wards returning five to seven councillors. The 80 areas were drawn in 2012 and first used in 2014, when the 11 councils replaced the old 26.",
+	londonAssemblyConstituency:
+		"The London Assembly has 25 members: 14 elected by first past the post in constituencies of two or three whole boroughs (City and East also takes in the City of London), and 11 London-wide members elected from party lists.",
 	scottishParliamentaryConstituency:
 		"Scottish Parliament elections give each voter two votes. The first elects a constituency member by first past the post, much like a Westminster election.",
 	scottishParliamentaryRegion:
