@@ -114,6 +114,14 @@
 		"temporalCoverage": "2026-04"
 	},
 	{
+		"service": "LSOA11_CCG21_LAD21_EN_LU_b6ad2e7a1bd74f88992e94126570be36",
+		"directory": "lsoa-to-clinical-commissioning-group/2021-04-en",
+		"title": "2011 LSOA to Clinical Commissioning Group, April 2021 (England)",
+		"description": "Official ONS exact-fit lookup assigning each 2011 Lower Layer Super Output Area in England to its Clinical Commissioning Group as at April 2021.",
+		"temporalCoverage": "2021-04",
+		"distinctColumns": ["LSOA11CD", "LSOA11NM", "CCG21CD", "CCG21NM"]
+	},
+	{
 		"service": "OA11_LSOA11_MSOA11_LAD11_EW_LUv2_b3fe7c68f4b2420185eaff6284d4c125",
 		"directory": "output-area-to-lsoa/2011-12-ew",
 		"title": "2011 output area to 2011 LSOA (England and Wales)",

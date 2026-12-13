@@ -130,6 +130,28 @@
 			}
 		},
 		{
+			"id": "lsoa-2011-12-ew-bgc-v3-to-clinical-commissioning-group-2021-04-en-bgc-official-lookup",
+			"input": "lookups/lsoa-to-clinical-commissioning-group/2021-04-en/LSOA11_CCG21_LAD21_EN_LU_b6ad2e7a1bd74f88992e94126570be36.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "lsoa",
+				"boundaryRelease": "2011-12-ew-bgc-v3",
+				"codeProperty": "LSOA11CD",
+				"nameProperty": "LSOA11NM"
+			},
+			"to": {
+				"geography": "clinicalCommissioningGroup",
+				"boundaryRelease": "2021-04-en-bgc",
+				"codeProperty": "CCG21CD",
+				"nameProperty": "CCG21NM"
+			}
+		},
+		{
 			"id": "clinical-commissioning-group-2019-04-en-bgc-to-2020-04-en-bgc-postcode-overlap",
 			"method": "postcode-overlap",
 			"quality": "derived",
