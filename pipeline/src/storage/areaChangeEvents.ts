@@ -491,6 +491,7 @@ function publisherChanges(
 const publisherReplacements = [
 	// https://blogs.gov.scot/statistics/2024/12/16/updates-to-data-zones-and-intermediate-zones-now-published/
 	["dataZone", "2011-12-sc-bfc", "2022-sc-bfc"],
+	["intermediateZone", "2011-12-sc-bfc", "2022-sc-bfc"],
 	// https://www.dbcc.gov.wales/reviews/03-25/2026-review-final-determinations
 	["seneddConstituency", "2022-12-w-bgc", "2026-05-w-bgc"],
 ] as const;

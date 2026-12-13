@@ -58,6 +58,19 @@ export const SCOTTISH_BOUNDARIES: ScottishBoundarySource[] = [
 		attributes:
 			"DZ_CODE, DZ_NAME (blank for most data zones), DZ_GAELIC, STDAREA_HA, Shape_Leng, Shape_Area.",
 	},
+	{
+		directory: "intermediate-zone/2022-sc-bfc",
+		geography: "intermediateZone",
+		vintage: 2022,
+		url: "https://maps.gov.scot/ATOM/shapefiles/SG_IntermediateZoneBdry_2022.zip",
+		title: "Intermediate zones, 2022 (Scotland, full resolution, clipped)",
+		description:
+			"Intermediate zones 2022, covering Scotland, built from whole 2022 data zones and replacing the 2011 intermediate zones. Full resolution, clipped to the coastline, on the British National Grid (EPSG:27700). Served by the API only, which reads the shapefile itself; the map does not draw them.",
+		temporalCoverage: "2022",
+		attributes:
+			"IZCode, IZName, TotPop2022, HHRes2022, HHCnt2022, StdAreaHa, StdAreaKM2, Shape_Leng, Shape_Area.",
+		shapefile: "SG_IntermediateZoneBdry_2022_MHW",
+	},
 ];
 
 const download = async (url: string) => {
