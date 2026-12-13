@@ -464,6 +464,11 @@ interface CountyElectoralDivisionProperties2025 {
 	CED25NM: string;
 }
 
+interface LondonAssemblyConstituencyProperties2018 {
+	lac18cd: string;
+	lac18nm: string;
+}
+
 interface DistrictElectoralAreaProperties2012 {
 	DEA14CD: string;
 	DEA14NM: string;
@@ -636,6 +641,7 @@ export type YearToProperties = {
 	countyElectoralDivision_2023: CountyElectoralDivisionProperties2023;
 	countyElectoralDivision_2025: CountyElectoralDivisionProperties2025;
 	districtElectoralArea_2012: DistrictElectoralAreaProperties2012;
+	londonAssemblyConstituency_2018: LondonAssemblyConstituencyProperties2018;
 	travelToWorkArea_2011: TravelToWorkAreaProperties2011;
 	parish_2024: ParishProperties2024;
 	parish_2025: ParishProperties2025;

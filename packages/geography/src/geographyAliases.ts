@@ -12,6 +12,7 @@ const GEOGRAPHY_ALIASES: Readonly<Record<string, GeographyKind>> = {
 	ctyua: "countyAndUnitaryAuthority",
 	ced: "countyElectoralDivision",
 	dea: "districtElectoralArea",
+	lac: "londonAssemblyConstituency",
 	dz: "dataZone",
 	fra: "fireAndRescueAuthority",
 	hb: "scottishHealthBoard",

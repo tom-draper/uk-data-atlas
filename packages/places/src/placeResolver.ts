@@ -90,6 +90,7 @@ const GEOGRAPHY_ORDER = [
 	"ward",
 	"countyElectoralDivision",
 	"districtElectoralArea",
+	"londonAssemblyConstituency",
 	"parish",
 	"msoa",
 	"lsoa",

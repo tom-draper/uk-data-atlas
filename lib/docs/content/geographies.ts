@@ -118,6 +118,13 @@ export const GEOGRAPHIES: Record<string, GeographyContent> = {
 		group: "electoral",
 		intro: "The groups of wards that elect Northern Ireland's 11 councils, each returning five to seven councillors by single transferable vote.",
 	},
+	londonAssemblyConstituency: {
+		slug: "london-assembly-constituencies",
+		title: "London Assembly constituencies",
+		singular: "London Assembly constituency",
+		group: "electoral",
+		intro: "The 14 constituencies that each elect one member of the London Assembly, built from two or three whole boroughs (City and East also takes in the City of London).",
+	},
 	scottishParliamentaryConstituency: {
 		slug: "scottish-parliament-constituencies",
 		title: "Scottish Parliament constituencies",
