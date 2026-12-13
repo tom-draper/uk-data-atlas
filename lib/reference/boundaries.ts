@@ -49,7 +49,7 @@ export const BOUNDARY_DETAILS: Record<string, string> = {
 		"Intermediate zones group data zones together for statistics that are too sparse to publish for individual data zones. There are around 1,300 across Scotland.",
 	superOutputArea:
 		"Super output areas in Northern Ireland are built from smaller areas and play the same role as LSOAs in England and Wales: small, stable areas of similar population for publishing neighbourhood statistics.",
-	itl1: "International Territorial Levels, or ITLs, are the UK's system of statistical regions for comparing economies, which replaced the EU's NUTS regions after Brexit. The ITL1 level is the broadest of three.",
+	itl1: "International Territorial Levels, or ITLs, are the UK's system of statistical regions for comparing economies, which replaced the EU's NUTS regions after Brexit. The ITL1 level is the broadest of three. The 2018 release is the NUTS regions they replaced, which cover the same areas under different codes.",
 	itl2: "ITL2 areas are mostly counties, groups of counties or city regions, such as Greater Manchester or Devon. There are 46 of them.",
 	itl3: "ITL3 areas are mostly single local authorities or small groups of them. There are 182, and they're the most detailed level at which regional GDP is published.",
 	travelToWorkArea:

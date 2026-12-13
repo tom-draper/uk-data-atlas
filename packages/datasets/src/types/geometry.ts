@@ -343,6 +343,21 @@ interface CombinedAuthorityProperties2025 {
 	CAUTH25NM: string;
 }
 
+interface Itl1Properties2018 {
+	nuts118cd: string;
+	nuts118nm: string;
+}
+
+interface Itl2Properties2018 {
+	nuts218cd: string;
+	nuts218nm: string;
+}
+
+interface Itl3Properties2018 {
+	nuts318cd: string;
+	nuts318nm: string;
+}
+
 interface Itl1Properties2021 {
 	ITL121CD: string;
 	ITL121NM: string;
@@ -628,6 +643,9 @@ export type YearToProperties = {
 	policeForceArea_2023: PoliceForceAreaProperties2023;
 	combinedAuthority_2025: CombinedAuthorityProperties2025;
 	ceremonialCounty_2025: CeremonialCountyProperties2025;
+	itl1_2018: Itl1Properties2018;
+	itl2_2018: Itl2Properties2018;
+	itl3_2018: Itl3Properties2018;
 	itl1_2021: Itl1Properties2021;
 	itl2_2021: Itl2Properties2021;
 	itl3_2021: Itl3Properties2021;
