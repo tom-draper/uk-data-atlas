@@ -929,6 +929,37 @@ const CATALOG = {
 			},
 		],
 	},
+	builtUpArea: {
+		releases: [
+			{
+				id: "2024-12-ew-bgg-v2",
+				year: 2024,
+				month: 12,
+				extent: "ew",
+				codeKey: "BUA24CD",
+				nameKey: "BUA24NM",
+				asset: asset("built-up-area", "2024-12-ew-bgg-v2"),
+			},
+			{
+				id: "2022-12-gb-bgg",
+				year: 2022,
+				month: 12,
+				extent: "gb",
+				codeKey: "BUA22CD",
+				nameKey: "BUA22NM",
+				asset: asset("built-up-area", "2022-12-gb-bgg"),
+			},
+			{
+				id: "2011-12-ew-bgg-v2",
+				year: 2011,
+				month: 12,
+				extent: "ew",
+				codeKey: "BUA11CD",
+				nameKey: "BUA11NM",
+				asset: asset("built-up-area", "2011-12-ew-bgg-v2"),
+			},
+		],
+	},
 	scottishParliamentaryConstituency: {
 		releases: [
 			{

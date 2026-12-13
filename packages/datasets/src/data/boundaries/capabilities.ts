@@ -102,6 +102,7 @@ export const BOUNDARY_CAPABILITIES = {
 		locationScope: { kind: "itl-membership" },
 	},
 	majorTownAndCity: COUNTRY_PREFIX_ONLY,
+	builtUpArea: COUNTRY_PREFIX_ONLY,
 	scottishParliamentaryConstituency: COUNTRY_PREFIX_ONLY,
 	scottishParliamentaryRegion: COUNTRY_PREFIX_ONLY,
 	seneddConstituency: COUNTRY_PREFIX_ONLY,
