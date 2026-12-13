@@ -8,4 +8,7 @@
 export const NON_COVERAGE_RELEASES: Readonly<Record<string, number>> = {
 	"ward/2017-12-gb-bgc": 3,
 	"lsoa/2001-12-ew-bgc": 91,
+	"localEnterprisePartnership/2020-04-en-bgc": 416,
+	"localEnterprisePartnership/2021-05-en-bgc": 1236,
+	"localEnterprisePartnership/2022-12-en-bgc": 1236,
 };
