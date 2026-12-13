@@ -1186,6 +1186,19 @@ const CATALOG = {
 			},
 		],
 	},
+	londonAssemblyConstituency: {
+		releases: [
+			{
+				id: "2018-12-en-bgc",
+				year: 2018,
+				month: 12,
+				extent: "en",
+				codeKey: "lac18cd",
+				nameKey: "lac18nm",
+				asset: asset("london-assembly-constituency", "2018-12-en-bgc"),
+			},
+		],
+	},
 	travelToWorkArea: {
 		releases: [
 			{

@@ -114,6 +114,7 @@ export const BOUNDARY_CAPABILITIES = {
 	nationalPark: COUNTRY_PREFIX_ONLY,
 	countyElectoralDivision: COUNTRY_PREFIX_ONLY,
 	districtElectoralArea: COUNTRY_PREFIX_ONLY,
+	londonAssemblyConstituency: COUNTRY_PREFIX_ONLY,
 	travelToWorkArea: COUNTRY_PREFIX_ONLY,
 	parish: COUNTRY_PREFIX_ONLY,
 } as const satisfies Record<BoundaryType, BoundaryCapability>;

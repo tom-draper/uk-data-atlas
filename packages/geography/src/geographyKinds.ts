@@ -20,6 +20,7 @@ export const GEOGRAPHY_KINDS = [
 	"localAuthority",
 	"localHealthBoard",
 	"localPlanningAuthority",
+	"londonAssemblyConstituency",
 	"lsoa",
 	"majorTownAndCity",
 	"msoa",
