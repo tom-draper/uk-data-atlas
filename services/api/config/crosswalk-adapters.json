@@ -691,7 +691,7 @@
 				"geography": "localAuthority",
 				"boundaryRelease": "2020-12-uk-bgc"
 			},
-			"sliverWidthM": 100,
+			"sliverWidthM": 300,
 			"minimumCoverage": 0.99,
 			"minimumTargetCoverage": 0
 		},
