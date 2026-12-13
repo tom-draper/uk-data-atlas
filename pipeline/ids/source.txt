@@ -149,3 +149,6 @@
 ["Office for National Statistics","https://www.arcgis.com/home/item.html?id=0249dcf56c7d41e5a82bcd89cc37668f","Open Government Licence v3.0"]
 ["Ordnance Survey of Northern Ireland","https://www.data.gov.uk/dataset/02e0efc8-fa81-4b90-9213-a3da5934db0d/osni-open-data-largescale-boundaries-district-electoral-areas-20129","Open Government Licence v3.0"]
 ["Office for National Statistics","https://www.arcgis.com/home/item.html?id=53e0b95f4eb841e99ddd8e4b6342b172","Open Government Licence v3.0"]
+["Office for National Statistics","https://www.arcgis.com/home/item.html?id=242d8a8869f94944ad699f3d80ad76a5","Open Government Licence v3.0"]
+["Office for National Statistics","https://www.arcgis.com/home/item.html?id=3c38cc88d0b741b08488f0f063504911","Open Government Licence v3.0"]
+["Office for National Statistics","https://www.arcgis.com/home/item.html?id=364ad086a1d34a95bf5ccc69d8956aa1","Open Government Licence v3.0"]

@@ -409,3 +409,11 @@ addresses
 addresses
 @ward	2011-12-ew-bgc	2026-05-uk-bgc
 addresses
+@clinicalCommissioningGroup	2020-04-en-bgc	2021-04-en-bgc
+any
+@clinicalCommissioningGroup	2019-04-en-bgc	2021-04-en-bgc
+population
+households
+dwellings
+addresses
+postcodes
