@@ -60,6 +60,10 @@ export const BOUNDARY_DETAILS: Record<string, string> = {
 		"NHS England oversees the health service through seven regional teams, each covering several integrated care boards.",
 	localHealthBoard:
 		"NHS Wales is organised into seven local health boards, each responsible for hospitals, GPs and community health services across its area.",
+	scottishHealthBoard:
+		"NHS Scotland is organised into 14 territorial health boards, each responsible for hospitals, GPs and community health services across its area. Each board is made up of whole council areas.",
+	healthAndSocialCarePartnership:
+		"Each health and social care partnership joins a health board with a council to run adult social care, community health and primary care. All follow a single council area, except Clackmannanshire and Stirling, which share one.",
 	policeForceArea:
 		"Each police force area has its own chief constable and an elected police and crime commissioner, or a mayor in some areas, who sets its priorities and budget. Scotland and Northern Ireland each have a single national police service.",
 	communitySafetyPartnership:

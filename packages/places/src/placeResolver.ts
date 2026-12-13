@@ -77,6 +77,8 @@ const GEOGRAPHY_ORDER = [
 	"subIntegratedCareBoardLocation",
 	"nhsEnglandRegion",
 	"localHealthBoard",
+	"scottishHealthBoard",
+	"healthAndSocialCarePartnership",
 	"nationalPark",
 	"localPlanningAuthority",
 	"communitySafetyPartnership",
