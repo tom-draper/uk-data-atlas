@@ -317,3 +317,95 @@ population
 households
 dwellings
 postcodes
+@constituency	2022-12-uk-bgc	2024-07-uk-bgc
+addresses
+@constituency	2021-12-uk-bgc	2024-07-uk-bgc
+addresses
+@constituency	2020-12-uk-bgc	2024-07-uk-bgc
+addresses
+@constituency	2019-12-uk-bgc	2024-07-uk-bgc
+addresses
+@constituency	2018-12-uk-bgc	2024-07-uk-bgc
+addresses
+@constituency	2017-12-uk-bgc	2024-07-uk-bgc
+addresses
+@constituency	2016-12-uk-bgc	2024-07-uk-bgc
+addresses
+@constituency	2015-12-gb-bgc	2024-07-uk-bgc
+addresses
+@dataZone	2011-12-sc-bfc	2022-sc-bfc
+addresses
+@integratedCareBoard	2023-04-en-bgc	2026-04-en-bgc
+addresses
+@itl2	2021-01-uk-bgc-v2	2025-01-uk-bgc
+addresses
+@itl3	2021-01-uk-bgc-v3	2025-01-uk-bgc-v2
+addresses
+@lsoa	2011-12-w-bgc	2021-12-ew-bgc-v5
+addresses
+@lsoa	2011-12-ew-bgc-v3	2021-12-ew-bgc-v5
+addresses
+@lsoa	2001-12-ew-bgc-v2	2021-12-ew-bgc-v5
+addresses
+@lsoa	2001-12-ew-bgc	2021-12-ew-bgc-v5
+addresses
+@msoa	2011-12-ew-bgc-v3	2021-12-ew-bgc-v3
+addresses
+@msoa	2001-12-ew-bgc-v2	2021-12-ew-bgc-v3
+addresses
+@outputArea	2011-12-ew-bgc-v2	2021-12-ew-bgc-v2
+addresses
+@outputArea	2001-12-ew-bgc	2021-12-ew-bgc-v2
+addresses
+@parish	2025-05-ew-bgc	2026-05-ew-bgc
+addresses
+@parish	2024-12-ew-bgc	2026-05-ew-bgc
+addresses
+@parish	2023-12-ew-bgc	2026-05-ew-bgc
+addresses
+@parish	2022-12-ew-bgc-v3	2026-05-ew-bgc
+addresses
+@parish	2021-12-ew-bgc	2026-05-ew-bgc
+addresses
+@parish	2019-04-ew-bgc	2026-05-ew-bgc
+addresses
+@scottishParliamentaryConstituency	2022-12-sc-bgc	2026-05-sc-bgc
+addresses
+@scottishParliamentaryConstituency	2021-05-sc-bgc	2026-05-sc-bgc
+addresses
+@scottishParliamentaryConstituency	2016-05-sc-gcb	2026-05-sc-bgc
+addresses
+@seneddConstituency	2022-12-w-bgc	2026-05-w-bgc
+addresses
+@ward	2025-12-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2025-05-uk-bgc-v2	2026-05-uk-bgc
+addresses
+@ward	2024-12-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2024-05-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2023-12-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2023-05-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2022-12-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2021-12-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2020-12-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2019-12-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2019-12-gb-bgc	2026-05-uk-bgc
+addresses
+@ward	2018-12-uk-bgc	2026-05-uk-bgc
+addresses
+@ward	2017-12-gb-bgc	2026-05-uk-bgc
+addresses
+@ward	2016-12-gb-bgc	2026-05-uk-bgc
+addresses
+@ward	2015-12-gb-bgc	2026-05-uk-bgc
+addresses
+@ward	2011-12-ew-bgc	2026-05-uk-bgc
+addresses

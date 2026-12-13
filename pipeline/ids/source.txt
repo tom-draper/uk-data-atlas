@@ -143,3 +143,4 @@
 ["Scottish Government","https://maps.gov.scot/ATOM/shapefiles/SG_IntermediateZoneBdry_2022.zip","Open Government Licence v3.0"]
 ["Scottish Government","https://maps.gov.scot/ATOM/shapefiles/SG_HealthIntegrationAuthority_2019.zip","Open Government Licence v3.0"]
 ["Scottish Government","https://maps.gov.scot/ATOM/shapefiles/SG_NHS_HealthBoards_2019.zip","Open Government Licence v3.0"]
+["Ordnance Survey","https://docs.os.uk/os-downloads/products/addresses-and-names-portfolio/os-open-uprn","Open Government Licence v3.0"]
