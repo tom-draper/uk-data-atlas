@@ -223,3 +223,5 @@
 2026-05-sc-bgc
 @subIntegratedCareBoardLocation
 2022-07-en-bgc
+@intermediateZone
+2022-sc-bfc
