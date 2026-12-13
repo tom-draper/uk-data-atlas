@@ -140,6 +140,62 @@
 					"direction": "reverse"
 				}
 			]
+		},
+		{
+			"id": "data-zone-2022-sc-bfc-to-scottish-health-board-2019-sc-bfc-membership",
+			"purpose": "membership",
+			"steps": [
+				{
+					"crosswalkId": "data-zone-2022-sc-bfc-to-intermediate-zone-2022-sc-bfc-official-lookup",
+					"direction": "forward"
+				},
+				{
+					"crosswalkId": "intermediate-zone-2022-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-lookup",
+					"direction": "forward"
+				}
+			]
+		},
+		{
+			"id": "scottish-health-board-2019-sc-bfc-to-data-zone-2022-sc-bfc-membership",
+			"purpose": "membership",
+			"steps": [
+				{
+					"crosswalkId": "intermediate-zone-2022-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-lookup",
+					"direction": "reverse"
+				},
+				{
+					"crosswalkId": "data-zone-2022-sc-bfc-to-intermediate-zone-2022-sc-bfc-official-lookup",
+					"direction": "reverse"
+				}
+			]
+		},
+		{
+			"id": "data-zone-2022-sc-bfc-to-health-and-social-care-partnership-2019-sc-bfc-membership",
+			"purpose": "membership",
+			"steps": [
+				{
+					"crosswalkId": "data-zone-2022-sc-bfc-to-intermediate-zone-2022-sc-bfc-official-lookup",
+					"direction": "forward"
+				},
+				{
+					"crosswalkId": "intermediate-zone-2022-sc-bfc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup",
+					"direction": "forward"
+				}
+			]
+		},
+		{
+			"id": "health-and-social-care-partnership-2019-sc-bfc-to-data-zone-2022-sc-bfc-membership",
+			"purpose": "membership",
+			"steps": [
+				{
+					"crosswalkId": "intermediate-zone-2022-sc-bfc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup",
+					"direction": "reverse"
+				},
+				{
+					"crosswalkId": "data-zone-2022-sc-bfc-to-intermediate-zone-2022-sc-bfc-official-lookup",
+					"direction": "reverse"
+				}
+			]
 		}
 	]
 }
