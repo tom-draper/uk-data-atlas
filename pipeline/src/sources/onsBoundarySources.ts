@@ -788,4 +788,17 @@ export const ONS_BOUNDARY_SOURCES: OnsBoundarySource[] = [
 		nameProperty: "BUA24NM",
 		countries: ["GB-ENG", "GB-WLS"],
 	},
+	{
+		geography: "londonAssemblyConstituency",
+		release: "2018-12-en-bgc",
+		itemId: "53e0b95f4eb841e99ddd8e4b6342b172",
+		service: "London_Assembly_Constituencies_Dec_2018_GCB_EN_2022",
+		title: "London Assembly constituencies, December 2018 (England, generalised clipped)",
+		count: 14,
+		contentHash:
+			"sha256:1184e900bee39ca401199f4f8d3e4fe6cb318cdf2d9f0637f8aebf63ac9891c0",
+		codeProperty: "lac18cd",
+		nameProperty: "lac18nm",
+		countries: ["GB-ENG"],
+	},
 ];
