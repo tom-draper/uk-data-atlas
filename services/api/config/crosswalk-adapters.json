@@ -22,6 +22,66 @@
 			"minimumCoverage": 0.99
 		},
 		{
+			"id": "itl1-2018-01-uk-bgc-to-2021-01-uk-bgc-area-overlap",
+			"method": "area-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "area",
+				"normalisation": "per-source"
+			},
+			"from": {
+				"geography": "itl1",
+				"boundaryRelease": "2018-01-uk-bgc"
+			},
+			"to": {
+				"geography": "itl1",
+				"boundaryRelease": "2021-01-uk-bgc"
+			},
+			"sliverWidthM": 100,
+			"minimumCoverage": 0.99
+		},
+		{
+			"id": "itl2-2018-01-uk-bgc-to-2021-01-uk-bgc-v2-area-overlap",
+			"method": "area-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "area",
+				"normalisation": "per-source"
+			},
+			"from": {
+				"geography": "itl2",
+				"boundaryRelease": "2018-01-uk-bgc"
+			},
+			"to": {
+				"geography": "itl2",
+				"boundaryRelease": "2021-01-uk-bgc-v2"
+			},
+			"sliverWidthM": 100,
+			"minimumCoverage": 0.99
+		},
+		{
+			"id": "itl3-2018-01-uk-bgc-to-2021-01-uk-bgc-v3-area-overlap",
+			"method": "area-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "area",
+				"normalisation": "per-source"
+			},
+			"from": {
+				"geography": "itl3",
+				"boundaryRelease": "2018-01-uk-bgc"
+			},
+			"to": {
+				"geography": "itl3",
+				"boundaryRelease": "2021-01-uk-bgc-v3"
+			},
+			"sliverWidthM": 100,
+			"minimumCoverage": 0.99
+		},
+		{
 			"id": "data-zone-2021-ni-to-local-authority-2025-12-uk-bgc-official-lookup",
 			"input": "boundaries/data-zone/2021-ni/DZ2021.geojson",
 			"method": "official-lookup",
