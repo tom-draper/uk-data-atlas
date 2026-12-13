@@ -234,6 +234,21 @@
 			]
 		},
 		{
+			"check": "containment-verified",
+			"reason": "The 2022 intermediate zones are drawn in full detail, and the Scottish Government's 2019 health board and health and social care partnership boundaries are drawn separately. 8 of 1,334 intermediate zones overhang their board and partnership by 114 m to 252 m, all on island and coastal edges in Highland, Orkney, Shetland and Na h-Eileanan Siar. The Scottish Government's 2022 data zone lookup assigns every data zone in each of these intermediate zones to the same board and partnership, so the assignment is correct.",
+			"resources": [
+				"crosswalks/intermediate-zone-2022-sc-bfc-to-scottish-health-board-2019-sc-bfc-official-lookup",
+				"crosswalks/intermediate-zone-2022-sc-bfc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup"
+			]
+		},
+		{
+			"check": "containment-verified",
+			"reason": "The 2024 council areas are generalised and the Scottish Government's 2019 health and social care partnership boundaries are drawn separately. 4 of 32 council areas overhang their partnership by 120 m to 351 m on their coasts: Na h-Eileanan Siar, Highland, Orkney and Shetland. Each of these partnerships covers exactly one council area in the Scottish Government's 2022 data zone lookup, so the assignment is correct.",
+			"resources": [
+				"crosswalks/local-authority-2024-12-uk-bgc-to-health-and-social-care-partnership-2019-sc-bfc-official-lookup"
+			]
+		},
+		{
 			"check": "source-names-consistent",
 			"reason": "The ONS code history database names E05008165 both Loton and Luton. It is Loton, in Shropshire, as every boundary release names it; both names are kept as the publisher's labels rather than the Atlas correcting the source.",
 			"resources": [
