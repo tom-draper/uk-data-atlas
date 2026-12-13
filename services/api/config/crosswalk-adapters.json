@@ -676,6 +676,28 @@
 			}
 		},
 		{
+			"id": "district-electoral-area-2012-ni-to-local-authority-2026-05-uk-bgc-official-lookup",
+			"input": "lookups/district-electoral-area-to-local-authority/2014-ni/DEA14_LGD14_NI_LU.geojson",
+			"method": "official-lookup",
+			"quality": "publisher-supplied",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-provided"
+			},
+			"from": {
+				"geography": "districtElectoralArea",
+				"boundaryRelease": "2012-ni",
+				"codeProperty": "DEA14CD",
+				"nameProperty": "DEA14NM"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2026-05-uk-bgc",
+				"codeProperty": "LGD14CD",
+				"nameProperty": "LGD14NM"
+			}
+		},
+		{
 			"id": "super-output-area-2011-ni-to-local-authority-2018-12-uk-bgc-official-lookup",
 			"input": "lookups/super-output-area-to-local-authority/2018-ni/SA11_LSOA11_LAD18_NI_LU_classificationv2_942e0f54c76a4998becb14986dc0b0ca.geojson",
 			"method": "official-lookup",
