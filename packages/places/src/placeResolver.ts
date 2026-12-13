@@ -76,6 +76,7 @@ const GEOGRAPHY_ORDER = [
 	"fireAndRescueAuthority",
 	"integratedCareBoard",
 	"subIntegratedCareBoardLocation",
+	"clinicalCommissioningGroup",
 	"nhsEnglandRegion",
 	"localHealthBoard",
 	"scottishHealthBoard",

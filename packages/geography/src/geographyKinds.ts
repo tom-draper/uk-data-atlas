@@ -5,6 +5,7 @@ export const GEOGRAPHY_KINDS = [
 	"combinedAuthority",
 	"communitySafetyPartnership",
 	"constituency",
+	"clinicalCommissioningGroup",
 	"country",
 	"countyAndUnitaryAuthority",
 	"countyElectoralDivision",
