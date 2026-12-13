@@ -1,0 +1,42 @@
+# area-version localEnterprisePartnership/2022-12-en-bgc.txt: id registry. A key (3 fields) is on each line below that is not a directive, and its id is the one after the line before it, from 1.
+# Append only: a file is written once and never changed. Never edit, reorder, remove or reuse a line. See docs/stable-ids.md.
+@localEnterprisePartnership	2022-12-en-bgc
+=1065796
+E37000001
+E37000003
+E37000005
+E37000006
+E37000007
+E37000009
+E37000011
+E37000012
+E37000015
+E37000016
+E37000019
+E37000021
+E37000022
+E37000025
+E37000032
+E37000033
+E37000034
+E37000035
+E37000036
+E37000037
+E37000038
+E37000043
+E37000044
+E37000045
+E37000046
+E37000048
+E37000051
+E37000052
+E37000053
+E37000054
+E37000055
+E37000056
+E37000057
+E37000058
+E37000059
+E37000060
+E37000061
+E37000062
