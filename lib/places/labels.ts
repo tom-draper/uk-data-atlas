@@ -18,6 +18,10 @@ const GEOGRAPHY_NAMES: Record<string, [singular: string, plural: string]> = {
 	dataZone: ["Data zone", "Data zones"],
 	intermediateZone: ["Intermediate zone", "Intermediate zones"],
 	scottishHealthBoard: ["Scottish health board", "Scottish health boards"],
+	localEnterprisePartnership: [
+		"Local enterprise partnership",
+		"Local enterprise partnerships",
+	],
 	clinicalCommissioningGroup: [
 		"Clinical commissioning group",
 		"Clinical commissioning groups",

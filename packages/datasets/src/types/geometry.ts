@@ -448,6 +448,21 @@ interface NhsEnglandRegionProperties2024 {
 	NHSER24NM: string;
 }
 
+interface LocalEnterprisePartnershipProperties2020 {
+	lep20cd: string;
+	lep20nm: string;
+}
+
+interface LocalEnterprisePartnershipProperties2021 {
+	LEP21CD: string;
+	LEP21NM: string;
+}
+
+interface LocalEnterprisePartnershipProperties2022 {
+	LEP22CD: string;
+	LEP22NM: string;
+}
+
 interface ClinicalCommissioningGroupProperties2019 {
 	CCG19CD: string;
 	CCG19NM: string;
@@ -671,6 +686,9 @@ export type YearToProperties = {
 	clinicalCommissioningGroup_2019: ClinicalCommissioningGroupProperties2019;
 	clinicalCommissioningGroup_2020: ClinicalCommissioningGroupProperties2020;
 	clinicalCommissioningGroup_2021: ClinicalCommissioningGroupProperties2021;
+	localEnterprisePartnership_2020: LocalEnterprisePartnershipProperties2020;
+	localEnterprisePartnership_2021: LocalEnterprisePartnershipProperties2021;
+	localEnterprisePartnership_2022: LocalEnterprisePartnershipProperties2022;
 	fireAndRescueAuthority_2021: FireAndRescueAuthorityProperties2021;
 	nationalPark_2020: NationalParkProperties2020;
 	countyElectoralDivision_2017: CountyElectoralDivisionProperties2017;

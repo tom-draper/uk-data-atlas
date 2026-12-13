@@ -62,6 +62,8 @@ export const BOUNDARY_DETAILS: Record<string, string> = {
 		"Integrated care boards replaced clinical commissioning groups in 2022. Each one plans and pays for NHS services, such as hospitals and GP surgeries, across its part of England, working with local councils on social care.",
 	subIntegratedCareBoardLocation:
 		"Sub-ICB locations follow the boundaries of the old clinical commissioning groups, so they let NHS statistics be compared with earlier years at a more local level than a whole integrated care board.",
+	localEnterprisePartnership:
+		"Local enterprise partnerships brought councils and businesses together to plan economic growth across England from 2011. Their areas overlapped in places, so a council could sit in two of them, and the government withdrew their funding in 2024, passing their work to councils and combined authorities.",
 	clinicalCommissioningGroup:
 		"Clinical commissioning groups were led by local GPs and planned and paid for most NHS services in their area from 2013 until 2022. Neighbouring groups merged year by year, from 191 in April 2019 to 135 in 2020 and 106 in 2021, and their final areas carried on as sub-ICB locations.",
 	nhsEnglandRegion:

@@ -69,6 +69,13 @@ export const GEOGRAPHIES: Record<string, GeographyContent> = {
 		group: "administrative",
 		intro: "Groups of English councils that work together under a mayor or a combined county authority, such as Greater Manchester or the West Midlands.",
 	},
+	localEnterprisePartnership: {
+		slug: "local-enterprise-partnerships",
+		title: "Local enterprise partnerships",
+		singular: "Local enterprise partnership",
+		group: "administrative",
+		intro: "Business-led partnerships of councils in England that steered local economic growth until 2024. Some areas belonged to two of them at once.",
+	},
 	parish: {
 		slug: "parishes",
 		title: "Parishes",
