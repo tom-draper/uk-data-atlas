@@ -27,6 +27,11 @@ export const AREA_GEOGRAPHIES: { id: string; label: string }[] = [
 	},
 	{ id: "policeForceArea", label: "Police force area" },
 	{ id: "integratedCareBoard", label: "Integrated care board (England)" },
+	{ id: "scottishHealthBoard", label: "Health board (Scotland)" },
+	{
+		id: "healthAndSocialCarePartnership",
+		label: "Health and social care partnership (Scotland)",
+	},
 ];
 
 export const MAX_AREA_GEOGRAPHIES = 4;
