@@ -42,3 +42,4 @@ scottishHealthBoard
 builtUpArea
 districtElectoralArea
 londonAssemblyConstituency
+clinicalCommissioningGroup

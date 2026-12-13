@@ -484,3 +484,7 @@ built-up-area-2011-12-ew-bgg-v2-to-local-authority-2011-12-gb-bgc-official-looku
 built-up-area-2022-12-gb-bgg-to-local-authority-2022-12-uk-bgc-v2-official-lookup
 district-electoral-area-2012-ni-to-local-authority-2026-05-uk-bgc-official-lookup
 london-assembly-constituency-2018-12-en-bgc-to-local-authority-2018-12-uk-bgc-area-overlap
+lsoa-2011-12-ew-bgc-v3-to-clinical-commissioning-group-2021-04-en-bgc-official-lookup
+clinical-commissioning-group-2019-04-en-bgc-to-2020-04-en-bgc-postcode-overlap
+clinical-commissioning-group-2020-04-en-bgc-to-2021-04-en-bgc-postcode-overlap
+clinical-commissioning-group-2021-04-en-bgc-to-sub-integrated-care-board-location-2026-04-en-bgc-postcode-overlap
