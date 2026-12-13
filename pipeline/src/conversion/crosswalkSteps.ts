@@ -12,6 +12,7 @@ export const CONVERSION_BASES = [
 	"population",
 	"households",
 	"dwellings",
+	"addresses",
 	"postcodes",
 ] as const;
 export type ConversionBasis = (typeof CONVERSION_BASES)[number];

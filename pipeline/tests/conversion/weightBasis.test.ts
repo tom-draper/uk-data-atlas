@@ -35,12 +35,14 @@ test("the order starts with the subject and lists each basis once", () => {
 		"households",
 		"population",
 		"dwellings",
+		"addresses",
 		"postcodes",
 	]);
 	assert.deepEqual(basisOrder(measure("population")), [
 		"population",
 		"households",
 		"dwellings",
+		"addresses",
 		"postcodes",
 	]);
 });
@@ -50,6 +52,7 @@ test("the first basis with every weight held is chosen", () => {
 		households: 4,
 		population: 0,
 		dwellings: 0,
+		addresses: 0,
 		postcodes: 0,
 	};
 	assert.equal(
@@ -65,6 +68,7 @@ test("with no complete basis the one missing the fewest is chosen", () => {
 		households: 4,
 		population: 3,
 		dwellings: 1,
+		addresses: 1,
 		postcodes: 1,
 	};
 	assert.equal(

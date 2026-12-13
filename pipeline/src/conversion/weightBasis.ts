@@ -14,8 +14,8 @@ import type { MeasureRow } from "./rules.ts";
  *    or a measure of them, dwellings for housing stock, meters and premises,
  *    population for people.
  * 2. Population, because a person count is what most held measures follow.
- * 3. Households, then dwellings, then postcodes: the other bases in the order
- *    of how well they track people.
+ * 3. Households, then dwellings, then addresses, then postcodes: the other
+ *    bases in the order of how well they track people.
  *
  * Land area is the subject of a few measures but is not a conversion basis,
  * because a measure is never spread by area, so those fall to population.
@@ -25,6 +25,7 @@ export const FALLBACK_BASES: readonly ConversionBasis[] = [
 	"population",
 	"households",
 	"dwellings",
+	"addresses",
 	"postcodes",
 ];
 
