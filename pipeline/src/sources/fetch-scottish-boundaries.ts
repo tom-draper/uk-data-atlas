@@ -38,6 +38,11 @@ export type ScottishBoundarySource = {
 	temporalCoverage: string;
 	/** What the published attribute table holds, for the source file's note. */
 	attributes: string;
+	/**
+	 * The stem of the shapefile to keep when the archive holds several, such
+	 * as the one clipped at mean high water beside the extent of the realm.
+	 */
+	shapefile?: string;
 };
 
 export const SCOTTISH_BOUNDARIES: ScottishBoundarySource[] = [
@@ -85,7 +90,10 @@ export const fetchScottishBoundary = async (
 	source: ScottishBoundarySource,
 	retrieved: string,
 ) => {
-	const files = unzip(await download(source.url));
+	const files = unzip(await download(source.url)).filter(
+		({ name }) =>
+			!source.shapefile || name.startsWith(`${source.shapefile}.`),
+	);
 	const shapefile = files.filter(({ name }) => /\.shp$/i.test(name));
 	if (shapefile.length !== 1)
 		throw new Error(`${source.url} holds ${shapefile.length} shapefiles`);
@@ -138,7 +146,12 @@ if (isMainModule(import.meta.url)) {
 	if (!existsSync(join(root, "data/source/boundaries")))
 		throw new Error("Restore data/source first: pnpm data:download");
 	const retrieved = new Date().toISOString().slice(0, 10);
-	for (const source of SCOTTISH_BOUNDARIES) {
+	// Directories named on the command line limit the download to those
+	// sources, so adding one does not refresh the others' snapshots.
+	const only = process.argv.slice(2);
+	for (const source of SCOTTISH_BOUNDARIES.filter(
+		({ directory }) => only.length === 0 || only.includes(directory),
+	)) {
 		const directory = await fetchScottishBoundary(root, source, retrieved);
 		buildLog.info(`Fetched ${source.url} into ${repoPath(directory)}`);
 	}
