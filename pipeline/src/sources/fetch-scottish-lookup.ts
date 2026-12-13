@@ -316,6 +316,73 @@ export const SCOTTISH_LOOKUP_TABLES: ScottishLookupTableSource[] = [
 			parentName: "CANM",
 		},
 	},
+	{
+		directory: "intermediate-zone-to-scottish-health-board/2022-sc",
+		file: "IZ22_HB_SC_LU.geojson",
+		title: "2022 intermediate zone to health board (Scotland)",
+		description:
+			"The NHS health board each 2022 intermediate zone lies within, read from the Scottish Government's 2022 data zone lookup. Health boards are built from whole council areas.",
+		temporalCoverage: "2022",
+		from: "IZ22",
+		to: "HB",
+		columns: {
+			code: "IZ22CD",
+			name: "IZ22NM",
+			parentCode: "HBCD",
+			parentName: "HBNM",
+		},
+	},
+	{
+		directory:
+			"intermediate-zone-to-health-and-social-care-partnership/2022-sc",
+		file: "IZ22_HSCP_SC_LU.geojson",
+		title: "2022 intermediate zone to health and social care partnership (Scotland)",
+		description:
+			"The health and social care partnership each 2022 intermediate zone lies within, read from the Scottish Government's 2022 data zone lookup. Partnerships are built from whole council areas.",
+		temporalCoverage: "2022",
+		from: "IZ22",
+		to: "HIA",
+		columns: {
+			code: "IZ22CD",
+			name: "IZ22NM",
+			parentCode: "HSCPCD",
+			parentName: "HSCPNM",
+		},
+	},
+	{
+		directory:
+			"local-authority-to-health-and-social-care-partnership/2022-sc",
+		file: "CA_HSCP_SC_LU.geojson",
+		title: "Council area to health and social care partnership (Scotland)",
+		description:
+			"The health and social care partnership each council area belongs to, read from the Scottish Government's 2022 data zone lookup. Clackmannanshire and Stirling share one partnership.",
+		temporalCoverage: "2022",
+		from: "LA",
+		to: "HIA",
+		columns: {
+			code: "CACD",
+			name: "CANM",
+			parentCode: "HSCPCD",
+			parentName: "HSCPNM",
+		},
+	},
+	{
+		directory:
+			"health-and-social-care-partnership-to-scottish-health-board/2022-sc",
+		file: "HSCP_HB_SC_LU.geojson",
+		title: "Health and social care partnership to health board (Scotland)",
+		description:
+			"The NHS health board each health and social care partnership lies within, read from the Scottish Government's 2022 data zone lookup.",
+		temporalCoverage: "2022",
+		from: "HIA",
+		to: "HB",
+		columns: {
+			code: "HSCPCD",
+			name: "HSCPNM",
+			parentCode: "HBCD",
+			parentName: "HBNM",
+		},
+	},
 ];
 
 /**
