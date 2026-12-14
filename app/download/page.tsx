@@ -43,9 +43,9 @@ import { inkPanel } from "@/lib/docs/theme";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
-	subject: "Get the data",
+	subject: "The atlas database",
 	description:
-		"Download the UK Data Atlas as files: every dataset harmonised to current area codes, with crosswalks, postcodes and boundaries, as SQLite and Parquet. Free during early access.",
+		"The database behind the UK Data Atlas: every dataset cleaned, checked and moved onto current area codes, with crosswalks, postcodes and boundaries, as SQLite and Parquet. Free during early access.",
 	path: "/download",
 });
 
@@ -54,6 +54,14 @@ const CONTACT = {
 	email: "hello@tomdraper.dev",
 	issues: `${DELIVERY.repository}/issues`,
 };
+
+/** The preparation done before a release ships, so buyers skip it. */
+const PREPARED = [
+	"Not raw files: cleaned and validated",
+	"Every figure on current area codes",
+	"Boundary changes bridged",
+	"Totals checked against publishers",
+];
 
 const USE_CASES: { icon: typeof Database; title: string; body: string }[] = [
 	{
@@ -351,17 +359,34 @@ export default async function DownloadPage() {
 						<div className="max-w-[1180px]">
 							<div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-14">
 								<div>
-									<Eyebrow>Get the data</Eyebrow>
-									<h1 className="text-[34px] leading-[1.08] font-semibold tracking-tight text-slate-900 sm:text-[48px]">
-										The whole atlas, as files
+									<Eyebrow>The atlas database</Eyebrow>
+									<h1 className="text-[34px] leading-[1.08] text-balance font-semibold tracking-tight text-slate-900 sm:text-[48px]">
+										The database that powers it all
 									</h1>
 									<p className="mt-5 max-w-[600px] text-[17px] leading-[1.7] text-slate-600">
-										{datasets} UK datasets on one set of
-										area codes, with the crosswalks,
-										postcodes and boundaries that join them.
-										SQLite and Parquet you can run anywhere,
+										Every map, place page and API response
+										on this site is built from it.{" "}
+										{datasets} UK datasets, already cleaned,
+										checked and moved onto current area
+										codes, with the crosswalks, postcodes
+										and boundaries that join them. SQLite
+										and Parquet you can run anywhere,
 										offline and without limits.
 									</p>
+									<ul className="mt-5 grid gap-x-6 gap-y-2 text-[14.5px] text-slate-700 sm:grid-cols-2">
+										{PREPARED.map((item) => (
+											<li
+												key={item}
+												className="flex items-start gap-2"
+											>
+												<Check
+													aria-hidden
+													className="mt-[3px] h-4 w-4 shrink-0 text-emerald-600"
+												/>
+												{item}
+											</li>
+										))}
+									</ul>
 									<div className="mt-7 flex flex-wrap items-center gap-3">
 										<a
 											href="#modules"
