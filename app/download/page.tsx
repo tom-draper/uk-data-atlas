@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
 	Bot,
+	CalendarDays,
 	Check,
 	Database,
 	GitBranch,
+	History,
 	LayoutDashboard,
 	Link2,
+	Map as MapIcon,
 	ScrollText,
 	ShieldCheck,
 } from "lucide-react";
@@ -24,8 +27,18 @@ import { TextLink } from "@/components/docs/Prose";
 import ModuleSelector from "@/components/download/ModuleSelector";
 import { DELIVERY } from "@/lib/download/checkout";
 import { loadDownloadCatalogue } from "@/lib/download/modules.server";
-import { PRICING, PRICING_COPY, listPrice } from "@/lib/download/pricing";
-import { formatSize, totalSize } from "@/lib/download/selection";
+import {
+	PRICING,
+	PRICING_COPY,
+	formatPrice,
+	listPrice,
+	tierOf,
+} from "@/lib/download/pricing";
+import {
+	type DownloadModule,
+	formatSize,
+	totalSize,
+} from "@/lib/download/selection";
 import { inkPanel } from "@/lib/docs/theme";
 import { pageMetadata } from "@/lib/site";
 
@@ -65,26 +78,86 @@ const USE_CASES: { icon: typeof Database; title: string; body: string }[] = [
 	},
 ];
 
-const REASONS: { title: string; body: string }[] = [
+/** What joining the sources yourself involves, beside what the atlas does. */
+const COMPARISON: { topic: string; sources: string; atlas: string }[] = [
 	{
-		title: "One set of codes",
-		body: "Every source mapped to current GSS codes, whatever boundary year it was published on.",
+		topic: "Area codes",
+		sources: "Each publisher uses the boundaries of the year it published.",
+		atlas: "Every figure is on current GSS codes, with the original kept.",
 	},
 	{
-		title: "Crosswalks included",
-		body: "Move figures between boundary releases and geography levels with published weights.",
+		topic: "Boundary changes",
+		sources: "Build your own lookups when councils and wards merge.",
+		atlas: "Crosswalks between releases, with published weights.",
 	},
 	{
-		title: "Checked values",
-		body: "Totals reconciled against the publisher, and gaps marked rather than filled.",
+		topic: "Postcodes",
+		sources: "Download a separate lookup and join it yourself.",
+		atlas: "Postcodes linked to every geography, current and retired.",
 	},
 	{
-		title: "Regular releases",
-		body: "Dated releases as sources update, with a changelog of what moved.",
+		topic: "Quality",
+		sources: "Trust each file as published.",
+		atlas: "Totals reconciled against the publisher, gaps marked rather than filled.",
 	},
 	{
-		title: "Attribution handled",
-		body: "The licence and attribution statement of every source, ready to print.",
+		topic: "Updates",
+		sources: "Watch dozens of pages for new figures.",
+		atlas: "Dated releases, with a changelog of what moved.",
+	},
+	{
+		topic: "Licences",
+		sources: "Collect attribution source by source.",
+		atlas: "Every licence and attribution statement in licences.json.",
+	},
+];
+
+const INCLUDED: { icon: typeof Database; title: string; body: ReactNode }[] = [
+	{
+		icon: CalendarDays,
+		title: "Dated releases",
+		body: "Files of one release never change, so results stay reproducible.",
+	},
+	{
+		icon: ShieldCheck,
+		title: "Checksums",
+		body: "Each module manifest lists the SHA-256 and row count of its files.",
+	},
+	{
+		icon: History,
+		title: "Changelog",
+		body: "CHANGELOG.md says what moved between releases.",
+	},
+	{
+		icon: ScrollText,
+		title: "Sources and licences",
+		body: (
+			<>
+				Every figure names its publisher, as on the{" "}
+				<TextLink href="/datasets">datasets</TextLink> pages.
+			</>
+		),
+	},
+	{
+		icon: GitBranch,
+		title: "Open pipeline",
+		body: (
+			<>
+				The build is{" "}
+				<TextLink href={DELIVERY.repository}>open source</TextLink>. The
+				same sources make the same files.
+			</>
+		),
+	},
+	{
+		icon: MapIcon,
+		title: "Boundaries",
+		body: (
+			<>
+				PMTiles and GeoParquet for each release are on the{" "}
+				<TextLink href="/boundaries">boundary pages</TextLink>.
+			</>
+		),
 	},
 ];
 
@@ -174,19 +247,95 @@ function Section({
 	);
 }
 
+/**
+ * The databases of the release, as a folder listing with each file's size.
+ * Sizes come from the module build, so the listing is the release itself.
+ */
+function ReleaseListing({
+	modules,
+	release,
+}: {
+	modules: readonly DownloadModule[];
+	release: string;
+}) {
+	const all = modules.map((module) => ({
+		id: module.id,
+		label: module.label,
+		bytes: module.bytes.sqlite,
+	}));
+	// A module not built as SQLite, such as boundaries, is left out. Without
+	// a build on this machine every row shows, unmeasured.
+	const built = all.filter(({ bytes }) => bytes !== null);
+	const files = built.length > 0 ? built : all;
+	const largest = Math.max(1, ...files.map(({ bytes }) => bytes ?? 0));
+	const total = totalSize(
+		modules,
+		modules.map(({ id }) => id),
+		["sqlite"],
+	);
+	return (
+		<figure
+			className="docs-code min-w-0 overflow-hidden rounded-lg"
+			style={inkPanel}
+		>
+			<figcaption className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3 font-mono text-[12px] text-slate-300">
+				<span className="truncate">uk-data-atlas-{release}/sqlite</span>
+				<span className="shrink-0 text-slate-500">
+					{files.length} databases
+				</span>
+			</figcaption>
+			<ul className="px-4 py-3 font-mono text-[12px] leading-none">
+				{files.map(({ id, label, bytes }) => (
+					<li
+						key={id}
+						title={label}
+						className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-[5px] sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_4.5rem]"
+					>
+						<span className="truncate text-slate-200">
+							atlas-{id}.sqlite
+						</span>
+						<span
+							aria-hidden
+							className="hidden h-[5px] overflow-hidden rounded-full bg-white/[0.06] sm:block"
+						>
+							{bytes !== null && (
+								<span
+									className="block h-full rounded-full bg-sky-300/70"
+									style={{
+										width: `${Math.max(1.5, (bytes / largest) * 100)}%`,
+									}}
+								/>
+							)}
+						</span>
+						<span className="text-right whitespace-nowrap text-slate-400 tabular-nums">
+							{bytes === null
+								? "not measured"
+								: formatSize(bytes)}
+						</span>
+					</li>
+				))}
+			</ul>
+			{total.bytes > 0 && (
+				<p className="flex justify-between border-t border-white/[0.07] px-4 py-3 font-mono text-[12px] text-slate-300">
+					<span>Total</span>
+					<span className="tabular-nums">
+						{formatSize(total.bytes)}
+					</span>
+				</p>
+			)}
+		</figure>
+	);
+}
+
 export default async function DownloadPage() {
 	const { modules, release, measured } = await loadDownloadCatalogue();
 	const datasets = modules
 		.filter((module) => module.kind === "theme")
 		.reduce((sum, module) => sum + module.datasetCount, 0);
-	const everything = totalSize(
-		modules,
-		modules.map(({ id }) => id),
-		["sqlite"],
-	);
 	const releaseLabel = release.date
 		? formatDate(release.date)
 		: "Development build";
+	const entry = tierOf(PRICING);
 
 	return (
 		<div className="relative min-h-screen text-slate-700">
@@ -196,67 +345,72 @@ export default async function DownloadPage() {
 				<main className="mx-auto max-w-[1480px] px-3 sm:px-4">
 					<Sheet>
 						<div className="max-w-[1180px]">
-							<Eyebrow>Get the data</Eyebrow>
-							<h1 className="text-[32px] leading-[1.15] font-semibold tracking-tight text-slate-900 sm:text-[38px]">
-								The whole atlas, as files
-							</h1>
-							<p className="mt-4 max-w-[720px] text-[17px] leading-[1.7] text-slate-600">
-								Every UK Data Atlas dataset on one set of area
-								codes, with the crosswalks, postcodes and
-								boundaries that join them, as SQLite and Parquet
-								you can run anywhere.
-							</p>
-							<div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-slate-600">
-								<Pill tone="emerald">
-									Free during early access
-								</Pill>
-								<span>Release {releaseLabel}</span>
-								<span aria-hidden className="hidden sm:inline">
-									·
-								</span>
-								<span>{modules.length} modules</span>
-								<span aria-hidden className="hidden sm:inline">
-									·
-								</span>
-								<span>{datasets} datasets</span>
-								{everything.bytes > 0 && (
-									<>
-										<span
-											aria-hidden
-											className="hidden sm:inline"
+							<div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-14">
+								<div>
+									<Eyebrow>Get the data</Eyebrow>
+									<h1 className="text-[34px] leading-[1.08] font-semibold tracking-tight text-slate-900 sm:text-[48px]">
+										The whole atlas, as files
+									</h1>
+									<p className="mt-5 max-w-[600px] text-[17px] leading-[1.7] text-slate-600">
+										{datasets} UK datasets on one set of
+										area codes, with the crosswalks,
+										postcodes and boundaries that join them.
+										SQLite and Parquet you can run anywhere,
+										offline and without limits.
+									</p>
+									<div className="mt-7 flex flex-wrap items-center gap-3">
+										<a
+											href="#modules"
+											className="inline-flex items-center rounded-md bg-slate-900 px-4 py-2.5 text-[14.5px] font-medium text-white shadow-[0_8px_24px_rgba(15,23,42,0.18)] transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
 										>
-											·
-										</span>
-										<span>
-											{formatSize(everything.bytes)} as
-											SQLite
-										</span>
-									</>
-								)}
+											Choose modules
+										</a>
+										<a
+											href="#pricing"
+											className="inline-flex items-center rounded-md border border-white/80 bg-white/55 px-4 py-2.5 text-[14.5px] font-medium text-slate-800 transition-colors hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+										>
+											See pricing
+										</a>
+									</div>
+									<p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-slate-600">
+										{PRICING.paymentsEnabled ? (
+											<span>From {listPrice(entry)}</span>
+										) : (
+											<>
+												<Pill tone="emerald">
+													Free during early access
+												</Pill>
+												<span>
+													Then from {listPrice(entry)}
+												</span>
+											</>
+										)}
+									</p>
+									<p className="mt-2 text-[13.5px] text-slate-500">
+										Release {releaseLabel}. {modules.length}{" "}
+										modules.
+									</p>
+								</div>
+								<ReleaseListing
+									modules={modules}
+									release={release.name}
+								/>
 							</div>
-							<a
-								href="#modules"
-								className="mt-6 inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-[14.5px] font-medium text-white shadow-sm hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-							>
-								Choose modules
-							</a>
 
-							<ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+							<ul className="mt-16 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
 								{USE_CASES.map(
 									({ icon: Icon, title, body }) => (
 										<li key={title}>
-											<Card className="h-full p-4">
-												<Icon
-													aria-hidden
-													className="h-5 w-5 text-slate-500"
-												/>
-												<h2 className="mt-3 text-[15px] font-medium text-slate-900">
-													{title}
-												</h2>
-												<p className="mt-1 text-[13.5px] leading-[1.6] text-slate-600">
-													{body}
-												</p>
-											</Card>
+											<Icon
+												aria-hidden
+												className="h-5 w-5 text-slate-500"
+											/>
+											<h2 className="mt-2.5 text-[15px] font-medium text-slate-900">
+												{title}
+											</h2>
+											<p className="mt-1 text-[14px] leading-[1.6] text-slate-600">
+												{body}
+											</p>
 										</li>
 									),
 								)}
@@ -266,24 +420,66 @@ export default async function DownloadPage() {
 								id="why"
 								title="Why not go to the sources?"
 							>
-								<ul className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-									{REASONS.map(({ title, body }) => (
-										<li key={title} className="flex gap-3">
-											<Check
-												aria-hidden
-												className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-											/>
-											<span>
-												<span className="block text-[15px] font-medium text-slate-900">
-													{title}
-												</span>
-												<span className="text-[14px] leading-[1.6] text-slate-600">
-													{body}
-												</span>
-											</span>
-										</li>
-									))}
-								</ul>
+								<Card className="overflow-hidden">
+									<table className="w-full border-collapse text-left text-[14px] leading-[1.55]">
+										<thead className="hidden sm:table-header-group">
+											<tr className="border-b border-slate-900/[0.07] text-[13px] text-slate-500">
+												<th
+													scope="col"
+													className="w-[18%] px-5 py-3 font-medium"
+												>
+													<span className="sr-only">
+														Topic
+													</span>
+												</th>
+												<th
+													scope="col"
+													className="w-[38%] px-5 py-3 font-medium"
+												>
+													From the sources
+												</th>
+												<th
+													scope="col"
+													className="px-5 py-3 font-medium text-slate-900"
+												>
+													In the atlas
+												</th>
+											</tr>
+										</thead>
+										<tbody>
+											{COMPARISON.map(
+												({ topic, sources, atlas }) => (
+													<tr
+														key={topic}
+														className="grid border-b border-slate-900/[0.05] px-5 py-3.5 last:border-0 sm:table-row sm:p-0"
+													>
+														<th
+															scope="row"
+															className="font-medium text-slate-900 sm:px-5 sm:py-3.5"
+														>
+															{topic}
+														</th>
+														<td className="mt-1 text-slate-500 sm:mt-0 sm:px-5 sm:py-3.5">
+															<span className="sm:hidden">
+																Sources:{" "}
+															</span>
+															{sources}
+														</td>
+														<td className="mt-1 text-slate-800 sm:mt-0 sm:px-5 sm:py-3.5">
+															<span className="flex gap-2">
+																<Check
+																	aria-hidden
+																	className="mt-[3px] h-4 w-4 shrink-0 text-emerald-600"
+																/>
+																{atlas}
+															</span>
+														</td>
+													</tr>
+												),
+											)}
+										</tbody>
+									</table>
+								</Card>
 							</Section>
 
 							<Section
@@ -302,7 +498,7 @@ export default async function DownloadPage() {
 							</Section>
 
 							<Section id="contents" title="What you get">
-								<div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+								<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
 									<figure
 										className="docs-code min-w-0 overflow-hidden rounded-md"
 										style={inkPanel}
@@ -314,43 +510,28 @@ export default async function DownloadPage() {
 											<code>{LAYOUT(release.name)}</code>
 										</pre>
 									</figure>
-									<ul className="space-y-4 text-[14.5px] leading-[1.6] text-slate-600">
-										<li>
-											<strong className="font-medium text-slate-900">
-												Dated releases.
-											</strong>{" "}
-											This one is {releaseLabel}. Files of
-											one release never change.
-										</li>
-										<li>
-											<strong className="font-medium text-slate-900">
-												Checksums.
-											</strong>{" "}
-											Each module manifest lists the
-											SHA-256 and row counts of its files.
-										</li>
-										<li>
-											<strong className="font-medium text-slate-900">
-												Changelog.
-											</strong>{" "}
-											CHANGELOG.md says what moved. API
-											changes are in the{" "}
-											<TextLink href="/docs/v1/changelog">
-												changelog
-											</TextLink>
-											.
-										</li>
-										<li>
-											<strong className="font-medium text-slate-900">
-												Boundaries.
-											</strong>{" "}
-											PMTiles and GeoParquet per release
-											are on each{" "}
-											<TextLink href="/boundaries">
-												boundary page
-											</TextLink>
-											.
-										</li>
+									<ul className="grid content-start gap-x-8 gap-y-5 sm:grid-cols-2">
+										{INCLUDED.map(
+											({ icon: Icon, title, body }) => (
+												<li
+													key={title}
+													className="flex gap-3"
+												>
+													<Icon
+														aria-hidden
+														className="mt-0.5 h-[18px] w-[18px] shrink-0 text-slate-500"
+													/>
+													<span>
+														<span className="block text-[15px] font-medium text-slate-900">
+															{title}
+														</span>
+														<span className="text-[14px] leading-[1.6] text-slate-600">
+															{body}
+														</span>
+													</span>
+												</li>
+											),
+										)}
 									</ul>
 								</div>
 							</Section>
@@ -364,21 +545,34 @@ export default async function DownloadPage() {
 										: "Free during early access"
 								}
 							>
-								<div className="grid gap-3 sm:grid-cols-2">
+								<div className="grid gap-4 md:grid-cols-2">
 									{PRICING.tiers.map((tier) => (
-										<Card key={tier.id} className="p-5">
-											<div className="flex items-baseline justify-between gap-3">
-												<h3 className="text-[15px] font-medium text-slate-900">
-													{tier.label}
-												</h3>
-												<span className="text-[15px] text-slate-500 tabular-nums">
-													{listPrice(tier)}
+										<Card
+											key={tier.id}
+											className="flex flex-col p-6"
+										>
+											<h3 className="text-[15px] font-medium text-slate-900">
+												{tier.label}
+											</h3>
+											<p className="mt-3 flex items-baseline gap-2">
+												<span className="text-[40px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
+													{tier.amountMinor === null
+														? tier.placeholder
+														: formatPrice(
+																tier.amountMinor,
+															)}
 												</span>
-											</div>
-											<p className="mt-1 text-[13.5px] text-slate-600">
+												<span className="text-[14px] text-slate-500">
+													per {tier.per}
+												</span>
+											</p>
+											<p className="mt-2 text-[13.5px] text-slate-500">
+												{tier.billing}
+											</p>
+											<p className="mt-4 text-[14px] leading-[1.6] text-slate-700">
 												{tier.summary}
 											</p>
-											<ul className="mt-3 space-y-1.5 text-[13.5px] text-slate-600">
+											<ul className="mt-3 space-y-1.5 text-[14px] text-slate-600">
 												{tier.includes.map((item) => (
 													<li
 														key={item}
@@ -386,12 +580,27 @@ export default async function DownloadPage() {
 													>
 														<Check
 															aria-hidden
-															className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600"
+															className="mt-[3px] h-3.5 w-3.5 shrink-0 text-emerald-600"
 														/>
 														{item}
 													</li>
 												))}
 											</ul>
+											<div className="mt-auto flex flex-wrap items-center gap-3 pt-6">
+												<a
+													href="#modules"
+													className="inline-flex items-center rounded-md bg-slate-900 px-3.5 py-2 text-[14px] font-medium text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+												>
+													{PRICING.paymentsEnabled
+														? "Choose modules"
+														: "Download free"}
+												</a>
+												{!PRICING.paymentsEnabled && (
+													<Pill tone="emerald">
+														Free during early access
+													</Pill>
+												)}
+											</div>
 										</Card>
 									))}
 								</div>
@@ -401,67 +610,6 @@ export default async function DownloadPage() {
 										? null
 										: PRICING_COPY.earlyAccess}
 								</p>
-							</Section>
-
-							<Section id="trust" title="Open by design">
-								<ul className="grid gap-3 sm:grid-cols-3">
-									<li>
-										<Card className="h-full p-4">
-											<ScrollText
-												aria-hidden
-												className="h-5 w-5 text-slate-500"
-											/>
-											<h3 className="mt-3 text-[15px] font-medium text-slate-900">
-												Sources and licences
-											</h3>
-											<p className="mt-1 text-[13.5px] leading-[1.6] text-slate-600">
-												Every figure names its
-												publisher. Browse them on the{" "}
-												<TextLink href="/datasets">
-													datasets
-												</TextLink>{" "}
-												pages.
-											</p>
-										</Card>
-									</li>
-									<li>
-										<Card className="h-full p-4">
-											<GitBranch
-												aria-hidden
-												className="h-5 w-5 text-slate-500"
-											/>
-											<h3 className="mt-3 text-[15px] font-medium text-slate-900">
-												Reproducible
-											</h3>
-											<p className="mt-1 text-[13.5px] leading-[1.6] text-slate-600">
-												The pipeline is{" "}
-												<TextLink
-													href={DELIVERY.repository}
-												>
-													open source
-												</TextLink>
-												. The same sources build the
-												same files.
-											</p>
-										</Card>
-									</li>
-									<li>
-										<Card className="h-full p-4">
-											<ShieldCheck
-												aria-hidden
-												className="h-5 w-5 text-slate-500"
-											/>
-											<h3 className="mt-3 text-[15px] font-medium text-slate-900">
-												Verifiable
-											</h3>
-											<p className="mt-1 text-[13.5px] leading-[1.6] text-slate-600">
-												SHA-256 checksums for every
-												file, and a changelog for every
-												release.
-											</p>
-										</Card>
-									</li>
-								</ul>
 							</Section>
 
 							<Section id="faq" title="Questions">
