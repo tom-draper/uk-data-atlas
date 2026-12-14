@@ -46,7 +46,7 @@ export const PRICING: PricingConfig = {
 			per: "release",
 			placeholder: "£X",
 			billing: "Paid once",
-			summary: "The modules you choose, from one dated release.",
+			summary: "The modules you choose, from the current dated release.",
 			includes: [
 				"SQLite and Parquet for the chosen modules",
 				"README, catalogue, licences and changelog",
@@ -61,7 +61,7 @@ export const PRICING: PricingConfig = {
 			per: "year",
 			placeholder: "£Y",
 			billing:
-				"Renews yearly. Cancel any time and keep every release you have.",
+				"Renews yearly. Cancel any time and keep every release you downloaded.",
 			summary: "Each new release of the same modules as it is published.",
 			includes: [
 				"Everything in one release",
