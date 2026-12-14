@@ -43,11 +43,11 @@ export type SeatMetrics = {
  * votes as a share of the notional valid votes. The factor is the 95th
  * percentile of the metric's error over that, in the changed seats, against
  * the published notionals (`benchmark.ts`), measured by hand and not stored.
- * Valid votes depend only on the residents split, so both methods share one.
+ * Measured with the 2017 Scottish council results as an input, and not
+ * measured again since they were dropped.
  */
 export const METRIC_BOUND_FACTORS: Record<string, MetricFactors> = {
 	modelled: { validVotes: 0.19, majority: 0.1, shareChange: 0.031 },
-	open: { validVotes: 0.19, majority: 0.1, shareChange: 0.036 },
 };
 
 export type MetricFactors = {

@@ -14,7 +14,6 @@ import {
 	baseline,
 	DEFAULT_OPTIONS,
 	mainMethod,
-	OPEN_BOUND_FACTOR,
 	partition,
 	type MainOptions,
 } from "../notional/estimate.ts";
@@ -59,19 +58,16 @@ const LABELS: Record<string, string> = {
 	"local-only": "Local results, seat average where missing",
 	"local-ukip": "Plus UKIP for the Brexit Party",
 	modelled: "Plus census model and adult raking (main)",
-	open: "Main, without CC BY-SA local results",
 };
 
-/** The methods shipped in the atlas, see `copyNotional.ts`. */
+/**
+ * The method shipped in the atlas, see `copyNotional.ts`. Its model id is kept
+ * from when a second, share-alike model shipped beside it, so that its series
+ * keys hold.
+ */
 const SHIPS = {
-	modelled: {
-		model: "notional-sharealike",
-		label: "Notional 2019 general election on the 2024 seats, with CC BY-SA local results",
-	},
-	open: {
-		model: "notional-open",
-		label: "Notional 2019 general election on the 2024 seats, without CC BY-SA local results",
-	},
+	model: "notional-open",
+	label: "Notional 2019 general election on the 2024 seats",
 };
 
 const VARIANTS: [string, MainOptions][] = [
@@ -100,26 +96,13 @@ if (isMainModule(import.meta.url)) {
 		typeof values.benchmark === "string"
 			? readBenchmark(resolve(values.benchmark))
 			: undefined;
-	const open = {
-		...inputs,
-		local: inputs.local.filter((source) => !source.shareAlike),
-	};
-	const openParts = partition(open, covariates, GENERAL_DAY);
-	const openEstimate = mainMethod(open, openParts);
 	const methods: StoredMethod[] = [
 		{ method: "baseline", estimate: baseline(inputs, parts) },
 		...VARIANTS.map(([method, options]) => ({
 			method,
 			estimate: mainMethod(inputs, parts, options),
-			...(method === "modelled" && { ships: SHIPS.modelled }),
+			...(method === "modelled" && { ships: SHIPS }),
 		})),
-		{
-			method: "open",
-			estimate: openEstimate,
-			boundFactor: OPEN_BOUND_FACTOR,
-			inputs: open,
-			ships: SHIPS.open,
-		},
 	];
 	for (const method of methods) {
 		if (!benchmark) continue;
@@ -145,13 +128,9 @@ if (isMainModule(import.meta.url)) {
 		(function* () {
 			for (const [method, earlier, earlierParts, estimate] of [
 				[main.method, inputs, parts, main.estimate],
-				["open", open, openParts, openEstimate],
 			] as const) {
 				const additional = local.elections.filter(
-					(e) =>
-						e.period > LOCAL_LAST &&
-						e.period <= LATER_DAY &&
-						(method !== "open" || !e.shareAlike),
+					(e) => e.period > LOCAL_LAST && e.period <= LATER_DAY,
 				);
 				const later = {
 					...earlier,

@@ -19,15 +19,11 @@ import {
 /**
  * Bounds are the estimate plus or minus this share of the votes that came from
  * split old seats. Fitted on the 2024 benchmark: 95% of party estimates in
- * changed seats fell within it (in sample).
+ * changed seats fell within it (in sample). It was fitted while the 2017
+ * Scottish council results were an input, and not refitted since they were
+ * dropped.
  */
 export const BOUND_FACTOR = 0.32;
-/**
- * The same for the estimate without share-alike local results, which has
- * fewer local contests to go on. Chosen to give it the coverage the main
- * method has at `BOUND_FACTOR`, in sample.
- */
-export const OPEN_BOUND_FACTOR = 0.38;
 
 export const GENERAL_PARTIES = [
 	"con",

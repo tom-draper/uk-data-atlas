@@ -106,26 +106,17 @@ test("a converted series built from ShareAlike inputs is ShareAlike", () => {
 	);
 });
 
-test("the open notional model is not ShareAlike and the ShareAlike one is", () => {
-	const terms =
-		all(`SELECT series, share_alike, commercial_use, licences, attribution
+test("the notional model is not ShareAlike", () => {
+	const terms = all(`SELECT series, share_alike, commercial_use, licences
 		FROM v_series_terms
 		WHERE series LIKE 'general-election/party-votes/constituency:2019-12-uk-bgc/party=lab~notional-%'
 		ORDER BY series`);
-	assert.equal(terms.length, 2);
-	const [open, sharealike] = terms as [
-		Record<string, unknown>,
-		Record<string, unknown>,
-	];
+	assert.equal(terms.length, 1);
+	const [open] = terms as [Record<string, unknown>];
 	assert.match(String(open.series), /notional-open/);
 	assert.equal(open.share_alike, 0);
 	assert.equal(open.commercial_use, 1);
 	assert.doesNotMatch(String(open.licences), /cc-by-sa/);
-	assert.match(String(sharealike.series), /notional-sharealike/);
-	assert.equal(sharealike.share_alike, 1);
-	assert.equal(sharealike.commercial_use, 1);
-	assert.match(String(sharealike.licences), /cc-by-sa-3\.0/);
-	assert.match(String(sharealike.attribution), /ShareAlike/);
 });
 
 test("the attribution text names a publisher and a licence statement", () => {
