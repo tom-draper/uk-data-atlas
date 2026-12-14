@@ -22,6 +22,14 @@ tsx src/stages/build-notional-elections.ts --source <built checkout> --benchmark
 
 ## Summary
 
+The figures in this document were measured when the stage read the Local
+Elections Archive Project (LEAP) results for 2016 to 2019 and its May 2017
+Scottish council results, both under CC BY-SA 3.0. The shipped model now
+reads Democracy Club results for 2016 to 2019, under CC BY 4.0, and no
+Scottish council results, so Scotland falls back to the baseline (0.57). The
+other figures have not been re-measured; rerun the stage with `--benchmark` to
+refresh them.
+
 - **The main method beats the baseline.** Mean absolute error in party share per
   seat falls from 0.72 to 0.39 points over all 632 seats in Great Britain, and
   from 0.80 to 0.43 over the 567 seats whose make-up changed. The notional
@@ -29,10 +37,10 @@ tsx src/stages/build-notional-elections.ts --source <built checkout> --benchmark
 - **England and Scotland gain most** (0.74 to 0.40, and 0.57 to 0.23). Wales
   gains less (0.56 to 0.51), since 15% of its adults live in wards with no
   usable contest.
-- **An open variant ships beside it.** The main method reads local results
-  under CC BY-SA 3.0. The open variant leaves them out and scores 0.45 (0.51
-  on changed seats). Both are in the atlas, in different modules (see
-  [Licences](#licences)).
+- **One model ships,** the main method without the Scottish council results,
+  under no added licence (see [Licences](#licences)). The open variant that
+  shipped beside it, without any 2016 to 2019 results, scored 0.45 (0.51 on
+  changed seats).
 - **Northern Ireland is excluded.** The weight atoms do not cover it, and the
   benchmark has no Northern Ireland seats to score against.
 
@@ -95,15 +103,12 @@ Pieces without a usable contest are flagged in `notional_piece` with the 2019
 ward, the reason (`contest unusable` or `no contest placed`) and the parties
 the model or the seat average filled in.
 
-**Scotland.** The atlas's local election series covers England and Wales. For
-Scotland the stage reads the May 2017 council results from the same Local
-Elections Archive Project file the atlas holds
-(`data/source/politics/local-elections/local-election/2017`, CC BY-SA 3.0),
-whose Scottish rows the series leaves out. Councils there use STV, so a
-party's share is the sum of its candidates' first preferences. The 354 wards
-are placed on the December 2019 ward release: seven were recoded after
-December 2017. 2017 is the only Scottish contest before 2022, so every
-Scottish piece uses it.
+**Scotland.** The atlas's local election series covers England and Wales, and
+the stage reads no Scottish council results, so Scottish pieces fall back to
+the baseline. It used to read the May 2017 council results from LEAP's file
+(CC BY-SA 3.0), summing each party's first preferences, which cut Scotland's
+error from 0.57 to 0.23. That input was dropped so the estimate carries no
+share-alike licence.
 
 The May 2022 Scottish council results (LEAP's 2022 file, placed on the
 December 2022 ward release) were tried and left out. Used alone, as the
@@ -113,7 +118,7 @@ quarter weight, 0.25 at half and 0.29 at three quarters: no gain. The SNP and
 Labour gained and the Conservatives lost between 2019 and 2022, so 2022 is a
 worse guide to 2019 than 2017 is.
 
-Where local results come from, by adults covered:
+Where local results came from, by adults covered, with the LEAP inputs:
 
 | Source                      | Adults (m) |
 | --------------------------- | ---------- |
@@ -264,8 +269,8 @@ error (about 0.4), and the baseline implies a similar factor even though it is
 almost twice as far from the benchmark. So it supports the scale of the
 bounds, not their exact width, and it cannot rank the methods.
 
-The open variant has wider bounds, a factor of 0.38, fitted the same way on its
-own errors.
+The open variant that shipped beside it had wider bounds, a factor of 0.38,
+fitted the same way on its own errors.
 
 ## Residents, not electors
 
@@ -282,22 +287,20 @@ so its adults are taken as the England and Wales average share of residents.
 
 ## Licences
 
-The Local Elections Archive Project results for 2016 to 2019, and its 2017
-Scottish council file, are under CC BY-SA 3.0, so an estimate built from them
-must be shared under the same licence. The atlas keeps those results in the
-`politics-sharealike` add-on module, not in `politics`. The stage records the
-licence of every local source it reads, and `notional_model` the licence each
-shipped estimate carries.
+The local results the stage reads are under the Open Parliament Licence (2021
+onwards) and CC BY 4.0 (Democracy Club, 2016 to 2019). Neither is
+share-alike, so the estimate carries no added licence and ships in `politics`.
+The stage records the licence of every local source it reads, and
+`notional_model` the licence each shipped estimate carries. A share-alike
+input would make the model share-alike.
 
-Two estimates ship:
+| Model           | Method                                 | Licence    | Bound factor | Module     |
+| --------------- | -------------------------------------- | ---------- | ------------ | ---------- |
+| `notional-open` | Main, without Scottish council results | none added | 0.32         | `politics` |
 
-| Model                 | Method | Licence      | Bound factor | Module                |
-| --------------------- | ------ | ------------ | ------------ | --------------------- |
-| `notional-sharealike` | Main   | CC BY-SA 3.0 | 0.32         | `politics-sharealike` |
-| `notional-open`       | Open   | none added   | 0.38         | `politics`            |
-
-The open variant reads only local results from 2021 to 2023 and none for
-Scotland, which is why Scotland falls back to the baseline (0.57).
+The id is kept from when a share-alike model shipped beside it, so series keys
+hold. The bound factor was fitted with the Scottish input and has not been
+refitted.
 
 ## Storage
 
@@ -307,8 +310,7 @@ The stage writes `data/build/notional-elections/notional-elections.sqlite`:
   `lower`, `upper`, `status` (`derived` or `estimated`), `at_risk` and the 2019
   seats it draws on.
 - `notional_input`: per method, every series key read (general election, local
-  elections by date, census tables), the Scottish council file, and the weights
-  used.
+  elections by date, census tables) and the weights used.
 - `notional_model`: the methods shipped in the atlas, with model id, label,
   licence and bound factor.
 - `notional_piece`: each piece, its local contest or fallback reason, and the
@@ -334,9 +336,8 @@ or `series_conversion` (sum or rebuild):
   some (census counts, a source file) are not in the module that ships it.
 - `series_model`: the model each modelled series is from.
 
-The module build moves the observations of a model under a split's licence
-into that split's add-on, in every period. It refuses to build a module that
-would ship a share-alike model no add-on takes.
+The module build refuses to build a module that would ship a share-alike model
+no add-on module takes. No add-on ships today.
 
 ## Metrics
 
@@ -393,8 +394,7 @@ have no estimate.
 - **2024.** The same allocation runs with the published 2024 votes and 2024
   seats at both ends. It picks the nearest usable local contests to 4 July
   2024, including May 2024 where available. Reform uses the within-seat
-  average for its relative strength. Scotland uses the same 2017 council
-  results in the main variant.
+  average for its relative strength.
 - **Unplaced atoms.** Each piece's votes are assigned to its placed wards.
   A piece with no placed adults uses the ward proportions of its seat
   overlap. The stage fails if an overlap has no ward to receive its votes.
@@ -420,10 +420,9 @@ in `ward_estimate`, and additional model inputs in `ward_estimate_input`.
 The atlas copies the shares as modelled series derived from the published
 constituency party votes, for example
 `general-election/party-vote-share/constituency:2019-12-uk-bgc/party=con~ward-notional-open:ward:2026-05-uk-bgc`.
-The main model (`ward-notional-sharealike`) ships in `politics-sharealike`
-under CC BY-SA 3.0. The open model (`ward-notional-open`) leaves out the
-share-alike local results and ships in `politics`. Both builds use the same
-ward placements and published general election results. The ward stage uses
+The model (`ward-notional-open`) ships in `politics`; its id is kept from when
+a share-alike model shipped beside it. It uses the ward placements and
+published general election results. The ward stage uses
 no third-party notional benchmark.
 
 ## Local elections
@@ -462,7 +461,8 @@ was drawn from at the latest earlier election (`pipeline/src/notional/local`).
 
 3,731 notionals, 791 derived. The 2017 to 2019 reviews are mostly missed: the
 councils redrawn then last polled all-out in 2012 to 2015, before the atlas's
-first local results (2016), including the Scottish councils in 2017.
+first local results (2016). These counts include the Scottish councils of
+2017, which are no longer read.
 
 ### Backtest
 
@@ -505,9 +505,8 @@ elections.
 
 ### Licences and storage
 
-Notionals from the 2016 to 2019 results are under CC BY-SA 3.0 as
-`notional-local-sharealike`, and ship in `politics-sharealike`; later ones are
-`notional-local-open` in `politics`. Both have bound factor 0.23. The component
+Notionals from every local election, 2016 to 2019 included, ship as
+`notional-local-open` in `politics`, with bound factor 0.23. The component
 holds `local_notional_model`, `local_notional_input`, `local_notional_estimate`
 (per model, new ward and release, party: value, bounds, status, at-risk votes,
 coverage, the old ward release, period and old wards) and
@@ -522,8 +521,7 @@ election:
 - Places where local and national voting differ: strong local Liberal
   Democrats, independents and residents' groups (West Yorkshire, Isle of
   Wight).
-- Scotland: one set of council results, from May 2017, two and a half years
-  before the general election, and no census model.
+- Scotland: no council results and no census model, so the baseline split.
 - Wales: 15% of adults in wards with no usable contest, and Plaid Cymru is
   slightly worse than the baseline (0.46 against 0.45).
 - Local contests from 2021 to 2023 are up to four years from the general
@@ -538,6 +536,8 @@ election:
   effects; or a per-ward adjustment where local and general election votes are
   known to diverge.
 - Postal-vote and polling district results where councils publish them.
+- Openly licensed Scottish council results, such as Democracy Club's for May
+  2017, which LEAP's showed cut Scotland's error from 0.57 to 0.23.
 - Census data for Scotland at small-area level, so the model can run there.
 - Local results from 2012 to 2015, so the 2017 to 2019 ward reviews get
   notionals.
