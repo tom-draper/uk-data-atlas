@@ -178,14 +178,8 @@ const INCLUDED: { icon: typeof Database; title: string; body: ReactNode }[] = [
 	},
 	{
 		icon: GitBranch,
-		title: "Open pipeline",
-		body: (
-			<>
-				The build is{" "}
-				<TextLink href={DELIVERY.repository}>open source</TextLink>. The
-				same sources make the same files.
-			</>
-		),
+		title: "Traceable conversions",
+		body: "Each crosswalk records its inputs, method and validation checks, so any converted figure can be traced.",
 	},
 	{
 		icon: MapIcon,
@@ -237,16 +231,6 @@ const FAQ: { q: string; a: ReactNode }[] = [
 	{
 		q: "Can I download an older release?",
 		a: "Downloads serve the current release, and the previous one until the next is published. Releases you have downloaded are yours to keep.",
-	},
-	{
-		q: "Can I build it myself?",
-		a: (
-			<>
-				Yes. The pipeline is open source, and the same commands produce
-				the same files. See the{" "}
-				<TextLink href={DELIVERY.repository}>repository</TextLink>.
-			</>
-		),
 	},
 ];
 
