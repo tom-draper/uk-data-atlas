@@ -38,7 +38,6 @@ describe("module manifests", () => {
 				"population",
 				"population-detail",
 				"politics",
-				"politics-sharealike",
 				...DATASET_FOUNDATION_PARTS.map(({ id }) => id),
 			]),
 		);
@@ -77,18 +76,9 @@ describe("module manifests", () => {
 			expect(population, id).not.toContain(id);
 	});
 
-	it("keep share-alike out of politics: the add-on holds only those rows", () => {
-		const addOn = byId("politics-sharealike");
-		expect(addOn.requires).toEqual(["politics"]);
-		expect(byId("politics").addOns).toEqual(["politics-sharealike"]);
-		expect(addOn.datasets).toEqual([
-			expect.objectContaining({ id: "local-election", partial: true }),
-		]);
-		expect(addOn.licences?.map(({ id }) => id)).toEqual(["cc-by-sa-3.0"]);
-		expect(addOn.licences?.every(({ shareAlike }) => shareAlike)).toBe(
-			true,
-		);
+	it("keep the local elections whole in politics, with no share-alike licence", () => {
 		const politics = byId("politics");
+		expect(politics.addOns).toEqual([]);
 		expect(politics.licences?.some(({ shareAlike }) => shareAlike)).toBe(
 			false,
 		);
@@ -96,7 +86,7 @@ describe("module manifests", () => {
 			({ id }) => id === "local-election",
 		)!;
 		expect(local.partial).toBe(false);
-		expect(local.licences).toEqual(["open-parliament"]);
+		expect(local.licences).toEqual(["open-parliament", "cc-by-4.0"]);
 	});
 
 	it("require only real modules, never a foundation part or themselves", () => {
@@ -134,15 +124,15 @@ describe("module manifests", () => {
 		expect(resolveLicences(CC)).toEqual(["cc-by-sa-3.0"]);
 		expect(
 			resolveLicences(
-				"Open Parliament Licence (2021–2025); CC BY-SA 3.0 (2016–2019)",
+				"Open Parliament Licence (2021–2025); CC BY 4.0 (2016–2019)",
 			),
-		).toEqual(["open-parliament", "cc-by-sa-3.0"]);
+		).toEqual(["open-parliament", "cc-by-4.0"]);
 		expect(resolveLicences("All rights reserved")).toEqual([]);
 		for (const licence of MODULE_LICENCES)
 			expect(resolveLicences(licence.name)).toEqual([licence.id]);
 	});
 
-	it("have no licence conflict once share-alike is its own add-on", () => {
+	it("have no licence conflict", () => {
 		for (const manifest of manifests)
 			expect(manifest.licenceConflict, manifest.id).toBeNull();
 	});

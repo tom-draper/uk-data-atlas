@@ -45,8 +45,8 @@ interface SplitModuleDefinition extends ThemeDefinition {
 	/**
 	 * For `licensed-rows`: the rows held are those of the elections polled
 	 * from `from` to `to`, as ISO dates (inclusive). A dataset's licence is a
-	 * string in its source ("CC BY-SA 3.0 (2016–2019)"), so the range is
-	 * declared here; tests/data/datasetOrganisation.test.ts keeps it in step.
+	 * string in its source, such as "CC BY-SA 3.0 (2016–2019)", so the range
+	 * is declared here.
 	 */
 	readonly electionDates?: { readonly from: string; readonly to: string };
 }
