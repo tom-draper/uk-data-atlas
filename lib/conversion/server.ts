@@ -66,7 +66,7 @@ const SERIES_SQL = `SELECT s.id, m.slug AS measure, m.aggregation, w.slug AS wei
  * Openly licensed model estimates on the target, such as notional 2019
  * general election votes on the 2024 seats. A model splits votes by where
  * residents live and by local results, which reaches areas a regrouping
- * cannot. Share-alike models are left out: they ship in an add-on module.
+ * cannot. Share-alike models, should one be added, are left out.
  */
 const MODELLED_SQL = `SELECT s.id, m.slug AS measure, md.id AS model, md.label AS label
 	FROM series s

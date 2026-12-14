@@ -29,6 +29,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2026-12-14",
+		title: "Local elections 2016 to 2019 from Democracy Club",
+		breaking: true,
+		changes: [
+			"The 2016 to 2019 local election results now come from Democracy Club under CC BY 4.0, in place of CC BY-SA 3.0 material. No local election is share-alike, so the `politics-sharealike` add-on module is removed and `politics` holds every row of `local-election`. `module=politics-sharealike` is no longer accepted, and `politics` lists no `addOns`.",
+			"Notional results ship from one openly licensed model per kind. The share-alike notional models and their series are removed. The open models keep their ids, and now also draw on the 2016 to 2019 local results, so their estimates change. Scottish council results are no longer an input, which widens the error for Scottish seats.",
+		],
+	},
+	{
 		date: "2026-12-11",
 		title: "Benchmarks in custom area profiles",
 		changes: [
