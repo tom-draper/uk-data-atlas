@@ -93,13 +93,38 @@ function bundleOptions(root) {
 	};
 }
 
+const SCRIPT = /\.(?:[cm]?[jt]sx?)$/;
+
 function entryPoint(root, stage) {
-	const script = stage.args.find((argument) =>
-		/\.(?:[cm]?[jt]sx?)$/.test(argument),
-	);
+	const script = stage.args.find((argument) => SCRIPT.test(argument));
 	if (!script)
 		throw new Error(`No script entry point for cached stage ${stage.name}`);
 	return resolve(root, script);
+}
+
+// A worker started by path is listed in codeInputs rather than imported, so
+// its own imports are followed as if it were a second entry point. Only a
+// script named on its own counts: a listed directory is hashed, not traced.
+function entryPoints(root, stage, files) {
+	const listed = new Set(stage.codeInputs ?? []);
+	const scripts = files.filter(
+		(path) =>
+			listed.has(path) && SCRIPT.test(path) && !path.endsWith(".d.ts"),
+	);
+	return [
+		...new Set([
+			entryPoint(root, stage),
+			...scripts.map((path) => resolve(root, path)),
+		]),
+	];
+}
+
+// One stage's share of a bundle that may have more than one of its entries.
+function mergeMetafiles(metafiles) {
+	return {
+		inputs: Object.assign({}, ...metafiles.map((entry) => entry.inputs)),
+		outputs: metafiles.flatMap((entry) => entry.outputs),
+	};
 }
 
 function codeInputs(root, stage, files, metafile, options) {
@@ -117,7 +142,10 @@ function codeInputs(root, stage, files, metafile, options) {
 	if (inputs.includes("pipeline/src/precompile/fingerprint.mjs"))
 		runtimeInputs.push("data-release.json");
 	const externalImports = new Set(
-		Object.values(metafile.outputs).flatMap((output) =>
+		(Array.isArray(metafile.outputs)
+			? metafile.outputs
+			: Object.values(metafile.outputs)
+		).flatMap((output) =>
 			output.imports
 				.filter((item) => item.external)
 				.map((item) => item.path),
@@ -199,7 +227,11 @@ export function stageCodeInputs(root, stage, files) {
 	const options = bundleOptions(root);
 	const { metafile } = buildSync({
 		...options,
-		entryPoints: [entryPoint(root, stage)],
+		entryPoints: entryPoints(root, stage, files).map((entry, index) => ({
+			in: entry,
+			out: String(index),
+		})),
+		outdir: ".cache/data-build-code",
 	});
 	return codeInputs(
 		root,
@@ -238,7 +270,9 @@ export async function prepareStageCodeInputs(root, stages, files) {
 	let metafile;
 	try {
 		const entries = [
-			...new Set(stages.map((stage) => entryPoint(root, stage))),
+			...new Set(
+				stages.flatMap((stage) => entryPoints(root, stage, files)),
+			),
 		];
 		({ metafile } = await build({
 			...options,
@@ -259,10 +293,12 @@ export async function prepareStageCodeInputs(root, stages, files) {
 			.map((output) => [resolve(root, output.entryPoint), output]),
 	);
 	for (const stage of stages) {
-		const output = outputs.get(entryPoint(root, stage));
-		if (!output) continue;
-		const entry = entryMetafile(metafile, output);
-		if (!entry) continue;
+		const parts = entryPoints(root, stage, files).map((path) => {
+			const output = outputs.get(path);
+			return output && entryMetafile(metafile, output);
+		});
+		if (!parts.every(Boolean)) continue;
+		const entry = mergeMetafiles(parts);
 		try {
 			inputs.set(
 				stage.name,

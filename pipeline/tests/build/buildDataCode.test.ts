@@ -193,6 +193,22 @@ test("explicit file inputs include additions and deletions without rebuilding un
 	assert.deepEqual(await run(), ["alpha", "report"]);
 });
 
+test("a worker listed as a code input is keyed on its own imports", async () => {
+	const { write, run, stages } = fixture();
+	write(
+		"scripts/workers/worker.ts",
+		'import { helper } from "../../lib/helper"; console.log(helper);',
+	);
+	write("lib/helper.ts", "export const helper = 1;");
+	stages[0]!.codeInputs!.push("scripts/workers/worker.ts");
+	for (const jobs of [1, 2]) {
+		await run(undefined, jobs);
+		assert.deepEqual(await run(undefined, jobs), []);
+		write("lib/helper.ts", `export const helper = ${jobs + 1};`);
+		assert.deepEqual(await run(undefined, jobs), ["alpha", "report"]);
+	}
+});
+
 test("unresolved local imports fail instead of returning a stale cache hit", async () => {
 	const { root, run } = fixture();
 	await run();
