@@ -77,6 +77,15 @@ export const MODULE_LICENCES = [
 			"Contains Parliamentary information licensed under the Open Parliament Licence v3.0",
 	},
 	{
+		id: "cc-by-4.0",
+		name: "Creative Commons Attribution 4.0",
+		url: "https://creativecommons.org/licenses/by/4.0/",
+		commercialUse: true,
+		shareAlike: false,
+		attribution:
+			"Licensed under Creative Commons Attribution 4.0 (CC BY 4.0)",
+	},
+	{
 		id: "cc-by-sa-3.0",
 		name: "Creative Commons Attribution-ShareAlike 3.0",
 		url: "https://creativecommons.org/licenses/by-sa/3.0/",
@@ -93,6 +102,7 @@ export type ModuleLicenceId = (typeof MODULE_LICENCES)[number]["id"];
 const LICENCE_PATTERNS: readonly (readonly [ModuleLicenceId, RegExp])[] = [
 	["ogl-3.0", /open government licence|\bogl\b/i],
 	["open-parliament", /open parliament licence/i],
+	["cc-by-4.0", /creative commons attribution 4\.0|\bcc[- ]by 4\.0/i],
 	[
 		"cc-by-sa-3.0",
 		/creative commons attribution[- ]share-?alike 3\.0|\bcc[- ]by-sa 3\.0/i,
