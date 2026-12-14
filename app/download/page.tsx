@@ -91,8 +91,7 @@ const REASONS: { title: string; body: string }[] = [
 const FAQ: { q: string; a: ReactNode }[] = [
 	{
 		q: "How often is it updated?",
-		// PLACEHOLDER: confirm the release cadence before launch.
-		a: "A new release follows when sources publish new figures. Each release is dated and its changelog lists what changed.",
+		a: "A new release follows when sources publish new figures, so there is no fixed schedule. Each release is dated and its changelog lists what changed.",
 	},
 	{
 		q: "Can I use it commercially?",
