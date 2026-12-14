@@ -3,13 +3,15 @@ import Link from "next/link";
 import {
 	Bot,
 	CalendarDays,
+	ChartColumn,
 	Check,
 	Database,
+	FileCheck2,
 	GitBranch,
 	History,
 	LayoutDashboard,
-	Link2,
 	Map as MapIcon,
+	MapPin,
 	ScrollText,
 	ShieldCheck,
 } from "lucide-react";
@@ -63,26 +65,37 @@ const PREPARED = [
 	"Totals checked against publishers",
 ];
 
+/** What a buyer can do with a release, each grounded in data it ships. */
 const USE_CASES: { icon: typeof Database; title: string; body: string }[] = [
 	{
-		icon: Database,
-		title: "Query it with SQL",
-		body: "Open the SQLite file, or point DuckDB at the Parquet views. No API calls, no rate limits.",
+		icon: ChartColumn,
+		title: "Compare every area at once",
+		body: "Rank every council on house prices, child poverty and life expectancy side by side, in one query.",
+	},
+	{
+		icon: History,
+		title: "Keep trends through boundary changes",
+		body: "Bring older figures onto today's areas through the crosswalks, so a trend survives redrawn boundaries.",
+	},
+	{
+		icon: MapPin,
+		title: "Enrich your own records",
+		body: "Add area figures to customer, patient or site lists from a postcode, such as SW1A 1AA, or any area code, current or retired.",
 	},
 	{
 		icon: LayoutDashboard,
-		title: "Build an app or dashboard",
-		body: "Ship the data with your product. Every table is keyed by area code and period.",
+		title: "Power a product or dashboard",
+		body: "Ship the data inside an app, report or internal tool, with no API keys, rate limits or per-call costs.",
 	},
 	{
 		icon: Bot,
-		title: "Give a local AI the facts",
-		body: "The catalogue tables describe every measure, source and licence, so an agent can find its own way.",
+		title: "Ground an AI in real figures",
+		body: "Give a local model the tables and catalogue so its answers use published numbers and name their source.",
 	},
 	{
-		icon: Link2,
-		title: "Join your own data",
-		body: "Match by postcode, such as SW1A 1AA, or by any area code, current or retired.",
+		icon: FileCheck2,
+		title: "Publish work that can be rerun",
+		body: "Releases are dated and every figure names its publisher, so a report or paper can be checked and repeated.",
 	},
 ];
 
@@ -487,24 +500,26 @@ export default async function DownloadPage() {
 								/>
 							</div>
 
-							<ul className="mt-16 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-								{USE_CASES.map(
-									({ icon: Icon, title, body }) => (
-										<li key={title}>
-											<Icon
-												aria-hidden
-												className="h-5 w-5 text-slate-500"
-											/>
-											<h2 className="mt-2.5 text-[15px] font-medium text-slate-900">
-												{title}
-											</h2>
-											<p className="mt-1 text-[14px] leading-[1.6] text-slate-600">
-												{body}
-											</p>
-										</li>
-									),
-								)}
-							</ul>
+							<Section id="uses" title="What you can do with it">
+								<ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+									{USE_CASES.map(
+										({ icon: Icon, title, body }) => (
+											<li key={title}>
+												<Icon
+													aria-hidden
+													className="h-5 w-5 text-slate-500"
+												/>
+												<h3 className="mt-2.5 text-[15px] font-medium text-slate-900">
+													{title}
+												</h3>
+												<p className="mt-1 text-[14px] leading-[1.6] text-slate-600">
+													{body}
+												</p>
+											</li>
+										),
+									)}
+								</ul>
+							</Section>
 
 							<Section
 								id="crosswalks"
