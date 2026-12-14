@@ -434,7 +434,7 @@ export default async function DownloadPage() {
 						<div className="max-w-[1180px]">
 							<div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] lg:gap-14">
 								<div>
-									<Eyebrow>The atlas database</Eyebrow>
+									<Eyebrow>UK Data Atlas</Eyebrow>
 									<h1 className="text-[34px] leading-[1.08] text-balance font-semibold tracking-tight text-slate-900 sm:text-[48px]">
 										The database <br />
 										that powers it all
