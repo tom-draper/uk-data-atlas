@@ -30,7 +30,6 @@ const builds: Record<string, ModuleBuild> = {
 	population: built(1000, 100, { observation: 5, module_info: 9 }),
 	"population-detail": built(9000, 900, { observation: 50, series: 2 }),
 	politics: built(4000, 400, { observation: 30 }),
-	"politics-sharealike": built(1000, 100, { observation: 10 }),
 	transport: { status: "not-built", bytes: null, files: null },
 };
 const manifests = buildModuleManifests({ datasets: () => [] });
@@ -61,7 +60,7 @@ describe("module sizes", () => {
 		);
 		const politics = before.find(({ id }) => id === "politics")!;
 		expect(politics.datasets).toBe(datasets("politics"));
-		expect(politics.observations).toBe(40);
+		expect(politics.observations).toBe(30);
 	});
 
 	it("renders a table with the largest module first and no em dashes", () => {

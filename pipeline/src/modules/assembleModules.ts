@@ -35,8 +35,7 @@ export interface AssembleModulesOptions {
 	out: string;
 	/**
 	 * Allows a module that holds share-alike data beside data without that
-	 * term. No module has one since `politics-sharealike` was split out, but a
-	 * new source can raise it again. The licence ids are written to `meta`.
+	 * term. No module has one today, but a new source can raise it. The licence ids are written to `meta`.
 	 */
 	allowLicenceConflict?: boolean;
 }

@@ -157,9 +157,9 @@ export interface ModuleManifestTopic {
 /**
  * Set when a module holds both share-alike data and data under licences
  * without that term, so it cannot be offered as one unit under one set of
- * terms. The module is still built. No module has one today: task 16 moved the
- * share-alike local elections into `politics-sharealike`. A new share-alike
- * source that lands in a module with other licences raises it again.
+ * terms. The module is still built. No module has one today. A new share-alike
+ * source that lands in a module with other licences raises it, and a
+ * `licensed-rows` split can resolve it.
  */
 export interface ModuleLicenceConflict {
 	readonly kind: "share-alike";

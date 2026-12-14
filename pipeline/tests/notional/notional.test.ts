@@ -131,11 +131,14 @@ test("fits weighted least squares", () => {
 	assert.ok(Math.abs(r2 - 1) < 1e-9);
 });
 
-test("local results from 2016 to 2019 carry a share-alike licence", () => {
-	assert.equal(shareAlikeLocal("2015-05-07"), undefined);
-	assert.equal(shareAlikeLocal("2016-05-05"), "cc-by-sa-3.0");
-	assert.equal(shareAlikeLocal("2019-05-02"), "cc-by-sa-3.0");
-	assert.equal(shareAlikeLocal("2021-05-06"), undefined);
+test("no local results carry a share-alike licence", () => {
+	for (const period of [
+		"2015-05-07",
+		"2016-05-05",
+		"2019-05-02",
+		"2021-05-06",
+	])
+		assert.equal(shareAlikeLocal(period), undefined);
 });
 
 test("ward slices recover the published and notional seat totals", () => {

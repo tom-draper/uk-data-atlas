@@ -340,28 +340,6 @@ describe("split modules", () => {
 				);
 		}
 	});
-
-	it("keep the local elections add-on in step with the recorded licence years", () => {
-		const split = DATASET_SPLIT_MODULES.find(
-			({ id }) => id === "politics-sharealike",
-		);
-		expect(split?.holds).toBe("licensed-rows");
-		if (split?.holds !== "licensed-rows") return;
-		const definition = readFileSync(
-			join(
-				process.cwd(),
-				"packages/datasets/src/politics/local-elections/local-election/dataset.ts",
-			),
-			"utf8",
-		);
-		const years = /CC BY-SA 3\.0 \((\d{4})\S(\d{4})\)/.exec(definition);
-		expect(
-			years,
-			"the local-election licence names the CC BY-SA years",
-		).not.toBeNull();
-		expect(split.electionDates?.from.slice(0, 4)).toBe(years![1]);
-		expect(split.electionDates?.to.slice(0, 4)).toBe(years![2]);
-	});
 });
 
 describe("chart component folders", () => {

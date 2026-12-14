@@ -92,22 +92,20 @@ test("a module file holds only the rows of its datasets", async (t) => {
 			"politics",
 			{
 				dataset: 2,
-				// Two published and two modelled, one model under each licence.
+				// Two published and two modelled.
 				series: 4,
 				series_model: 2,
-				// The 2016 local rows and the share-alike model's are the add-on's.
-				observation: 3,
-				series_coverage: 3,
+				observation: 7,
+				series_coverage: 5,
 				series_source: 4,
 				series_source_licence: 1,
-				series_gap: 1,
-				series_not_carried: 1,
-				area_relationship: 1,
-				election: 2,
-				contest: 3,
-				candidacy: 4,
-				// The change from a licensed period is the add-on's.
-				area_period_change: 0,
+				series_gap: 2,
+				series_not_carried: 2,
+				area_relationship: 2,
+				election: 3,
+				contest: 4,
+				candidacy: 5,
+				area_period_change: 1,
 			},
 		],
 	] as const) {
@@ -146,8 +144,6 @@ test("a module file holds only the rows of its datasets", async (t) => {
 		} finally {
 			file.close();
 		}
-		// Politics gives up its 2016 local rows to the add-on (tested below).
-		if (module === "politics") continue;
 		const inAtlas = count(
 			atlas,
 			`SELECT count(*) AS n FROM observation WHERE series_id IN (SELECT s.id FROM series s JOIN dataset d ON d.id = s.dataset_id WHERE d.module = '${module}')`,
@@ -275,7 +271,6 @@ test("an assembled file answers like atlas.sqlite", async (t) => {
 		modules: [
 			"crosswalk-checks",
 			"postcodes",
-			"politics-sharealike",
 			"politics",
 			"health",
 			"economy",
@@ -287,7 +282,6 @@ test("an assembled file answers like atlas.sqlite", async (t) => {
 		"economy",
 		"health",
 		"politics",
-		"politics-sharealike",
 		"postcodes",
 	]);
 	assert.deepEqual(result.skippedViews, []);
@@ -349,7 +343,7 @@ test("an assembled file answers like atlas.sqlite", async (t) => {
 					)
 					.get() as { value: string }
 			).value,
-			"crosswalk-checks,economy,health,politics,politics-sharealike,postcodes",
+			"crosswalk-checks,economy,health,politics,postcodes",
 		);
 		assert.deepEqual(
 			assembled.prepare("PRAGMA foreign_key_check").all(),
@@ -514,6 +508,7 @@ test("modules with share-alike data beside other terms need a flag", async (t) =
 		manifestPath,
 		JSON.stringify({
 			...manifest,
+			licences: [{ id: "cc-by-sa-4.0" }, { id: "ogl-3.0" }],
 			licenceConflict: {
 				shareAlike: ["cc-by-sa-4.0"],
 				others: ["ogl-3.0"],
@@ -530,15 +525,11 @@ test("modules with share-alike data beside other terms need a flag", async (t) =
 	);
 	const result = await assembleModules({
 		root: release,
-		modules: ["politics", "politics-sharealike", "health"],
+		modules: ["politics", "health"],
 		out: join(root, "out.sqlite"),
 		allowLicenceConflict: true,
 	});
-	assert.deepEqual(result.modules, [
-		"health",
-		"politics",
-		"politics-sharealike",
-	]);
+	assert.deepEqual(result.modules, ["health", "politics"]);
 	const assembled = open(join(root, "out.sqlite"));
 	try {
 		assert.equal(
@@ -556,155 +547,13 @@ test("modules with share-alike data beside other terms need a flag", async (t) =
 	}
 });
 
-test("an add-on and its parent split the licensed rows, none shared or lost", async (t) => {
-	const root = scratch(t);
-	await buildFixtureRelease(root);
-	const atlas = open(join(root, "atlas.sqlite"));
-	const parent = open(join(root, "release", sqlitePath("politics")));
-	const addOn = open(
-		join(root, "release", sqlitePath("politics-sharealike")),
-	);
-	try {
-		const tables = readSchema(addOn)
-			.filter((row) => row.type === "table")
-			.map((row) => row.name)
-			.sort();
-		assert.deepEqual(tables, [
-			"area_period_change",
-			"area_relationship",
-			"candidacy",
-			"contest",
-			"election",
-			"module_info",
-			"observation",
-			"series_coverage",
-			"series_estimate",
-			"series_gap",
-			"series_not_carried",
-		]);
-		for (const [table, rows] of [
-			["election", 1],
-			["contest", 1],
-			["candidacy", 1],
-			["observation", 4],
-			["area_period_change", 1],
-			["series_coverage", 2],
-			["series_gap", 1],
-			["series_not_carried", 1],
-			["area_relationship", 1],
-		] as const)
-			assert.equal(
-				count(addOn, `SELECT count(*) AS n FROM ${table}`),
-				rows,
-				table,
-			);
-		// Together the two files hold exactly the rows atlas.sqlite has for the politics datasets.
-		for (const [table, where] of [
-			["election", ""],
-			["contest", ""],
-			["candidacy", ""],
-			["observation", " WHERE series_id IN (6, 7, 8, 9)"],
-			["series_coverage", " WHERE series_id IN (6, 7, 8, 9)"],
-			["series_gap", " WHERE series_id = 7"],
-			["series_not_carried", " WHERE series_id = 7"],
-			["series_estimate", " WHERE series_id = 7"],
-			["area_period_change", " WHERE from_series_id = 7"],
-			["area_relationship", " WHERE dataset_id = 5"],
-		] as const)
-			assert.equal(
-				count(parent, `SELECT count(*) AS n FROM ${table}${where}`) +
-					count(addOn, `SELECT count(*) AS n FROM ${table}${where}`),
-				count(atlas, `SELECT count(*) AS n FROM ${table}${where}`),
-				table,
-			);
-		// No licensed period is left in the parent, and the add-on holds only
-		// those, besides the share-alike model's series, in every period.
-		assert.equal(
-			count(
-				parent,
-				"SELECT count(*) AS n FROM observation WHERE (series_id = 7 AND period_id = 3) OR series_id = 8",
-			),
-			0,
-		);
-		assert.equal(
-			count(
-				addOn,
-				"SELECT count(*) AS n FROM observation WHERE period_id <> 3 AND series_id <> 8",
-			),
-			0,
-		);
-		assert.equal(
-			count(
-				addOn,
-				"SELECT count(*) AS n FROM observation WHERE series_id = 9",
-			),
-			0,
-		);
-		// Coverage follows the observations it counts.
-		assert.equal(
-			count(
-				parent,
-				"SELECT count(*) AS n FROM series_coverage WHERE (series_id = 7 AND period_id = 3) OR series_id = 8",
-			),
-			0,
-		);
-		assert.equal(
-			count(
-				addOn,
-				"SELECT count(*) AS n FROM series_coverage WHERE (series_id = 7 AND period_id = 3) OR series_id = 8",
-			),
-			2,
-		);
-		assert.equal(
-			count(
-				addOn,
-				"SELECT count(*) AS n FROM election e JOIN contest c ON c.election_id = e.id",
-			),
-			1,
-		);
-	} finally {
-		atlas.close();
-		parent.close();
-		addOn.close();
-	}
-});
-
-test("an add-on is not assembled without the module it adds to", async (t) => {
-	const root = scratch(t);
-	await buildFixtureRelease(root);
-	const release = join(root, "release");
-	await assert.rejects(
-		assembleModules({
-			root: release,
-			modules: ["politics-sharealike", "health"],
-			out: join(root, "out.sqlite"),
-		}),
-		/politics-sharealike: it adds to politics, which is not in this assembly/,
-	);
-	const result = await assembleModules({
-		root: release,
-		modules: ["politics-sharealike", "politics"],
-		out: join(root, "out.sqlite"),
-	});
-	assert.deepEqual(result.modules, ["politics", "politics-sharealike"]);
-	const assembled = open(join(root, "out.sqlite"));
-	try {
-		assert.deepEqual(
-			assembled.prepare("PRAGMA foreign_key_check").all(),
-			[],
-		);
-	} finally {
-		assembled.close();
-	}
-});
-
 test("a module that would ship a share-alike model no add-on takes is not built", async (t) => {
 	const root = scratch(t);
 	const atlas = join(root, "atlas.sqlite");
 	writeFixtureAtlas(atlas);
 	const database = new DatabaseSync(atlas);
 	database.exec(
-		"UPDATE model SET licence_id = 'cc-by-sa-4.0' WHERE id = 'notional-sharealike'",
+		"UPDATE model SET licence_id = 'cc-by-sa-4.0' WHERE id = 'notional-local'",
 	);
 	database.close();
 	mkdirSync(join(root, "release"), { recursive: true });

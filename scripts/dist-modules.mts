@@ -435,7 +435,7 @@ export const renderChangelog = (release: string): string =>
 		`## ${release}`,
 		"",
 		"- Module manifests and READMEs generated from the registry.",
-		"- `population-detail` holds the heavy population datasets, and `politics-sharealike` holds the CC BY-SA local election rows for 2016 to 2019 as an add-on to `politics`.",
+		"- `population-detail` holds the heavy population datasets.",
 		"- Module databases and Parquet files are built per module where the build covers them.",
 		"",
 	].join("\n");
