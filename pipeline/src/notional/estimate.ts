@@ -18,12 +18,10 @@ import {
 
 /**
  * Bounds are the estimate plus or minus this share of the votes that came from
- * split old seats. Fitted on the 2024 benchmark: 95% of party estimates in
- * changed seats fell within it (in sample). It was fitted while the 2017
- * Scottish council results were an input, and not refitted since they were
- * dropped.
+ * split old seats. Fitted on the 2024 benchmark: 95% of Conservative, Labour
+ * and Liberal Democrat estimates in changed seats fell within it (in sample).
  */
-export const BOUND_FACTOR = 0.32;
+export const BOUND_FACTOR = 0.31;
 
 export const GENERAL_PARTIES = [
 	"con",
