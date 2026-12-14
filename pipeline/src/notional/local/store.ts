@@ -8,8 +8,7 @@ import type { LocalInputs } from "./inputs.ts";
 
 /**
  * The local notionals in the notional component, beside the general election
- * ones, as two models: one from the share-alike results (2016 to 2019) and
- * one from the open ones, so each carries its inputs' licence.
+ * ones, as one model that carries its inputs' share-alike licence, if any.
  */
 
 export const LOCAL_NOTIONAL_SCHEMA = `
@@ -53,15 +52,13 @@ CREATE TABLE local_notional_score (
 );
 `;
 
-export const LOCAL_MODELS = {
-	sharealike: {
-		model: "notional-local-sharealike",
-		label: "Notional local election results on new wards, from CC BY-SA results",
-	},
-	open: {
-		model: "notional-local-open",
-		label: "Notional local election results on new wards",
-	},
+/**
+ * The model id is kept from when a second, share-alike model shipped beside
+ * it, so that its series keys hold.
+ */
+export const LOCAL_MODEL = {
+	model: "notional-local-open",
+	label: "Notional local election results on new wards",
 } as const;
 
 export const isDerived = (notional: WardNotional) =>
@@ -92,12 +89,9 @@ export const writeLocalNotional = (
 			`INSERT INTO local_notional_estimate (model, ward, name, release, from_release, period, party, value, lower, upper, status, at_risk, coverage, origins)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		);
-		for (const shareAlike of [true, false]) {
-			const ships = shareAlike
-				? LOCAL_MODELS.sharealike
-				: LOCAL_MODELS.open;
-			const own = notionals.filter((n) => !!n.shareAlike === shareAlike);
-			if (own.length === 0) continue;
+		const ships = LOCAL_MODEL;
+		const own = notionals;
+		if (own.length > 0) {
 			const licences = [
 				...new Set(own.flatMap((n) => n.shareAlike ?? [])),
 			];
