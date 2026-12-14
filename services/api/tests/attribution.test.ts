@@ -17,11 +17,10 @@ const dataCatalog = {
 		{
 			id: "local-election",
 			label: "Local Election Results",
-			publisher:
-				"House of Commons Library; Local Elections Archive Project",
+			publisher: "House of Commons Library; Democracy Club",
 			sourceUrl: "https://example.com/elections",
 			licence: {
-				name: "Open Parliament Licence (2021-2025); CC BY-SA 3.0 (2016-2019)",
+				name: "Open Parliament Licence (2021-2025); CC BY 4.0 (2016-2019)",
 			},
 		},
 	],
