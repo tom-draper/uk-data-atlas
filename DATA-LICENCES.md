@@ -13,7 +13,7 @@ The current catalogue is primarily made up of:
 - Open Government Licence v3.0 data;
 - Open Parliament Licence data; and
 - local-election material that combines Open Parliament Licence data with
-  historical material under CC BY-SA 3.0.
+  Democracy Club results for 2016 to 2019 under CC BY 4.0.
 
 The authoritative source, publisher, coverage and licence for each dataset are
 listed in the [dataset catalogue in the README](./README.md) and in the
@@ -28,10 +28,9 @@ The main licence terms are:
 - [Open Parliament Licence](https://www.parliament.uk/site-information/copyright/open-parliament-licence/)
   permits copying, publishing, distributing, adapting and commercial use,
   subject to Parliamentary attribution and its exclusions.
-- [Creative Commons Attribution-ShareAlike 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode)
-  permits adaptation and redistribution, but adapted material must retain
-  compatible ShareAlike terms, preserve the required notices and identify
-  changes. No further restrictions may be placed on it.
+- [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/legalcode)
+  permits copying, adaptation, redistribution and commercial use, subject to
+  attribution, a link to the licence and an indication of changes.
 
 These licences do not automatically cover personal data, third-party rights,
 logos, trade marks, or other material that the original provider was not
@@ -60,8 +59,9 @@ the source data.
 - **What stays open.** The terms do not restrict any use that a source
   licence permits for the source data itself, including extracting, reusing
   and publishing individual values with the attribution the source requires.
-- **CC BY-SA material.** Material derived from CC BY-SA sources is exempt from
-  the sharing term and stays under CC BY-SA, as that licence requires.
+- **ShareAlike material.** Material derived from a ShareAlike source would be
+  exempt from the sharing term and stay under its licence. No current source
+  is ShareAlike.
 - **Licence record.** Each customer-specific delivered file contains a `delivery_licence` table naming
   the customer, the order, the release and a summary of these terms.
 - **Attribution.** Each delivered file carries the source, publisher, licence
@@ -106,9 +106,9 @@ unlicensed. The mixed local-election source has both licences: use
 `election_licence` for the licence applicable to an individual election.
 `v_source_terms` summarises each source's licences, with commercial use only
 where every licence allows it and ShareAlike where any requires it.
-`v_election_terms` lists each election with its licence and flags, so the
-CC BY-SA 2016–2019 local elections can be selected or excluded with
-`WHERE share_alike = 0`.
+`v_election_terms` lists each election with its licence and flags, so
+elections under a ShareAlike licence could be excluded with
+`WHERE share_alike = 0`. No election is under one today.
 
 `boundary_release_source` connects boundary releases to their source records.
 `crosswalk_provenance_source` connects crosswalks to boundary inputs.
