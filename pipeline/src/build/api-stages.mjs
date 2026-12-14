@@ -425,17 +425,14 @@ export const apiStages = [
 		},
 	),
 	// Notional election results and ward estimates, shipped as modelled
-	// series. The Scottish council first preferences are read from their
-	// source file, see pipeline/src/notional/scotland.ts.
+	// series.
 	stage(
 		"notional-elections",
 		["atlas-sqlite", "crosswalk-weights", "weight-atoms"],
 		["pipeline/src/stages/build-notional-elections.ts"],
 		{
 			memoryMb: 1344,
-			rawInputs: [
-				"data/source/politics/local-elections/local-election/2017/leap-2017-05-04.csv",
-			],
+			rawInputs: [],
 			writes: ["data/build/notional-elections"],
 			outputs: ["data/build/notional-elections"],
 			requiredOutputs: [
