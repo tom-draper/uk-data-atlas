@@ -219,7 +219,7 @@ function DownloadStep({
 				<dt className="text-slate-500">Price</dt>
 				<dd className="text-slate-800">
 					£0. {result.quote.listPrice} after early access
-					(placeholder)
+					{result.quote.placeholder ? " (placeholder)" : ""}
 				</dd>
 			</dl>
 
@@ -565,7 +565,7 @@ export default function ModuleSelector({
 							</div>
 							<p className="mt-1 text-[12.5px] text-slate-500">
 								{price.free
-									? `During early access. Later ${tier.label.toLowerCase()} costs ${price.listPrice} (price not yet set).`
+									? `During early access. Later ${tier.label.toLowerCase()} costs ${price.listPrice}${price.placeholder ? " (price not yet set)" : ""}.`
 									: tier.summary}
 							</p>
 							<button
