@@ -6,9 +6,12 @@ task 46, issue #415). The same stage [estimates general election results by
 ward](#ward-estimates) and makes [notional local election
 results](#local-elections) for wards new at each boundary review.
 
-The seat and local election figures below come from a run of
-`pipeline/src/stages/build-notional-elections.ts` on 2026-11-17, against the
-atlas base built from `main` at `f9b424b65`. The build runs the stage as
+The seat figures below come from a run of
+`pipeline/src/stages/build-notional-elections.ts` on 2026-12-14, against the
+atlas base built from `2a89f290b`, with Democracy Club results for 2016 to 2019
+and no Scottish council results. The local election figures come from a run on
+2026-11-17, against `main` at `f9b424b65`; its bound factor (0.23) was measured
+again on 2026-12-14. The build runs the stage as
 `notional-elections`, after `crosswalk-weights` and `weight-atoms` and before
 `assemble-atlas`, with no benchmark. It writes
 `data/build/notional-elections/notional-elections.sqlite`, and the tables below
@@ -22,25 +25,19 @@ tsx src/stages/build-notional-elections.ts --source <built checkout> --benchmark
 
 ## Summary
 
-The figures in this document were measured when the stage read the Local
-Elections Archive Project (LEAP) results for 2016 to 2019 and its May 2017
-Scottish council results, both under CC BY-SA 3.0. The shipped model now
-reads Democracy Club results for 2016 to 2019, under CC BY 4.0, and no
-Scottish council results, so Scotland falls back to the baseline (0.57). The
-other figures have not been re-measured; rerun the stage with `--benchmark` to
-refresh them.
-
 - **The main method beats the baseline.** Mean absolute error in party share per
-  seat falls from 0.72 to 0.39 points over all 632 seats in Great Britain, and
-  from 0.80 to 0.43 over the 567 seats whose make-up changed. The notional
-  winner differs from the benchmark in 8 seats, against 11 for the baseline.
-- **England and Scotland gain most** (0.74 to 0.40, and 0.57 to 0.23). Wales
-  gains less (0.56 to 0.51), since 15% of its adults live in wards with no
-  usable contest.
-- **One model ships,** the main method without the Scottish council results,
-  under no added licence (see [Licences](#licences)). The open variant that
-  shipped beside it, without any 2016 to 2019 results, scored 0.45 (0.51 on
-  changed seats).
+  seat falls from 0.72 to 0.42 points over all 632 seats in Great Britain, and
+  from 0.80 to 0.47 over the 567 seats whose make-up changed. The notional
+  winner differs from the benchmark in 7 seats, against 11 for the baseline.
+- **England gains most** (0.74 to 0.40). Wales gains less (0.56 to 0.51),
+  since 15% of its adults live in wards with no usable contest. Scotland has
+  no local results in the stage, so it stays at the baseline (0.57).
+- **One model ships,** the main method, under no added licence (see
+  [Licences](#licences)). Until December 2026 it read the Local Elections
+  Archive Project (LEAP) results for 2016 to 2019 and May 2017 Scottish
+  council results, under CC BY-SA 3.0, and scored 0.39 (0.43 on changed
+  seats, 0.23 in Scotland). An open variant without them shipped beside it
+  and scored 0.45 (0.51).
 - **Northern Ireland is excluded.** The weight atoms do not cover it, and the
   benchmark has no Northern Ireland seats to score against.
 
@@ -118,21 +115,20 @@ quarter weight, 0.25 at half and 0.29 at three quarters: no gain. The SNP and
 Labour gained and the Conservatives lost between 2019 and 2022, so 2022 is a
 worse guide to 2019 than 2017 is.
 
-Where local results came from, by adults covered, with the LEAP inputs:
+Where local results came from, by adults covered:
 
-| Source                      | Adults (m) |
-| --------------------------- | ---------- |
-| 2019 local elections        | 28.36      |
-| 2018                        | 8.28       |
-| 2021                        | 5.36       |
-| 2017 Scottish councils      | 4.20       |
-| 2022                        | 2.08       |
-| 2023                        | 1.16       |
-| 2017 (England and Wales)    | 0.34       |
-| 2016                        | 0.06       |
-| Contest unusable            | 1.56       |
-| Contest unusable (Scotland) | 0.12       |
-| No contest placed           | 0.01       |
+| Source                        | Adults (m) |
+| ----------------------------- | ---------- |
+| 2019 local elections          | 28.36      |
+| 2018                          | 8.23       |
+| 2021                          | 5.36       |
+| 2022                          | 2.10       |
+| 2023                          | 1.18       |
+| 2017                          | 0.34       |
+| 2016                          | 0.06       |
+| Contest unusable              | 1.56       |
+| No contest placed (Scotland)  | 4.32       |
+| No contest placed (elsewhere) | 0.01       |
 
 ## Accuracy
 
@@ -143,38 +139,33 @@ more whole 2019 seats. The rows add each part of the main method in turn.
 | Method                                       | MAE, all seats | MAE, changed seats | Winners differ |
 | -------------------------------------------- | -------------- | ------------------ | -------------- |
 | Baseline: residents, uniform within old seat | 0.72           | 0.80               | 11             |
-| Local results, seat average where missing    | 0.40           | 0.45               | 7              |
-| Plus UKIP for the Brexit Party               | 0.40           | 0.44               | 7              |
-| Plus census model and adult raking (main)    | 0.39           | 0.43               | 8              |
-| Main, without CC BY-SA local results (open)  | 0.45           | 0.51               | 9              |
+| Local results, seat average where missing    | 0.43           | 0.48               | 6              |
+| Plus UKIP for the Brexit Party               | 0.43           | 0.48               | 6              |
+| Plus census model and adult raking (main)    | 0.42           | 0.47               | 7              |
 
 By nation (seats):
 
 | Method             | England (543) | Wales (32) | Scotland (57) |
 | ------------------ | ------------- | ---------- | ------------- |
 | Baseline           | 0.74          | 0.56       | 0.57          |
-| Local results only | 0.41          | 0.52       | 0.22          |
-| Plus UKIP          | 0.41          | 0.52       | 0.22          |
-| Main               | 0.40          | 0.51       | 0.23          |
-| Open               | 0.44          | 0.49       | 0.57          |
+| Local results only | 0.41          | 0.52       | 0.57          |
+| Plus UKIP          | 0.41          | 0.52       | 0.57          |
+| Main               | 0.40          | 0.51       | 0.57          |
 
 By party, mean absolute error (mean signed error):
 
 | Method             | con          | lab          | ld           | snp          | pc           | green        | brx          | other        |
 | ------------------ | ------------ | ------------ | ------------ | ------------ | ------------ | ------------ | ------------ | ------------ |
 | Baseline           | 1.35 (+0.07) | 1.33 (-0.09) | 0.70 (+0.03) | 0.86 (-0.03) | 0.45 (+0.05) | 0.21 (+0.00) | 0.17 (-0.02) | 0.18 (+0.01) |
-| Local results only | 0.68 (+0.05) | 0.65 (-0.08) | 0.40 (+0.03) | 0.41 (-0.02) | 0.47 (+0.06) | 0.15 (+0.00) | 0.17 (-0.02) | 0.18 (+0.01) |
-| Plus UKIP          | 0.68 (+0.05) | 0.65 (-0.08) | 0.40 (+0.03) | 0.41 (-0.02) | 0.47 (+0.06) | 0.15 (+0.00) | 0.15 (-0.02) | 0.18 (+0.01) |
-| Main               | 0.67 (+0.06) | 0.63 (-0.09) | 0.39 (+0.02) | 0.40 (-0.02) | 0.46 (+0.05) | 0.15 (+0.00) | 0.15 (-0.02) | 0.18 (+0.01) |
-| Open               | 0.76 (+0.06) | 0.70 (-0.09) | 0.50 (+0.02) | 0.86 (-0.03) | 0.47 (+0.05) | 0.17 (+0.00) | 0.18 (-0.02) | 0.19 (+0.01) |
+| Local results only | 0.75 (+0.05) | 0.70 (-0.08) | 0.43 (+0.03) | 0.86 (-0.03) | 0.47 (+0.06) | 0.15 (+0.00) | 0.17 (-0.02) | 0.18 (+0.01) |
+| Plus UKIP          | 0.75 (+0.05) | 0.70 (-0.08) | 0.43 (+0.03) | 0.86 (-0.03) | 0.47 (+0.06) | 0.15 (+0.00) | 0.15 (-0.02) | 0.18 (+0.01) |
+| Main               | 0.73 (+0.07) | 0.68 (-0.09) | 0.41 (+0.03) | 0.86 (-0.03) | 0.46 (+0.05) | 0.15 (+0.00) | 0.15 (-0.02) | 0.18 (+0.01) |
 
-Of the 8 seats where the main method's winner differs from the benchmark, 5
-are within 1,000 votes in the estimate. One is Scottish: Moray West, Nairn and
-Strathspey, where the estimate has the Conservatives 976 votes ahead of the
-SNP, well inside its bounds. The local-only variant gets one more winner right
-but is worse on share error. In Scotland raking to adults is slightly worse
-(0.23 against 0.22), since its adults are an England and Wales average share
-of residents.
+Of the 7 seats where the main method's winner differs from the benchmark, 4
+are within 1,000 votes in the estimate (Bangor Aberconwy, Warrington South,
+Burnley, Kensington and Bayswater), and every margin is inside its bounds.
+None is Scottish. The local-only variant gets one more winner right but is
+worse on share error.
 
 A census model of seat-level shares (fitted across seats rather than within
 them) was also tried and made things worse: 0.46 overall and 0.69 in Wales, as
@@ -187,26 +178,26 @@ the votes from split seats were placed.
 
 | Seat                                 | MAE  | Largest error | Winner             | From                                                                                                                | Local, model, uniform |
 | ------------------------------------ | ---- | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| Wakefield and Rothwell               | 2.92 | con 7.46      | lab, benchmark con | Morley and Outwood, Elmet and Rothwell, Wakefield                                                                   | 96%, 1%, 2%           |
+| Wakefield and Rothwell               | 2.91 | con 7.45      | lab, benchmark con | Morley and Outwood, Elmet and Rothwell, Wakefield                                                                   | 96%, 1%, 2%           |
 | Ossett and Denby Dale                | 2.73 | con 7.51      | con                | Hemsworth, Colne Valley, Dewsbury, Wakefield                                                                        | 91%, 0%, 8%           |
-| Kingswinford and South Staffordshire | 2.41 | lab 4.60      | con                | Dudley South, South Staffordshire                                                                                   | 91%, 9%, 0%           |
+| Alloa and Grangemouth                | 2.50 | con 7.69      | snp                | Linlithgow and East Falkirk, Falkirk, Ochil and South Perthshire                                                    | 0%, 0%, 100%          |
+| Gordon and Buchan                    | 2.41 | con 3.12      | con                | Gordon, Banff and Buchan                                                                                            | 0%, 0%, 100%          |
+| Kingswinford and South Staffordshire | 2.23 | lab 4.23      | con                | Dudley South, South Staffordshire                                                                                   | 90%, 10%, 0%          |
 | Leeds North West                     | 2.17 | con 5.76      | con                | Pudsey, Leeds North West, Leeds North East                                                                          | 99%, 0%, 1%           |
 | Wetherby and Easingwold              | 2.11 | lab 5.38      | con                | Skipton and Ripon, Thirsk and Malton, Selby and Ainsty, Harrogate and Knaresborough, Leeds East, Elmet and Rothwell | 91%, 7%, 2%           |
 | Spen Valley                          | 2.07 | lab 6.09      | con                | Batley and Spen, Huddersfield, Dewsbury                                                                             | 87%, 0%, 13%          |
 | Wirral West                          | 2.06 | lab 5.00      | con, benchmark lab | Wirral South, Wirral West                                                                                           | 97%, 1%, 2%           |
-| Selby                                | 1.98 | con 4.84      | con                | Selby and Ainsty, Elmet and Rothwell                                                                                | 82%, 14%, 3%          |
-| Bicester and Woodstock               | 1.91 | ld 4.67       | con                | Witney, Henley, Banbury, Oxford West and Abingdon                                                                   | 91%, 9%, 0%           |
+| Bicester and Woodstock               | 2.01 | ld 4.94       | con                | Witney, Henley, Banbury, Oxford West and Abingdon                                                                   | 91%, 9%, 0%           |
+| Selby                                | 1.97 | con 4.84      | con                | Selby and Ainsty, Elmet and Rothwell                                                                                | 82%, 14%, 3%          |
 | Dewsbury and Batley                  | 1.87 | lab 5.43      | lab                | Batley and Spen, Huddersfield, Dewsbury                                                                             | 92%, 0%, 8%           |
 | Leeds Central and Headingley         | 1.77 | lab 4.67      | lab                | Leeds Central, Leeds West, Leeds North West                                                                         | 98%, 0%, 2%           |
-| East Grinstead and Uckfield          | 1.71 | con 3.61      | con                | Lewes, Wealden, Mid Sussex, Horsham                                                                                 | 81%, 19%, 0%          |
-| Isle of Wight West                   | 1.68 | lab 3.15      | con                | Isle of Wight                                                                                                       | 67%, 29%, 4%          |
+| East Grinstead and Uckfield          | 1.73 | con 3.61      | con                | Lewes, Wealden, Mid Sussex, Horsham                                                                                 | 81%, 19%, 0%          |
+| Perth and Kinross-shire              | 1.72 | snp 3.76      | snp                | Perth and North Perthshire, Ochil and South Perthshire                                                              | 0%, 0%, 100%          |
 | Melton and Syston                    | 1.68 | ld 2.92       | con                | Loughborough, Charnwood, Rutland and Melton                                                                         | 81%, 18%, 1%          |
-| Banbury                              | 1.67 | lab 3.20      | con                | Witney, Banbury                                                                                                     | 96%, 4%, 0%           |
-| Isle of Wight East                   | 1.66 | lab 3.11      | con                | Isle of Wight                                                                                                       | 87%, 8%, 4%           |
+| Aberdeen North                       | 1.68 | con 3.76      | snp                | Aberdeen North, Aberdeen South, Gordon                                                                              | 0%, 0%, 100%          |
+| Isle of Wight West                   | 1.64 | lab 3.08      | con                | Isle of Wight                                                                                                       | 67%, 29%, 4%          |
+| Isle of Wight East                   | 1.63 | lab 3.04      | con                | Isle of Wight                                                                                                       | 87%, 8%, 4%           |
 | Tiverton and Minehead                | 1.57 | ld 2.72       | con                | Bridgwater and West Somerset, Tiverton and Honiton, Taunton Deane                                                   | 91%, 7%, 2%           |
-| Ellesmere Port and Bromborough       | 1.53 | lab 3.70      | lab                | Ellesmere Port and Neston, Wirral South                                                                             | 94%, 2%, 4%           |
-| Bristol North East                   | 1.42 | con 4.21      | lab                | Kingswood, Bristol West, Bristol North West, Filton and Bradley Stoke, Bristol East                                 | 97%, 1%, 2%           |
-| St Neots and Mid Cambridgeshire      | 1.41 | con 3.21      | con                | South Cambridgeshire, South East Cambridgeshire, Huntingdon                                                         | 95%, 3%, 2%           |
 
 Why:
 
@@ -216,11 +207,12 @@ Why:
   Spen Valley have strong independent and residents' groups. The method reads
   those wards as weak for the Conservatives and moves their vote elsewhere in
   the old seat. Wakefield and Rothwell is the worst case and flips the winner.
-- **No Scottish seat** is in the worst 20 now that the 2017 council results
-  are used. Before, five were, each split uniformly. Their places go to
-  Tiverton and Minehead, Ellesmere Port and Bromborough, Bristol North East,
-  and St Neots and Mid Cambridgeshire, at 1.41 to 1.57 points.
-- **Rural seats in the Midlands and South (Bicester, Banbury, Melton, East
+- **Scotland (Alloa and Grangemouth, Gordon and Buchan, Perth and
+  Kinross-shire, Aberdeen North).** With no local results, the votes of each
+  split seat are spread in proportion to population, so local strength within the old
+  seat is lost. The May 2017 council results kept every Scottish seat out of
+  the worst 20, but are CC BY-SA 3.0.
+- **Rural seats in the Midlands and South (Bicester, Melton, East
   Grinstead, Kingswinford).** Liberal Democrat and Green local strength is
   patchier than their general election vote, and parts of these seats have
   unusable contests (uncontested or independent wards), so the model or the
@@ -234,13 +226,13 @@ Why:
 
 ## Bounds
 
-Every estimate has a lower and an upper bound: the value plus or minus 0.32
+Every estimate has a lower and an upper bound: the value plus or minus 0.31
 times the votes that came from 2019 seats split between new seats
 (`at_risk`). Seats made only of whole 2019 seats are `derived` with no
 uncertainty (65 seats, all matching the benchmark exactly). The others are
 `estimated`. The factor is the 95th percentile of error over at-risk votes for
 the main parties in the changed seats: 95% of those estimates fall within their
-bounds, 91% within 0.2, and 99% within 1.1. It is fitted on the same benchmark
+bounds, 91% within 0.2, and 99.5% within 1.1. It is fitted on the same benchmark
 it is checked against.
 
 No second boundary change can test it. The 2010 seats have 2005 results on
@@ -250,7 +242,8 @@ never saw. Each changed seat's 2019 notional share, plus its region's swing
 leaving the seat out, was compared with the 2024 share for Conservative, Labour,
 Liberal Democrat, Green and Reform. The same fit the local backtest uses
 regresses squared error on the square of the at-risk share within each region
-and party (2,512 estimates):
+and party (2,512 estimates). This check was run with the earlier LEAP inputs
+and has not been repeated:
 
 | Prior                 | RMSE, changed seats | Implied factor | 95% interval  |
 | --------------------- | ------------------- | -------------- | ------------- |
@@ -260,7 +253,7 @@ and party (2,512 estimates):
 | 2017 to 2019, placebo | 3.71                | 0.06           | -0.07 to 0.12 |
 
 The intervals come from resampling seats. Derived seats have an RMSE of 6.15.
-The implied factor agrees with 0.32. The placebo uses the same fit on the
+The implied factor agreed with that model's 0.32. The placebo uses the same fit on the
 2017 to 2019 change in the old seats, when no boundary moved, with each seat's
 later split share in place of at-risk votes. It finds almost no slope, so
 seats that were later redrawn did not just swing more erratically. The check
@@ -280,7 +273,7 @@ census table TS007A, with 2 in 5 of the 15 to 19 band), which removes children.
 It does not remove adults who cannot vote (most non-British, non-Irish,
 non-Commonwealth nationals), and it assumes turnout is the same across a seat.
 Both bias the split towards areas with many foreign nationals, students or low
-turnout, mostly inner cities. Raking to adults moved the error from 0.428 to
+turnout, mostly inner cities. With the earlier LEAP inputs, raking to adults moved the error from 0.428 to
 0.418; electorates by ward or polling district would remove the rest of this
 bias but are not in the atlas. Scotland has no LSOA census data in the atlas,
 so its adults are taken as the England and Wales average share of residents.
@@ -296,11 +289,10 @@ input would make the model share-alike.
 
 | Model           | Method                                 | Licence    | Bound factor | Module     |
 | --------------- | -------------------------------------- | ---------- | ------------ | ---------- |
-| `notional-open` | Main, without Scottish council results | none added | 0.32         | `politics` |
+| `notional-open` | Main, without Scottish council results | none added | 0.31         | `politics` |
 
 The id is kept from when a share-alike model shipped beside it, so series keys
-hold. The bound factor was fitted with the Scottish input and has not been
-refitted.
+hold.
 
 ## Storage
 
@@ -368,13 +360,13 @@ the notional valid votes), the 95th percentile of the metric's error over that
 against the benchmark in the changed seats. Summing the party bounds instead
 would be two to three times as wide, since party errors partly cancel.
 
-| Metric       | Main  | Open  |
-| ------------ | ----- | ----- |
-| Valid votes  | 0.19  | 0.19  |
-| Majority     | 0.10  | 0.10  |
-| Share change | 0.031 | 0.036 |
+| Metric       | Factor |
+| ------------ | ------ |
+| Valid votes  | 0.19   |
+| Majority     | 0.10   |
+| Share change | 0.032  |
 
-Valid votes depend only on the residents split, so both share one factor. A
+A
 party that did not stand in 2019 has an exact previous share, so its change
 carries no width.
 
@@ -399,7 +391,7 @@ have no estimate.
   A piece with no placed adults uses the ward proportions of its seat
   overlap. The stage fails if an overlap has no ward to receive its votes.
 - **Bounds.** Votes from a source seat split across wards are at risk. The
-  ward's party vote is given a width of 0.32 (main) or 0.38 (open) times
+  ward's party vote is given a width of 0.31 times
   those at-risk votes. The estimate and limits are divided by the ward's
   total allocated votes and expressed as percentages, with bounds capped
   at 0 and 100. The factors come from the seat comparison. No ward-level
