@@ -49,24 +49,36 @@ export interface ElectionTableSourceConfig extends ElectionSourceBase {
 	wardCodeMap?: Record<string, string>;
 }
 
-export interface LeapElectionSourceConfig extends ElectionSourceBase {
-	source: "leap";
-	// Codes the source gives that no ward ever had, to the code of the ward
-	// the row names. Replaced outright, as there is no area to point back to.
-	wardCodeTypos?: Record<string, string>;
+export interface DemocracyClubElectionSourceConfig extends ElectionSourceBase {
+	source: "democracy-club";
+	// Polling day. The export by date also lists polls postponed to it from
+	// this day, under their own later date, which are left out.
+	date: string;
+	// For ballots Democracy Club publishes without a GSS code, county council
+	// divisions in 2017: the official division list, whose codes are matched
+	// by exact county and division name.
+	divisionList?: {
+		path: string;
+		code: string;
+		name: string;
+		countyName: string;
+	};
+	// Official lists whose codes are matched to each ballot's council by name,
+	// as the export names councils but does not code them.
+	authorityLists: { path: string; code: string; name: string }[];
 }
 
-// LEAP gives four Huntingdonshire wards codes no ward had; the ONS names
-// and codes list for December 2016 has each name under the code here.
-const HUNTINGDONSHIRE_TYPOS = {
-	E05008530: "E05008579", // Little Paxton
-	E05008532: "E05008580", // St Ives South
-	E05002780: "E05008581", // St Neots Eaton Ford
-	E05002785: "E05008938", // Somersham
+// The county councils of 2016 to 2019, from the May 2017 division lookup.
+const COUNTY_DIVISION_LOOKUP =
+	"core/lookups/ward-to-county-electoral-division/2017-05-en/Ward_to_LAD_to_County_to_County_Electoral_Division__May_2017__Lookup_for_England.geojson";
+const COUNTIES = {
+	path: COUNTY_DIVISION_LOOKUP,
+	code: "CTY17CD",
+	name: "CTY17NM",
 };
 
 export type ElectionSourceConfig =
-	ElectionTableSourceConfig | LeapElectionSourceConfig;
+	ElectionTableSourceConfig | DemocracyClubElectionSourceConfig;
 
 export const ELECTION_SOURCES: Record<string, ElectionSourceConfig> = {
 	2025: {
@@ -226,27 +238,67 @@ export const ELECTION_SOURCES: Record<string, ElectionSourceConfig> = {
 	2019: {
 		year: 2019,
 		boundaryYear: 2019,
-		source: "leap",
-		path: sourceDir("local-election-2019", "leap-2019-05-02.csv"),
+		source: "democracy-club",
+		date: "2019-05-02",
+		path: sourceDir("local-election-2019", "democracy-club-2019-05-02.csv"),
+		authorityLists: [
+			{
+				path: "boundaries/local-authority/2019-04-uk-bgc/Local_Authority_Districts_April_2019_UK_BGC_2022_-8454321281105718192.geojson",
+				code: "LAD19CD",
+				name: "LAD19NM",
+			},
+			COUNTIES,
+		],
 	},
 	2018: {
 		year: 2018,
 		boundaryYear: 2018,
-		source: "leap",
-		path: sourceDir("local-election-2018", "leap-2018-05-03.csv"),
+		source: "democracy-club",
+		date: "2018-05-03",
+		path: sourceDir("local-election-2018", "democracy-club-2018-05-03.csv"),
+		authorityLists: [
+			{
+				path: "boundaries/local-authority/2018-12-uk-bgc/LAD_December_2018_Boundaries_UK_BGC_2022_-4607993750040860815.geojson",
+				code: "lad18cd",
+				name: "lad18nm",
+			},
+			COUNTIES,
+		],
 	},
 	2017: {
 		year: 2017,
 		boundaryYear: 2017,
-		source: "leap",
-		path: sourceDir("local-election-2017", "leap-2017-05-04.csv"),
-		wardCodeTypos: HUNTINGDONSHIRE_TYPOS,
+		source: "democracy-club",
+		date: "2017-05-04",
+		path: sourceDir("local-election-2017", "democracy-club-2017-05-04.csv"),
+		authorityLists: [
+			{
+				path: "boundaries/local-authority/2017-12-gb-bgc/Local_Authority_Districts_December_2017_Boundaries_GB_BGC_2022_3136182530925297806.geojson",
+				code: "LAD17CD",
+				name: "LAD17NM",
+			},
+			COUNTIES,
+		],
+		divisionList: {
+			path: COUNTY_DIVISION_LOOKUP,
+			code: "CED17CD",
+			name: "CED17NM",
+			countyName: "CTY17NM",
+		},
 	},
 	2016: {
 		year: 2016,
 		boundaryYear: 2016,
-		source: "leap",
-		path: sourceDir("local-election-2016", "leap-2016-05-05.csv"),
-		wardCodeTypos: HUNTINGDONSHIRE_TYPOS,
+		source: "democracy-club",
+		date: "2016-05-05",
+		path: sourceDir("local-election-2016", "democracy-club-2016-05-05.csv"),
+		authorityLists: [
+			{
+				path: "boundaries/local-authority/2016-12-gb-bgc/LAD_Dec_2016_GB_BGC_2022_699407162867034067.geojson",
+				code: "LAD16CD",
+				name: "LAD16NM",
+			},
+			COUNTIES,
+		],
 	},
 };

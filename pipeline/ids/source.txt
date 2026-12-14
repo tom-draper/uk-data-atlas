@@ -158,3 +158,4 @@
 ["Office for National Statistics","https://www.arcgis.com/home/item.html?id=3d6b5bb53a4748e2977feb4b4999987a","Open Government Licence v3.0"]
 ["Office for National Statistics","https://www.arcgis.com/home/item.html?id=d76f8db40ffe4e80805d43be3779b10b","Open Government Licence v3.0"]
 ["Office for National Statistics","https://www.arcgis.com/home/item.html?id=46f25ddd7e0c4f6b81039312887956a8","Open Government Licence v3.0"]
+["House of Commons Library (2021–2025); Democracy Club (2016–2019)","https://candidates.democracyclub.org.uk/data/","Open Parliament Licence (2021–2025); CC BY 4.0 (2016–2019)"]

@@ -12,14 +12,14 @@ import { PARTY_INFO } from "../../parties.ts";
 import { parseNumOrZero } from "../../../helpers/parseNumber.ts";
 import {
 	type ElectionTableSourceConfig,
-	type LeapElectionSourceConfig,
+	type DemocracyClubElectionSourceConfig,
 	ELECTION_SOURCES,
 } from "./config.ts";
 
 /**
  * The party each source label is counted under. The House of Commons Library
- * uses short names from 2021 to 2024 and full names in 2025; LEAP has its own
- * abbreviations. Any other label, including local parties, residents'
+ * uses short names from 2021 to 2024 and full names in 2025, as Democracy Club
+ * does to 2019. Any other label, including local parties, residents'
  * associations and the Liberal Party (distinct from the Liberal Democrats), is
  * counted as OTHER.
  */
@@ -40,11 +40,7 @@ const PARTY_CODES: Record<string, string> = {
 	"Reform UK": "REF",
 	Independent: "IND",
 	"UK Independence Party (UKIP)": "UKIP",
-	C: "CON",
-	Lab: "LAB",
-	Grn: "GREEN",
-	Ind: "IND",
-	SNP: "SNP",
+	"Plaid Cymru - The Party of Wales": "PC",
 };
 
 const partyCode = (label: string) => PARTY_CODES[label.trim()] ?? "OTHER";
@@ -352,60 +348,168 @@ const parseLocalElectionRows = (
 	};
 };
 
-/** Parses LEAP's headerless candidate rows into ward-level results. */
-export const parseLeapLocalElection = (
+type DemocracyClubRow = Record<string, string | undefined>;
+
+/**
+ * Democracy Club's council names the authority lists spell differently, once
+ * the council prefixes and suffixes are taken off.
+ */
+const AUTHORITY_ALIASES: Record<string, string> = {
+	"Durham County Council": "County Durham",
+	"Council of the Isles of Scilly": "Isles of Scilly",
+	"City and County of Swansea Council": "Swansea",
+	"Borough Council of King's Lynn and West Norfolk":
+		"King's Lynn and West Norfolk",
+};
+
+/** A council's name without its style: "London Borough of Barnet" is Barnet. */
+const authorityName = (organisation: string) =>
+	AUTHORITY_ALIASES[organisation] ??
+	organisation
+		.replace(/^(London Borough of|Royal Borough of|City of)\s+/i, "")
+		.replace(
+			/\s+(Metropolitan Borough|Royal Borough|County Borough|Borough|District|City|County)?\s*Council$/i,
+			"",
+		);
+
+/** The codes in a GeoJSON list, by the matching name of `name`, once each. */
+const codesByName = (
+	geojson: string,
+	fields: { code: string; name: string; group?: string },
+	clean: (name: string) => string = (name) => name,
+) => {
+	const codes = new Map<string, Set<string>>();
+	for (const match of geojson.matchAll(/"properties":(\{[^{}]*\})/g)) {
+		const properties = JSON.parse(match[1]) as Record<string, unknown>;
+		const code = properties[fields.code];
+		if (typeof code !== "string") continue;
+		const name = matchingName(clean(String(properties[fields.name])));
+		const key = fields.group
+			? `${matchingName(String(properties[fields.group]))}|${name}`
+			: name;
+		codes.set(key, (codes.get(key) ?? new Set()).add(code));
+	}
+	return codes;
+};
+
+/**
+ * Builds one year from Democracy Club's candidate export for a polling day.
+ * Each local ballot in England and Wales is one ward or county division, coded
+ * by the GSS code Democracy Club gives it. County divisions without one are
+ * coded from the division list by exact county and division name. Where a
+ * ward has both its scheduled ballot and a by-election, the scheduled one is
+ * kept. An uncontested ballot has no votes and is won by its elected
+ * candidates; a contested one missing any candidate's votes is left out.
+ */
+export const parseDemocracyClubLocalElection = (
 	text: string,
-	config: LeapElectionSourceConfig,
+	config: DemocracyClubElectionSourceConfig,
+	lists: {
+		authorities: string[];
+		divisions?: string;
+	},
 ): LocalElectionDataset => {
-	const wards: Record<
+	const authorities = new Map<string, Set<string>>();
+	for (const [index, list] of config.authorityLists.entries())
+		for (const [name, codes] of codesByName(lists.authorities[index], list))
+			if (!authorities.has(name)) authorities.set(name, codes);
+	const authorityCode = (organisation: string) => {
+		const codes = authorities.get(
+			matchingName(authorityName(organisation)),
+		);
+		if (codes?.size !== 1)
+			throw new Error(
+				`No single authority code for "${organisation}" in ${config.year}`,
+			);
+		return [...codes][0];
+	};
+	const divisions =
+		config.divisionList && lists.divisions
+			? codesByName(
+					lists.divisions,
+					{
+						code: config.divisionList.code,
+						name: config.divisionList.name,
+						group: config.divisionList.countyName,
+					},
+					(name) => name.replace(/\s+ED$/, ""),
+				)
+			: undefined;
+
+	const ballots = new Map<string, DemocracyClubRow[]>();
+	for (const row of Papa.parse<DemocracyClubRow>(text, {
+		header: true,
+		skipEmptyLines: true,
+	}).data) {
+		if (!row.election_id?.startsWith("local.")) continue;
+		if (row.election_date !== config.date) continue;
+		const ballot = row.ballot_paper_id ?? "";
+		ballots.set(ballot, [...(ballots.get(ballot) ?? []), row]);
+	}
+
+	const excludedWards: LocalElectionExcludedWard[] = [];
+	const chosen = new Map<
 		string,
-		Pick<LocalElectionWardData, "wardName" | "ladName" | "ladCode"> & {
-			candidates: Candidate[];
+		{ byElection: boolean; rows: DemocracyClubRow[] }
+	>();
+	for (const rows of ballots.values()) {
+		const [first] = rows;
+		const gss = first.gss?.trim() ?? "";
+		const wardName = first.post_label?.trim() ?? "";
+		const ladName = first.organisation_name?.trim() ?? "";
+		let wardCode = gss;
+		if (!gss) {
+			const county = matchingName(
+				ladName.replace(/\s+County Council$/, ""),
+			);
+			const codes = divisions?.get(`${county}|${matchingName(wardName)}`);
+			if (codes?.size !== 1) {
+				excludedWards.push({
+					wardName,
+					ladName,
+					reason: codes ? "name-ambiguous" : "no-ward-code",
+				});
+				continue;
+			}
+			wardCode = [...codes][0];
 		}
-	> = {};
-	const rows = Papa.parse<string[]>(text, { skipEmptyLines: true }).data;
-
-	for (const row of rows) {
-		const [
-			ladName,
-			ladCode,
-			wardName,
-			sourceCode,
-			,
-			party,
-			votes,
-			elected,
-		] = row;
-		const wardCode = config.wardCodeTypos?.[sourceCode] ?? sourceCode;
-		// LEAP's Scottish records only contain first-preference totals, not STV
-		// transfers. Keep this FPTP-compatible series to England and Wales.
-		if (
-			!wardCode ||
-			(!wardCode.startsWith("E") && !wardCode.startsWith("W"))
-		)
-			continue;
-
-		const ward = (wards[wardCode] ??= {
-			wardName,
-			ladName,
-			ladCode,
-			candidates: [],
-		});
-		ward.candidates.push({
-			party: party?.trim() ?? "",
-			votes: parseNumOrZero(votes),
-			elected: elected === "1",
-		});
+		// Scottish and Northern Irish councils use STV, whose first
+		// preferences are not comparable with these plurality results.
+		if (!wardCode.startsWith("E") && !wardCode.startsWith("W")) continue;
+		const byElection = first.by_election === "t";
+		const held = chosen.get(wardCode);
+		if (held && (byElection || !held.byElection)) continue;
+		chosen.set(wardCode, { byElection, rows });
 	}
 
 	const results: Record<string, string> = {};
 	const data: Record<string, LocalElectionWardData> = {};
-	for (const [wardCode, { candidates, ...ward }] of Object.entries(wards)) {
+	for (const [wardCode, { rows }] of chosen) {
+		const [first] = rows;
+		const wardName = first.post_label?.trim() ?? "";
+		const ladName = first.organisation_name?.trim() ?? "";
+		const uncontested = first.cancelled_poll === "t";
+		if (!uncontested && rows.some((row) => !row.votes_cast?.trim())) {
+			excludedWards.push({
+				wardName,
+				ladName,
+				wardCode,
+				reason: "votes-missing",
+			});
+			continue;
+		}
+		const candidates = rows.map((row) => ({
+			party: row.party_name?.trim() ?? "",
+			votes: uncontested ? 0 : parseNumOrZero(row.votes_cast),
+			elected: row.elected === "t",
+		}));
 		const { partyVotes, totalVotes, winner } = effectiveVotes(candidates);
 		results[wardCode] = winner;
 		data[wardCode] = {
 			wardCode,
-			...ward,
+			wardName,
+			ladName,
+			ladCode: authorityCode(ladName),
 			electorate: 0,
 			totalVotes,
 			turnoutPercent: 0,
@@ -422,6 +526,7 @@ export const parseLeapLocalElection = (
 		data,
 		partyInfo: PARTY_INFO,
 		wardCodes: "published",
+		...(excludedWards.length > 0 ? { excludedWards } : {}),
 	};
 };
 
@@ -477,10 +582,20 @@ export const localElectionStatisticsParts = async (
 	const parts: DirectPart[] = [];
 	for (const config of Object.values(ELECTION_SOURCES)) {
 		let dataset: LocalElectionDataset;
-		if (config.source === "leap") {
-			dataset = parseLeapLocalElection(
+		if (config.source === "democracy-club") {
+			dataset = parseDemocracyClubLocalElection(
 				await reader.text(config.path),
 				config,
+				{
+					authorities: await Promise.all(
+						config.authorityLists.map((list) =>
+							reader.text(list.path),
+						),
+					),
+					divisions: config.divisionList
+						? await reader.text(config.divisionList.path)
+						: undefined,
+				},
 			);
 		} else {
 			const wardList = config.wardList
@@ -528,7 +643,8 @@ export const localElectionStatisticsParts = async (
 		}
 		parts.push({
 			key: String(config.year),
-			// LEAP, the source to 2019, publishes no electorate or turnout.
+			// Democracy Club, the source to 2019, too rarely records electorate
+			// or turnout to use.
 			records: localElectionRecords(dataset, config.year >= 2021),
 			...(dataset.excludedWards?.length
 				? {
