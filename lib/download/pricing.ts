@@ -19,6 +19,8 @@ export interface PriceTier {
 	per: string;
 	/** Shown when the amount is null. */
 	placeholder: string;
+	/** How the price is charged, such as "Paid once". */
+	billing: string;
 	summary: string;
 	includes: readonly string[];
 }
@@ -43,6 +45,7 @@ export const PRICING: PricingConfig = {
 			amountMinor: 4900,
 			per: "release",
 			placeholder: "£X",
+			billing: "Paid once",
 			summary: "The modules you choose, from one dated release.",
 			includes: [
 				"SQLite and Parquet for the chosen modules",
@@ -57,12 +60,13 @@ export const PRICING: PricingConfig = {
 			amountMinor: 14900,
 			per: "year",
 			placeholder: "£Y",
+			billing:
+				"Renews yearly. Cancel any time and keep every release you have.",
 			summary: "Each new release of the same modules as it is published.",
 			includes: [
 				"Everything in one release",
 				"New releases as sources update",
 				"Changelog of what moved between releases",
-				"Renews yearly, cancel any time and keep what you have",
 			],
 		},
 	],
