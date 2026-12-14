@@ -248,10 +248,10 @@ datasets, resolved licences, a `licenceConflict`, the core compatibility key
 (`atlas-core-2`, bumped when a change to core breaks modules built before it),
 the manifest `schemaVersion`, and a `build` block whose size and file checksums
 are null until task 13 fills them. Licences resolve to ids (`ogl-3.0`,
-`open-parliament`, `cc-by-sa-3.0`) from the `meta.json` licence name; a name
-that matches none fails `pnpm data:dist`. `politics` is flagged today because
-the 2016 to 2019 local elections are CC BY-SA 3.0 beside Open Parliament
-Licence data. The flag is a warning, not a split. `pnpm data:dist [--release
+`open-parliament`, `cc-by-4.0`) from the `meta.json` licence name; a name
+that matches none fails `pnpm data:dist`. No module is flagged today: the 2016
+to 2019 local elections, once CC BY-SA 3.0, now come from Democracy Club under
+CC BY 4.0. The flag is a warning, not a split. `pnpm data:dist [--release
 <name>]` reads `data/source` and writes `data/dist/uk-data-atlas-<release>/`
 (gitignored): the top-level `README.md`, `catalogue.json`, `licences.json` and
 `CHANGELOG.md`, a `README.md` per module and `sqlite/atlas-<module>.manifest.json`.
@@ -379,9 +379,9 @@ versions. Defaults:
 
 - One module per theme, with the theme's id.
 - Split when a module's SQLite passes about 500 MB, or when a part has a
-  different licence. The first splits (task 16) are `population-detail` out of
-  `population` and `politics-sharealike` out of `politics`; see "Module sizes
-  and splits".
+  different licence. The first split (task 16) is `population-detail` out of
+  `population`; see "Module sizes and splits". A `politics-sharealike` add-on
+  split from `politics` was removed when its rows moved to an open source.
 - Small modules can be sold together as bundles; a bundle is a list of
   modules, not a new grouping.
 
@@ -399,7 +399,8 @@ files stay out of git.
 Measured on a local build of `atlas.sqlite`. Two modules are missing from
 the table, `economy` and `education`: the checkout's `atlas.sqlite` predates the
 `regional-gdp` and `school-performance` merges (task 15), so run `pnpm data:sizes`
-after a fresh `pnpm data:build` for them. Neither is touched by the splits.
+after a fresh `pnpm data:build` for them. Neither is touched by the splits. The table predates the removal of
+`politics-sharealike`, whose rows are now in `politics`.
 
 | Module                | Datasets | Observations |  All rows |  SQLite | Parquet |   Total |
 | --------------------- | -------: | -----------: | --------: | ------: | ------: | ------: |
@@ -425,8 +426,9 @@ licensing, not for a size limit:
   wants national and local population totals, or the ward and constituency
   figures, now downloads `population` (365 KB) and leaves the 149 MB of detail
   behind.
-- **`politics` mixed two licences.** The local elections from 2016 to 2019 are
-  CC BY-SA 3.0 and the rest is Open Parliament Licence or OGL.
+- **`politics` mixed two licences.** The local elections from 2016 to 2019 were
+  CC BY-SA 3.0 and the rest Open Parliament Licence or OGL. They now come from
+  Democracy Club under CC BY 4.0, so the add-on was removed.
 
 | Module       | Before (one module)                        | After                                                                   |
 | ------------ | ------------------------------------------ | ----------------------------------------------------------------------- |
@@ -435,7 +437,8 @@ licensing, not for a size limit:
 
 "Before" is the two parts added together (SQLite plus Parquet), so it is close to
 what one file would be rather than a separate measurement. Row counts are exact:
-the parts sum to what `atlas.sqlite` holds, and a test checks it.
+the parts sum to what `atlas.sqlite` holds, and a test checks it. The
+`politics` row is historical.
 
 ### `population-detail`
 
@@ -454,13 +457,15 @@ straight into `population-detail`. They hold 618,016 published values on
 47,000 small areas, too many for the light `population` module, and the
 measured table above predates them.
 
-### `politics-sharealike`
+### `politics-sharealike` (removed)
 
-An add-on, not a home for datasets. `local-election` stays a `politics`
-dataset, and its elections from 2016-01-01 to 2019-12-31 (the CC BY-SA 3.0
-years in its recorded licence) move, with their contests, candidacies,
-observations and the rows that depend on them, to `politics-sharealike`. The
-module therefore:
+An add-on, not a home for datasets, removed once the 2016 to 2019 local
+elections moved to Democracy Club under CC BY 4.0. The add-on machinery
+(`licensed-rows` splits, `addOns`, `partial`) stays for a future source. While
+it shipped, `local-election` stayed a `politics` dataset, and its elections
+from 2016-01-01 to 2019-12-31 (the CC BY-SA 3.0 years in its recorded licence)
+moved, with their contests, candidacies, observations and the rows that depend
+on them, to `politics-sharealike`. The module therefore:
 
 - `requires` `politics`, which records `addOns: ["politics-sharealike"]`. Series,
   measures and areas stay whole in `politics`, so the add-on holds only rows.
@@ -473,7 +478,7 @@ assembly`), and with both, assembles to a file whose foreign keys all hold.
   No row value changes: `politics` and `politics-sharealike` together have the
   rows `atlas.sqlite` has for politics, and a test checks it.
 
-The API shows both through `requires`, `addOns` and `partial` on `/v1/modules`.
+The API showed both through `requires`, `addOns` and `partial` on `/v1/modules`.
 
 ## Build and distribution
 
@@ -513,8 +518,7 @@ So "attach one file per module" breaks once there are more than 10 modules,
 and breaks joins before that. Hence one assembled file for SQLite users, and
 per-module Parquet for DuckDB users, which has no such limit. With assembly,
 the number of modules can grow freely. The split modules add to that count
-only in the download: `population-detail` and `politics-sharealike` are
-assembled with core like any other module.
+only in the download: `population-detail` is assembled with core like any other module.
 
 ## Website and docs
 
@@ -727,7 +731,7 @@ Status on 2026-11-29, checked against the code:
 | 13  | P1       | Per-module SQLite and Parquet builds plus the assembler (roadmap tasks 19 to 23).                                                                                                                                                                                            |
 | 14  | P1       | Website: curated default cards per theme, plus search and "add card" for the rest.                                                                                                                                                                                           |
 | 15  | P2       | Done for `regional-gdp` and `school-performance`, with API aliases. `brexit`, `population`, `life-expectancy` and `general-election` are kept separate by decision (see "Merged datasets").                                                                                  |
-| 16  | P2       | Done: `pnpm data:sizes`, `population-detail` and the `politics-sharealike` add-on (see "Module sizes and splits").                                                                                                                                                           |
+| 16  | P2       | Done: `pnpm data:sizes`, `population-detail` and the `politics-sharealike` add-on, since removed (see "Module sizes and splits").                                                                                                                                            |
 | 17  | P2       | Done: `related` topics are validated and cross-listed in the website settings panel, the docs and the API (see "Related topics"). The task 15 pairs share a primary topic, so they need no entry.                                                                            |
 | 18  | P2       | Done: the 14 unused sources are staged in `_staging/` (see "Staged sources"). At the next data refresh, rename the external `school-performance-constituency` folder and its `meta.json` (`dataset`) to match `school-performance`, then drop its `DATASET_SOURCES` mapping. |
 | 19  | P3       | Bundles for sale (for example public services, full) with download sizes.                                                                                                                                                                                                    |
