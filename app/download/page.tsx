@@ -116,7 +116,7 @@ const INCLUDED: { icon: typeof Database; title: string; body: ReactNode }[] = [
 	{
 		icon: CalendarDays,
 		title: "Dated releases",
-		body: "Files of one release never change, so results stay reproducible.",
+		body: "Files of one release never change. Keep your copy and results stay reproducible.",
 	},
 	{
 		icon: ShieldCheck,
@@ -195,6 +195,10 @@ const FAQ: { q: string; a: ReactNode }[] = [
 	{
 		q: "Why is it free?",
 		a: "The atlas is in early access. Downloads are free while the format settles. Afterwards a release costs £49 once, or £149 a year for every release.",
+	},
+	{
+		q: "Can I download an older release?",
+		a: "Downloads serve the current release, and the previous one until the next is published. Releases you have downloaded are yours to keep.",
 	},
 	{
 		q: "Can I build it myself?",
