@@ -58,8 +58,8 @@ const CONTACT = {
 /** The preparation done before a release ships, so buyers skip it. */
 const PREPARED = [
 	"Not raw files: cleaned and validated",
+	"Crosswalks for every boundary change",
 	"Every figure on current area codes",
-	"Boundary changes bridged",
 	"Totals checked against publishers",
 ];
 
@@ -85,6 +85,36 @@ const USE_CASES: { icon: typeof Database; title: string; body: string }[] = [
 		body: "Match by postcode, such as SW1A 1AA, or by any area code, current or retired.",
 	},
 ];
+
+/** The ways the release maps one set of areas onto another. */
+const CROSSWALK_KINDS: { title: string; body: string }[] = [
+	{
+		title: "Containment",
+		body: "Which council each ward or LSOA sits in, checked so every area has exactly one parent.",
+	},
+	{
+		title: "Official lookups",
+		body: "Which new areas replaced which old ones, as the publisher issued them.",
+	},
+	{
+		title: "Weighted overlaps",
+		body: "How areas that don't nest share people, homes and land, with weights that add up to 1.",
+	},
+];
+
+/**
+ * One real split from the population-overlap crosswalk between 2024
+ * constituencies and 2025 councils, shown as an example. Weights by residents.
+ */
+const CROSSWALK_EXAMPLE = {
+	from: "Arundel and South Downs",
+	fromKind: "Constituency, 2024 boundaries",
+	to: [
+		{ name: "Horsham", weight: 0.436 },
+		{ name: "Chichester", weight: 0.37 },
+		{ name: "Arun", weight: 0.194 },
+	],
+};
 
 /** What joining the sources yourself involves, beside what the atlas does. */
 const COMPARISON: { topic: string; sources: string; atlas: string }[] = [
@@ -259,6 +289,51 @@ function Section({
 	);
 }
 
+/** A real constituency split across councils, with its weights as bars. */
+function CrosswalkExample() {
+	const { from, fromKind, to } = CROSSWALK_EXAMPLE;
+	return (
+		<figure
+			className="docs-code min-w-0 overflow-hidden rounded-lg"
+			style={inkPanel}
+		>
+			<figcaption className="border-b border-white/[0.07] px-4 py-3">
+				<span className="block text-[14px] font-medium text-slate-100">
+					{from}
+				</span>
+				<span className="block text-[12.5px] text-slate-400">
+					{fromKind}, into 2025 councils
+				</span>
+			</figcaption>
+			<ul className="grid gap-3 px-4 py-4">
+				{to.map(({ name, weight }) => (
+					<li key={name}>
+						<div className="flex justify-between text-[13px]">
+							<span className="text-slate-200">{name}</span>
+							<span className="font-mono text-[12px] text-slate-400 tabular-nums">
+								{weight.toFixed(3)}
+							</span>
+						</div>
+						<span
+							aria-hidden
+							className="mt-1.5 block h-[6px] overflow-hidden rounded-full bg-white/[0.06]"
+						>
+							<span
+								className="block h-full rounded-full bg-sky-300/70"
+								style={{ width: `${weight * 100}%` }}
+							/>
+						</span>
+					</li>
+				))}
+			</ul>
+			<p className="border-t border-white/[0.07] px-4 py-3 text-[12.5px] leading-[1.55] text-slate-400">
+				Weighted by residents. The same split is also weighted by
+				households, dwellings, postcodes and land area.
+			</p>
+		</figure>
+	);
+}
+
 /**
  * The databases of the release, as a folder listing with each file's size.
  * Sizes come from the module build, so the listing is the release itself.
@@ -368,10 +443,11 @@ export default async function DownloadPage() {
 										on this site is built from it.{" "}
 										{datasets} UK datasets, already cleaned,
 										checked and moved onto current area
-										codes, with the crosswalks, postcodes
-										and boundaries that join them. SQLite
-										and Parquet you can run anywhere,
-										offline and without limits.
+										codes, with crosswalks across every
+										boundary change and postcodes linked to
+										every area. SQLite and Parquet you can
+										run anywhere, offline and without
+										limits.
 									</p>
 									<ul className="mt-5 grid gap-x-6 gap-y-2 text-[14.5px] text-slate-700 sm:grid-cols-2">
 										{PREPARED.map((item) => (
@@ -444,6 +520,63 @@ export default async function DownloadPage() {
 									),
 								)}
 							</ul>
+
+							<Section
+								id="crosswalks"
+								title="Every boundary change, already bridged"
+							>
+								<div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-14">
+									<div>
+										<p className="max-w-[620px] text-[16px] leading-[1.7] text-slate-600">
+											Wards merge, councils reorganise and
+											constituencies are redrawn, so
+											figures from different years rarely
+											line up. The release ships the
+											crosswalks between them, built from
+											official lookups and boundary
+											geometry, so you can move any figure
+											between areas and years without
+											building the lookups yourself.
+										</p>
+										<ul className="mt-6 grid gap-5">
+											{CROSSWALK_KINDS.map(
+												({ title, body }) => (
+													<li
+														key={title}
+														className="flex gap-3"
+													>
+														<Check
+															aria-hidden
+															className="mt-[3px] h-4 w-4 shrink-0 text-emerald-600"
+														/>
+														<div>
+															<h3 className="text-[15px] font-medium text-slate-900">
+																{title}
+															</h3>
+															<p className="mt-0.5 text-[14px] leading-[1.6] text-slate-600">
+																{body}
+															</p>
+														</div>
+													</li>
+												),
+											)}
+										</ul>
+										<p className="mt-6 max-w-[620px] text-[14px] leading-[1.6] text-slate-500">
+											Each crosswalk records its method
+											and sources, and common conversions
+											are backtested against published
+											figures so you can see the error
+											before you rely on it. How they work
+											is in the{" "}
+											<TextLink href="/docs/v1/concepts/crosswalks">
+												crosswalk docs
+											</TextLink>
+											.
+										</p>
+									</div>
+									<CrosswalkExample />
+								</div>
+							</Section>
 
 							<Section
 								id="why"
