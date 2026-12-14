@@ -4,7 +4,6 @@ import {
 	parseModelInputRef,
 	weightsInput,
 } from "../../src/storage/modelInputRefs.ts";
-import { SCOTTISH_FILE } from "../../src/notional/scotland.ts";
 
 test("writes and reads a reference to a dataset, with or without a detail", () => {
 	expect(datasetInput("census-2021-ts021")).toBe("dataset:census-2021-ts021");
@@ -15,12 +14,12 @@ test("writes and reads a reference to a dataset, with or without a detail", () =
 	});
 	const key = datasetInput(
 		"local-election",
-		`${SCOTTISH_FILE}, Scottish first preferences`,
+		"2017/council.csv, first preferences",
 	);
 	expect(parseModelInputRef(key)).toEqual({
 		kind: "dataset",
 		slug: "local-election",
-		detail: `${SCOTTISH_FILE}, Scottish first preferences`,
+		detail: "2017/council.csv, first preferences",
 	});
 });
 
