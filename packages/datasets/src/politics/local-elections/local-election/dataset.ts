@@ -75,16 +75,15 @@ export const localElection = defineDataset<LocalElectionDataset>({
 	source: {
 		name: "Local Election Results",
 		publisher:
-			"House of Commons Library (2021–2025); Local Elections Archive Project (2016–2019)",
-		sourceUrl: "https://www.andrewteale.me.uk/leap/",
+			"House of Commons Library (2021–2025); Democracy Club (2016–2019)",
+		sourceUrl: "https://candidates.democracyclub.org.uk/data/",
 		year: "2016–2019, 2021–2025",
-		licence:
-			"Open Parliament Licence (2021–2025); CC BY-SA 3.0 (2016–2019)",
-		licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+		licence: "Open Parliament Licence (2021–2025); CC BY 4.0 (2016–2019)",
+		licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
 		attribution:
-			"House of Commons Library (2021–2025), licensed under the Open Parliament Licence. Local Elections Archive Project (2016–2019), licensed under CC BY-SA 3.0.",
+			"House of Commons Library (2021–2025), licensed under the Open Parliament Licence. Democracy Club (2016–2019), licensed under CC BY 4.0.",
 		description:
-			"Ward-level local election results for England and Wales. Party votes count each party's highest-polling candidate in a ward, the House of Commons Library's method for vote share in multi-member wards. The 2016–2019 archive has no electorate or turnout, and excludes Scottish STV results. The 2023 workbook has no ward codes, so they are matched by exact name to the ONS May 2023 ward list.",
+			"Ward-level local election results for England and Wales. Party votes count each party's highest-polling candidate in a ward, the House of Commons Library's method for vote share in multi-member wards. Democracy Club, the source to 2019, rarely records electorate or turnout, so those years have neither, and Scottish STV results are left out. Democracy Club has no ward code for most 2017 county divisions, so they are matched by name to the ONS May 2017 division list, and wards with incomplete vote counts are left out. The 2023 workbook has no ward codes, so they are matched by exact name to the ONS May 2023 ward list.",
 		cadence: "annual",
 		notes: [],
 	},
@@ -149,7 +148,7 @@ export const localElection = defineDataset<LocalElectionDataset>({
 		dimensions: [PARTY],
 		fields: (key) => [
 			{ path: "partyVotes.{party}", measure: "party-votes" },
-			// LEAP, the source to 2019, publishes no electorate or turnout.
+			// Democracy Club, the source to 2019, too rarely records electorate or turnout.
 			...(Number(key) >= 2021
 				? ([
 						{ path: "electorate", measure: "electorate" },

@@ -3,14 +3,14 @@ import {
 	effectiveVotes,
 	localElectionRecords,
 	localElectionStatisticsParts,
-	parseLeapLocalElection,
+	parseDemocracyClubLocalElection,
 	parseLocalElectionTable,
 	wardCodesByName,
 } from "@uk-data-atlas/datasets/build";
 import {
 	ELECTION_SOURCES,
 	type ElectionTableSourceConfig,
-	type LeapElectionSourceConfig,
+	type DemocracyClubElectionSourceConfig,
 } from "@uk-data-atlas/datasets";
 
 const codedConfig: ElectionTableSourceConfig = {
@@ -206,21 +206,134 @@ Nowhere,Example Council,LAB,100`,
 		]);
 	});
 
-	it("counts LEAP candidates the same way and excludes Scottish STV records", () => {
-		const config: LeapElectionSourceConfig = {
-			year: 2019,
-			boundaryYear: 2019,
-			source: "leap",
-			path: "leap.csv",
-		};
-		const dataset = parseLeapLocalElection(
-			`"Example Council","E06000001","Central","E05000001","Alex Example","Lab","320","1"
-"Example Council","E06000001","Central","E05000001","Jo Example","Lab","300","1"
-"Example Council","E06000001","Central","E05000001","Sam Example","C","280","0"
-"Example Council","E06000001","Central","E05000001","Lee Example","Lib","40","0"
-"Example Council","E06000001","Uncontested","E05000002","Alex Example","Lab","0","1"
-"Scottish Council","S12000001","North","S13000001","Casey Example","SNP","400","1"`,
-			config,
+	const dcConfig: DemocracyClubElectionSourceConfig = {
+		year: 2017,
+		boundaryYear: 2017,
+		source: "democracy-club",
+		date: "2017-05-04",
+		path: "democracy-club.csv",
+		authorityLists: [{ path: "lad.geojson", code: "LADCD", name: "LADNM" }],
+		divisionList: {
+			path: "ced.geojson",
+			code: "CEDCD",
+			name: "CEDNM",
+			countyName: "CTYNM",
+		},
+	};
+	const dcLists = {
+		authorities: [
+			JSON.stringify({
+				features: [
+					{ properties: { LADCD: "E06000001", LADNM: "Example" } },
+					{ properties: { LADCD: "E10000001", LADNM: "Shire" } },
+				],
+			}),
+		],
+		divisions: JSON.stringify({
+			features: [
+				{
+					properties: {
+						CEDCD: "E58000001",
+						CEDNM: "Hilltop ED",
+						CTYNM: "Shire",
+					},
+				},
+			],
+		}),
+	};
+	const dcCsv = (rows: string[][]) =>
+		[
+			"election_id,ballot_paper_id,election_date,gss,post_label,organisation_name,by_election,cancelled_poll,party_name,votes_cast,elected",
+			...rows.map((row) => row.join(",")),
+		].join("\n");
+	const dcRow = (
+		ballot: string,
+		gss: string,
+		ward: string,
+		council: string,
+		party: string,
+		votes: string,
+		elected: "t" | "f",
+		options: {
+			byElection?: boolean;
+			cancelled?: boolean;
+			date?: string;
+		} = {},
+	) => [
+		`local.${ballot.split(".")[1]}.${options.date ?? "2017-05-04"}`,
+		`${ballot}.${options.date ?? "2017-05-04"}`,
+		options.date ?? "2017-05-04",
+		gss,
+		ward,
+		council,
+		options.byElection ? "t" : "f",
+		options.cancelled ? "t" : "f",
+		party,
+		votes,
+		elected,
+	];
+
+	it("counts Democracy Club candidates the same way and excludes Scottish STV records", () => {
+		const dataset = parseDemocracyClubLocalElection(
+			dcCsv([
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Labour Party",
+					"320",
+					"t",
+				),
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Labour Party",
+					"300",
+					"t",
+				),
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Conservative and Unionist Party",
+					"280",
+					"f",
+				),
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Liberal Party",
+					"40",
+					"f",
+				),
+				dcRow(
+					"local.example.uncontested",
+					"E05000002",
+					"Uncontested",
+					"Example Council",
+					"Labour Party",
+					"",
+					"t",
+					{ cancelled: true },
+				),
+				dcRow(
+					"local.scottish.north",
+					"S13000001",
+					"North",
+					"Example Council",
+					"Scottish National Party (SNP)",
+					"400",
+					"t",
+				),
+			]),
+			dcConfig,
+			dcLists,
 		);
 
 		expect(dataset.results).toEqual({
@@ -228,6 +341,7 @@ Nowhere,Example Council,LAB,100`,
 			E05000002: "LAB",
 		});
 		expect(dataset.data.E05000001).toMatchObject({
+			ladCode: "E06000001",
 			totalVotes: 640,
 			turnoutPercent: 0,
 			electorate: 0,
@@ -236,16 +350,38 @@ Nowhere,Example Council,LAB,100`,
 	});
 
 	it("lists party votes in the party list's order", () => {
-		const dataset = parseLeapLocalElection(
-			`"Example Council","E06000001","Central","E05000001","Sam Example","C","280","0"
-"Example Council","E06000001","Central","E05000001","Lee Example","Lib","40","0"
-"Example Council","E06000001","Central","E05000001","Alex Example","Lab","320","1"`,
-			{
-				year: 2019,
-				boundaryYear: 2019,
-				source: "leap",
-				path: "leap.csv",
-			},
+		const dataset = parseDemocracyClubLocalElection(
+			dcCsv([
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Conservative and Unionist Party",
+					"280",
+					"f",
+				),
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Liberal Party",
+					"40",
+					"f",
+				),
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Labour Party",
+					"320",
+					"t",
+				),
+			]),
+			dcConfig,
+			dcLists,
 		);
 		expect(Object.keys(dataset.data.E05000001.partyVotes)).toEqual([
 			"LAB",
@@ -254,20 +390,133 @@ Nowhere,Example Council,LAB,100`,
 		]);
 	});
 
-	it("replaces LEAP ward codes no ward had with the ward the row names", () => {
-		const dataset = parseLeapLocalElection(
-			`"Huntingdonshire","E07000011","Little Paxton","E05008530","Alex Example","Lab","320","1"`,
-			{
-				year: 2016,
-				boundaryYear: 2016,
-				source: "leap",
-				path: "leap.csv",
-				wardCodeTypos: { E05008530: "E05008579" },
-			},
+	it("codes county divisions without a GSS code by county and division name", () => {
+		const dataset = parseDemocracyClubLocalElection(
+			dcCsv([
+				dcRow(
+					"local.shire.hilltop",
+					"",
+					"Hilltop",
+					"Shire County Council",
+					"Green Party",
+					"500",
+					"t",
+				),
+				dcRow(
+					"local.shire.valley",
+					"",
+					"Valley",
+					"Shire County Council",
+					"Green Party",
+					"500",
+					"t",
+				),
+			]),
+			dcConfig,
+			dcLists,
 		);
-		expect(Object.keys(dataset.data)).toEqual(["E05008579"]);
-		expect(dataset.data.E05008579.wardCode).toBe("E05008579");
-		expect(dataset.results).toEqual({ E05008579: "LAB" });
+		expect(dataset.data.E58000001).toMatchObject({
+			wardName: "Hilltop",
+			ladCode: "E10000001",
+			partyVotes: { GREEN: 500 },
+		});
+		expect(dataset.excludedWards).toEqual([
+			{
+				wardName: "Valley",
+				ladName: "Shire County Council",
+				reason: "no-ward-code",
+			},
+		]);
+	});
+
+	it("keeps a ward's scheduled ballot over its by-election and leaves out other polling days", () => {
+		const dataset = parseDemocracyClubLocalElection(
+			dcCsv([
+				dcRow(
+					"local.example.central-by",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Green Party",
+					"900",
+					"t",
+					{ byElection: true },
+				),
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Labour Party",
+					"320",
+					"t",
+				),
+				dcRow(
+					"local.example.later",
+					"E05000003",
+					"Later",
+					"Example Council",
+					"Labour Party",
+					"320",
+					"t",
+					{ date: "2017-06-08" },
+				),
+			]),
+			dcConfig,
+			dcLists,
+		);
+		expect(dataset.results).toEqual({ E05000001: "LAB" });
+	});
+
+	it("leaves out a contested ward missing any candidate's votes", () => {
+		const dataset = parseDemocracyClubLocalElection(
+			dcCsv([
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Labour Party",
+					"320",
+					"t",
+				),
+				dcRow(
+					"local.example.central",
+					"E05000001",
+					"Central",
+					"Example Council",
+					"Green Party",
+					"",
+					"f",
+				),
+			]),
+			dcConfig,
+			dcLists,
+		);
+		expect(dataset.data).toEqual({});
+		expect(dataset.excludedWards?.map((ward) => ward.reason)).toEqual([
+			"votes-missing",
+		]);
+	});
+
+	it("throws when a council matches no single authority code", () => {
+		expect(() =>
+			parseDemocracyClubLocalElection(
+				dcCsv([
+					dcRow(
+						"local.nowhere.central",
+						"E05000001",
+						"Central",
+						"Nowhere Council",
+						"Labour Party",
+						"320",
+						"t",
+					),
+				]),
+				dcConfig,
+				dcLists,
+			),
+		).toThrow('No single authority code for "Nowhere Council" in 2017');
 	});
 
 	it("stores party votes by party and the code a ward was published under as its parent", () => {
@@ -351,6 +600,20 @@ E05099999,Park,Example Council,CON,300`,
 			text: async (path) => {
 				reads.push(path);
 				if (path.endsWith(".geojson")) {
+					// Every year's authority list, in one feature.
+					const authority = Object.fromEntries(
+						["LAD16", "LAD17", "lad18", "LAD19", "CTY17"].flatMap(
+							(prefix) => {
+								const [cd, nm] = prefix.startsWith("lad")
+									? ["cd", "nm"]
+									: ["CD", "NM"];
+								return [
+									[`${prefix}${cd}`, "E06000001"],
+									[`${prefix}${nm}`, "Example"],
+								];
+							},
+						),
+					);
 					return JSON.stringify({
 						features: [
 							{
@@ -358,12 +621,28 @@ E05099999,Park,Example Council,CON,300`,
 									WD23CD: "E05000001",
 									WD23NM: "Central",
 									LAD23NM: "Example Council",
+									...authority,
 								},
 							},
 						],
 					});
 				}
-				return '"Example Council","E06000001","Central","E05000001","Alex Example","Lab","300","1"';
+				const date = /democracy-club-(\d{4}-\d{2}-\d{2})\.csv$/.exec(
+					path,
+				)?.[1];
+				if (!date) throw new Error(`unexpected text: ${path}`);
+				return dcCsv([
+					dcRow(
+						"local.example.central",
+						"E05000001",
+						"Central",
+						"Example Council",
+						"Labour Party",
+						"300",
+						"t",
+						{ date },
+					),
+				]);
 			},
 			xlsxSheet: async (path, sheet) => {
 				reads.push(`${path}#${sheet}`);
@@ -398,7 +677,7 @@ E05099999,Park,Example Council,CON,300`,
 			const measures = part.records[0]!.values.map(
 				({ measure }) => measure,
 			);
-			// LEAP, the source to 2019, publishes no electorate or turnout.
+			// Democracy Club, the source to 2019, too rarely records electorate or turnout.
 			expect(measures).toEqual(
 				Number(part.key) >= 2021
 					? ["party-votes", "electorate", "turnout"]

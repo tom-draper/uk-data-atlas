@@ -107,7 +107,7 @@ export function computeLocalElectionYearData(
 
 		if (data) {
 			rawPartyVotes = data.partyVotes;
-			// The LEAP archive publishes candidate votes but no electorate, so
+			// Democracy Club, the source to 2019, rarely records electorate, so
 			// its wards carry a zero turnout meaning "not recorded". Treat it
 			// as absent, the way the area branches below already do.
 			turnout = data.turnoutPercent || null;
