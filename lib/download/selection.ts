@@ -27,7 +27,7 @@ export const DOWNLOAD_FORMATS: readonly {
 	},
 	{
 		id: "parquet",
-		label: "Parquet and CSV",
+		label: "Parquet",
 		detail: "One file per measure, with DuckDB views over them.",
 	},
 ];
