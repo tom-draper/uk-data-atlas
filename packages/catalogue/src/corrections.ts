@@ -60,8 +60,6 @@ export const correctionRecords: CorrectionRecord[] = [
 				"E05010919",
 				"E05010920",
 				"E05010931",
-				"E05008939",
-				"W05001012",
 				"E05011382",
 				"E05011383",
 				"E05011386",
@@ -71,8 +69,8 @@ export const correctionRecords: CorrectionRecord[] = [
 			],
 		},
 		change: {
-			source: "Some LEAP records carry a ward code from another official release despite naming the same ward in the polling year's partition.",
-			served: "The API serves 12 same-extent wards on the polling-year code and retains the LEAP code as sourceAreaCode; all values and winning-party labels are unchanged.",
+			source: "Some Democracy Club records for 2018 and 2019 carry a ward code from another official release despite naming the same ward in the polling year's partition.",
+			served: "The API serves the same-extent wards on the polling-year code and retains the source code as sourceAreaCode; all values and winning-party labels are unchanged.",
 			sourceArtifactsChanged: false,
 		},
 		evidence: [
@@ -84,7 +82,7 @@ export const correctionRecords: CorrectionRecord[] = [
 		],
 		review: {
 			status: "reviewed",
-			note: "Twelve code pairs across 2016–19 met the same-extent rule. Fifteen exceptional source codes did not and were not remapped.",
+			note: "Nine code pairs across 2018–19 meet the same-extent rule. Codes with a material boundary difference were not remapped.",
 		},
 	},
 	{
