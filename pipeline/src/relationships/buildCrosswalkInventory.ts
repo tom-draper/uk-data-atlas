@@ -404,6 +404,7 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 	}
 	const pending = adapters.filter((adapter) => !entries.has(adapter.id));
 	const compactWorkers = Number(process.env.ATLAS_COMPACT_CROSSWALK_JOBS);
+	const crosswalkMemoryMb = Number(process.env.ATLAS_CROSSWALK_MEMORY_MB);
 	const inputSizes = new Map<string, number>();
 	const inputSize = (endpoint: CrosswalkAdapter["from"]) => {
 		const input = geometrySources.get(
@@ -426,7 +427,7 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		workers === 1 &&
 		process.env.CROSSWALK_WORKERS === undefined &&
 		compactWorkers === 2 &&
-		Number(process.env.ATLAS_CROSSWALK_MEMORY_MB) >= 3584
+		crosswalkMemoryMb >= 3584
 			? pending.filter(
 					(adapter) =>
 						adapter.method !== "population-overlap" &&
@@ -468,7 +469,10 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 				outputDirectory,
 				adapters: parallelAdapters,
 				workers: compactWorkers,
-				heapMb: 1152,
+				// The parent waits on the pool with a few hundred megabytes,
+				// so the workers share the stage's memory. A worker keeps
+				// geometry from earlier crosswalks and has reached 1.4 GB.
+				heapMb: Math.floor(crosswalkMemoryMb / compactWorkers),
 				onCompiled: (artifact, seconds) =>
 					report(artifact, seconds, true),
 			});
