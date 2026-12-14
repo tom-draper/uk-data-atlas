@@ -45,7 +45,7 @@ export const PRICING: PricingConfig = {
 			placeholder: "£X",
 			summary: "The modules you choose, from one dated release.",
 			includes: [
-				"SQLite, Parquet and CSV for the chosen modules",
+				"SQLite and Parquet for the chosen modules",
 				"README, catalogue, licences and changelog",
 				"SHA-256 checksums for every file",
 			],
