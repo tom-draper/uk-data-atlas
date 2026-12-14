@@ -36,9 +36,9 @@ export const metadata: Metadata = pageMetadata({
 	path: "/download",
 });
 
-/** PLACEHOLDER: a contact address for data customers is not set up yet. */
+/** Where data customers get in touch. */
 const CONTACT = {
-	email: "data@example.com",
+	email: "hello@tomdraper.dev",
 	issues: `${DELIVERY.repository}/issues`,
 };
 
