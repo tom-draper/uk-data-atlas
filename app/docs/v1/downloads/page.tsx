@@ -35,9 +35,9 @@ export default async function DownloadsPage() {
 			]}
 		>
 			<Callout tone="note" title="The whole atlas">
-				Want every dataset at once?{" "}
-				<TextLink href="/download">Get the data</TextLink> as SQLite and
-				Parquet modules, free during early access.
+				Want every dataset at once? Download the{" "}
+				<TextLink href="/download">atlas database</TextLink> as SQLite
+				and Parquet modules, free during early access.
 			</Callout>
 
 			<Callout tone="note" title="Licences and attribution">
