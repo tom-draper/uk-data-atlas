@@ -23,6 +23,7 @@ export default function Navigation() {
 							links={[
 								{ href: "/datasets", label: "Datasets" },
 								{ href: "/boundaries", label: "Boundaries" },
+								{ href: "/download", label: "Get the data" },
 							]}
 						/>
 						<Link href="/fix" className={linkClass}>
