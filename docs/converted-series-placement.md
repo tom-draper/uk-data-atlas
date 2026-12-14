@@ -74,8 +74,8 @@ callers are direct API users and agents using MCP.
 
 - **Modules** are built from `atlas.sqlite` (`buildModules.ts` attaches it as
   `src`). `LICENSED_ROW_TABLES` already splits rows by a predicate into a
-  separate module (`politics-sharealike`), which is the precedent for a
-  converted-rows module.
+  separate module (the removed `politics-sharealike` used it), which is the
+  precedent for a converted-rows module.
 - **The servers read one database file per path.** `openReadOnlyDatabase`
   (`packages/atlas-db/src/readOnlyDatabase.ts`) opens `atlas.sqlite`
   read-only and reopens it when its identity (`dev`, `ino`, `size`, `mtime`)
