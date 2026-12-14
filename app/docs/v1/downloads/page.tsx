@@ -6,6 +6,7 @@ import {
 	LinkCard,
 	P,
 } from "@/components/docs/Content";
+import { TextLink } from "@/components/docs/Prose";
 import DatasetCards from "@/components/docs/DatasetCards";
 import { DATASET_TREE } from "@uk-data-atlas/datasets";
 import { loadCatalogue, servedDatasetIds } from "@/lib/docs/catalogue";
@@ -33,6 +34,12 @@ export default async function DownloadsPage() {
 				{ id: "boundaries", title: "Boundaries" },
 			]}
 		>
+			<Callout tone="note" title="The whole atlas">
+				Want every dataset at once?{" "}
+				<TextLink href="/download">Get the data</TextLink> as SQLite and
+				Parquet modules, free during early access.
+			</Callout>
+
 			<Callout tone="note" title="Licences and attribution">
 				Licences vary by source. Each detail page identifies the
 				publisher and licence for its downloads. Keep that attribution
