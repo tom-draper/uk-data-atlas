@@ -1,46 +1,46 @@
 // components/Navigation.tsx
 import Link from "next/link";
+import MobileNav from "./MobileNav";
 import NavMenu from "./NavMenu";
+import { isGroup, NAV_ITEMS } from "./navLinks";
 
 const linkClass =
 	"rounded-md px-2.5 py-1.5 whitespace-nowrap text-[14px] text-slate-600 transition-colors hover:bg-white/50 hover:text-slate-900";
 
 export default function Navigation() {
 	return (
-		<nav>
-			<div className="mx-auto flex w-full px-4 py-3 sm:w-[90%] sm:py-6 min-[1301px]:w-[65%]">
-				<div className="flex min-w-0 grow items-center">
-					<div className="flex flex-wrap items-center gap-1 sm:ml-auto sm:justify-end sm:text-right">
-						<Link href="/maps" className={linkClass}>
-							Maps
-						</Link>
-						<Link href="/places" className={linkClass}>
-							Places
-						</Link>
-						<NavMenu
-							label="Data"
-							buttonClass={linkClass}
-							links={[
-								{ href: "/datasets", label: "Datasets" },
-								{ href: "/boundaries", label: "Boundaries" },
-								{ href: "/download", label: "Get the data" },
-							]}
-						/>
-						<Link href="/fix" className={linkClass}>
-							Fix your data
-						</Link>
-						<Link href="/docs/v1" className={linkClass}>
-							API
-						</Link>
-						<a
-							href="https://github.com/tom-draper/uk-data-atlas"
-							target="_blank"
-							rel="noopener noreferrer"
-							className={linkClass}
-						>
-							GitHub
-						</a>
-					</div>
+		<nav className="relative">
+			<div className="mx-auto w-full px-4 py-3 sm:w-[90%] sm:py-6 min-[1301px]:w-[65%]">
+				<MobileNav items={NAV_ITEMS} />
+				<div className="hidden items-center justify-end gap-1 sm:flex">
+					{NAV_ITEMS.map((item) =>
+						isGroup(item) ? (
+							<NavMenu
+								key={item.label}
+								label={item.label}
+								buttonClass={linkClass}
+								links={item.links}
+							/>
+						) : item.external ? (
+							<a
+								key={item.href}
+								href={item.href}
+								target="_blank"
+								rel="noopener noreferrer"
+								className={linkClass}
+							>
+								{item.label}
+							</a>
+						) : (
+							<Link
+								key={item.href}
+								href={item.href}
+								className={linkClass}
+							>
+								{item.label}
+							</Link>
+						),
+					)}
 				</div>
 			</div>
 		</nav>
