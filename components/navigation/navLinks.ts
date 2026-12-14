@@ -10,7 +10,7 @@ export const NAV_ITEMS: NavItem[] = [
 		links: [
 			{ href: "/datasets", label: "Datasets" },
 			{ href: "/boundaries", label: "Boundaries" },
-			{ href: "/download", label: "Get the data" },
+			{ href: "/download", label: "Database" },
 		],
 	},
 	{ href: "/fix", label: "Fix your data" },
