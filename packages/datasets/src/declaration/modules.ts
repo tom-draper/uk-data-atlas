@@ -111,7 +111,7 @@ const LICENCE_PATTERNS: readonly (readonly [ModuleLicenceId, RegExp])[] = [
 
 /**
  * The licences a recorded name stands for. A name can stand for several, as
- * the local elections' "Open Parliament Licence (2021 to 2025); CC BY-SA 3.0
+ * the local elections' "Open Parliament Licence (2021 to 2025); CC BY 4.0
  * (2016 to 2019)" does. A name that matches none gives an empty list.
  */
 export const resolveLicences = (name: string): ModuleLicenceId[] =>
