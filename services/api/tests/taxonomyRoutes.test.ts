@@ -214,24 +214,13 @@ test("GET /v1/modules serves the manifest the data download is built from", () =
 	assert.equal(population.licenceConflict, null);
 });
 
-test("GET /v1/modules lists an add-on with what it requires and adds to", () => {
+test("GET /v1/modules lists what each module requires and no add-ons", () => {
 	const answer = body("/v1/modules");
 	const find = (id: string) => answer.body.data.find((m: any) => m.id === id);
-	assert.deepEqual(find("politics-sharealike").requires, ["politics"]);
-	assert.deepEqual(find("politics").addOns, ["politics-sharealike"]);
+	assert.equal(find("politics-sharealike"), undefined);
+	assert.deepEqual(find("politics").addOns, []);
 	assert.deepEqual(find("population-detail").requires, []);
 	assert.deepEqual(find("core").requires, []);
-	assert.deepEqual(
-		find("politics-sharealike").datasets.map((d: any) => d.partial),
-		[true],
-	);
-});
-
-test("a dataset an add-on adds rows to is in both modules of the module filter", () => {
-	const modules = body("/v1/datasets?module=politics-sharealike");
-	assert.equal(modules.status, 200);
-	for (const dataset of modules.body.data)
-		assert.equal(dataset.module, "politics");
 });
 
 test("themes and modules are unavailable without the data catalogue", () => {

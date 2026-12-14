@@ -83,7 +83,7 @@ describe("planDist", () => {
 			(d: { id: string }) => d.id === "local-election",
 		);
 		expect(local.module).toBe("politics");
-		expect(local.addOns).toEqual(["politics-sharealike"]);
+		expect(local.addOns).toEqual([]);
 	});
 
 	it("records no sizes or checksums before the databases exist", () => {
@@ -99,27 +99,13 @@ describe("planDist", () => {
 		expect(plan.get("politics/README.md")).toContain("Not built yet");
 	});
 
-	it("keeps share-alike out of politics and in its add-on", () => {
+	it("keeps share-alike out of politics", () => {
 		const licences = JSON.parse(plan.get("licences.json")!);
 		expect(licences.conflicts).toEqual([]);
 		const politics = plan.get("politics/README.md")!;
 		expect(politics).not.toContain("Licence conflict");
-		expect(politics).not.toContain("ShareAlike 3.0");
-		expect(politics).toContain("politics-sharealike");
-		const addOn = plan.get("politics-sharealike/README.md")!;
-		expect(addOn).toContain("ShareAlike");
-		expect(addOn).toContain("Requires");
-		expect(addOn).toContain("**Add-on.**");
-		expect(addOn).toContain("applies to this module only");
-		expect(politics).toContain("**Add-ons.**");
-		expect(addOn).not.toContain("planned split");
-		const manifest = JSON.parse(
-			plan.get("sqlite/atlas-politics-sharealike.manifest.json")!,
-		);
-		expect(manifest.requires).toEqual(["politics"]);
-		expect(manifest.licences.map((l: { id: string }) => l.id)).toEqual([
-			"cc-by-sa-3.0",
-		]);
+		expect(politics).not.toContain("ShareAlike");
+		expect(politics).not.toContain("**Add-ons.**");
 	});
 
 	it("uses no em dashes", () => {
@@ -173,27 +159,6 @@ describe("planDist with built modules", () => {
 		expect(readme).toContain("pnpm data:assemble");
 		expect(readme).not.toContain("Not built yet");
 		expect(plan.get("politics/README.md")).toContain("Not built yet");
-	});
-
-	it("tells an add-on to be assembled with the module it needs", () => {
-		const built = planDist(facts(), "test", {
-			"politics-sharealike": {
-				status: "built",
-				bytes: 10,
-				files: [
-					{
-						path: "sqlite/atlas-politics-sharealike.sqlite",
-						format: "sqlite",
-						bytes: 10,
-						sha256: "c".repeat(64),
-					},
-				],
-				rows: { observation: 1 },
-			},
-		} as never);
-		expect(built.get("politics-sharealike/README.md")).toContain(
-			"--modules politics,politics-sharealike",
-		);
 	});
 
 	it("writes DuckDB views for the Parquet files that exist", () => {

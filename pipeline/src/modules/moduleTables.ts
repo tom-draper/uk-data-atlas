@@ -131,7 +131,7 @@ export const DATASET_TABLES: readonly ModuleTable[] = [
 
 /**
  * The tables whose rows a `licensed-rows` split can take out of the module a
- * dataset stays in (`politics-sharealike`). `where` selects the rows under
+ * dataset stays in. `where` selects the rows under
  * the split's licence, from the temp tables `markLicensed` fills: the
  * elections polled in the split's date range, their contests
  * and candidacies, and the observations, coverage rows, gaps (both tables), period

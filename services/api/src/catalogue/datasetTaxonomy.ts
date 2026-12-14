@@ -29,8 +29,8 @@ export type DatasetTaxonomy = {
 	 */
 	relatedTopics: readonly DatasetTopic[];
 	/**
-	 * Modules that hold some of the dataset's rows beside its own, such as the
-	 * ShareAlike local elections of `politics-sharealike`. Empty for most.
+	 * Modules that hold some of the dataset's rows beside its own, such as a
+	 * `licensed-rows` split. Empty for all today.
 	 */
 	addOnModules: readonly DatasetModule[];
 };
@@ -151,8 +151,8 @@ export const isTaxonomyQuery = (
 
 /**
  * Whether a dataset has rows in a module: its own module, or an add-on that
- * holds some of its rows. So `module=politics-sharealike` lists the local
- * elections, whose `module` field stays `politics`.
+ * holds some of its rows. So a `licensed-rows` split's module filter lists the
+ * dataset it takes rows from, whose `module` field is unchanged.
  */
 export const datasetIsInModule = (
 	taxonomy: DatasetTaxonomy | undefined,

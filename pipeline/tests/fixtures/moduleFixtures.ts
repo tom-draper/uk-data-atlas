@@ -15,7 +15,7 @@ import { buildModules } from "../../src/modules/buildModules";
 
 /**
  * A small `atlas.sqlite` with the table layout the module build splits: core
- * tables, dataset tables for three modules and one add-on, postcode tables, one view over
+ * tables, dataset tables for three modules, postcode tables, one view over
  * core and one over a module. Only the columns the build touches are real; the
  * foreign keys are kept so the assembler's check has something to check.
  */
@@ -86,7 +86,6 @@ export const FIXTURE_MODULES = [
 	"economy",
 	"health",
 	"politics",
-	"politics-sharealike",
 	"postcodes",
 	"crosswalk-checks",
 ] as const;
@@ -129,9 +128,9 @@ INSERT INTO observation VALUES
   (7, 1, 3, 10, 1, NULL, NULL), (7, 2, 3, 12, 1, NULL, NULL), (7, 1, 4, 20, 1, NULL, NULL),
   (8, 1, 1, 50, 1, 45, 55), (8, 2, 1, 5, 1, NULL, NULL),
   (9, 1, 1, 52, 1, 46, 58);
-INSERT INTO model VALUES ('notional-sharealike', 'Share-alike', 'cc-by-sa-3.0', 0.32, 'About'), ('notional-open', 'Open', NULL, 0.38, 'About');
-INSERT INTO model_input VALUES ('notional-sharealike', 'local', 's7'), ('notional-open', 'general', 's6');
-INSERT INTO series_model VALUES (8, 'notional-sharealike'), (9, 'notional-open');
+INSERT INTO model VALUES ('notional-local', 'Local', NULL, 0.32, 'About'), ('notional-open', 'Open', NULL, 0.38, 'About');
+INSERT INTO model_input VALUES ('notional-local', 'local', 's7'), ('notional-open', 'general', 's6');
+INSERT INTO series_model VALUES (8, 'notional-local'), (9, 'notional-open');
 INSERT INTO dataset_area_key VALUES (1, 1, 'k1'), (3, 2, 'k2');
 INSERT INTO area_identifier VALUES (1, 1, 'example', 'k1');
 INSERT INTO dataset_area_name VALUES (1, 1, 'One'), (4, 2, 'Two');
@@ -141,7 +140,7 @@ INSERT INTO series_published_counterpart VALUES (3, 1, 1, NULL);
 INSERT INTO area_period_change VALUES (1, 1, 1, 2, 4, 4, 1), (1, 2, 1, 2, 1, 4, 1), (5, 1, 3, 4, 7, 7, 1);
 INSERT INTO measure_break VALUES (3, 1, 2, 'sample', 'touches', 'A smaller sample.');
 INSERT INTO series_source VALUES (1, 1, 'dataset', 'dataset', 0), (2, 1, 'dataset', 'dataset', 0), (3, 1, 'dataset', 'dataset, input:value', 0), (4, 1, 'dataset', 'dataset', 0), (5, 1, 'dataset', 'dataset', 0), (6, 1, 'dataset', 'dataset', 0), (7, 1, 'dataset', 'dataset', 0), (8, 1, 'dataset', 'dataset, model-input', 0), (9, 1, 'dataset', 'dataset, model-input', 0);
-INSERT INTO series_source_licence VALUES (1, 1, 'ogl-3.0'), (7, 1, 'cc-by-sa-3.0');
+INSERT INTO series_source_licence VALUES (1, 1, 'ogl-3.0'), (7, 1, 'cc-by-4.0');
 INSERT INTO series_notice VALUES (1, 1, 'Contains OS data');
 INSERT INTO series_coverage VALUES (1, 1, 3, 2, 3, 'E'), (2, 1, 2, 2, 3, 'E'), (3, 2, 1, 1, 3, 'E'), (4, 1, 1, 1, 3, 'E'), (4, 2, 1, 1, 3, 'E'), (5, 1, 1, 1, 3, 'E'), (6, 1, 1, 1, 3, 'E'), (7, 3, 2, 2, 3, 'E'), (7, 4, 1, 1, 3, 'E'), (8, 1, 2, 2, 3, 'E'), (9, 1, 1, 1, 3, 'E');
 INSERT INTO series_gap VALUES (4, 2, 2, 4), (7, 3, 3, 4), (7, 3, 4, 4);
@@ -164,7 +163,7 @@ INSERT INTO postcode VALUES ('AA11AA', 51500000, -120000);
 	}
 };
 
-/** Registry manifests for the fixture modules, with `politics-sharealike` an add-on to `politics`. */
+/** Registry manifests for the fixture modules. */
 export const fixtureManifests = (): ModuleManifest[] => {
 	const datasets: Record<string, Array<[string, string, boolean]>> = {
 		economy: [
@@ -176,10 +175,7 @@ export const fixtureManifests = (): ModuleManifest[] => {
 			["general-elections", "Elections", false],
 			["local-election", "Local elections", false],
 		],
-		"politics-sharealike": [["local-election", "Local elections", true]],
 	};
-	const licence = (id: string) =>
-		id === "politics-sharealike" ? "cc-by-sa-4.0" : "ogl-3.0";
 	return FIXTURE_MODULES.map((id): ModuleManifest => {
 		const theme = id in datasets;
 		return {
@@ -193,16 +189,11 @@ export const fixtureManifests = (): ModuleManifest[] => {
 				title,
 				topic: id,
 				partial,
-				licences: [{ id: licence(id) }],
+				licences: [{ id: "ogl-3.0" }],
 			})),
-			requires:
-				id === "politics-sharealike"
-					? ["politics"]
-					: id === "crosswalk-checks"
-						? ["core"]
-						: [],
-			addOns: id === "politics" ? ["politics-sharealike"] : [],
-			licences: [{ id: licence(id) }],
+			requires: id === "crosswalk-checks" ? ["core"] : [],
+			addOns: [],
+			licences: [{ id: "ogl-3.0" }],
 			licenceConflict: null,
 			unresolvedLicences: [],
 			compatibility: { core: CORE_COMPATIBILITY_KEY },

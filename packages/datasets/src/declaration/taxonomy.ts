@@ -146,11 +146,11 @@ export type DatasetFoundationPart =
 	(typeof FOUNDATION_PART_DEFINITIONS)[number]["id"];
 
 /**
- * Modules cut out of a theme, in display order. The first split is by size:
+ * Modules cut out of a theme, in display order. The split is by size:
  * `population` (7.0 of 10.7 million observations, 715 MB) is divided so that
- * single-year-of-age and small-area census data can be left out. The second is
- * by licence: the CC BY-SA local elections (2016 to 2019) are an add-on, so
- * ShareAlike does not apply to the rest of `politics`.
+ * single-year-of-age and small-area census data can be left out. A split can
+ * also be by licence (`licensed-rows`), so that a share-alike licence on some
+ * rows does not apply to the rest of their theme.
  */
 const SPLIT_MODULE_DEFINITIONS = [
 	{
@@ -182,18 +182,6 @@ const SPLIT_MODULE_DEFINITIONS = [
 			).map(({ dataset }) => dataset),
 		],
 		requires: [],
-	},
-	{
-		id: "politics-sharealike",
-		theme: "politics",
-		label: "Local elections 2016 to 2019 (ShareAlike)",
-		description:
-			"Ward-level local election results for 2016 to 2019 from the Local Elections Archive Project, under CC BY-SA 3.0, and the notional 2019 general election on the 2024 seats and notional local results on new wards estimated with them. An add-on to politics: anything built from it must be shared under the same licence.",
-		holds: "licensed-rows",
-		datasets: ["local-election"],
-		requires: ["politics"],
-		licence: "cc-by-sa-3.0",
-		electionDates: { from: "2016-01-01", to: "2019-12-31" },
 	},
 ] as const satisfies readonly SplitModuleDefinition[];
 
