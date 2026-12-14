@@ -33,7 +33,7 @@ test("records boundary provenance and isolates historical local election licence
 		CREATE TABLE area_release (id INTEGER PRIMARY KEY);
 		CREATE TABLE election (id INTEGER PRIMARY KEY, dataset_id INTEGER NOT NULL REFERENCES dataset(id), label TEXT NOT NULL, date TEXT NOT NULL);
 		CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, provenance TEXT NOT NULL);
-		INSERT INTO source VALUES (1, 'mixed', 'https://example.org/mixed', 'Open Parliament Licence (2021–2025); CC BY-SA 3.0 (2016–2019)', NULL, NULL);
+		INSERT INTO source VALUES (1, 'mixed', 'https://example.org/mixed', 'Open Parliament Licence (2021–2025); CC BY 4.0 (2016–2019)', NULL, NULL);
 		INSERT INTO dataset VALUES (1, 'local-election');
 		INSERT INTO election VALUES (1, 1, '2019', '2019-05-02'), (2, 1, '2024', '2024-05-02');`);
 		db.prepare("INSERT INTO crosswalk VALUES (?, ?)").run(
@@ -58,7 +58,7 @@ test("records boundary provenance and isolates historical local election licence
 			JSON.stringify([
 				"mixed",
 				"https://example.org/mixed",
-				"Open Parliament Licence (2021–2025); CC BY-SA 3.0 (2016–2019)",
+				"Open Parliament Licence (2021–2025); CC BY 4.0 (2016–2019)",
 			]),
 		);
 		writeSqliteTables(db, licenceTables(registry, ids));
@@ -71,7 +71,7 @@ test("records boundary provenance and isolates historical local election licence
 		).toEqual([
 			expect.objectContaining({
 				election_id: 1,
-				licence_id: "cc-by-sa-3.0",
+				licence_id: "cc-by-4.0",
 			}),
 			expect.objectContaining({
 				election_id: 2,
@@ -101,7 +101,7 @@ test("records boundary provenance and isolates historical local election licence
 				)
 				.all(),
 		).toEqual([
-			expect.objectContaining({ date: "2019-05-02", share_alike: 1 }),
+			expect.objectContaining({ date: "2019-05-02", share_alike: 0 }),
 			expect.objectContaining({ date: "2024-05-02", share_alike: 0 }),
 		]);
 		expect(
@@ -112,9 +112,9 @@ test("records boundary provenance and isolates historical local election licence
 				.get(),
 		).toEqual(
 			expect.objectContaining({
-				licences: "cc-by-sa-3.0, open-parliament",
+				licences: "cc-by-4.0, open-parliament",
 				commercial_use: 1,
-				share_alike: 1,
+				share_alike: 0,
 			}),
 		);
 		expect(

@@ -99,8 +99,8 @@ export function licenceTables(
 					const known: Record<string, readonly string[]> = {
 						"Open Government Licence v3.0": ["ogl-3.0"],
 						"Open Parliament Licence": ["open-parliament"],
-						"Open Parliament Licence (2021–2025); CC BY-SA 3.0 (2016–2019)":
-							["open-parliament", "cc-by-sa-3.0"],
+						"Open Parliament Licence (2021–2025); CC BY 4.0 (2016–2019)":
+							["open-parliament", "cc-by-4.0"],
 					};
 					for (const licence of known[String(source.licence)] ?? [])
 						yield [source.id as number, licence];
@@ -123,7 +123,7 @@ export function licenceTables(
 					.iterate()) {
 					const year = Number(String(election.date).slice(0, 4));
 					if (year >= 2016 && year <= 2019)
-						yield [election.id as number, "cc-by-sa-3.0"];
+						yield [election.id as number, "cc-by-4.0"];
 					else if (year >= 2021 && year <= 2025)
 						yield [election.id as number, "open-parliament"];
 					else
