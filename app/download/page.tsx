@@ -436,7 +436,8 @@ export default async function DownloadPage() {
 								<div>
 									<Eyebrow>The atlas database</Eyebrow>
 									<h1 className="text-[34px] leading-[1.08] text-balance font-semibold tracking-tight text-slate-900 sm:text-[48px]">
-										The database that powers it all
+										The database <br />
+										that powers it all
 									</h1>
 									<p className="mt-5 max-w-[600px] text-[17px] leading-[1.7] text-slate-600">
 										Every map, place page and API response
