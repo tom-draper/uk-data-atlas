@@ -4,8 +4,8 @@
  * filling the amounts is the only change pricing needs; `createCheckout`
  * then sends the buyer to a checkout instead of the free download.
  *
- * PLACEHOLDER: every amount below is unset. Fill them before enabling
- * payments, and update the copy in `PRICING_COPY`.
+ * A release is a one-off payment. The yearly tier renews each year and can
+ * be cancelled any time, keeping every release already delivered.
  */
 
 export type Currency = "GBP";
@@ -39,8 +39,8 @@ export const PRICING: PricingConfig = {
 		{
 			id: "release",
 			label: "One release",
-			// PLACEHOLDER: price per release not decided.
-			amountMinor: null,
+			// One-off payment.
+			amountMinor: 4900,
 			per: "release",
 			placeholder: "£X",
 			summary: "The modules you choose, from one dated release.",
@@ -53,8 +53,8 @@ export const PRICING: PricingConfig = {
 		{
 			id: "updates",
 			label: "Every release for a year",
-			// PLACEHOLDER: yearly price not decided.
-			amountMinor: null,
+			// Renews yearly.
+			amountMinor: 14900,
 			per: "year",
 			placeholder: "£Y",
 			summary: "Each new release of the same modules as it is published.",
@@ -62,16 +62,17 @@ export const PRICING: PricingConfig = {
 				"Everything in one release",
 				"New releases as sources update",
 				"Changelog of what moved between releases",
+				"Renews yearly, cancel any time and keep what you have",
 			],
 		},
 	],
 };
 
-/** PLACEHOLDER copy shown beside the price. */
+/** Copy shown beside the price. */
 export const PRICING_COPY = {
 	covers: "The price pays for keeping the atlas current: fetching each source as it updates, checking values, rebuilding crosswalks and publishing a dated release.",
 	earlyAccess:
-		"Free during early access. Prices will be set before payments open, and downloads taken now stay yours under the source licences.",
+		"Free during early access. Downloads taken now stay yours under the source licences.",
 } as const;
 
 export const formatPrice = (

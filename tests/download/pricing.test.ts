@@ -36,15 +36,33 @@ describe("pricing config", () => {
 		}
 	});
 
+	it("lists the set prices", () => {
+		expect(listPrice(tierOf(PRICING, "release"))).toBe("£49 / release");
+		expect(listPrice(tierOf(PRICING, "updates"))).toBe("£149 / year");
+		expect(quote(PRICING).placeholder).toBe(false);
+	});
+
 	it("marks unset amounts as placeholders", () => {
-		const tier = tierOf(PRICING, "release");
-		expect(tier.amountMinor).toBeNull();
-		expect(listPrice(tier)).toBe("£X / release");
-		expect(quote(PRICING).placeholder).toBe(true);
+		const unset: PricingConfig = {
+			...PRICING,
+			tiers: PRICING.tiers.map((tier) => ({
+				...tier,
+				amountMinor: null,
+			})),
+		};
+		expect(listPrice(tierOf(unset, "release"))).toBe("£X / release");
+		expect(quote(unset).placeholder).toBe(true);
 	});
 
 	it("refuses to enable payments without prices", () => {
-		const enabled: PricingConfig = { ...PRICING, paymentsEnabled: true };
+		const enabled: PricingConfig = {
+			...PRICING,
+			paymentsEnabled: true,
+			tiers: PRICING.tiers.map((tier) => ({
+				...tier,
+				amountMinor: null,
+			})),
+		};
 		expect(checkPricing(enabled).length).toBeGreaterThan(0);
 	});
 

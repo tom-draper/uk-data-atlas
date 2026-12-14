@@ -122,7 +122,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
 	},
 	{
 		q: "Why is it free?",
-		a: "The atlas is in early access. Downloads are free while the format settles. Prices will be announced before payments open.",
+		a: "The atlas is in early access. Downloads are free while the format settles. Afterwards a release costs £49 once, or £149 a year for every release.",
 	},
 	{
 		q: "Can I build it myself?",
