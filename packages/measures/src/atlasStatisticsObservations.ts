@@ -653,30 +653,77 @@ function rebuildTableText(
 	database: SqlReader,
 	selector: StatisticsTableSelector,
 ): string {
-	const artifact = {
-		measureId: selector.id,
-		sourceGeography: {
-			type: selector.geography,
-			boundaryYear: selector.boundaryYear,
-		},
-		periods: [selector.period],
-	} as StatisticsArtifact;
-	const columns = selector.columns.map(({ measure, dimensions }) => {
-		const byPeriod = periodRows(
-			database,
-			{
-				datasetId: selector.datasetId,
-				measure,
-				dimensions,
-				geography: selector.geography,
-			},
-			artifact,
+	const sourceGeography = {
+		type: selector.geography,
+		boundaryYear: selector.boundaryYear,
+	};
+	const tableRows = (includeCodes: boolean) => {
+		const statement = database.prepare(
+			`SELECT o.area_version_id, p.label, o.value${includeCodes ? ", a.code" : ""}
+			FROM observation o
+			${includeCodes ? "JOIN area_version v ON v.id = o.area_version_id JOIN area a ON a.id = v.area_id" : ""}
+			JOIN period p ON p.id = o.period_id
+			JOIN status st ON st.id = o.status_id WHERE o.series_id = ?`,
 		);
+		statement.setReturnArrays(true);
+		return statement;
+	};
+	const observations = tableRows(false);
+	const observationsWithCodes = tableRows(true);
+	const areaCode = database.prepare(
+		"SELECT a.code FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.id = ?",
+	);
+	// A wide table's columns usually have the same areas. Look up each code
+	// once, and keep only the numeric cells that the table can publish.
+	const codesByVersion = new Map<number, string | undefined>();
+	const columns = selector.columns.map(({ measure, dimensions }) => {
+		const series = selectedStatisticsSeries(database, {
+			datasetId: selector.datasetId,
+			measure,
+			dimensions,
+			geography: selector.geography,
+		});
+		if (series.length === 0)
+			throw new Error(
+				`No statistics series matches ${selector.id} on ${selector.geography}.`,
+			);
+		const byPeriod = new Map<string, Map<string, number | null>>();
+		for (const id of series) {
+			const statement = codesByVersion.size
+				? observations
+				: observationsWithCodes;
+			const rows = statement.all(id) as unknown as readonly [
+				number,
+				string,
+				number | null,
+				string?,
+			][];
+			for (const [version, period, value, joinedCode] of rows) {
+				let code = codesByVersion.get(version);
+				if (code === undefined && !codesByVersion.has(version)) {
+					if (joinedCode !== undefined) code = String(joinedCode);
+					else {
+						const area = areaCode.get(version);
+						code = area && String(area.code);
+					}
+					if (codesByVersion.size < 65_536)
+						codesByVersion.set(version, code);
+				}
+				if (code === undefined) continue;
+				let records = byPeriod.get(period);
+				if (!records) byPeriod.set(period, (records = new Map()));
+				if (records.has(code))
+					throw new Error(
+						`${code} has two ${selector.id} values for ${period} in the statistics tables.`,
+					);
+				records.set(code, value === null ? null : Number(value));
+			}
+		}
 		const label = statisticsPeriod(
 			selector.period,
 			new Set(byPeriod.keys()),
 		);
-		return label ? byPeriod.get(label)! : new Map<string, Row>();
+		return label ? byPeriod.get(label)! : new Map<string, number | null>();
 	});
 	const codes = [
 		...new Set(columns.flatMap((rows) => [...rows.keys()])),
@@ -686,12 +733,12 @@ function rebuildTableText(
 		kind: "measure-table",
 		id: selector.id,
 		datasetId: selector.datasetId,
-		sourceGeography: artifact.sourceGeography,
+		sourceGeography,
 		period: selector.period,
 		measures: selector.measures,
 		records: codes.map((code) => [
 			code,
-			...columns.map((rows) => rows.get(code)?.value ?? null),
+			...columns.map((rows) => rows.get(code) ?? null),
 		]),
 	});
 	return `${content.slice(0, -1)},"contentHash":"${sha256(content)}"}\n`;
