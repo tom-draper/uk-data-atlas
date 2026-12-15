@@ -4,7 +4,8 @@ import type {
 	NamedLocationInventory,
 } from "@uk-data-atlas/places";
 import type { SqliteTable } from "@uk-data-atlas/artifacts";
-import { packGeometry } from "@uk-data-atlas/atlas-db";
+import { packText, roundGeometry } from "@uk-data-atlas/atlas-db";
+import { geometryBounds } from "@uk-data-atlas/geography";
 import { readJsonSync } from "../lib/json.ts";
 import type { IdRegistries } from "../ids/idRegistries.ts";
 
@@ -180,20 +181,24 @@ export const namedLocationTables = (
 			key: ["place_id"],
 			// Rounded to about a metre and compressed. The bounds are measured
 			// from the rounded shape so they match what readers return.
-			rows: inventory.locations.flatMap((location) => {
-				if (!location.geometry) return [];
-				const { geometry, bbox } = packGeometry(
-					location.geometry.geometry,
-				);
-				return [
-					[
+			rows: function* () {
+				for (const location of inventory.locations) {
+					if (!location.geometry) continue;
+					const rounded = roundGeometry(location.geometry.geometry);
+					const bbox = geometryBounds(rounded);
+					if (!bbox)
+						throw new Error(
+							"Geometry has no coordinates once rounded",
+						);
+					const geometry = packText(JSON.stringify(rounded), 5);
+					yield [
 						placeId(location.id),
 						location.geometry.boundaryRelease,
 						...bbox,
 						geometry,
-					],
-				];
-			}),
+					];
+				}
+			},
 		},
 	};
 };
