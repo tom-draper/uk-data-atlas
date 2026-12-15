@@ -80,8 +80,8 @@ export type ConvertedValues = {
 	uncarried: number[][];
 };
 
-const NO_SPLITS: ReadonlySet<number> = new Set();
-const NO_OPEN: ReadonlyMap<number, OpenSplit> = new Map();
+const NO_SPLITS = new Set<number>();
+const NO_OPEN = new Map<number, OpenSplit>();
 
 const startValue = (value: number): CarriedValue => ({
 	value,
@@ -353,7 +353,8 @@ const throughStep = (
 			for (const target of image) owe(target, group);
 		}
 	}
-	const targets = new Set<number>([...nextOwed.keys(), ...landed.keys()]);
+	const targets = new Set(nextOwed.keys());
+	for (const target of landed.keys()) targets.add(target);
 	for (const area of held.keys()) {
 		const edges = step.edges.get(area);
 		if (edges) for (const edge of edges) targets.add(edge.to);
@@ -409,7 +410,14 @@ const throughStep = (
 			nextOwed.delete(target);
 			continue;
 		}
-		next.set(target, settle(tally));
+		if (tally.open) next.set(target, settle(tally));
+		else {
+			// This tally is finished. Reuse it as the carried value when there
+			// are no open splits to settle.
+			tally.splits ??= NO_SPLITS;
+			tally.open = NO_OPEN;
+			next.set(target, tally as CarriedValue);
+		}
 		if (owes?.size) nextOwed.set(target, owes);
 		else nextOwed.delete(target);
 	}
