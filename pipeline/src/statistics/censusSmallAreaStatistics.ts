@@ -463,19 +463,20 @@ export function censusSmallAreaStatistics(
 			periods: [period],
 			series,
 			*observations() {
-				for (const [index, { geography, path }] of files.entries())
-					for (const [code, ...values] of censusTableRecords(
-						path,
-						table,
-						geography,
-					))
-						for (const [column, value] of values.entries())
+				for (const [index, { geography, path }] of files.entries()) {
+					const records = censusTableRecords(path, table, geography);
+					// Keep writes on one series' primary-key range at a time.
+					for (let column = 0; column < columns.length; column++) {
+						const series = index * columns.length + column;
+						for (const record of records)
 							yield {
-								series: index * columns.length + column,
-								code,
+								series,
+								code: record[0],
 								period: period.label,
-								value,
+								value: record[column + 1] as number,
 							};
+					}
+				}
 			},
 		};
 	});
