@@ -7,7 +7,7 @@ import {
 	CONTEST_COLUMNS,
 	CANDIDACY_COLUMNS,
 } from "@uk-data-atlas/measures";
-import type { AreaRelease, StatisticsInput } from "@uk-data-atlas/measures";
+import type { StatisticsInput } from "@uk-data-atlas/measures";
 import {
 	DATASET_HOME_MODULE_IDS,
 	MEASURE_UNITS,
@@ -21,6 +21,35 @@ import { createStatisticsAreaLookup } from "./statisticsAreaLookup.ts";
 import { collectParties } from "./statisticsParties.ts";
 import { registerStatistics, sourceKey } from "./statisticsRegistry.ts";
 import { validateMeasureSemantics } from "./validateMeasureSemantics.ts";
+
+/** Bound rows without holding more than one batch at a time. */
+function observationBatch(
+	database: DatabaseSync,
+	columns: string,
+	width: number,
+) {
+	const parameters: SQLInputValue[] = [];
+	const batchSize = 120;
+	const row = `(${Array(width).fill("?").join(", ")})`;
+	const prepare = (count: number) =>
+		database.prepare(
+			`INSERT INTO observation (${columns}) VALUES ${Array(count).fill(row).join(", ")}`,
+		);
+	const statement = prepare(batchSize);
+	return {
+		parameters,
+		flushFull() {
+			if (parameters.length === batchSize * width) {
+				statement.run(...parameters);
+				parameters.length = 0;
+			}
+		},
+		finish() {
+			if (parameters.length)
+				prepare(parameters.length / width).run(...parameters);
+		},
+	};
+}
 
 const unitId = (label: string): number => {
 	const unit = MEASURE_UNITS.find((item) => item.label === label);
@@ -65,7 +94,7 @@ export function statisticsTables(
 		}
 	> = new Map(),
 ): Record<string, SqliteTable> {
-	const { releasePosition, area, areaIndex, namedArea } =
+	const { releasePosition, area, areaAt, areaIndex, namedArea } =
 		createStatisticsAreaLookup();
 	const periodId = (
 		database: DatabaseSync,
@@ -82,6 +111,8 @@ export function statisticsTables(
 		return Number(row.id);
 	};
 
+	// Resolve observations against exactly the release written with their series.
+	const seriesReleases = new Map<number, number>();
 	let prepared: ReturnType<typeof registerStatistics> | undefined;
 	/** Datasets and their registries, built once the area tables exist. */
 	const prepare = (database: DatabaseSync) => {
@@ -428,11 +459,16 @@ LEFT JOIN series df ON df.id = s.derived_from_id`,
 			) {
 				for (const row of seriesRows) {
 					const seriesOf = seriesIds[row.datasetIndex]!;
+					const release = releasePosition(
+						database,
+						row.series.release,
+					);
+					seriesReleases.set(row.id, release);
 					yield [
 						row.id,
 						row.dataset,
 						measures.id(row.series.measure, row.key),
-						releasePosition(database, row.series.release),
+						release,
 						row.series.method ?? "published",
 						row.series.derivedFrom === undefined
 							? null
@@ -622,35 +658,31 @@ LEFT JOIN series df ON df.id = s.derived_from_id`,
 				{ datasets, seriesIds, periods, category },
 				database,
 			) {
-				// Group bound parameters without retaining a dataset's rows.
-				const batchSize = 120;
-				const columns = 8;
-				const parameters: SQLInputValue[] = [];
-				const values = `(${Array(columns).fill("?").join(", ")})`;
-				const insert = (count: number) =>
-					database.prepare(
-						`INSERT INTO observation VALUES ${Array(count).fill(values).join(", ")}`,
-					);
-				const insertBatch = insert(batchSize);
+				// Most observations leave status, bounds and category at their defaults.
+				// Bind those columns only for rows that need them.
+				const ordinary = observationBatch(
+					database,
+					"series_id, area_version_id, period_id, value",
+					4,
+				);
+				const detailed = observationBatch(
+					database,
+					"series_id, area_version_id, period_id, value, status_id, lower, upper, category_id",
+					8,
+				);
 				for (const [index, dataset] of datasets.entries()) {
-					const ids = seriesIds[index];
+					const ids = seriesIds[index]!;
+					const releases = ids.map((id) => seriesReleases.get(id)!);
 					let previousCode: string | undefined;
-					let previousRelease: AreaRelease | undefined;
+					let previousRelease: number | undefined;
 					let areaVersionId = 0;
 					let previousPeriod: string | undefined;
 					let periodId = 0;
 					for (const observation of dataset.observations()) {
-						const series = dataset.series[observation.series];
-						if (!series)
+						const release = releases[observation.series];
+						if (release === undefined)
 							throw new Error(
 								`Unknown series ${observation.series} in dataset ${dataset.slug}`,
-							);
-						const status = statusIds.get(
-							observation.status ?? "observed",
-						);
-						if (status === undefined)
-							throw new Error(
-								`Unknown status ${observation.status} in dataset ${dataset.slug}`,
 							);
 						if (
 							observation.value !== null &&
@@ -661,16 +693,23 @@ LEFT JOIN series df ON df.id = s.derived_from_id`,
 							);
 						if (
 							observation.code !== previousCode ||
-							series.release !== previousRelease
+							release !== previousRelease
 						) {
-							areaVersionId = area(
+							const found = areaAt(
 								database,
-								dataset.slug,
-								series.release,
+								release,
 								observation.code,
-							).id;
+							);
+							if (!found) {
+								const at =
+									dataset.series[observation.series]!.release;
+								throw new Error(
+									`Unknown area ${observation.code} in ${at.geography}/${at.id} for dataset ${dataset.slug}`,
+								);
+							}
+							areaVersionId = found.id;
 							previousCode = observation.code;
-							previousRelease = series.release;
+							previousRelease = release;
 						}
 						if (observation.period !== previousPeriod) {
 							periodId = periods.id(
@@ -679,33 +718,45 @@ LEFT JOIN series df ON df.id = s.derived_from_id`,
 							);
 							previousPeriod = observation.period;
 						}
-						parameters.push(
-							ids[observation.series],
-							areaVersionId,
-							periodId,
-							observation.value,
-							status,
-							observation.lower ?? null,
-							observation.upper ?? null,
-							category(dataset, observation.category),
-						);
-						if (parameters.length === batchSize * columns) {
-							insertBatch.run(...parameters);
-							parameters.length = 0;
+						const id = ids[observation.series]!;
+						const { value, status, lower, upper } = observation;
+						if (
+							(status === undefined || status === "observed") &&
+							lower == null &&
+							upper == null &&
+							observation.category === undefined
+						) {
+							ordinary.parameters.push(
+								id,
+								areaVersionId,
+								periodId,
+								value,
+							);
+							ordinary.flushFull();
+						} else {
+							const statusId = statusIds.get(
+								status ?? "observed",
+							);
+							if (statusId === undefined)
+								throw new Error(
+									`Unknown status ${status} in dataset ${dataset.slug}`,
+								);
+							detailed.parameters.push(
+								id,
+								areaVersionId,
+								periodId,
+								value,
+								statusId,
+								lower ?? null,
+								upper ?? null,
+								category(dataset, observation.category),
+							);
+							detailed.flushFull();
 						}
 					}
 				}
-				if (parameters.length > 0)
-					insert(parameters.length / columns).run(...parameters);
-				const mismatched = database
-					.prepare(
-						"SELECT 1 FROM series s CROSS JOIN observation o ON o.series_id = s.id CROSS JOIN area_version v ON v.id = o.area_version_id WHERE v.release_id <> s.release_id LIMIT 1",
-					)
-					.get();
-				if (mismatched)
-					throw new Error(
-						"Observations outside their series' release",
-					);
+				ordinary.finish();
+				detailed.finish();
 				return [];
 			}),
 			views: {

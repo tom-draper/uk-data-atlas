@@ -194,11 +194,16 @@ export function directStatistics(
 						throw new Error(
 							`${context} has no ${set.from} records`,
 						);
+					const placed: AreaRelease[] = [];
 					for (const record of records) {
 						const code = codeOf(record.code);
-						const release = candidates.find((candidate) =>
-							areas.has(candidate, code),
-						);
+						let release: AreaRelease | undefined;
+						for (const candidate of candidates) {
+							if (areas.has(candidate, code)) {
+								release = candidate;
+								break;
+							}
+						}
 						if (!release) {
 							if (
 								config.exclude?.some(({ codes }) =>
@@ -211,14 +216,11 @@ export function directStatistics(
 							);
 						}
 						/** The record's release and every copy that holds it. */
-						const placed = [
-							release,
-							...copies.filter(
-								(copy) =>
-									copy.id !== release.id &&
-									areas.has(copy, code),
-							),
-						];
+						placed.length = 1;
+						placed[0] = release;
+						for (const copy of copies)
+							if (copy.id !== release.id && areas.has(copy, code))
+								placed.push(copy);
 						if (
 							nameField !== undefined &&
 							record.name !== undefined
@@ -290,7 +292,10 @@ export function directStatistics(
 								byMembers = new Map();
 								seriesByMeasure.set(value.measure, byMembers);
 							}
-							const memberKey = JSON.stringify(value.members);
+							const memberKey =
+								value.members === undefined
+									? undefined
+									: JSON.stringify(value.members);
 							let series = byMembers.get(memberKey);
 							if (!series) {
 								const entries = Object.entries(
