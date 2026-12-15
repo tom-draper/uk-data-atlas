@@ -346,6 +346,7 @@ WHERE q.release_id IN (${releases.join(", ") || "NULL"})
   AND m.slug NOT IN (${Object.keys(NOT_COMPARED_OVER_TIME).map(literal).join(", ") || "''"})`);
 	// Probe for a better-ranked observation by its key before sorting periods.
 	// A better-ranked NULL still wins, so the probe must include it.
+	// Read observations by series for the subset of quantities compared here.
 	// Read the next and last observation in each ordered series of winners.
 	// Only the first observation can emit a second pair.
 	database.exec(`
@@ -355,14 +356,14 @@ WITH compared_value AS (
     lead(o.period_id) OVER w AS next_period, lead(o.series_id) OVER w AS next_series,
     last_value(o.period_id) OVER w AS last_period, last_value(o.series_id) OVER w AS last_series
   FROM temp.compared_quantity cq
-  JOIN series_preference sp ON sp.quantity_id = cq.id
-  JOIN observation o ON o.series_id = sp.series_id
-  JOIN period p ON p.id = o.period_id
-  WHERE o.value IS NOT NULL AND NOT EXISTS (
+  CROSS JOIN series_preference sp ON sp.quantity_id = cq.id
+  CROSS JOIN observation o ON o.series_id = sp.series_id
+  CROSS JOIN period p ON p.id = o.period_id
+  WHERE o.value IS NOT NULL AND (sp.rank = 1 OR NOT EXISTS (
     SELECT 1 FROM series_preference better
     JOIN observation ob ON ob.series_id = better.series_id
       AND ob.area_version_id = o.area_version_id AND ob.period_id = o.period_id
-    WHERE better.quantity_id = sp.quantity_id AND better.rank < sp.rank)
+    WHERE better.quantity_id = sp.quantity_id AND better.rank < sp.rank))
   WINDOW w AS (PARTITION BY sp.quantity_id, o.area_version_id
     ORDER BY p.start_date, p.end_date, o.period_id
     ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
@@ -385,8 +386,13 @@ DROP TABLE temp.compared_quantity`);
  */
 const writeSpans = (database: DatabaseSync) => {
 	database.exec(`
-CREATE TEMP TABLE span_pair AS
-SELECT DISTINCT from_published_version_id AS f, to_published_version_id AS t
+CREATE TEMP TABLE span_pair (
+  f INTEGER NOT NULL,
+  t INTEGER NOT NULL,
+  PRIMARY KEY (f, t)
+) WITHOUT ROWID;
+INSERT OR IGNORE INTO temp.span_pair
+SELECT from_published_version_id AS f, to_published_version_id AS t
 FROM (SELECT ${publishedVersion("f")} AS from_published_version_id,
     ${publishedVersion("t")} AS to_published_version_id
   FROM area_period_change c
@@ -411,8 +417,11 @@ WITH RECURSIVE walk (start, cur, hops, rl, rg, ll, lg) AS (
 SELECT p.f, p.t, w.hops, w.rl, w.rg, w.ll, w.lg,
   CASE WHEN max(w.rl, w.rg, coalesce(w.ll, 0), coalesce(w.lg, 0)) >= ${MATERIAL_SHARE} THEN 1
     WHEN w.rl IS NOT NULL AND w.rg IS NOT NULL THEN 0 END
-FROM temp.span_pair p
-JOIN walk w ON (w.start = p.f AND w.cur = p.t) OR (w.start = p.t AND w.cur = p.f)
+FROM walk w
+CROSS JOIN (SELECT 0 AS reversed UNION ALL SELECT 1) AS direction
+CROSS JOIN temp.span_pair p
+  ON p.f = CASE direction.reversed WHEN 0 THEN w.start ELSE w.cur END
+  AND p.t = CASE direction.reversed WHEN 0 THEN w.cur ELSE w.start END
 WHERE w.hops > 0`);
 	database.exec("DROP TABLE temp.span_pair");
 };
