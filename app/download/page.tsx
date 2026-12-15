@@ -30,6 +30,10 @@ import ModuleSelector from "@/components/download/ModuleSelector";
 import { DELIVERY } from "@/lib/download/checkout";
 import { loadDownloadCatalogue } from "@/lib/download/modules.server";
 import {
+	type ReleaseScale,
+	readReleaseScale,
+} from "@/lib/download/scale.server";
+import {
 	PRICING,
 	PRICING_COPY,
 	formatPrice,
@@ -411,8 +415,46 @@ function ReleaseListing({
 	);
 }
 
+const grouped = (n: number) => n.toLocaleString("en-GB");
+
+const millions = (n: number) =>
+	`${(n / 1_000_000).toLocaleString("en-GB", { maximumFractionDigits: 1 })} million`;
+
+/** The release counted from its own files: values, series and boundaries. */
+function ScaleStrip({ scale }: { scale: ReleaseScale }) {
+	const figures: { value: string; label: string }[] = [
+		{ value: millions(scale.values), label: "values" },
+		{ value: grouped(scale.published), label: "series as published" },
+		{
+			value: grouped(scale.converted),
+			label: "series converted onto other boundaries",
+		},
+		{ value: grouped(scale.modelled), label: "modelled series" },
+		{
+			value: grouped(scale.boundaryReleases),
+			label: `boundary releases, ${scale.firstYear} to ${scale.lastYear}`,
+		},
+		{ value: grouped(scale.crosswalks), label: "crosswalks between them" },
+	];
+	return (
+		<dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-slate-900/[0.08] py-6 sm:grid-cols-3 lg:grid-cols-6">
+			{figures.map(({ value, label }) => (
+				<div key={label} className="flex flex-col-reverse">
+					<dt className="mt-1.5 text-[13px] leading-[1.45] text-slate-500">
+						{label}
+					</dt>
+					<dd className="text-[22px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
+						{value}
+					</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
 export default async function DownloadPage() {
 	const { modules, release, measured } = await loadDownloadCatalogue();
+	const scale = readReleaseScale();
 	const datasets = modules
 		.filter((module) => module.kind === "theme")
 		.reduce((sum, module) => sum + module.datasetCount, 0);
@@ -501,6 +543,7 @@ export default async function DownloadPage() {
 									release={release.name}
 								/>
 							</div>
+							{scale && <ScaleStrip scale={scale} />}
 
 							<Section id="uses" title="What you can do with it">
 								<ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
