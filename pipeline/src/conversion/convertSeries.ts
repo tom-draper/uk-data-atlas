@@ -1,11 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 import { populationClassOf } from "./backtestCases.ts";
 import {
+	convertObservations,
 	convertProxyWeightedMeans,
-	convertThroughSteps,
 	convertWeightedMeans,
 	isRegrouped,
-	startValues,
 	type CarriedValue,
 	type ConvertedValues,
 	type GapReason,
@@ -288,11 +287,12 @@ type ObservedValue = readonly [area: number, value: number];
 
 /** Reuse published observations when several targets read the same series. */
 export const createConversionObservationReader = (database: DatabaseSync) => {
+	// A flagged or empty observation is a missing input.
 	const readValues = database.prepare(
 		"SELECT area_version_id AS area, value FROM observation WHERE series_id = ? AND period_id = ? AND value IS NOT NULL AND status_id = ?",
 	);
 	readValues.setReturnArrays(true);
-	const valuesByPeriod = new Map<string, readonly ObservedValue[]>();
+	const valuesByPeriod = new Map<string, ReadonlyMap<number, number>>();
 	const periodsBySeries = new Map<number, readonly PeriodRow[]>();
 	// Bound both the retained values and the number of empty or small results.
 	const maxValues = 500_000;
@@ -312,18 +312,19 @@ export const createConversionObservationReader = (database: DatabaseSync) => {
 				period,
 				STATUS_OBSERVED,
 			) as unknown as readonly ObservedValue[];
-			if (rows.length > maxValues) return rows;
+			const values = new Map(rows);
+			if (values.size > maxValues) return values;
 			while (
-				storedValues + rows.length > maxValues ||
+				storedValues + values.size > maxValues ||
 				valuesByPeriod.size >= maxPeriods
 			) {
 				const [oldest, values] = valuesByPeriod.entries().next().value!;
 				valuesByPeriod.delete(oldest);
-				storedValues -= values.length;
+				storedValues -= values.size;
 			}
-			valuesByPeriod.set(key, rows);
-			storedValues += rows.length;
-			return rows;
+			valuesByPeriod.set(key, values);
+			storedValues += values.size;
+			return values;
 		},
 		periods(series: number) {
 			let periods = periodsBySeries.get(series);
@@ -337,7 +338,10 @@ export const createConversionObservationReader = (database: DatabaseSync) => {
 };
 
 const summedValues = (
-	readObserved: (series: number, period: number) => readonly ObservedValue[],
+	readObserved: (
+		series: number,
+		period: number,
+	) => ReadonlyMap<number, number>,
 	parts: readonly SeriesRow[],
 	period: number,
 ) => {
@@ -350,16 +354,11 @@ const summedValues = (
 				held.count += 1;
 			} else sums.set(area, { value, count: 1 });
 		}
-	return startValues(
-		[...sums]
-			.filter(([, sum]) => sum.count === parts.length)
-			.map(([area, sum]) => [area, sum.value] as const),
-	);
+	const values = new Map<number, number>();
+	for (const [area, sum] of sums)
+		if (sum.count === parts.length) values.set(area, sum.value);
+	return values;
 };
-
-/** Only observed values are converted. A flagged or empty one is a missing input. */
-const plain = (values: ReadonlyMap<number, CarriedValue>) =>
-	new Map([...values].map(([area, carried]) => [area, carried.value]));
 
 const idsOfSeries = (database: DatabaseSync, series: number) =>
 	database
@@ -422,8 +421,7 @@ function* convertSources(
 	const { database, resolver } = context;
 	const observationReader =
 		context.observations ?? createConversionObservationReader(database);
-	const observedValues = (series: number, period: number) =>
-		startValues(observationReader.values(series, period));
+	const observedValues = observationReader.values;
 	const basis = entry.basis ?? "population";
 	const from = resolver.releaseId(entry.source.release);
 	const to = resolver.releaseId(entry.target);
@@ -513,7 +511,7 @@ function* convertSources(
 	 */
 	const convertSums = (
 		periods: readonly PeriodRow[],
-		valuesOf: (period: number) => Map<number, CarriedValue>,
+		valuesOf: (period: number) => ReadonlyMap<number, number>,
 		members: string,
 		observations: ConvertedObservation[],
 		gaps: SeriesGap[],
@@ -524,7 +522,7 @@ function* convertSources(
 				? populationClassOf(members)
 				: undefined;
 		for (const period of periods) {
-			const converted = convertThroughSteps(steps, valuesOf(period.id));
+			const converted = convertObservations(steps, valuesOf(period.id));
 			const seen = collectGaps(converted, period.id, gaps);
 			for (const [area, carried] of converted.values) {
 				if (isRegrouped(carried)) {
@@ -621,10 +619,7 @@ function* convertSources(
 		if (!areas) {
 			const held = new Set<number>();
 			for (const series of contestants)
-				for (const [area] of observationReader.values(
-					series.id,
-					period,
-				))
+				for (const area of observedValues(series.id, period).keys())
 					held.add(area);
 			contested.set(period, (areas = held));
 		}
@@ -633,12 +628,10 @@ function* convertSources(
 	const sumValuesOf = (source: SeriesRow, period: number) => {
 		const values = observedValues(source.id, period);
 		if (!padded) return values;
-		const absent = [...contestAreas(period)]
-			.filter((area) => !values.has(area))
-			.map((area) => [area, 0] as const);
-		for (const [area, carried] of startValues(absent))
-			values.set(area, carried);
-		return values;
+		const paddedValues = new Map(values);
+		for (const area of contestAreas(period))
+			if (!values.has(area)) paddedValues.set(area, 0);
+		return paddedValues;
 	};
 	// A target is converted for every member of a contest or for none. One
 	// member can pass a split ward that it polled nothing in while the others
@@ -658,7 +651,7 @@ function* convertSources(
 			for (const area of contestAreas(period.id))
 				if (!totals.has(area)) totals.set(area, 0);
 			const gaps: SeriesGap[] = [];
-			convertSums([period], () => startValues(totals), members, [], gaps);
+			convertSums([period], () => totals, members, [], gaps);
 			contestGaps.set(
 				period.id,
 				(held = new Map(
@@ -724,18 +717,17 @@ function* convertSources(
 		if (rule.rule === "carry") {
 			for (const period of periods) {
 				const values = observedValues(source.id, period.id);
-				const converted = convertThroughSteps(steps, values);
+				const converted = convertObservations(steps, values);
 				// The share of a source area that reaches the target: 1 only
 				// where every edge on the way takes the whole of it.
-				const reached = convertThroughSteps(
-					steps,
-					startValues([...values.keys()].map((area) => [area, 1])),
-				);
+				const ones = new Map<number, number>();
+				for (const area of values.keys()) ones.set(area, 1);
+				const reached = convertObservations(steps, ones);
 				const seen = collectGaps(converted, period.id, gaps);
 				const estimates = rule.proxyWeight
 					? convertProxyWeightedMeans(
 							steps,
-							plain(values),
+							values,
 							resolver.populations(from),
 						)
 					: undefined;
@@ -802,8 +794,8 @@ function* convertSources(
 			for (const period of periods) {
 				const rebuilt = convertWeightedMeans(
 					steps,
-					plain(observedValues(source.id, period.id)),
-					plain(observedValues(weight.id, period.id)),
+					observedValues(source.id, period.id),
+					observedValues(weight.id, period.id),
 				);
 				for (const [area, value] of rebuilt.values)
 					observations.push({
@@ -863,17 +855,15 @@ function* convertSources(
 			)) {
 				const n = top.get(area);
 				const d = bottom.get(area);
-				if (!n || !d || d.value <= 0) continue;
+				if (n === undefined || d === undefined || d <= 0) continue;
 				check.compared += 1;
 				check.maxDifference = Math.max(
 					check.maxDifference,
-					Math.abs(
-						(rule.scale * n.value) / d.value - published.value,
-					),
+					Math.abs((rule.scale * n) / d - published),
 				);
 			}
-			const tops = convertThroughSteps(steps, top);
-			const bottoms = convertThroughSteps(steps, bottom);
+			const tops = convertObservations(steps, top);
+			const bottoms = convertObservations(steps, bottom);
 			const seen = collectGaps(tops, period.id, gaps);
 			collectGaps(bottoms, period.id, gaps, seen);
 			const gap = (area: number, reason: SeriesGapReason) => {
