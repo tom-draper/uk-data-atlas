@@ -217,12 +217,13 @@ const writeDefaultAreas = (database: DatabaseSync) => {
 	database.exec(`
 UPDATE series_coverage SET default_areas = areas
 WHERE series_id IN (SELECT series_id FROM series_preference WHERE rank = 1)`);
+	// Start from lower-ranked series and use the observation primary key.
 	database.exec(`
 UPDATE series_coverage SET default_areas = t.n
 FROM (
   SELECT o.series_id, o.period_id, count(*) AS n
   FROM series_preference sp
-  JOIN observation o ON o.series_id = sp.series_id
+  CROSS JOIN observation o ON o.series_id = sp.series_id
   WHERE sp.rank > 1 AND NOT EXISTS (
     SELECT 1 FROM series_preference better
     JOIN observation ob ON ob.series_id = better.series_id
