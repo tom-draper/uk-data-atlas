@@ -273,7 +273,7 @@ test("a series is chosen the same whichever order the sources arrive in", () => 
 });
 
 test("a series claimed in order keeps only the cells finer ones left", () => {
-	const claimed = new Set<string>();
+	const claimed = new Map<number, Set<number>>();
 	const finer = candidate({
 		key: "lsoa",
 		observations: [value(1, 2021), value(1, 2022)],
@@ -299,5 +299,11 @@ test("a series claimed in order keeps only the cells finer ones left", () => {
 	assert.equal(left!.quality.coverage, 0.5);
 	// Every cell of the last one is claimed, so nothing is left of it.
 	assert.equal(keepUnclaimed(covered, claimed), null);
-	assert.equal(claimed.size, 3);
+	assert.deepEqual(
+		claimed,
+		new Map([
+			[2021, new Set([1])],
+			[2022, new Set([1, 2])],
+		]),
+	);
 });
