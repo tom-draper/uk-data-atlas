@@ -7,7 +7,7 @@ import {
 	CONTEST_COLUMNS,
 	CANDIDACY_COLUMNS,
 } from "@uk-data-atlas/measures";
-import { type StatisticsInput } from "@uk-data-atlas/measures";
+import type { AreaRelease, StatisticsInput } from "@uk-data-atlas/measures";
 import {
 	DATASET_HOME_MODULE_IDS,
 	MEASURE_UNITS,
@@ -618,12 +618,27 @@ LEFT JOIN series df ON df.id = s.derived_from_id`,
 			constraints: [
 				"CHECK (value IS NOT NULL OR category_id IS NOT NULL OR status_id <> 1)",
 			],
-			rows: rows(function* (
+			rows: rows(function (
 				{ datasets, seriesIds, periods, category },
 				database,
 			) {
+				// Group bound parameters without retaining a dataset's rows.
+				const batchSize = 120;
+				const columns = 8;
+				const parameters: SQLInputValue[] = [];
+				const values = `(${Array(columns).fill("?").join(", ")})`;
+				const insert = (count: number) =>
+					database.prepare(
+						`INSERT INTO observation VALUES ${Array(count).fill(values).join(", ")}`,
+					);
+				const insertBatch = insert(batchSize);
 				for (const [index, dataset] of datasets.entries()) {
 					const ids = seriesIds[index];
+					let previousCode: string | undefined;
+					let previousRelease: AreaRelease | undefined;
+					let areaVersionId = 0;
+					let previousPeriod: string | undefined;
+					let periodId = 0;
 					for (const observation of dataset.observations()) {
 						const series = dataset.series[observation.series];
 						if (!series)
@@ -644,32 +659,54 @@ LEFT JOIN series df ON df.id = s.derived_from_id`,
 							throw new Error(
 								`Non-finite value for ${observation.code} in dataset ${dataset.slug}`,
 							);
-						yield [
-							ids[observation.series],
-							area(
+						if (
+							observation.code !== previousCode ||
+							series.release !== previousRelease
+						) {
+							areaVersionId = area(
 								database,
 								dataset.slug,
 								series.release,
 								observation.code,
-							).id,
-							periods.id(observation.period, dataset.slug),
+							).id;
+							previousCode = observation.code;
+							previousRelease = series.release;
+						}
+						if (observation.period !== previousPeriod) {
+							periodId = periods.id(
+								observation.period,
+								dataset.slug,
+							);
+							previousPeriod = observation.period;
+						}
+						parameters.push(
+							ids[observation.series],
+							areaVersionId,
+							periodId,
 							observation.value,
 							status,
 							observation.lower ?? null,
 							observation.upper ?? null,
 							category(dataset, observation.category),
-						];
+						);
+						if (parameters.length === batchSize * columns) {
+							insertBatch.run(...parameters);
+							parameters.length = 0;
+						}
 					}
 				}
+				if (parameters.length > 0)
+					insert(parameters.length / columns).run(...parameters);
 				const mismatched = database
 					.prepare(
-						"SELECT count(*) AS n FROM observation o JOIN series s ON s.id = o.series_id JOIN area_version v ON v.id = o.area_version_id WHERE v.release_id <> s.release_id",
+						"SELECT 1 FROM series s CROSS JOIN observation o ON o.series_id = s.id CROSS JOIN area_version v ON v.id = o.area_version_id WHERE v.release_id <> s.release_id LIMIT 1",
 					)
 					.get();
-				if (Number(mismatched?.n) !== 0)
+				if (mismatched)
 					throw new Error(
 						"Observations outside their series' release",
 					);
+				return [];
 			}),
 			views: {
 				v_observation: `

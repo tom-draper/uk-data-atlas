@@ -71,16 +71,18 @@ export const locationProjectionTables = ({
 		...shard,
 		dictionary: jsonDictionary(shard.projections),
 	}));
-	const rows = (table: string) =>
-		shards
-			.filter((shard) => shard.table === table)
-			.flatMap(({ crosswalkId, projections, key, dictionary }) =>
-				projections.map((projection) => [
+	function* rows(table: string) {
+		for (const shard of shards) {
+			if (shard.table !== table) continue;
+			const { crosswalkId, projections, key, dictionary } = shard;
+			for (const projection of projections)
+				yield [
 					crosswalkId,
 					(key as (projection: unknown) => string)(projection),
 					packJson(projection, dictionary),
-				]),
-			);
+				];
+		}
+	}
 	return {
 		location_projection_dictionary: {
 			strict: true,
@@ -104,7 +106,7 @@ export const locationProjectionTables = ({
 				"value BLOB NOT NULL",
 			],
 			key: ["crosswalk_id", "key"],
-			rows: rows("members"),
+			rows: () => rows("members"),
 		},
 		location_projection_parent: {
 			strict: true,
@@ -114,7 +116,7 @@ export const locationProjectionTables = ({
 				"value BLOB NOT NULL",
 			],
 			key: ["crosswalk_id", "key"],
-			rows: rows("parents"),
+			rows: () => rows("parents"),
 		},
 	} satisfies Record<string, SqliteTable>;
 };
