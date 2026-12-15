@@ -261,6 +261,102 @@ const LAYOUT = (release: string) => `uk-data-atlas-${release}/
   <module>/parquet/<table>.parquet
   duckdb-views.sql            one DuckDB view per table`;
 
+/**
+ * A real query and its result from the module build, against core and the
+ * politics module in one file. Manchester Central was redrawn in 2024, so
+ * every result before 2024 is a notional estimate on the new boundary.
+ */
+const SEAT_EXAMPLE = {
+	sql: `SELECT v.period, v.method,
+  round(100.0 * v.value / t.value, 1) AS labour_share
+FROM v_observation v
+JOIN v_observation t
+  ON t.dataset = v.dataset AND t.area_code = v.area_code
+ AND t.release = v.release AND t.period = v.period
+ AND t.measure = 'valid-votes'
+WHERE v.dataset = 'general-election'
+  AND v.measure = 'party-votes'
+  AND v.members = 'party=lab'
+  AND v.area_code = 'E14001352'
+ORDER BY v.period;`,
+	rows: [
+		{ period: "2010-05-06", method: "modelled", share: 52.5 },
+		{ period: "2015-05-07", method: "modelled", share: 59.6 },
+		{ period: "2017-06-08", method: "modelled", share: 73.2 },
+		{ period: "2019-12-12", method: "modelled", share: 65.7 },
+		{ period: "2024-07-04", method: "published", share: 50.8 },
+	],
+};
+
+/** The example query over its result, with the bar showing each share. */
+function SeatExample() {
+	return (
+		<figure
+			className="docs-code min-w-0 overflow-hidden rounded-lg"
+			style={inkPanel}
+		>
+			<figcaption className="border-b border-white/[0.07] px-4 py-3 text-[12.5px] text-slate-400">
+				SQLite, core and politics in one file
+			</figcaption>
+			<pre className="docs-scroll overflow-auto px-4 py-3.5 font-mono text-[12px] leading-[1.65] text-slate-200">
+				<code>{SEAT_EXAMPLE.sql}</code>
+			</pre>
+			<table className="w-full border-t border-white/[0.07] font-mono text-[12px] text-slate-300">
+				<thead>
+					<tr className="text-left text-slate-500">
+						<th
+							scope="col"
+							className="px-4 pt-3 pb-1.5 font-normal"
+						>
+							period
+						</th>
+						<th
+							scope="col"
+							className="px-2 pt-3 pb-1.5 font-normal"
+						>
+							method
+						</th>
+						<th
+							scope="col"
+							className="px-4 pt-3 pb-1.5 text-right font-normal"
+						>
+							labour_share
+						</th>
+					</tr>
+				</thead>
+				<tbody>
+					{SEAT_EXAMPLE.rows.map(({ period, method, share }) => (
+						<tr key={period}>
+							<td className="px-4 py-1 tabular-nums">{period}</td>
+							<td
+								className={`px-2 py-1 ${method === "published" ? "text-emerald-300" : "text-sky-300"}`}
+							>
+								{method}
+							</td>
+							<td className="px-4 py-1">
+								<span className="flex items-center justify-end gap-3">
+									<span
+										aria-hidden
+										className="hidden h-[5px] w-24 overflow-hidden rounded-full bg-white/[0.06] sm:block"
+									>
+										<span
+											className="block h-full rounded-full bg-sky-300/70"
+											style={{ width: `${share}%` }}
+										/>
+									</span>
+									<span className="tabular-nums">
+										{share.toFixed(1)}
+									</span>
+								</span>
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</figure>
+	);
+}
+
 const formatDate = (date: string) =>
 	new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
 		day: "numeric",
@@ -544,6 +640,49 @@ export default async function DownloadPage() {
 								/>
 							</div>
 							{scale && <ScaleStrip scale={scale} />}
+
+							<Section
+								id="example"
+								title="One seat, five elections, one boundary"
+							>
+								<div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-14">
+									<div className="max-w-[620px] text-[16px] leading-[1.7] text-slate-600">
+										<p>
+											Manchester Central was redrawn for
+											the 2024 general election, so the
+											published results before 2024 are
+											for a different area. Comparing them
+											with 2024 compares two places.
+										</p>
+										<p className="mt-4">
+											The atlas keeps those results on the
+											old boundary, as published, and adds
+											notional results on the 2024
+											boundary, built from ward-level
+											local election results. Each row
+											says which it is. The 2019 notionals
+											are within half a percentage point
+											of the House of Commons Library's
+											published figures, on average across
+											every seat in Great Britain.
+										</p>
+										<p className="mt-4 text-[14px] leading-[1.6] text-slate-500">
+											The same holds beyond elections:
+											series published on older wards,
+											councils and constituencies are
+											converted onto today's through the
+											crosswalks, and the published
+											originals stay alongside. The{" "}
+											<TextLink href="/docs/v1/guides/constituency#2019">
+												constituency guide
+											</TextLink>{" "}
+											covers when to use the notional
+											results.
+										</p>
+									</div>
+									<SeatExample />
+								</div>
+							</Section>
 
 							<Section id="uses" title="What you can do with it">
 								<ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
