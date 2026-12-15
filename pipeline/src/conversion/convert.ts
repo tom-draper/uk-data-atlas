@@ -83,20 +83,21 @@ export type ConvertedValues = {
 const NO_SPLITS: ReadonlySet<number> = new Set();
 const NO_OPEN: ReadonlyMap<number, OpenSplit> = new Map();
 
+const startValue = (value: number): CarriedValue => ({
+	value,
+	atRisk: 0,
+	pruned: 0,
+	estimated: 0,
+	splits: NO_SPLITS,
+	open: NO_OPEN,
+	inputs: 1,
+});
+
 export const startValues = (
 	values: Iterable<readonly [number, number]>,
 ): Map<number, CarriedValue> => {
 	const started = new Map<number, CarriedValue>();
-	for (const [area, value] of values)
-		started.set(area, {
-			value,
-			atRisk: 0,
-			pruned: 0,
-			estimated: 0,
-			splits: NO_SPLITS,
-			open: NO_OPEN,
-			inputs: 1,
-		});
+	for (const [area, value] of values) started.set(area, startValue(value));
 	return started;
 };
 
@@ -141,29 +142,45 @@ const addOpen = (
  */
 export const carryOverEdge = (
 	tally: Tally,
-	carried: CarriedValue,
+	carried: number | CarriedValue,
 	edge: StepEdge,
 	source: number,
 ) => {
-	const risk = carried.value * edge.risk;
-	tally.value += carried.value * edge.weight;
-	tally.atRisk += carried.atRisk * edge.weight + risk;
-	tally.pruned += carried.pruned * edge.weight + carried.value * edge.pruned;
+	const previous = typeof carried === "number" ? undefined : carried;
+	const value = typeof carried === "number" ? carried : carried.value;
+	if (
+		previous === undefined &&
+		edge.weight === 1 &&
+		edge.risk === 0 &&
+		edge.pruned === 0 &&
+		Number.isFinite(value)
+	) {
+		tally.value += value;
+		tally.inputs += 1;
+		return;
+	}
+	const weighted = value * edge.weight;
+	const risk = value * edge.risk;
+	tally.value += weighted;
+	tally.atRisk += (previous?.atRisk ?? 0) * edge.weight + risk;
+	tally.pruned += (previous?.pruned ?? 0) * edge.weight + value * edge.pruned;
 	const inexact = edge.risk > 0 || edge.pruned > 0;
-	const estimated = inexact ? carried.value * edge.weight : 0;
-	tally.estimated += carried.estimated * edge.weight + estimated;
-	tally.inputs += carried.inputs;
+	const estimated = inexact ? weighted : 0;
+	tally.estimated += (previous?.estimated ?? 0) * edge.weight + estimated;
+	tally.inputs += previous?.inputs ?? 1;
 	if (inexact) (tally.splits ??= new Set()).add(edge.crosswalk);
-	for (const id of carried.splits) (tally.splits ??= new Set()).add(id);
-	for (const [key, open] of carried.open)
-		addOpen(
-			tally,
-			key,
-			open.crosswalk,
-			open.share * edge.weight,
-			open.atRisk * edge.weight,
-			open.estimated * edge.weight,
-		);
+	if (previous?.splits.size)
+		for (const id of previous.splits) (tally.splits ??= new Set()).add(id);
+	if (previous?.open.size)
+		for (const [key, open] of previous.open)
+			addOpen(
+				tally,
+				key,
+				open.crosswalk,
+				open.share * edge.weight,
+				open.atRisk * edge.weight,
+				open.estimated * edge.weight,
+			);
 	if (edge.risk > 0)
 		addOpen(
 			tally,
@@ -182,7 +199,15 @@ export const carryOverEdge = (
  */
 export const settle = (tally: Tally): CarriedValue => {
 	if (!tally.open)
-		return { ...tally, splits: tally.splits ?? NO_SPLITS, open: NO_OPEN };
+		return {
+			value: tally.value,
+			atRisk: tally.atRisk,
+			pruned: tally.pruned,
+			estimated: tally.estimated,
+			splits: tally.splits ?? NO_SPLITS,
+			open: NO_OPEN,
+			inputs: tally.inputs,
+		};
 	const closed = new Set<number>();
 	let atRisk = 0;
 	for (const [key, open] of tally.open)
@@ -269,7 +294,7 @@ export const landGroup = (tally: Tally, group: Group) =>
 const throughStep = (
 	step: Step,
 	previous: Step | undefined,
-	held: Map<number, CarriedValue>,
+	held: ReadonlyMap<number, number | CarriedValue>,
 	gaps: Map<number, GapReason>,
 	groups: readonly Group[],
 	owed: Map<number, ReadonlySet<Group>>,
@@ -292,10 +317,11 @@ const throughStep = (
 			nextGaps.set(target, nextGaps.get(target) ?? reason);
 	for (const [area, blocked] of step.blocked) {
 		const carried = held.get(area);
-		if (!carried) continue;
+		if (carried === undefined) continue;
 		if (blocked.reason === "ambiguous-membership") {
 			const group: Group = {
-				carried,
+				carried:
+					typeof carried === "number" ? startValue(carried) : carried,
 				members: blocked.targets,
 				owes: owed.get(area) ?? new Set(),
 			};
@@ -344,37 +370,47 @@ const throughStep = (
 			continue;
 		}
 		const tally = newTally();
-		const owes = nextOwed.get(target) ?? new Set<Group>();
+		let owes = nextOwed.get(target);
 		let missing = false;
 		for (const source of step.feeders.get(target) ?? []) {
 			const carried = held.get(source);
-			if (!carried) {
+			if (carried === undefined) {
 				// The step before gave this area nothing, so it adds nothing.
 				if (previous && !previous.feeders.has(source)) continue;
 				missing = true;
 				break;
 			}
 			// An ambiguous member's value reaches its targets as a group.
-			if (step.blocked.get(source)?.reason === "ambiguous-membership")
+			if (
+				step.blocked.size > 0 &&
+				step.blocked.get(source)?.reason === "ambiguous-membership"
+			)
 				continue;
-			for (const edge of step.edges.get(source) ?? [])
-				if (edge.to === target)
-					carryOverEdge(tally, carried, edge, source);
-			for (const group of owed.get(source) ?? []) owes.add(group);
+			const edges = step.edges.get(source);
+			if (edges)
+				for (const edge of edges)
+					if (edge.to === target)
+						carryOverEdge(tally, carried, edge, source);
+			if (owed.size > 0) {
+				const earlier = owed.get(source);
+				if (earlier)
+					for (const group of earlier)
+						(owes ??= new Set()).add(group);
+			}
 		}
 		const groupsHere = landed.get(target) ?? [];
 		for (const group of groupsHere) {
 			landGroup(tally, group);
-			for (const earlier of group.owes) owes.add(earlier);
+			for (const earlier of group.owes) (owes ??= new Set()).add(earlier);
 		}
-		for (const group of groupsHere) owes.delete(group);
+		if (owes) for (const group of groupsHere) owes.delete(group);
 		if (missing) {
 			nextGaps.set(target, "missing-input");
 			nextOwed.delete(target);
 			continue;
 		}
 		next.set(target, settle(tally));
-		if (owes.size > 0) nextOwed.set(target, owes);
+		if (owes?.size) nextOwed.set(target, owes);
 		else nextOwed.delete(target);
 	}
 	return { next, nextGaps, nextGroups, nextOwed, uncarried };
@@ -388,15 +424,35 @@ export const isRegrouped = (value: Pick<CarriedValue, "atRisk" | "pruned">) =>
 export const convertThroughSteps = (
 	steps: readonly Step[],
 	values: Map<number, CarriedValue>,
+): ConvertedValues => convertFromValues(steps, values, () => values);
+
+/** Numeric observations have no conversion metadata before the first step. */
+export const convertObservations = (
+	steps: readonly Step[],
+	values: ReadonlyMap<number, number>,
+): ConvertedValues =>
+	convertFromValues(steps, values, () => startValues(values));
+
+const convertFromValues = (
+	steps: readonly Step[],
+	values: ReadonlyMap<number, number | CarriedValue>,
+	unconverted: () => Map<number, CarriedValue>,
 ): ConvertedValues => {
-	let held = values;
+	let held: Map<number, CarriedValue> | undefined;
 	let gaps = new Map<number, GapReason>();
 	let groups: readonly Group[] = [];
 	let owed = new Map<number, ReadonlySet<Group>>();
 	const uncarried: number[][] = [];
 	let previous: Step | undefined;
 	for (const step of steps) {
-		const result = throughStep(step, previous, held, gaps, groups, owed);
+		const result = throughStep(
+			step,
+			previous,
+			held ?? values,
+			gaps,
+			groups,
+			owed,
+		);
 		previous = step;
 		held = result.next;
 		gaps = result.nextGaps;
@@ -404,6 +460,7 @@ export const convertThroughSteps = (
 		owed = result.nextOwed;
 		uncarried.push(result.uncarried);
 	}
+	held ??= unconverted();
 	// An area still short of a group's value has no value of its own.
 	for (const area of owed.keys()) {
 		held.delete(area);
@@ -443,17 +500,16 @@ export const convertWeightedMeans = (
 	means: ReadonlyMap<number, number>,
 	weights: ReadonlyMap<number, number>,
 ): ConvertedMeans => {
-	const paired = [...means].filter(([area]) => weights.has(area));
-	const tops = convertThroughSteps(
-		steps,
-		startValues(
-			paired.map(([area, mean]) => [area, mean * weights.get(area)!]),
-		),
-	);
-	const bottoms = convertThroughSteps(
-		steps,
-		startValues(paired.map(([area]) => [area, weights.get(area)!])),
-	);
+	const products = new Map<number, number>();
+	const pairedWeights = new Map<number, number>();
+	for (const [area, mean] of means) {
+		const weight = weights.get(area);
+		if (weight === undefined) continue;
+		products.set(area, mean * weight);
+		pairedWeights.set(area, weight);
+	}
+	const tops = convertObservations(steps, products);
+	const bottoms = convertObservations(steps, pairedWeights);
 	const values = new Map<number, number>();
 	const gaps = new Map<number, MeanGapReason>(tops.gaps);
 	const dropped = new Set<number>();
@@ -476,7 +532,7 @@ export const convertWeightedMeans = (
 	}
 	// Whatever an area holding one half alone reaches is left without a value.
 	for (const half of [means, weights]) {
-		const reached = convertThroughSteps(steps, startValues(half));
+		const reached = convertObservations(steps, half);
 		drop(reached.uncarried);
 		for (const [area, reason] of reached.gaps)
 			if (!values.has(area) && !gaps.has(area)) gaps.set(area, reason);
@@ -506,7 +562,7 @@ export const convertProxyWeightedMeans = (
 		[...weights].filter(([area, weight]) => means.has(area) && weight > 0),
 	);
 	const rebuilt = convertWeightedMeans(steps, means, held);
-	const bottoms = convertThroughSteps(steps, startValues(held));
+	const bottoms = convertObservations(steps, held);
 	// The one target each source area lands on, where it lands on one.
 	const parts = new Map<
 		number,
