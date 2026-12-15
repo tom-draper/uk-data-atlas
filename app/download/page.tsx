@@ -68,7 +68,7 @@ const CONTACT = {
 /** The preparation done before a release ships, so buyers skip it. */
 const PREPARED = [
 	"Cleaned and repaired, not raw files",
-	"Crosswalks for every boundary change",
+	"Rates and estimates calculated for you",
 	"Original boundaries kept, today's added",
 	"Totals checked against publishers",
 ];
