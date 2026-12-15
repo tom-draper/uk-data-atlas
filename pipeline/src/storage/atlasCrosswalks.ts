@@ -49,6 +49,11 @@ type KnownVersion = {
 	population: number | null;
 };
 
+const validLabels = (labels: unknown[]) => {
+	for (const label of labels) if (typeof label !== "string") return false;
+	return true;
+};
+
 /**
  * Find or add an endpoint's area version, recording source area facts. Every
  * crosswalk record names two endpoints, and the same areas recur in each
@@ -83,14 +88,18 @@ const areaEndpoints = (database: DatabaseSync, ids: IdRegistries) => {
 		}
 		return versions;
 	};
-	return (value: Endpoint, release: number, isSource: boolean) => {
+	const endpoint = (
+		value: Endpoint,
+		release: number,
+		versions: Map<string, KnownVersion>,
+		isSource: boolean,
+	) => {
 		if (
 			typeof value.code !== "string" ||
 			!Array.isArray(value.labels) ||
-			value.labels.some((label) => typeof label !== "string")
+			!validLabels(value.labels)
 		)
 			throw new Error(`Invalid crosswalk area ${release}/${value.code}`);
-		const versions = versionsOf(release);
 		let area = versions.get(value.code);
 		if (!area) {
 			add(
@@ -139,6 +148,7 @@ const areaEndpoints = (database: DatabaseSync, ids: IdRegistries) => {
 		}
 		return area.id;
 	};
+	return { versionsOf, endpoint };
 };
 
 /**
@@ -201,7 +211,7 @@ export const crosswalkTables = (
 	 * indexes are built once the load is complete.
 	 */
 	function* sources(database: DatabaseSync) {
-		const endpoint = areaEndpoints(database, ids);
+		const { versionsOf, endpoint } = areaEndpoints(database, ids);
 		const insert = (table: string, count: number) =>
 			database.prepare(
 				`INSERT INTO ${table} VALUES (${Array.from({ length: count }, () => "?").join(", ")})`,
@@ -271,6 +281,9 @@ export const crosswalkTables = (
 					? null
 					: JSON.stringify(artifact.validation),
 			);
+			const sourceVersions = versionsOf(source);
+			const targetVersions = versionsOf(target);
+			const targetColumns = new Map<string, string>();
 			let previousSource: string | undefined;
 			for (const record of artifact.records) {
 				const value = record.source as Endpoint;
@@ -291,7 +304,7 @@ export const crosswalkTables = (
 						throw new Error(
 							`Unknown crosswalk endpoint field ${key}`,
 						);
-				const from = endpoint(value, source, true);
+				const from = endpoint(value, source, sourceVersions, true);
 				if (
 					(value.areaM2 !== undefined && basis !== "area") ||
 					(value.population !== undefined &&
@@ -315,51 +328,89 @@ export const crosswalkTables = (
 							`Crosswalk ${entry.id} targets of ${previousSource} are not in code order`,
 						);
 					previousTarget = value.code;
-					const columns: Record<string, SQLInputValue> = {};
-					for (const [key, field] of Object.entries(value)) {
-						if (key === "code" || key === "labels") continue;
-						const column = targetColumn(key, basis);
-						if (!column)
-							throw new Error(
-								`Unknown crosswalk endpoint field ${key}`,
-							);
+					const to = endpoint(value, target, targetVersions, false);
+					let relation: number | null = null;
+					let change: number | null = null;
+					let weight: SQLInputValue | undefined;
+					let overlap: SQLInputValue = null;
+					let sourceShare: SQLInputValue = null;
+					let targetShare: SQLInputValue = null;
+					let checks: Record<string, SQLInputValue> | undefined;
+					for (const key in value) {
+						if (
+							key === "code" ||
+							key === "labels" ||
+							!Object.hasOwn(value, key)
+						)
+							continue;
+						let column = targetColumns.get(key);
+						if (column === undefined) {
+							column = targetColumn(key, basis);
+							if (typeof column !== "string")
+								throw new Error(
+									`Unknown crosswalk endpoint field ${key}`,
+								);
+							targetColumns.set(key, column);
+						}
+						const field = value[key] as SQLInputValue;
 						if (field === null)
 							throw new Error(
 								`Crosswalk ${entry.id} has a null ${key}, which cannot be told from a missing one`,
 							);
-						columns[column] = field as SQLInputValue;
+						switch (column) {
+							case "relation":
+								relation = codeOf<string>(
+									EDGE_CODES.relation,
+									String(field),
+								);
+								break;
+							case "change":
+								change = codeOf<string>(
+									EDGE_CODES.change,
+									String(field),
+								);
+								break;
+							case "weight":
+								weight = field;
+								break;
+							case "overlap":
+								overlap = field;
+								break;
+							case "source_share":
+								sourceShare = field;
+								break;
+							case "target_share":
+								targetShare = field;
+								break;
+							default:
+								(checks ??= Object.create(null))[column] =
+									field;
+						}
 					}
-					const to = endpoint(value, target, false);
-					const key = [crosswalk, from, to];
-					addEdge.run(
-						...key,
-						...EDGE_COLUMNS.map((column) =>
-							columns[column] === undefined
-								? null
-								: codeOf<string>(
-										EDGE_CODES[column],
-										String(columns[column]),
-									),
-						),
-					);
+					addEdge.run(crosswalk, from, to, relation, change);
 					if (basis !== null) {
-						if (columns.weight === undefined)
+						if (weight === undefined)
 							throw new Error(
 								`Crosswalk ${entry.id} has a target without a weight`,
 							);
 						addWeight.run(
-							...key,
+							crosswalk,
+							from,
+							to,
 							basis,
-							...WEIGHT_COLUMNS.map(
-								(column) => columns[column] ?? null,
-							),
+							weight,
+							overlap,
+							sourceShare,
+							targetShare,
 						);
 					}
-					if (CHECK_COLUMNS.some((column) => column in columns))
+					if (checks)
 						addCheck.run(
-							...key,
+							crosswalk,
+							from,
+							to,
 							...CHECK_COLUMNS.map(
-								(column) => columns[column] ?? null,
+								(column) => checks[column] ?? null,
 							),
 						);
 				}
