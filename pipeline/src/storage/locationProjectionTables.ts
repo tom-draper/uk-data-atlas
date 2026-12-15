@@ -14,7 +14,7 @@ import {
  */
 export const packJson = (value: unknown, dictionary?: Uint8Array) =>
 	deflateRawSync(JSON.stringify(value), {
-		level: 9,
+		level: 3,
 		...(dictionary ? { dictionary } : {}),
 	});
 
