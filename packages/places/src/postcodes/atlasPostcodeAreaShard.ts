@@ -126,16 +126,17 @@ export function preparePostcodeAreaDistrictReader(
 ) {
 	const columns = postcodeAreaColumns(artifact);
 	const fallbacks = distanceFallbacks(database);
-	// Read only the area and distance of each release, in pairs, so SQLite
-	// doesn't have to build a wide named object for every postcode.
-	const fields = columns.flatMap(({ area, distance }) => [
-		`s."${area}"`,
-		`p."${distance}"`,
-	]);
+	// A district's postcodes share area sets. Read each set's columns once
+	// and keep the postcode rows narrow.
+	const distances = columns.map(({ distance }) => `, p."${distance}"`);
 	const readRows = database.prepare(
-		`SELECT ${fields.length ? fields.join(", ") : "p.postcode"} FROM ${table} p JOIN postcode_area_set s ON s.id = p.area_set_id WHERE ${postcodeDistrictWhere} ORDER BY p.postcode`,
+		`SELECT p.area_set_id${distances.join("")} FROM ${table} p JOIN postcode_area_set s ON s.id = p.area_set_id WHERE ${postcodeDistrictWhere} ORDER BY p.postcode`,
 	);
 	readRows.setReturnArrays(true);
+	const readAreaSet = database.prepare(
+		`SELECT ${columns.map(({ area }) => `"${area}"`).join(", ") || "id"} FROM postcode_area_set WHERE id = ?`,
+	);
+	readAreaSet.setReturnArrays(true);
 	const findCode = database.prepare(
 		"SELECT a.code FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.id = ?",
 	);
@@ -149,6 +150,15 @@ export function preparePostcodeAreaDistrictReader(
 			`${district}\x7f`,
 			district.length + 3,
 		) as unknown as SQLOutputValue[][];
+		const sets = new Map<SQLOutputValue, SQLOutputValue[]>();
+		const areaSets = rows.map(([id]) => {
+			let areas = sets.get(id!);
+			if (areas === undefined) {
+				areas = readAreaSet.get(id!) as unknown as SQLOutputValue[];
+				sets.set(id!, areas);
+			}
+			return areas;
+		});
 		const matchesByRelease: ReturnType<typeof readMatches.all>[] = [];
 		for (const match of readMatches.all(district))
 			(matchesByRelease[Number(match.release_position)] ??= []).push(
@@ -161,7 +171,7 @@ export function preparePostcodeAreaDistrictReader(
 			const column = columns[position]!;
 			const fallback = fallbacks.get(position) ?? null;
 			const base = fallback === null ? undefined : distancesOf(fallback);
-			const distanceIndex = position * 2 + 1;
+			const distanceIndex = position + 1;
 			distances = rows.map((row, at) => {
 				const value = row[distanceIndex];
 				if (value !== null) return Number(value);
@@ -174,11 +184,10 @@ export function preparePostcodeAreaDistrictReader(
 		};
 		const releases: PostcodeAreasShard["releases"] = {};
 		for (const [position, column] of columns.entries()) {
-			const areaIndex = position * 2;
 			const matches = matchesByRelease[position] ?? [];
 			const ids = new Set<number>();
-			for (const row of rows)
-				if (row[areaIndex] !== null) ids.add(Number(row[areaIndex]));
+			for (const areas of sets.values())
+				if (areas[position] !== null) ids.add(Number(areas[position]));
 			for (const match of matches) ids.add(Number(match.area_id));
 			const areaCodes = new Map<number, string>();
 			for (const id of ids) {
@@ -207,12 +216,12 @@ export function preparePostcodeAreaDistrictReader(
 			}
 			releases[column.key] = {
 				codes: sorted.map(([, code]) => code),
-				area: rows.map((row, at) =>
-					row[areaIndex] === null
+				area: areaSets.map((areas, at) =>
+					areas[position] === null
 						? several[at]
 							? SEVERAL
 							: NONE
-						: codePositions.get(Number(row[areaIndex]))!,
+						: codePositions.get(Number(areas[position]))!,
 				),
 				distanceCm: distancesOf(position),
 				...(matches.length ? { several } : {}),

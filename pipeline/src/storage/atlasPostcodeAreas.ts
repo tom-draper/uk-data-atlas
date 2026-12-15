@@ -141,6 +141,10 @@ export function writePostcodeAreas(
 	const addPostcode = database.prepare(
 		`INSERT INTO postcode VALUES (${marks(postcodeFields.length + 3 + columns.length)})`,
 	);
+	const setParameter = postcodeFields.length + 2;
+	const postcodeParameters = new Array<SQLOutputValue>(
+		setParameter + 1 + columns.length,
+	);
 	// Each distinct combination of areas is stored once, numbered in
 	// first-seen postcode order. A map is cheaper than a unique index
 	// over every area column, which SQLite would not enforce for nulls.
@@ -210,11 +214,12 @@ export function writePostcodeAreas(
 			});
 		});
 		const areas = new Array<number | null>(columns.length);
-		const distances = new Array<number | null>(columns.length);
-		for (const [
-			position,
-			[postcode, easting, northing, ...fields],
-		] of rows.entries()) {
+		let lastSetId: number | undefined;
+		for (let position = 0; position < rows.length; position++) {
+			const row = rows[position]!;
+			const easting = row[1]!;
+			const northing = row[2]!;
+			let sameSet = lastSetId !== undefined;
 			for (
 				let releasePosition = 0;
 				releasePosition < releaseValues.length;
@@ -231,11 +236,13 @@ export function writePostcodeAreas(
 					throw new Error(
 						`Invalid postcode area reference ${entry.path}`,
 					);
-				areas[releasePosition] = area >= 0 ? codes[area]! : null;
+				const areaId = area >= 0 ? codes[area]! : null;
+				sameSet &&= areas[releasePosition] === areaId;
+				areas[releasePosition] = areaId;
 				const distance = value.distanceCm[position]!;
 				const fallback = fallbackDistances[releasePosition]!;
 				// Null where an earlier release holds the same distance.
-				distances[releasePosition] =
+				postcodeParameters[setParameter + 1 + releasePosition] =
 					distance !== 0 &&
 					fallback !== null &&
 					distance === fallback[position]
@@ -262,12 +269,14 @@ export function writePostcodeAreas(
 						);
 				}
 			}
-			const key = areas.join(",");
-			let setId = setIds.get(key);
-			if (setId === undefined) {
-				setId = setIds.size + 1;
-				setIds.set(key, setId);
-				addSet.run(setId, ...areas);
+			if (!sameSet) {
+				const key = areas.join(",");
+				lastSetId = setIds.get(key);
+				if (lastSetId === undefined) {
+					lastSetId = setIds.size + 1;
+					setIds.set(key, lastSetId);
+					addSet.run(lastSetId, ...areas);
+				}
 			}
 			const point =
 				easting !== null && northing !== null
@@ -283,16 +292,15 @@ export function writePostcodeAreas(
 			const latitude = point ? Math.round(point.lat * 1e6) : null;
 			const longitude = point ? Math.round(point.lng * 1e6) : null;
 			coordinateValues.push(latitude, longitude);
-			addPostcode.run(
-				postcode!,
-				easting!,
-				northing!,
-				latitude,
-				longitude,
-				...fields,
-				setId,
-				...distances,
-			);
+			postcodeParameters[0] = row[0]!;
+			postcodeParameters[1] = easting;
+			postcodeParameters[2] = northing;
+			postcodeParameters[3] = latitude;
+			postcodeParameters[4] = longitude;
+			for (let field = 3; field < postcodeFields.length; field++)
+				postcodeParameters[field + 2] = row[field]!;
+			postcodeParameters[setParameter] = lastSetId!;
+			addPostcode.run(...postcodeParameters);
 		}
 		const derived = readDistrict(entry.district, postcodeEntry.contentHash);
 		addShardHash.run(
