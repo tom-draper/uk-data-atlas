@@ -27,6 +27,10 @@ import {
 } from "@/components/docs/Page";
 import { TextLink } from "@/components/docs/Prose";
 import ModuleSelector from "@/components/download/ModuleSelector";
+import {
+	type BoundaryFiles,
+	readBoundaryFiles,
+} from "@/lib/download/boundaries.server";
 import { DELIVERY } from "@/lib/download/checkout";
 import { loadDownloadCatalogue } from "@/lib/download/modules.server";
 import {
@@ -167,7 +171,9 @@ const COMPARISON: { topic: string; sources: string; atlas: string }[] = [
 	},
 ];
 
-const INCLUDED: { icon: typeof Database; title: string; body: ReactNode }[] = [
+const included = (
+	boundaryFiles: BoundaryFiles | null,
+): { icon: typeof Database; title: string; body: ReactNode }[] => [
 	{
 		icon: CalendarDays,
 		title: "Dated releases",
@@ -205,6 +211,20 @@ const INCLUDED: { icon: typeof Database; title: string; body: ReactNode }[] = [
 			<>
 				PMTiles and GeoParquet for each release are on the{" "}
 				<TextLink href="/boundaries">boundary pages</TextLink>.
+				{boundaryFiles && (
+					<>
+						{" "}
+						Across every release the PMTiles come to{" "}
+						{formatSize(boundaryFiles.pmtiles.bytes)} and the
+						full-detail GeoParquet to{" "}
+						{formatSize(boundaryFiles.geoparquet.bytes)}; a typical
+						release is{" "}
+						{formatSize(boundaryFiles.pmtiles.medianBytes)} of
+						PMTiles and{" "}
+						{formatSize(boundaryFiles.geoparquet.medianBytes)} of
+						GeoParquet.
+					</>
+				)}
 			</>
 		),
 	},
@@ -551,6 +571,7 @@ function ScaleStrip({ scale }: { scale: ReleaseScale }) {
 export default async function DownloadPage() {
 	const { modules, release, measured } = await loadDownloadCatalogue();
 	const scale = readReleaseScale();
+	const boundaryFiles = readBoundaryFiles();
 	const datasets = modules
 		.filter((module) => module.kind === "theme")
 		.reduce((sum, module) => sum + module.datasetCount, 0);
@@ -857,7 +878,7 @@ export default async function DownloadPage() {
 										</pre>
 									</figure>
 									<ul className="grid content-start gap-x-8 gap-y-5 sm:grid-cols-2">
-										{INCLUDED.map(
+										{included(boundaryFiles).map(
 											({ icon: Icon, title, body }) => (
 												<li
 													key={title}
