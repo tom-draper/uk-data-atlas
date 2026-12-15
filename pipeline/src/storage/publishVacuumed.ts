@@ -9,8 +9,7 @@ import { checkDatabase } from "./checkDatabase.ts";
 
 export type PublishVacuumedOptions = {
 	/**
-	 * Runs on the vacuumed copy before it is made durable, for a last change
-	 * that belongs in the published file but not in the working one.
+	 * Runs on the database before checking it and making it durable.
 	 */
 	finish?: (database: DatabaseSync) => void;
 	/** Internal caches do not use the atlas file family header. */
@@ -60,12 +59,7 @@ function syncDirectory(path: string) {
 export function publishVacuumed(
 	workPath: string,
 	publishedPath: string,
-	{
-		finish,
-		check,
-		beforeReplace,
-		atlasIdentity = true,
-	}: PublishVacuumedOptions = {},
+	options: PublishVacuumedOptions = {},
 ) {
 	const temporary = `${publishedPath}.tmp`;
 	const remove = () => {
@@ -81,46 +75,60 @@ export function publishVacuumed(
 		} finally {
 			source.close();
 		}
-		if (finish || check || atlasIdentity) {
-			const copy = new DatabaseSync(temporary);
-			try {
-				copy.exec("PRAGMA journal_mode = OFF");
-				if (atlasIdentity) {
-					const hasMeta = copy
-						.prepare(
-							"SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'meta'",
-						)
-						.get();
-					if (hasMeta) {
-						const version = copy
-							.prepare(
-								"SELECT value FROM meta WHERE key = 'schemaVersion'",
-							)
-							.get()?.value;
-						if (
-							version !== undefined &&
-							version !== String(ATLAS_SCHEMA_VERSION)
-						)
-							throw new Error(
-								`Cannot publish atlas schema version ${String(version)} as version ${ATLAS_SCHEMA_VERSION}`,
-							);
-					}
-					copy.exec(
-						`PRAGMA application_id = ${ATLAS_APPLICATION_ID}; PRAGMA user_version = ${ATLAS_SCHEMA_VERSION}`,
-					);
-				}
-				finish?.(copy);
-				if (check) checkDatabase(copy, check);
-			} finally {
-				copy.close();
-			}
-		}
-		syncFile(temporary);
-		beforeReplace?.();
-		renameSync(temporary, publishedPath);
+		return publishPreparedDatabase(temporary, publishedPath, options);
 	} finally {
 		remove();
 	}
+}
+
+/** Finish, validate and atomically publish a private database beside its destination. */
+export function publishPreparedDatabase(
+	workPath: string,
+	publishedPath: string,
+	{
+		finish,
+		check,
+		beforeReplace,
+		atlasIdentity = true,
+	}: PublishVacuumedOptions = {},
+) {
+	if (finish || check || atlasIdentity) {
+		const copy = new DatabaseSync(workPath);
+		try {
+			copy.exec("PRAGMA journal_mode = OFF");
+			if (atlasIdentity) {
+				const hasMeta = copy
+					.prepare(
+						"SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'meta'",
+					)
+					.get();
+				if (hasMeta) {
+					const version = copy
+						.prepare(
+							"SELECT value FROM meta WHERE key = 'schemaVersion'",
+						)
+						.get()?.value;
+					if (
+						version !== undefined &&
+						version !== String(ATLAS_SCHEMA_VERSION)
+					)
+						throw new Error(
+							`Cannot publish atlas schema version ${String(version)} as version ${ATLAS_SCHEMA_VERSION}`,
+						);
+				}
+				copy.exec(
+					`PRAGMA application_id = ${ATLAS_APPLICATION_ID}; PRAGMA user_version = ${ATLAS_SCHEMA_VERSION}`,
+				);
+			}
+			finish?.(copy);
+			if (check) checkDatabase(copy, check);
+		} finally {
+			copy.close();
+		}
+	}
+	syncFile(workPath);
+	beforeReplace?.();
+	renameSync(workPath, publishedPath);
 	syncDirectory(dirname(publishedPath));
 	return publishedPath;
 }

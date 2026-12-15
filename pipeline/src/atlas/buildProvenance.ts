@@ -47,7 +47,7 @@ export function buildProvenance(
 			);
 		facts.buildTimestamp = new Date(Number(epoch) * 1000).toISOString();
 	}
-	// The temporary assembled files predate provenance and final VACUUM.
+	// The temporary assembled files predate provenance and final publication.
 	// They avoid a circular file hash and change when the assembled content does.
 	facts.buildId = `sha256:${createHash("sha256")
 		.update(
