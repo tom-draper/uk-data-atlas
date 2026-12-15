@@ -429,7 +429,7 @@ export const copyConvertedSeries = (
 	const insertNotCarried = database.prepare(
 		"INSERT INTO series_not_carried SELECT ?, period_id, area_set_id FROM converted_component.converted_not_carried WHERE n = ?",
 	);
-	let series = 0;
+	const copies: { id: number; component: number }[] = [];
 	let observations = 0;
 	for (const row of database
 		.prepare(
@@ -464,11 +464,15 @@ export const copyConvertedSeries = (
 			row.note,
 		);
 		insertCrosswalks.run(id, row.n);
-		observations += Number(insertObservations.run(id, row.n).changes);
-		insertEstimates.run(id, row.n);
-		insertGaps.run(id, row.n);
-		insertNotCarried.run(id, row.n);
-		series += 1;
+		copies.push({ id, component: row.n });
+	}
+	// The stable ids are assigned in component order. Visit the large output
+	// tables in primary key order to reuse nearby SQLite pages during the copy.
+	for (const { id, component } of copies.sort((a, b) => a.id - b.id)) {
+		observations += Number(insertObservations.run(id, component).changes);
+		insertEstimates.run(id, component);
+		insertGaps.run(id, component);
+		insertNotCarried.run(id, component);
 	}
 	database.exec(
 		"INSERT INTO not_carried_set SELECT area_set_id, area_version_id FROM converted_component.converted_area_set",
@@ -483,7 +487,7 @@ export const copyConvertedSeries = (
 		);
 	assertNothingPassesAsPublished(database);
 	assertOneConvertedValuePerTarget(database);
-	return { series, observations };
+	return { series: copies.length, observations };
 };
 
 /**
