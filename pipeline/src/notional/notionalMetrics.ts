@@ -177,11 +177,11 @@ export const copyNotionalMetrics = (
 		.prepare(
 			`SELECT s.id, a.code AS seat, o.value, dm.code AS party
 			FROM series s
-			JOIN series_member sm ON sm.series_id = s.id
-			JOIN dimension_member dm ON dm.id = sm.member_id
-			JOIN observation o ON o.series_id = s.id AND o.period_id = ?
-			JOIN area_version v ON v.id = o.area_version_id
-			JOIN area a ON a.id = v.area_id
+			CROSS JOIN series_member sm ON sm.series_id = s.id
+			CROSS JOIN dimension_member dm ON dm.id = sm.member_id
+			CROSS JOIN observation o ON o.series_id = s.id AND o.period_id = ?
+			CROSS JOIN area_version v ON v.id = o.area_version_id
+			CROSS JOIN area a ON a.id = v.area_id
 			WHERE s.method = 'published' AND s.key LIKE ? AND o.value IS NOT NULL`,
 		)
 		.all(later, `${publishedKey("party-votes", NEW_SEATS)}/party=%`) as {

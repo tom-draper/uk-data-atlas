@@ -76,8 +76,8 @@ export const copyWardEstimates = (
 			CASE WHEN e.at_risk > 0 THEN e.lower END,
 			CASE WHEN e.at_risk > 0 THEN e.upper END
 		FROM notional_component.ward_estimate e
-		JOIN area a ON a.code = e.ward
-		JOIN area_version v ON v.area_id = a.id AND v.release_id = ?
+		CROSS JOIN area a ON a.code = e.ward
+		CROSS JOIN area_version v ON v.area_id = a.id AND v.release_id = ?
 		WHERE e.method = ? AND e.period = ? AND e.release = ? AND e.party = ?
 	`);
 	const written = new Set<string>();
