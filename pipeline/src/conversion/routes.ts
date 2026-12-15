@@ -151,7 +151,9 @@ export const createRouter = (database: DatabaseSync): Router => {
 
 	const steps = new Map<string, Step>();
 	const step = (made: Hop, basis: ConversionBasis) => {
-		const key = `${routeKey([made])}:${basis}`;
+		// Every edge of an exact hop carries the whole area or is ambiguous,
+		// regardless of the weights stored for a basis.
+		const key = `${routeKey([made])}:${made.exact ? "exact" : basis}`;
 		const held = steps.get(key);
 		if (held) return held;
 		const built = buildStep(
