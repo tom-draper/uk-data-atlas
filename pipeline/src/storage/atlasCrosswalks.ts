@@ -59,7 +59,7 @@ type KnownVersion = {
  */
 const areaEndpoints = (database: DatabaseSync, ids: IdRegistries) => {
 	const find = database.prepare(
-		"SELECT v.id, v.name, v.aliases, v.area_m2 AS areaM2, v.population FROM area a JOIN area_version v ON v.area_id = a.id WHERE a.code = ? AND a.geography_id = (SELECT g.id FROM area_release r JOIN geography g ON g.slug = r.geography WHERE r.id = ?) AND v.release_id = ?",
+		"SELECT v.id, v.area_m2 AS areaM2, v.population FROM area a JOIN area_version v ON v.area_id = a.id WHERE a.code = ? AND a.geography_id = (SELECT g.id FROM area_release r JOIN geography g ON g.slug = r.geography WHERE r.id = ?) AND v.release_id = ?",
 	);
 	const readRelease = database.prepare(
 		"SELECT a.code AS code, v.id AS id, v.area_m2 AS areaM2, v.population AS population FROM area_version v CROSS JOIN area a ON a.id = v.area_id WHERE v.release_id = ? AND a.geography_id = (SELECT g.id FROM area_release r JOIN geography g ON g.slug = r.geography WHERE r.id = ?)",
@@ -120,7 +120,10 @@ const areaEndpoints = (database: DatabaseSync, ids: IdRegistries) => {
 						`Conflicting crosswalk area fact ${release}/${value.code}/${key}`,
 					);
 			}
-			if (value.areaM2 !== undefined || value.population !== undefined) {
+			if (
+				(area.areaM2 === null && value.areaM2 !== undefined) ||
+				(area.population === null && value.population !== undefined)
+			) {
 				updateFacts.run(
 					(value.areaM2 as number | undefined) ?? null,
 					(value.population as number | undefined) ?? null,
@@ -134,7 +137,7 @@ const areaEndpoints = (database: DatabaseSync, ids: IdRegistries) => {
 					null;
 			}
 		}
-		return { id: area.id };
+		return area.id;
 	};
 };
 
@@ -193,7 +196,23 @@ export const crosswalkTables = (
 			);
 		return weighting.basis;
 	};
-	function* headers(database: DatabaseSync) {
+	/**
+	 * Insert each header and its rows from the same artifact. The edge
+	 * indexes are built once the load is complete.
+	 */
+	function* sources(database: DatabaseSync) {
+		const endpoint = areaEndpoints(database, ids);
+		const insert = (table: string, count: number) =>
+			database.prepare(
+				`INSERT INTO ${table} VALUES (${Array.from({ length: count }, () => "?").join(", ")})`,
+			);
+		const addCrosswalk = insert("crosswalk", 12);
+		const addEdge = insert("crosswalk_edge", 3 + EDGE_COLUMNS.length);
+		const addWeight = insert("crosswalk_weight", 4 + WEIGHT_COLUMNS.length);
+		const addCheck = insert(
+			"crosswalk_edge_check",
+			3 + CHECK_COLUMNS.length,
+		);
 		const release = database.prepare(
 			"SELECT id FROM area_release WHERE geography = ? AND release = ?",
 		);
@@ -208,76 +227,50 @@ export const crosswalkTables = (
 				);
 			return Number(row.id);
 		};
+		const allowed = new Set([
+			"schemaVersion",
+			"id",
+			"method",
+			"quality",
+			"relationshipPurpose",
+			"weighting",
+			"from",
+			"to",
+			"provenance",
+			"validation",
+			"records",
+			"contentHash",
+		]);
 		for (const [
 			inventoryPosition,
 			entry,
 		] of inventory.crosswalks.entries()) {
 			const { artifact } = read(entry);
-			const allowed = new Set([
-				"schemaVersion",
-				"id",
-				"method",
-				"quality",
-				"relationshipPurpose",
-				"weighting",
-				"from",
-				"to",
-				"provenance",
-				"validation",
-				"records",
-				"contentHash",
-			]);
 			for (const key of Object.keys(artifact))
 				if (!allowed.has(key))
 					throw new Error(`Unknown crosswalk metadata field ${key}`);
-			yield [
-				ids.crosswalk.assign(entry.id),
+			const crosswalk = ids.crosswalk.assign(entry.id);
+			const source = position(entry.from);
+			const target = position(entry.to);
+			const basis = basisOf(entry);
+			addCrosswalk.run(
+				crosswalk,
 				entry.id,
 				inventoryPosition,
-				position(entry.from),
-				position(entry.to),
+				source,
+				target,
 				entry.method,
 				entry.quality,
 				entry.relationshipPurpose ?? null,
 				JSON.stringify(entry.weighting),
-				basisOf(entry),
+				basis,
 				artifact.provenance === undefined
 					? null
 					: JSON.stringify(artifact.provenance),
 				artifact.validation === undefined
 					? null
 					: JSON.stringify(artifact.validation),
-			];
-		}
-	}
-	/**
-	 * Every endpoint row, written in one pass over each artifact. Yields the
-	 * sparse source rows; edges, weights and checks are inserted as
-	 * they are read.
-	 */
-	function* sources(database: DatabaseSync) {
-		const endpoint = areaEndpoints(database, ids);
-		const insert = (table: string, count: number) =>
-			database.prepare(
-				`INSERT INTO ${table} VALUES (${Array.from({ length: count }, () => "?").join(", ")})`,
 			);
-		const addEdge = insert("crosswalk_edge", 3 + EDGE_COLUMNS.length);
-		const addWeight = insert("crosswalk_weight", 4 + WEIGHT_COLUMNS.length);
-		const addCheck = insert(
-			"crosswalk_edge_check",
-			3 + CHECK_COLUMNS.length,
-		);
-		const releases = database.prepare(
-			"SELECT from_release_id AS source, to_release_id AS target, basis_id AS basis FROM crosswalk WHERE id = ?",
-		);
-		for (const entry of inventory.crosswalks) {
-			const crosswalk = ids.crosswalk.assign(entry.id);
-			const { artifact } = read(entry);
-			const { source, target, basis } = releases.get(crosswalk) as {
-				source: number;
-				target: number;
-				basis: string | null;
-			};
 			let previousSource: string | undefined;
 			for (const record of artifact.records) {
 				const value = record.source as Endpoint;
@@ -310,7 +303,7 @@ export const crosswalkTables = (
 					);
 				const coverage = value.coverage as number | undefined;
 				if (coverage !== undefined || record.targets.length === 0)
-					yield [crosswalk, from.id, coverage ?? null];
+					yield [crosswalk, from, coverage ?? null];
 				let previousTarget: string | undefined;
 				for (const raw of record.targets) {
 					const value = raw as Endpoint;
@@ -337,7 +330,7 @@ export const crosswalkTables = (
 						columns[column] = field as SQLInputValue;
 					}
 					const to = endpoint(value, target, false);
-					const key = [crosswalk, from.id, to.id];
+					const key = [crosswalk, from, to];
 					addEdge.run(
 						...key,
 						...EDGE_COLUMNS.map((column) =>
@@ -372,6 +365,14 @@ export const crosswalkTables = (
 				}
 			}
 		}
+		// An area's edges across every crosswalk need a separate index
+		// because the primary key starts with the crosswalk.
+		database.exec(
+			"CREATE INDEX crosswalk_edge_to ON crosswalk_edge (crosswalk_id, to_version_id)",
+		);
+		database.exec(
+			"CREATE INDEX crosswalk_edge_from ON crosswalk_edge (from_version_id)",
+		);
 	}
 	const edgeKey = [
 		"crosswalk_id INTEGER NOT NULL REFERENCES crosswalk(id)",
@@ -448,7 +449,7 @@ export const crosswalkTables = (
 				"validation TEXT",
 			],
 			key: ["id"],
-			rows: headers,
+			rows: [],
 			indexes: [
 				{
 					name: "crosswalk_releases",
@@ -489,15 +490,6 @@ export const crosswalkTables = (
 			],
 			key: ["crosswalk_id", "from_version_id", "to_version_id"],
 			rows: [],
-			indexes: [
-				{
-					name: "crosswalk_edge_to",
-					columns: ["crosswalk_id", "to_version_id"],
-				},
-				// An area's edges across every crosswalk: the key leads with the
-				// crosswalk.
-				{ name: "crosswalk_edge_from", columns: ["from_version_id"] },
-			],
 		},
 		crosswalk_weight: {
 			strict: true,
