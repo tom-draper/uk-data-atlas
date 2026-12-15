@@ -81,18 +81,33 @@ export const scotlandRecords = (
 		table.categories.map(([, key], index) => [key, index]),
 	);
 	const byArea = new Map<string, number[]>();
-	for (const line of csv.replace(/^﻿/, "").split(/\r?\n/)) {
-		if (!line.startsWith('"S')) continue;
-		const fields = csvFields(line);
+	let start = csv.charCodeAt(0) === 0xfeff ? 1 : 0;
+	while (start < csv.length) {
+		const offset = start;
+		const newline = csv.indexOf("\n", offset);
+		const end = newline === -1 ? csv.length : newline;
+		start = end + 1;
+		if (!csv.startsWith('"S', offset)) continue;
+		// The census mixes data zones with other geographies. Skip a
+		// plainly quoted nine-character code from another geography.
+		if (
+			csv.startsWith('",', offset + 10) &&
+			!csv.startsWith('"S01', offset) &&
+			csv.indexOf('"', offset + 1) === offset + 10
+		)
+			continue;
+		const lineEnd = newline !== -1 && csv[end - 1] === "\r" ? end - 1 : end;
+		const fields = csvFields(csv.slice(offset, lineEnd));
 		const code = fields[0] ?? "";
 		if (!pattern.test(code)) continue;
-		const index = wanted.get(fields.slice(1, -1).join("|"));
+		const category = fields.slice(1, -1).join("|");
+		const index = wanted.get(category);
 		if (index === undefined) continue;
-		const row = byArea.get(code) ?? [];
-		const where = `${table.dataset} ${code} ${fields.slice(1, -1).join("|")}`;
+		let row = byArea.get(code);
+		if (!row) byArea.set(code, (row = []));
+		const where = `${table.dataset} ${code} ${category}`;
 		if (row[index] !== undefined) throw new Error(`${where} repeats`);
 		row[index] = count(fields.at(-1), where);
-		byArea.set(code, row);
 	}
 	return checked(table, byArea, expected);
 };
