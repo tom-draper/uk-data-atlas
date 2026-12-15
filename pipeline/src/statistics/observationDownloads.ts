@@ -33,13 +33,27 @@ const columns = [
 ] as const;
 
 /** Flat downloads contain the named measure, including null cells in shared tables. */
+const csvCell = (value: string | number | null) =>
+	value === null ? "" : `"${String(value).replaceAll('"', '""')}"`;
+
 export const compileObservationDownloads = (
 	publicDirectory: string,
 	entry: BulkExport,
 	artifact: DownloadArtifact,
 	unit: string,
 ): ObservationDownload[] => {
-	const values: Array<Array<string | number | null>> = [];
+	const constants = [
+		entry.measureId,
+		unit,
+		entry.datasetId,
+		entry.sourceGeography.type,
+		entry.sourceGeography.boundaryYear,
+	];
+	const prefix = constants.map(csvCell).join(",");
+	const values: Array<Array<string | number | null>> = columns
+		.slice(constants.length)
+		.map(() => []);
+	const csvRows = [`${columns.map(([name]) => csvCell(name)).join(",")}\r\n`];
 	const add = (
 		period: string,
 		record:
@@ -51,12 +65,7 @@ export const compileObservationDownloads = (
 			"confidenceInterval" in record
 				? record.confidenceInterval
 				: undefined;
-		values.push([
-			entry.measureId,
-			unit,
-			entry.datasetId,
-			entry.sourceGeography.type,
-			entry.sourceGeography.boundaryYear,
+		const row = [
 			period,
 			record.areaCode,
 			"sourceAreaCode" in record ? (record.sourceAreaCode ?? null) : null,
@@ -65,7 +74,10 @@ export const compileObservationDownloads = (
 			record.status,
 			interval?.lower ?? null,
 			interval?.upper ?? null,
-		]);
+		];
+		for (let index = 0; index < row.length; index++)
+			values[index]!.push(row[index]!);
+		csvRows.push(`${prefix},${row.map(csvCell).join(",")}\r\n`);
 	};
 	if (isMeasureTable(artifact)) {
 		const index = artifact.measures.indexOf(entry.measureId);
@@ -82,17 +94,20 @@ export const compileObservationDownloads = (
 		for (const { period, records } of artifact.periods)
 			for (const record of records) add(period, record);
 	}
+	const recordCount = csvRows.length - 1;
 	const parquetColumns: ParquetColumn[] = columns.map(
 		([name, type], index) => ({
 			name,
 			type,
 			optional: true,
-			values: values.map((row) => row[index]),
+			values:
+				index < constants.length
+					? Array<string | number>(recordCount).fill(
+							constants[index]!,
+						)
+					: values[index - constants.length]!,
 		}),
 	);
-	const csvCell = (value: string | number | null) =>
-		value === null ? "" : `"${String(value).replaceAll('"', '""')}"`;
-	const csv = `${columns.map(([name]) => csvCell(name)).join(",")}\r\n${values.map((row) => row.map(csvCell).join(",")).join("\r\n")}${values.length ? "\r\n" : ""}`;
 	const parquet = writeParquet({
 		columns: parquetColumns,
 		metadata: {
@@ -104,7 +119,7 @@ export const compileObservationDownloads = (
 		},
 	});
 	mkdirSync(join(publicDirectory, "exports"), { recursive: true });
-	const csvBody = Buffer.from(csv);
+	const csvBody = Buffer.from(csvRows.join(""));
 	// CSV is stored gzipped: it shrinks about twentyfold, and is sent as stored
 	// to a client that accepts gzip and decoded for one that does not.
 	const csvGzipped = gzipSync(csvBody, { level: 9 });
