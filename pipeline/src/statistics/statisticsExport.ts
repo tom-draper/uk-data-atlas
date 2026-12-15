@@ -64,6 +64,13 @@ const selectedRows = `WITH selections AS (SELECT value FROM json_each(?))
 	)
 `;
 
+// Reduce a series' observation range to period IDs before joining its labels.
+export const observationPeriodsJoin = `JOIN json_each((
+	SELECT json_group_array(DISTINCT o.period_id)
+	FROM observation o WHERE o.series_id = s.id
+)) observed_period
+JOIN period p ON p.id = observed_period.value`;
+
 /** Include every canonical period and release for the same series dimensions. */
 export function expandStatisticsSelection(
 	database: DatabaseSync,
@@ -82,14 +89,14 @@ export function expandStatisticsSelection(
 	const related =
 		database.prepare(`SELECT r.geography, r.release AS release, p.label AS period
 		FROM series s JOIN area_release r ON r.id = s.release_id
-		JOIN observation o ON o.series_id = s.id JOIN period p ON p.id = o.period_id
+		${observationPeriodsJoin}
 		WHERE s.dataset_id = ? AND s.measure_id = ? AND s.method = 'published'
 		AND (SELECT count(*) FROM series_member sm WHERE sm.series_id = s.id) = ?
 		AND NOT EXISTS (SELECT 1 FROM json_each(?) expected WHERE NOT EXISTS (
 			SELECT 1 FROM series_member sm JOIN dimension dim ON dim.id = sm.dimension_id
 			JOIN dimension_member dm ON dm.id = sm.member_id
 			WHERE sm.series_id = s.id AND dim.slug = expected.key AND dm.code = expected.value
-		)) GROUP BY s.id, p.id ORDER BY r.geography, r.release, p.label`);
+		)) ORDER BY r.geography, r.release, p.label`);
 	const result = new Map<string, StatisticsSelection>();
 	const visited = new Set<string>();
 	for (const row of initial) {
@@ -168,8 +175,19 @@ export function readStatisticsExport(
 	measure: string,
 	selection?: readonly StatisticsSelection[],
 ) {
+	const density = measure === "population-density";
+	const aggregatePopulation = measure === "population" || density;
+	// The observation primary key has area before period. Scan each selected
+	// series once, then match its observations to the selected periods.
+	// Keep the aggregate scans in their existing order for floating-point sums.
+	const scanOnce = selection !== undefined && !aggregatePopulation;
 	const source = selection
-		? `(${selectedRows}) selected CROSS JOIN observation o ON o.series_id = selected.series_id AND o.period_id = selected.period_id JOIN series s ON s.method = 'published' AND s.id = o.series_id`
+		? scanOnce
+			? `chosen
+				CROSS JOIN observation o ON o.series_id = chosen.series_id
+				CROSS JOIN selected ON selected.series_id = o.series_id AND selected.period_id = o.period_id
+				JOIN series s ON s.method = 'published' AND s.id = o.series_id`
+			: `(${selectedRows}) selected CROSS JOIN observation o ON o.series_id = selected.series_id AND o.period_id = selected.period_id JOIN series s ON s.method = 'published' AND s.id = o.series_id`
 		: "series s JOIN observation o ON o.series_id = s.id";
 	const filter = selection ? "1" : "m.slug = ?";
 	const dimensionFilter = selection
@@ -207,13 +225,23 @@ export function readStatisticsExport(
 			values: [],
 		})),
 	];
-	const memberColumns = dimensions
-		.map(
-			() => `(SELECT dm.code FROM series_member sm
+	const memberValues = dimensions.map(
+		() => `(SELECT dm.code FROM series_member sm
 		JOIN dimension_member dm ON dm.id = sm.member_id
 		WHERE sm.series_id = s.id AND sm.dimension_id = ?)`,
-		)
-		.join(", ");
+	);
+	const memberColumns = memberValues.map((value, index) =>
+		scanOnce ? `chosen.member_${index}` : value,
+	);
+	const chosenSeries = scanOnce
+		? `WITH selected AS MATERIALIZED (${selectedRows}),
+			chosen AS MATERIALIZED (
+				SELECT s.id AS series_id
+				${memberValues.map((value, index) => `, ${value} AS member_${index}`).join("")}
+				FROM (SELECT DISTINCT series_id FROM selected) ids
+				JOIN series s ON s.id = ids.series_id
+			)`
+		: "";
 	const intervalMeasure =
 		measure === "unemployment-rate"
 			? "unemployment-rate-interval"
@@ -227,10 +255,8 @@ export function readStatisticsExport(
 		: "";
 	const lower = intervalMeasure ? "round(o.value - ino.value, 1)" : "o.lower";
 	const upper = intervalMeasure ? "round(o.value + ino.value, 1)" : "o.upper";
-	const density = measure === "population-density";
 	const housePrice =
 		measure === "house-price-median" || measure === "house-price-mean";
-	const aggregatePopulation = measure === "population" || density;
 	const landArea = `(SELECT lo.value / 100.0 FROM dataset ld JOIN series ls ON ls.method='published' AND ls.dataset_id=ld.id
 		JOIN measure lm ON lm.id=ls.measure_id JOIN series_member lsm ON lsm.series_id=ls.id
 		JOIN dimension ldim ON ldim.id=lsm.dimension_id JOIN dimension_member ldm ON ldm.id=lsm.member_id
@@ -257,9 +283,10 @@ export function readStatisticsExport(
 		: "r.release";
 	const statement = database.prepare(
 		election?.sql ??
-			`SELECT d.slug, ?, ${density ? "'people per square kilometre'" : "mu.label"}, r.geography, ${release},
+			`${chosenSeries}
+			SELECT d.slug, ?, ${density ? "'people per square kilometre'" : "mu.label"}, r.geography, ${release},
 		${areaCode}, p.label, ${values}
-		${memberColumns ? `, ${memberColumns}` : ""}
+		${memberColumns.length ? `, ${memberColumns.join(", ")}` : ""}
 		FROM ${source} JOIN measure m ON m.id = s.measure_id
 		JOIN unit mu ON mu.id = m.unit_id
 		JOIN dataset d ON d.id = s.dataset_id
@@ -278,11 +305,17 @@ export function readStatisticsExport(
 	statement.setReturnArrays(true);
 	const parameters = election
 		? [measure]
-		: [
-				measure,
-				...dimensions.map((dimension) => dimension.id as number),
-				parameter,
-			];
+		: scanOnce
+			? [
+					parameter,
+					...dimensions.map((dimension) => dimension.id as number),
+					measure,
+				]
+			: [
+					measure,
+					...dimensions.map((dimension) => dimension.id as number),
+					parameter,
+				];
 	return {
 		columns,
 		rows: () =>
