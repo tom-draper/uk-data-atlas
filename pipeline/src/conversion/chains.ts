@@ -6,7 +6,6 @@ import {
 	newTally,
 	settle,
 	startValues,
-	type CarriedValue,
 	type GapReason,
 	type Group,
 } from "./convert.ts";
@@ -79,16 +78,16 @@ export type Chain = {
 
 /** Which areas, and which of their branches, a step cannot carry on. */
 const throughOne = (steps: readonly Step[], start: number) => {
-	let held = startValues([[start, 1]]);
+	const held = startValues([[start, 1]]);
+	const tallies = new Map<number, ReturnType<typeof newTally>>();
+	const tallyOf = (area: number) => {
+		let tally = tallies.get(area);
+		if (!tally) tallies.set(area, (tally = newTally()));
+		return tally;
+	};
 	let groups: Group[] = [];
 	const lost: ChainGapReason[] = [];
 	for (const step of steps) {
-		const tallies = new Map<number, ReturnType<typeof newTally>>();
-		const tallyOf = (area: number) => {
-			let tally = tallies.get(area);
-			if (!tally) tallies.set(area, (tally = newTally()));
-			return tally;
-		};
 		const nextGroups: Group[] = [];
 		for (const group of groups) {
 			const { image, lost: reason } = advanceGroup(step, group.members);
@@ -111,9 +110,9 @@ const throughOne = (steps: readonly Step[], start: number) => {
 				});
 			else lost.push(blocked?.reason ?? "not-in-crosswalk");
 		}
-		held = new Map<number, CarriedValue>(
-			[...tallies].map(([area, tally]) => [area, settle(tally)]),
-		);
+		held.clear();
+		for (const [area, tally] of tallies) held.set(area, settle(tally));
+		tallies.clear();
 		groups = nextGroups;
 	}
 	if (groups.length > 0) lost.push("ambiguous-membership");

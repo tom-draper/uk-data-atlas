@@ -235,17 +235,21 @@ export const writeCrosswalkChains = (
 				insertHop.run(id, index + 1, crosswalk, hop.reversed ? 1 : 0);
 		});
 		for (const edge of chain.edges) {
-			const methods = new Set(
-				[...edge.splits].map(
-					(crosswalk) => router.crosswalk(crosswalk).method,
-				),
-			);
-			const factor =
-				edge.atRisk === 0
-					? 0
-					: basis !== null && methods.size === 1
-						? factors.get(`${[...methods][0]}|${basis}`)
-						: undefined;
+			let factor: number | undefined;
+			if (edge.atRisk === 0) factor = 0;
+			else if (basis !== null) {
+				let method: string | undefined;
+				for (const crosswalk of edge.splits) {
+					const next = router.crosswalk(crosswalk).method;
+					if (method !== undefined && method !== next) {
+						method = undefined;
+						break;
+					}
+					method = next;
+				}
+				if (method !== undefined)
+					factor = factors.get(`${method}|${basis}`);
+			}
 			const bounds =
 				factor === undefined
 					? undefined
