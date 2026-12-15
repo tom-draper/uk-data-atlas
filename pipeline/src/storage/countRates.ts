@@ -249,7 +249,7 @@ const ageRange = (
     AND CAST(am.code AS INTEGER) BETWEEN ${age.from} AND ${to})
 SELECT g.dataset_id, g.method, g.source_release_id, o.area_version_id, o.period_id,
   p.start_date, p.end_date, sum(o.value) AS value,
-  max(CASE ${ACCURACIES.map((a, rank) => `WHEN ${accuracySql("s", "o")} = '${a}' THEN ${rank}`).join(" ")} END) AS accuracy
+  max(CASE ${accuracySql("s", "o")} ${ACCURACIES.map((a, rank) => `WHEN '${a}' THEN ${rank}`).join(" ")} END) AS accuracy
 FROM single g
 JOIN series s ON s.id = g.series_id
 JOIN observation o ON o.series_id = g.series_id
