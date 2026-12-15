@@ -545,7 +545,7 @@ function ScaleStrip({ scale }: { scale: ReleaseScale }) {
 		{ value: grouped(scale.modelled), label: "modelled series" },
 		{
 			value: grouped(scale.boundaryReleases),
-			label: `boundary releases since ${scale.firstYear}`,
+			label: "boundary releases",
 		},
 		{ value: grouped(scale.crosswalks), label: "crosswalks" },
 	];
