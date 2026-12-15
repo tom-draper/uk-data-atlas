@@ -201,6 +201,13 @@ export const chainsBetween = (
 ): Chain[] | undefined => {
 	const route = bestRoute(router.routes(fromRelease, toRelease, maxHops));
 	if (!route) return undefined;
+	if (route.every((hop) => hop.exact))
+		return [
+			{
+				...composeChain(router, route, CONVERSION_BASES[0], starts),
+				basis: null,
+			},
+		];
 	const chains = CONVERSION_BASES.map((basis) =>
 		composeChain(router, route, basis, starts),
 	);
