@@ -47,7 +47,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
 	subject: "The atlas database",
 	description:
-		"The database behind the UK Data Atlas: every dataset cleaned, checked and moved onto current area codes, with crosswalks, postcodes and boundaries, as SQLite and Parquet. Free during early access.",
+		"The database behind the UK Data Atlas: every dataset cleaned and checked, kept on the boundaries it was published on and converted onto today's, with crosswalks, postcodes and boundaries, as SQLite and Parquet. Free during early access.",
 	path: "/download",
 });
 
@@ -61,7 +61,7 @@ const CONTACT = {
 const PREPARED = [
 	"Not raw files: cleaned and validated",
 	"Crosswalks for every boundary change",
-	"Every figure on current area codes",
+	"Original boundaries kept, today's added",
 	"Totals checked against publishers",
 ];
 
@@ -134,7 +134,7 @@ const COMPARISON: { topic: string; sources: string; atlas: string }[] = [
 	{
 		topic: "Area codes",
 		sources: "Each publisher uses the boundaries of the year it published.",
-		atlas: "Every figure is on current GSS codes, with the original kept.",
+		atlas: "Figures kept on their published boundaries and converted onto today's where a sound conversion exists.",
 	},
 	{
 		topic: "Boundary changes",
@@ -439,13 +439,15 @@ export default async function DownloadPage() {
 									<p className="mt-5 max-w-[600px] text-[17px] leading-[1.7] text-slate-600">
 										Every map, place page and API response
 										on this site is built from it.{" "}
-										{datasets} UK datasets, already cleaned,
-										checked and moved onto current area
-										codes, with crosswalks across every
-										boundary change and postcodes linked to
-										every area. SQLite and Parquet you can
-										run anywhere, offline and without
-										limits.
+										{datasets} UK datasets, already cleaned
+										and checked. Every figure stays on the
+										boundaries it was published on, and is
+										converted onto today's areas where that
+										can be done soundly, with crosswalks
+										across every boundary change and
+										postcodes linked to every area. SQLite
+										and Parquet you can run anywhere,
+										offline and without limits.
 									</p>
 									<ul className="mt-5 grid gap-x-6 gap-y-2 text-[14.5px] text-slate-700 sm:grid-cols-2">
 										{PREPARED.map((item) => (
