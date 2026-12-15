@@ -50,10 +50,13 @@ export const copyLocalNotionalSeries = (
 		);
 	const one = <T>(sql: string, ...params: (string | number)[]) =>
 		database.prepare(sql).get(...params) as T | undefined;
+	// Seek the release and code before probing their area version. Otherwise
+	// SQLite can scan the release's wards for each estimate it validates.
 	const missing = one<{ ward: string; release: string }>(
 		`SELECT e.ward, e.release FROM notional_component.local_notional_estimate e
-		WHERE NOT EXISTS (SELECT 1 FROM area_version v JOIN area a ON a.id = v.area_id
-			JOIN area_release r ON r.id = v.release_id
+		WHERE NOT EXISTS (SELECT 1 FROM area_release r
+			CROSS JOIN area a
+			CROSS JOIN area_version v ON v.release_id = r.id AND v.area_id = a.id
 			WHERE r.geography = 'ward' AND r.release = e.release AND a.code = e.ward)
 		LIMIT 1`,
 	);
