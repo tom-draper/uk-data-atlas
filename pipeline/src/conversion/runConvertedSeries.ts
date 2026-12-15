@@ -6,6 +6,7 @@ import {
 	BETTER_ROUTE,
 	chooseRoutes,
 	keepUnclaimed,
+	type ClaimedObservations,
 	type RouteCandidate,
 } from "./betterRoute.ts";
 import {
@@ -399,14 +400,15 @@ export const buildConvertedSeries = (
 		// that order, so on each target a coarser dataset keeps only the areas
 		// and periods the finer ones did not reach.
 		const populationEntries = new Set(population.entries);
-		const populationClaims = new Map<string, Set<string>>();
+		const populationClaims = new Map<string, ClaimedObservations>();
 		const unclaimed = (
 			entry: PlanEntry,
 			series: ConvertedSeries,
 		): ConvertedSeries | null => {
 			if (!populationEntries.has(entry)) return series;
-			const claimed = populationClaims.get(entry.target) ?? new Set();
-			populationClaims.set(entry.target, claimed);
+			let claimed = populationClaims.get(entry.target);
+			if (!claimed)
+				populationClaims.set(entry.target, (claimed = new Map()));
 			const left = keepUnclaimed(series, claimed);
 			if (left === null) {
 				const input = series.inputs[0]!.series;

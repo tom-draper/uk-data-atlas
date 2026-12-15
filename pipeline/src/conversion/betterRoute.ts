@@ -65,7 +65,7 @@ export type RouteChoice = {
 	clipped: number;
 };
 
-const cell = (o: { area: number; period: number }) => `${o.area}:${o.period}`;
+export type ClaimedObservations = Map<number, Set<number>>;
 
 /**
  * What a series holds as the same series: dataset, measure, target and
@@ -84,16 +84,20 @@ const seriesGroup = (series: ConvertedSeries) =>
  */
 export const keepUnclaimed = (
 	series: ConvertedSeries,
-	claimed: Set<string>,
+	claimed: ClaimedObservations,
 ): ConvertedSeries | null => {
 	const kept: ConvertedObservation[] = [];
 	const lost: SeriesGap[] = [];
 	for (const o of series.observations) {
-		if (claimed.has(cell(o)))
+		if (claimed.get(o.period)?.has(o.area))
 			lost.push({ area: o.area, period: o.period, reason: BETTER_ROUTE });
 		else kept.push(o);
 	}
-	for (const o of kept) claimed.add(cell(o));
+	for (const { area, period } of kept) {
+		const areas = claimed.get(period);
+		if (areas) areas.add(area);
+		else claimed.set(period, new Set([area]));
+	}
 	if (lost.length === 0) return series;
 	if (kept.length === 0) return null;
 	const gaps = [...series.gaps, ...lost];
@@ -133,7 +137,7 @@ export const chooseRoutes = (
 			continue;
 		}
 		const ranked = [...group].sort(compareRoutes);
-		const claimed = new Set<string>();
+		const claimed: ClaimedObservations = new Map();
 		for (const { series } of ranked) {
 			const left = keepUnclaimed(series, claimed);
 			if (left !== null && left !== series)
