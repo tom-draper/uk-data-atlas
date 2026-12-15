@@ -518,6 +518,7 @@ export const assertNothingPassesAsPublished = (database: DatabaseSync) => {
  * remain.
  */
 export const assertOneConvertedValuePerTarget = (database: DatabaseSync) => {
+	// Find the series that share a target before visiting their observations.
 	const repeated = database
 		.prepare(
 			`WITH member_key AS (
@@ -538,8 +539,8 @@ export const assertOneConvertedValuePerTarget = (database: DatabaseSync) => {
 			SELECT min(g.key) || ' and ' || max(g.key) AS series, o.area_version_id AS area,
 				o.period_id AS period
 			FROM shared h
-			JOIN grouped g ON g.dataset_id = h.dataset_id AND g.measure_id = h.measure_id AND g.target = h.target
-			JOIN observation o ON o.series_id = g.id
+			CROSS JOIN grouped g ON g.dataset_id = h.dataset_id AND g.measure_id = h.measure_id AND g.target = h.target
+			CROSS JOIN observation o ON o.series_id = g.id
 			GROUP BY h.dataset_id, h.measure_id, h.target, o.area_version_id, o.period_id
 			HAVING count(*) > 1
 			ORDER BY min(g.key), o.area_version_id, o.period_id
