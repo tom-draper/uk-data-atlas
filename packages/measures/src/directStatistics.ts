@@ -19,6 +19,7 @@ import {
 	assembleStatistics,
 	declaredMemberCodes,
 	memberCode,
+	statisticsSeriesIdentity,
 	type DeclaredManifestEntry,
 } from "./declaredStatistics.ts";
 
@@ -153,6 +154,18 @@ export function directStatistics(
 							) => DeclaredField[]
 						)(part.key, header),
 					);
+				// Values in a part repeat the same measure and member combinations
+				// for every area. Validate and normalise each combination once.
+				const seriesByMeasure = new Map<
+					string,
+					Map<
+						string | undefined,
+						{
+							members: Record<string, string>;
+							identities: Map<AreaRelease, string>;
+						}
+					>
+				>();
 				const codeOf = (key: string) =>
 					typeof config.keys === "function"
 						? config.keys(key, header)
@@ -165,6 +178,14 @@ export function directStatistics(
 						return match ? [match] : [];
 					});
 					const nameField = nameFieldOf(set);
+					const parents = (config.parents ?? []).filter(
+						(parent) =>
+							!parent.sets || parent.sets.includes(set.from),
+					);
+					const parentReleases = new Map<
+						(typeof parents)[number],
+						AreaRelease[]
+					>();
 					const records =
 						index === 0
 							? part.records
@@ -217,9 +238,7 @@ export function directStatistics(
 									? { elected: record.elected }
 									: {}),
 							});
-						for (const parent of config.parents ?? []) {
-							if (!(parent.sets ?? [set.from]).includes(set.from))
-								continue;
+						for (const parent of parents) {
 							const found = record.parents?.[parent.code];
 							if (
 								found === undefined ||
@@ -234,10 +253,15 @@ export function directStatistics(
 								throw new Error(
 									`${context}: record ${code} has no ${[parent.code, parent.name].filter(Boolean).join(" and ")}`,
 								);
-							const parentRelease = heldOf(
-								[parent.release, ...(parent.alsoIn ?? [])],
-								context,
-							).find((candidate) =>
+							let candidates = parentReleases.get(parent);
+							if (!candidates) {
+								candidates = heldOf(
+									[parent.release, ...(parent.alsoIn ?? [])],
+									context,
+								);
+								parentReleases.set(parent, candidates);
+							}
+							const parentRelease = candidates.find((candidate) =>
 								areas.has(candidate, found.code),
 							);
 							if (!parentRelease)
@@ -257,45 +281,66 @@ export function directStatistics(
 							});
 						}
 						for (const value of record.values) {
-							if (!measures.has(value.measure))
-								throw new Error(
-									`${context}: ${value.measure} is not a declared measure`,
-								);
-							const named = Object.keys(value.members ?? {});
-							const fits = shapes.some(
-								(shape) =>
-									shape.measure === value.measure &&
-									shape.slugs.size === named.length &&
-									named.every((slug) =>
-										shape.slugs.has(slug),
-									),
-							);
-							if (!fits)
-								throw new Error(
-									`${context}: ${value.measure} on ${named.join(", ") || "no dimension"} fits none of the declared fields`,
-								);
-							const members: Record<string, string> = {};
-							for (const [slug, key] of Object.entries(
-								value.members ?? {},
-							)) {
-								if (!dimensions.has(slug))
+							let byMembers = seriesByMeasure.get(value.measure);
+							if (!byMembers) {
+								if (!measures.has(value.measure))
 									throw new Error(
-										`${type}: ${slug} is not a declared dimension`,
+										`${context}: ${value.measure} is not a declared measure`,
 									);
-								const codes = declared.get(slug);
-								if (codes && !codes.has(key))
+								byMembers = new Map();
+								seriesByMeasure.set(value.measure, byMembers);
+							}
+							const memberKey = JSON.stringify(value.members);
+							let series = byMembers.get(memberKey);
+							if (!series) {
+								const entries = Object.entries(
+									value.members ?? {},
+								);
+								const fits = shapes.some(
+									(shape) =>
+										shape.measure === value.measure &&
+										shape.slugs.size === entries.length &&
+										entries.every(([slug]) =>
+											shape.slugs.has(slug),
+										),
+								);
+								if (!fits)
 									throw new Error(
-										`${context}: ${key} is not a declared ${slug}`,
+										`${context}: ${value.measure} on ${entries.map(([slug]) => slug).join(", ") || "no dimension"} fits none of the declared fields`,
 									);
-								onMember?.(slug, key);
-								members[slug] =
-									codes?.get(key) ?? memberCode(key);
+								const members: Record<string, string> = {};
+								for (const [slug, key] of entries) {
+									if (!dimensions.has(slug))
+										throw new Error(
+											`${type}: ${slug} is not a declared dimension`,
+										);
+									const codes = declared.get(slug);
+									if (codes && !codes.has(key))
+										throw new Error(
+											`${context}: ${key} is not a declared ${slug}`,
+										);
+									onMember?.(slug, key);
+									members[slug] =
+										codes?.get(key) ?? memberCode(key);
+								}
+								series = { members, identities: new Map() };
+								byMembers.set(memberKey, series);
 							}
 							if (value.value === null) continue;
-							for (const at of placed)
+							for (const at of placed) {
+								let identity = series.identities.get(at);
+								if (identity === undefined) {
+									identity = statisticsSeriesIdentity(
+										value.measure,
+										at,
+										series.members,
+									);
+									series.identities.set(at, identity);
+								}
 								yield {
+									seriesIdentity: identity,
 									measure: value.measure,
-									members,
+									members: series.members,
 									release: at,
 									code,
 									period: value.period ?? topPeriod,
@@ -304,6 +349,7 @@ export function directStatistics(
 									upper: value.upper,
 									status: value.status,
 								};
+							}
 						}
 					}
 				}

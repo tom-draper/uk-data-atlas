@@ -144,6 +144,8 @@ function* numbers(
 }
 
 type Raw = {
+	/** Identity shared by direct rows on the same series. */
+	seriesIdentity?: string;
 	/** Where the value and its bounds sit in the record, when read from JSON. */
 	paths?: {
 		value: string[];
@@ -163,6 +165,20 @@ type Raw = {
 	/** The JSON each status is written as, when a record path holds it. */
 	statuses?: Partial<Record<StatusSlug, Json>>;
 };
+
+export const statisticsSeriesIdentity = (
+	measure: string,
+	release: AreaRelease,
+	members: Record<string, string>,
+) =>
+	JSON.stringify([
+		measure,
+		release.geography,
+		release.id,
+		Object.entries(members).sort(([a], [b]) =>
+			a < b ? -1 : a > b ? 1 : 0,
+		),
+	]);
 
 const sourceText = (
 	source: unknown,
@@ -721,19 +737,14 @@ export function assembleStatistics(
 		),
 	);
 	const seriesKey = (raw: Raw) =>
-		JSON.stringify([
-			raw.measure,
-			raw.release.geography,
-			raw.release.id,
-			Object.entries(raw.members).sort(([a], [b]) =>
-				a < b ? -1 : a > b ? 1 : 0,
-			),
-		]);
+		raw.seriesIdentity ??
+		statisticsSeriesIdentity(raw.measure, raw.release, raw.members);
 
 	// Plan: series, periods, members and names, in first-seen order.
 	const series: StatisticsSeries[] = [];
 	const seriesIndex = new Map<string, number>();
 	const periodList = new Map<string, StatisticsPeriod>();
+	const periodJson = new Map<string, string>();
 	const discovered = new Map<string, Map<string, string | undefined>>();
 	const names = new Map<
 		string,
@@ -753,7 +764,7 @@ export function assembleStatistics(
 			parent: { release: AreaRelease; code: string };
 		}
 	>();
-	const seen = new Set<string>();
+	const seen: Map<string, Set<string>>[] = [];
 	let count = 0;
 	for (const raw of walk(
 		(dimension, key, parent) => {
@@ -810,21 +821,31 @@ export function assembleStatistics(
 					: {}),
 			});
 		}
-		const known = periodList.get(raw.period.label);
-		if (!known) periodList.set(raw.period.label, raw.period);
-		else if (JSON.stringify(known) !== JSON.stringify(raw.period))
-			throw new Error(
-				`${type}: period ${raw.period.label} declared twice differently`,
-			);
-		const cell = `${index}\0${raw.code}\0${raw.period.label}`;
-		if (seen.has(cell))
+		const label = raw.period.label;
+		const known = periodList.get(label);
+		if (!known) periodList.set(label, raw.period);
+		else if (known !== raw.period) {
+			let expected = periodJson.get(label);
+			if (expected === undefined) {
+				expected = JSON.stringify(known);
+				periodJson.set(label, expected);
+			}
+			if (expected !== JSON.stringify(raw.period))
+				throw new Error(
+					`${type}: period ${label} declared twice differently`,
+				);
+		}
+		const byPeriod = (seen[index] ??= new Map());
+		let codes = byPeriod.get(label);
+		if (!codes) byPeriod.set(label, (codes = new Set()));
+		if (codes.has(raw.code))
 			throw new Error(
 				`${type}: two values for ${raw.measure} in ${raw.code} for ${raw.period.label}`,
 			);
-		seen.add(cell);
+		codes.add(raw.code);
 		count++;
 	}
-	seen.clear();
+	seen.length = 0;
 
 	const dimensions: StatisticsDimension[] = (config.dimensions ?? []).map(
 		(dimension) => {
