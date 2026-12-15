@@ -1,38 +1,38 @@
 {
 	"version": 2,
-	"tag": "data-2026-12-14",
-	"commit": "c8eeca06607d109c666defde4e9b3639095a6baa",
+	"tag": "data-2026-12-15",
+	"commit": "264c75b0bc4ba34152b15df1e517a6157c3e8ebf",
 	"repository": "tom-draper/uk-data-atlas",
 	"assets": [
 		{
-			"name": "data-2026-12-14.1.tar.gz",
-			"bytes": 1777348095,
-			"sha256": "c55af6bbf6e8cab30253ae3757823e8e146eae2bfab1274a738712025c30100c"
+			"name": "data-2026-12-15.1.tar.gz",
+			"bytes": 1776310594,
+			"sha256": "ac800052ffaa57a3423065b0747451efe72f5c602cc58beec4703eb61a5ed313"
 		},
 		{
-			"name": "data-2026-12-14.2.tar.gz",
-			"bytes": 667591013,
-			"sha256": "cff3864df0e4a4ca1844f6bf711071c0ea473ec6e2f1fcbf19dae7ceec4c1a32"
+			"name": "data-2026-12-15.2.tar.gz",
+			"bytes": 667759423,
+			"sha256": "55244722ad7ee75cf7a2a360fe6eb299613544750941b16554cf76b07dc81de9"
 		},
 		{
-			"name": "data-2026-12-14.3.tar.gz",
-			"bytes": 694437316,
-			"sha256": "b9e8a5a1a33419831845a2bce70e6211b99f175ac3525e3fe5d8c3f650bac261"
+			"name": "data-2026-12-15.3.tar.gz",
+			"bytes": 694447601,
+			"sha256": "b279ebaad07586a363663a9cf7ce0b36d0160f2d16fc229931782402a0f5e036"
 		},
 		{
-			"name": "data-2026-12-14.4.tar.gz",
-			"bytes": 571431874,
-			"sha256": "712cfea3291ca7ab84886d87cadc0455ed3d7b421565d417e7cf68321df921a7"
+			"name": "data-2026-12-15.4.tar.gz",
+			"bytes": 571253328,
+			"sha256": "5e3055de51758e231e4a055c0322679cc8f7e13b86c9bb585da3adbfeba99b7e"
 		},
 		{
-			"name": "data-2026-12-14.5.tar.gz",
-			"bytes": 777089931,
-			"sha256": "11956d8ce0bde23f7c3673a3ceed95b85a4e8f41bff6acb5fa858c72263bd087"
+			"name": "data-2026-12-15.5.tar.gz",
+			"bytes": 777051295,
+			"sha256": "49e217932d5534942e719320cd92a314627481f37435c3b97baeacbc0a2bed25"
 		},
 		{
-			"name": "data-2026-12-14.6.tar.gz",
-			"bytes": 1154283149,
-			"sha256": "bc33da59f32a91edd1facb0132064bc228593fb1a340d73b3bc75b9e24dfa38a"
+			"name": "data-2026-12-15.6.tar.gz",
+			"bytes": 1154508959,
+			"sha256": "594a287ea4c5495114c08bbba9d2c79fa6b3e35fa44ecc13ff6ae4d42c34d742"
 		}
 	]
 }
