@@ -575,15 +575,25 @@ export const writeDefaultObservation = (
 		`CREATE VIEW v_observation_default AS${DEFAULT_OBSERVATION_VIEW}`,
 	);
 	if (checkUniqueRows) {
-		const repeated = database
-			.prepare(
-				"SELECT quantity, area_code, period, count(*) AS n FROM v_observation_default GROUP BY quantity, area_code, period HAVING n > 1 LIMIT 5",
-			)
-			.all() as Array<{
+		// Scope each check to the series ranked for one quantity. This keeps the
+		// grouping to one quantity's rows and gives SQLite an indexed starting
+		// point even before the assembled database has planner statistics.
+		const query = database.prepare(
+			"SELECT quantity, area_code, period FROM v_observation_default WHERE quantity = ? GROUP BY area_code, period HAVING count(*) > 1 LIMIT ?",
+		);
+		const repeated: Array<{
 			quantity: string;
 			area_code: string;
 			period: string;
-		}>;
+		}> = [];
+		for (const { key } of database
+			.prepare("SELECT key FROM quantity ORDER BY key")
+			.iterate()) {
+			repeated.push(
+				...(query.all(key!, 5 - repeated.length) as typeof repeated),
+			);
+			if (repeated.length === 5) break;
+		}
 		if (repeated.length > 0)
 			throw new Error(
 				`v_observation_default has more than one row for: ${repeated.map((row) => `${row.quantity} ${row.area_code} ${row.period}`).join("; ")}`,
