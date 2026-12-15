@@ -237,7 +237,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
 	},
 	{
 		q: "Can I use it commercially?",
-		a: "Yes. Every source licence allows commercial use. Keep the attribution statements in licences.json, and note that the ShareAlike module asks you to publish adaptations of it under CC BY-SA 3.0.",
+		a: "Yes. Every source licence allows commercial use. Keep the attribution statements in licences.json.",
 	},
 	{
 		q: "What if I find an error?",
