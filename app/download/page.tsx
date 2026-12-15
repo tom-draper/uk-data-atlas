@@ -540,22 +540,19 @@ const millions = (n: number) =>
 function ScaleStrip({ scale }: { scale: ReleaseScale }) {
 	const figures: { value: string; label: string }[] = [
 		{ value: millions(scale.values), label: "values" },
-		{ value: grouped(scale.published), label: "series as published" },
-		{
-			value: grouped(scale.converted),
-			label: "series converted onto other boundaries",
-		},
+		{ value: grouped(scale.published), label: "published series" },
+		{ value: grouped(scale.converted), label: "converted series" },
 		{ value: grouped(scale.modelled), label: "modelled series" },
 		{
 			value: grouped(scale.boundaryReleases),
-			label: `boundary releases, ${scale.firstYear} to ${scale.lastYear}`,
+			label: `boundary releases since ${scale.firstYear}`,
 		},
-		{ value: grouped(scale.crosswalks), label: "crosswalks between them" },
+		{ value: grouped(scale.crosswalks), label: "crosswalks" },
 	];
 	return (
 		<dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-slate-900/[0.08] py-6 sm:grid-cols-3 lg:grid-cols-6">
 			{figures.map(({ value, label }) => (
-				<div key={label} className="flex flex-col-reverse">
+				<div key={label} className="flex flex-col-reverse justify-end">
 					<dt className="mt-1.5 text-[13px] leading-[1.45] text-slate-500">
 						{label}
 					</dt>
