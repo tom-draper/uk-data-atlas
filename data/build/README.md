@@ -99,10 +99,9 @@ the published cache is untouched. Nothing of an earlier cache is kept, so every
 component comes from its part. The parts are build intermediates, not part of a
 release. See "The atlas cache" in `ARCHITECTURE.md`.
 
-### Vacuuming
+### Publishing SQLite files
 
-A database is vacuumed once, when it is published, never by the stages that
-write into it. `publishVacuumed(workPath, publishedPath)` in
+When a database is compacted, it is vacuumed once at publication. `publishVacuumed(workPath, publishedPath)` in
 `pipeline/src/storage/publishVacuumed.ts` runs `VACUUM INTO
 '<published path>.tmp'`, syncs the file, renames it over the published path and
 syncs the directory. A stale `.tmp` from a build that stopped is removed first,
@@ -111,11 +110,13 @@ compact file once, where an in-place `VACUUM` writes a temporary copy and then
 the file again. On `atlas.sqlite` (1.19 GB) it took 58 to 82 seconds against 168
 for the in-place form, and its output is byte for byte the same on every run.
 
-- `atlas.sqlite`: `assemble-atlas` copies `atlas-base.sqlite`, adds the postcode
-  and geography components, and publishes the copy with `publishVacuumed`.
-  `atlas-base.sqlite` and `postcode-index.sqlite` are components and are not
-  vacuumed. `website-assets.sqlite` is written in one pass and renamed, with
-  nothing to reclaim.
+- `atlas.sqlite`: `assemble-atlas` copies `atlas-base.sqlite` to a private file
+  and adds the other components. It writes planner statistics, checks foreign
+  keys and file integrity, then syncs and renames the working file with
+  `publishPreparedDatabase`. This avoids rewriting the atlas at publication.
+  The published file retains SQLite's allocation and free space from assembly.
+  `atlas-base.sqlite` and `postcode-index.sqlite` are components.
+  `website-assets.sqlite` is written in one pass and renamed.
 - `atlas-cache.sqlite`: `assemble-cache` publishes the assembled file with
   `publishVacuumed`. The parts it is assembled from are written in one pass and
   renamed, with nothing to reclaim.
@@ -124,7 +125,7 @@ The copy keeps the source's `page_size`, `auto_vacuum`, `user_version` and
 `application_id`. It does not keep `journal_mode` (a WAL database comes out in
 the default mode), and the writers use `journal_mode = OFF`, which is not stored
 in the file. The stage cache is unaffected: stage digests hash the bytes of the
-file a stage published, and the vacuum is deterministic.
+file a stage published.
 After restoring source data with `pnpm data:download`, run `pnpm data:build`
 to build both files. Deploy them together from the same build. See
 [generated API data](../../docs/api-generated-data.md).

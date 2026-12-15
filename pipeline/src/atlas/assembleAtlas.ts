@@ -25,6 +25,7 @@ import {
 } from "@uk-data-atlas/atlas-db";
 import {
 	legalDateRates,
+	publishPreparedDatabase,
 	publishVacuumed,
 	writeAreaChangeEvents,
 	writeAreaChangeExtent,
@@ -382,9 +383,9 @@ export function assembleAtlas(
 			},
 			beforeReplace: () => closeReadOnlyDatabase(buildPath),
 		});
-		// The build's one vacuum of atlas.sqlite: written once beside the
-		// release, then renamed over it.
-		publishVacuumed(temporary, path, {
+		// Assembly already writes a private file beside the destination.
+		// Publish it directly after collecting statistics and validating it.
+		publishPreparedDatabase(temporary, path, {
 			check: "integrity_check",
 			// Planner statistics ship with the file, so ad-hoc queries choose
 			// indexes without the reader running ANALYZE.
