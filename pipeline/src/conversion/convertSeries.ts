@@ -16,7 +16,6 @@ import { stepsOf, type Resolver } from "./pinnedRoutes.ts";
 import { ABSENT_AS_ZERO, type ConversionRule } from "./rules.ts";
 import {
 	membersOfKey,
-	periodsOfSeries,
 	publishedSeries,
 	type PeriodRow,
 	type SeriesRow,
@@ -278,11 +277,6 @@ export const totalKey = (parts: readonly SeriesRow[]) => {
 	return [first.key.split("/").slice(0, 3).join("/"), ...shared].join("/");
 };
 
-/**
- * The observed values of several series added up, by area, where every one of
- * them holds an observed value for the area. An area any part lacks is left
- * out, so converting it reports the targets it feeds as a missing input.
- */
 type ObservedValue = readonly [area: number, value: number];
 
 /** Reuse published observations when several targets read the same series. */
@@ -292,13 +286,66 @@ export const createConversionObservationReader = (database: DatabaseSync) => {
 		"SELECT area_version_id AS area, value FROM observation WHERE series_id = ? AND period_id = ? AND value IS NOT NULL AND status_id = ?",
 	);
 	readValues.setReturnArrays(true);
+	const readBatch = database.prepare(
+		"SELECT period_id, area_version_id, value FROM observation WHERE series_id = ? AND period_id BETWEEN ? AND ? AND value IS NOT NULL AND status_id = ?",
+	);
+	readBatch.setReturnArrays(true);
+	const readPeriods = database.prepare(
+		`SELECT p.id, p.label, p.start_date AS start, o.rows
+		FROM (
+			SELECT period_id, count(*) AS rows FROM observation
+			WHERE series_id = ? GROUP BY period_id
+		) o JOIN period p ON p.id = o.period_id
+		ORDER BY p.start_date, p.id`,
+	);
 	const valuesByPeriod = new Map<string, ReadonlyMap<number, number>>();
-	const periodsBySeries = new Map<number, readonly PeriodRow[]>();
-	// Bound both the retained values and the number of empty or small results.
-	const maxValues = 500_000;
+	type CountedPeriod = PeriodRow & { rows: number };
+	const periodsBySeries = new Map<
+		number,
+		{
+			chronological: CountedPeriod[];
+			byId: CountedPeriod[];
+		}
+	>();
+	const publishedMeasurePeriods = new Map<string, ReadonlySet<number>>();
+	// Keep the observation and total caches within the same value budget.
+	const maxValues = 400_000;
+	const maxTotalValues = 100_000;
 	const maxPeriods = 8192;
+	const maxBatchRows = 65_536;
+	const empty: ReadonlyMap<number, number> = new Map();
 	let storedValues = 0;
-	return {
+	let totalKey = "";
+	let storedTotalValues = 0;
+	const totals = new Map<number, ReadonlyMap<number, number>>();
+	const periodsOf = (series: number) => {
+		let periods = periodsBySeries.get(series);
+		if (!periods) {
+			const chronological = readPeriods.all(series) as CountedPeriod[];
+			periods = {
+				chronological,
+				byId: [...chronological].sort(
+					(left, right) => left.id - right.id,
+				),
+			};
+			periodsBySeries.set(series, periods);
+		}
+		return periods;
+	};
+	const remember = (key: string, values: ReadonlyMap<number, number>) => {
+		if (values.size > maxValues) return;
+		while (
+			storedValues + values.size > maxValues ||
+			valuesByPeriod.size >= maxPeriods
+		) {
+			const [oldest, values] = valuesByPeriod.entries().next().value!;
+			valuesByPeriod.delete(oldest);
+			storedValues -= values.size;
+		}
+		valuesByPeriod.set(key, values);
+		storedValues += values.size;
+	};
+	const reader = {
 		values(series: number, period: number) {
 			const key = `${series}|${period}`;
 			const cached = valuesByPeriod.get(key);
@@ -307,36 +354,89 @@ export const createConversionObservationReader = (database: DatabaseSync) => {
 				valuesByPeriod.set(key, cached);
 				return cached;
 			}
-			const rows = readValues.all(
+			const { byId } = periodsOf(series);
+			const first = byId.findIndex((item) => item.id === period);
+			if (first < 0) return empty;
+			// The observation primary key is ordered by series, area, then
+			// period. Read adjacent periods together to share that series scan.
+			let end = first + 1;
+			let count = byId[first]!.rows;
+			for (; end < byId.length; end++) {
+				const item = byId[end]!;
+				if (
+					count + item.rows > maxBatchRows ||
+					valuesByPeriod.has(`${series}|${item.id}`)
+				)
+					break;
+				count += item.rows;
+			}
+			if (end === first + 1) {
+				const rows = readValues.all(
+					series,
+					period,
+					STATUS_OBSERVED,
+				) as unknown as readonly ObservedValue[];
+				const values = new Map(rows);
+				remember(key, values);
+				return values;
+			}
+			const batch = new Map<number, Map<number, number>>();
+			for (let index = first; index < end; index++)
+				batch.set(byId[index]!.id, new Map());
+			const rows = readBatch.all(
 				series,
 				period,
+				byId[end - 1]!.id,
 				STATUS_OBSERVED,
-			) as unknown as readonly ObservedValue[];
-			const values = new Map(rows);
-			if (values.size > maxValues) return values;
-			while (
-				storedValues + values.size > maxValues ||
-				valuesByPeriod.size >= maxPeriods
-			) {
-				const [oldest, values] = valuesByPeriod.entries().next().value!;
-				valuesByPeriod.delete(oldest);
-				storedValues -= values.size;
-			}
-			valuesByPeriod.set(key, values);
-			storedValues += values.size;
+			) as unknown as readonly [number, number, number][];
+			for (const [id, area, value] of rows)
+				batch.get(id)?.set(area, value);
+			for (const [id, values] of batch)
+				if (id !== period) remember(`${series}|${id}`, values);
+			const values = batch.get(period)!;
+			remember(key, values);
 			return values;
 		},
-		periods(series: number) {
-			let periods = periodsBySeries.get(series);
+		periods: (series: number): readonly PeriodRow[] =>
+			periodsOf(series).chronological,
+		measurePeriods(measure: string, release: number) {
+			const key = `${measure}|${release}`;
+			let periods = publishedMeasurePeriods.get(key);
 			if (!periods) {
-				periods = periodsOfSeries(database, series);
-				periodsBySeries.set(series, periods);
+				periods = periodsOfMeasure(database, measure, release);
+				publishedMeasurePeriods.set(key, periods);
 			}
 			return periods;
 		},
+		summed(parts: readonly SeriesRow[]) {
+			const key = parts.map(({ id }) => id).join(",");
+			return (period: number) => {
+				if (key !== totalKey) {
+					totalKey = key;
+					totals.clear();
+					storedTotalValues = 0;
+				}
+				const cached = totals.get(period);
+				if (cached !== undefined) return cached;
+				const sum = summedValues(reader.values, parts, period);
+				if (
+					storedTotalValues + sum.size <= maxTotalValues &&
+					totals.size < maxPeriods
+				) {
+					totals.set(period, sum);
+					storedTotalValues += sum.size;
+				}
+				return sum;
+			};
+		},
 	};
+	return reader;
 };
 
+/**
+ * Add values by area where every part has an observed value. An area any part
+ * lacks is left out, so conversion reports the targets it feeds as missing.
+ */
 const summedValues = (
 	readObserved: (
 		series: number,
@@ -345,19 +445,18 @@ const summedValues = (
 	parts: readonly SeriesRow[],
 	period: number,
 ) => {
-	const sums = new Map<number, { value: number; count: number }>();
-	for (const part of parts)
-		for (const [area, value] of readObserved(part.id, period)) {
-			const held = sums.get(area);
-			if (held) {
-				held.value += value;
-				held.count += 1;
-			} else sums.set(area, { value, count: 1 });
+	const [first, ...rest] = parts;
+	const sums = new Map(first ? readObserved(first.id, period) : []);
+	for (const part of rest) {
+		if (sums.size === 0) break;
+		const values = readObserved(part.id, period);
+		for (const [area, sum] of sums) {
+			const value = values.get(area);
+			if (value === undefined) sums.delete(area);
+			else sums.set(area, sum + value);
 		}
-	const values = new Map<number, number>();
-	for (const [area, sum] of sums)
-		if (sum.count === parts.length) values.set(area, sum.value);
-	return values;
+	}
+	return sums;
 };
 
 const idsOfSeries = (database: DatabaseSync, series: number) =>
@@ -459,7 +558,7 @@ function* convertSources(
 	// measure there for the period. A series is native only where the same
 	// dataset publishes the same members.
 	const officialTotal = entry.total
-		? periodsOfMeasure(database, entry.source.measure, to)
+		? observationReader.measurePeriods(entry.source.measure, to)
 		: undefined;
 	const onTarget = entry.total
 		? undefined
@@ -593,7 +692,7 @@ function* convertSources(
 		const gaps: SeriesGap[] = [];
 		convertSums(
 			periods,
-			(period) => summedValues(observationReader.values, sources, period),
+			observationReader.summed(sources),
 			membersOfKey(key),
 			observations,
 			gaps,
