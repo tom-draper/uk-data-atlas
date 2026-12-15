@@ -107,21 +107,24 @@ const accuracySql = (series: string, observation: string) => `CASE
     ELSE 'regrouped' END`;
 
 /** Winning rows of the default view for a measure, read from its tables. */
+// During assembly the planner has no statistics. Start with the measure's
+// quantities so the observation primary key limits each read to one series.
 const winners = (measure: string, extra = "") => `
 SELECT sp.series_id, s.dataset_id, s.release_id, o.area_version_id, o.period_id,
   o.value, ${accuracySql("s", "o")} AS accuracy, p.start_date, p.end_date
 FROM quantity q
-JOIN series_preference sp ON sp.quantity_id = q.id
-JOIN series s ON s.id = sp.series_id
-JOIN observation o ON o.series_id = sp.series_id
-JOIN period p ON p.id = o.period_id
+CROSS JOIN series_preference sp ON sp.quantity_id = q.id
+CROSS JOIN series s ON s.id = sp.series_id
+CROSS JOIN observation o ON o.series_id = sp.series_id
+CROSS JOIN period p ON p.id = o.period_id
 WHERE q.measure_id = (SELECT id FROM measure WHERE slug = '${measure}')
-  AND NOT EXISTS (
+  AND (sp.rank = 1 OR NOT EXISTS (
     SELECT 1 FROM series_preference better
     JOIN observation ob ON ob.series_id = better.series_id
       AND ob.area_version_id = o.area_version_id AND ob.period_id = o.period_id
-    WHERE better.quantity_id = sp.quantity_id AND better.rank < sp.rank)
-  AND o.value IS NOT NULL${extra}`;
+    WHERE better.quantity_id = sp.quantity_id AND better.rank < sp.rank))
+  AND o.value IS NOT NULL${extra}
+ORDER BY o.series_id, o.area_version_id, o.period_id`;
 
 /** The calendar year of the middle of a period. */
 export const midpointYear = (start: string, end: string): number => {
