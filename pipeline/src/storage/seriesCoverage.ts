@@ -206,35 +206,6 @@ const writeAreaNations = (database: DatabaseSync) => {
 };
 
 /**
- * Fills `series_coverage.default_areas` with the rule of
- * `v_observation_default`: an area and period of a quantity belong to the
- * best-ranked series that has an observation row there, a NULL value
- * included. The rank 1 series of a quantity takes every area it has. Only a
- * series of lower rank needs a lookup, and one grouped pass over the
- * observations of those series counts the areas no better series holds.
- */
-const writeDefaultAreas = (database: DatabaseSync) => {
-	database.exec(`
-UPDATE series_coverage SET default_areas = areas
-WHERE series_id IN (SELECT series_id FROM series_preference WHERE rank = 1)`);
-	// Start from lower-ranked series and use the observation primary key.
-	database.exec(`
-UPDATE series_coverage SET default_areas = t.n
-FROM (
-  SELECT o.series_id, o.period_id, count(*) AS n
-  FROM series_preference sp
-  CROSS JOIN observation o ON o.series_id = sp.series_id
-  WHERE sp.rank > 1 AND NOT EXISTS (
-    SELECT 1 FROM series_preference better
-    JOIN observation ob ON ob.series_id = better.series_id
-      AND ob.area_version_id = o.area_version_id AND ob.period_id = o.period_id
-    WHERE better.quantity_id = sp.quantity_id AND better.rank < sp.rank)
-  GROUP BY o.series_id, o.period_id) t
-WHERE series_coverage.series_id = t.series_id
-  AND series_coverage.period_id = t.period_id`);
-};
-
-/**
  * Fails, naming what is wrong, when a (series, period) of `observation` has no
  * coverage row or the reverse, the counts do not nest, or a series holds
  * observations on more areas than its release (reported, never clamped).
@@ -252,6 +223,10 @@ export const checkSeriesCoverage = (database: DatabaseSync): void => {
 		throw new Error(
 			`series_coverage does not match observation: ${missing} (series, period) pairs have no row and ${extra} rows have no observations.`,
 		);
+	checkCoverageCounts(database);
+};
+
+const checkCoverageCounts = (database: DatabaseSync) => {
 	const nested = database
 		.prepare(
 			"SELECT series_id, period_id FROM series_coverage WHERE areas_with_value > areas LIMIT 5",
@@ -305,11 +280,20 @@ export const writeSeriesCoverage = (
 				.all()
 				.map(({ release_id, areas }) => [release_id, areas]),
 		);
-		// The observation primary key starts with series_id. Read each series
-		// in key order and group its periods in a small, independent sort.
+		// Count the winning rows in the same pass as coverage. Only a
+		// lower-ranked series needs to look for a better observation.
 		const insert = database.prepare(`
-INSERT INTO series_coverage (series_id, period_id, areas, areas_with_value, release_areas, countries)
-SELECT o.series_id, o.period_id, count(*), sum(o.has_value), ?, rtrim(${countriesSql}, ',')
+INSERT INTO series_coverage (series_id, period_id, areas, areas_with_value, release_areas, countries, default_areas)
+SELECT o.series_id, o.period_id, count(*), sum(o.has_value), ?, rtrim(${countriesSql}, ','),
+  sum(CASE
+    WHEN ?2 IS NULL THEN 0
+    WHEN ?3 = 1 THEN 1
+    ELSE NOT EXISTS (
+      SELECT 1 FROM series_preference better
+      JOIN observation ob ON ob.series_id = better.series_id
+        AND ob.area_version_id = o.area_version_id AND ob.period_id = o.period_id
+      WHERE better.quantity_id = ?2 AND better.rank < ?3)
+  END)
 FROM (
   SELECT series_id, period_id, area_version_id, value IS NOT NULL OR category_id IS NOT NULL AS has_value
   FROM observation
@@ -317,15 +301,36 @@ FROM (
 JOIN temp.area_nation n ON n.area_version_id = o.area_version_id
 WHERE o.series_id = ?
 GROUP BY o.period_id`);
-		for (const { id, release_id } of database
-			.prepare("SELECT id, release_id FROM series ORDER BY id")
+		for (const { id, release_id, quantity_id, rank } of database
+			.prepare(
+				`SELECT s.id, s.release_id, p.quantity_id, p.rank FROM series s
+				LEFT JOIN series_preference p ON p.series_id = s.id ORDER BY s.id`,
+			)
 			.iterate())
-			insert.run(releaseCounts.get(release_id) ?? 0, id!);
+			insert.run(
+				releaseCounts.get(release_id) ?? 0,
+				quantity_id!,
+				rank!,
+				id!,
+			);
 	} finally {
 		database.exec("DROP TABLE temp.area_nation");
 	}
-	writeDefaultAreas(database);
-	checkSeriesCoverage(database);
+	// Every coverage row is grouped from observations, and the area-nation
+	// join can only remove rows. Counting both sides catches any dropped
+	// observation without sorting the source again. Use the detailed check
+	// on failure to retain its diagnostics for missing series-period pairs.
+	const totals = database
+		.prepare(
+			`SELECT (SELECT count(*) FROM observation) AS observations,
+			(SELECT coalesce(sum(areas), 0) FROM series_coverage) AS covered`,
+		)
+		.get()!;
+	if (totals.observations !== totals.covered) {
+		checkSeriesCoverage(database);
+		throw new Error("series_coverage does not cover all observations");
+	}
+	checkCoverageCounts(database);
 	database.exec(`CREATE VIEW v_coverage AS${COVERAGE_VIEW}`);
 	database.exec(`CREATE VIEW v_coverage_missing AS${COVERAGE_MISSING_VIEW}`);
 	const counts = database
