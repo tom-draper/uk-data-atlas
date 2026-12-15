@@ -16,9 +16,6 @@ export interface ReleaseScale {
 	modelled: number;
 	/** Boundary releases with areas, planned ones left out. */
 	boundaryReleases: number;
-	/** Reference years of the oldest and newest boundary release. */
-	firstYear: number;
-	lastYear: number;
 	/** Area versions across every boundary release. */
 	areaVersions: number;
 	crosswalks: number;
@@ -36,19 +33,15 @@ export const readReleaseScale = (): ReleaseScale | null => {
 	if (!existsSync(core)) return null;
 	try {
 		const db = new DatabaseSync(core, { readOnly: true });
-		const releases = db
-			.prepare(
-				"SELECT count(*) AS n, min(reference_year) AS first, max(reference_year) AS last FROM area_release WHERE planned = 0",
-			)
-			.get() as { n: number; first: number; last: number };
 		const scale: ReleaseScale = {
 			values: 0,
 			published: 0,
 			converted: 0,
 			modelled: 0,
-			boundaryReleases: releases.n,
-			firstYear: releases.first,
-			lastYear: releases.last,
+			boundaryReleases: count(
+				db,
+				"SELECT count(*) AS n FROM area_release WHERE planned = 0",
+			),
 			areaVersions: count(db, "SELECT count(*) AS n FROM area_version"),
 			crosswalks: count(db, "SELECT count(*) AS n FROM crosswalk"),
 		};
