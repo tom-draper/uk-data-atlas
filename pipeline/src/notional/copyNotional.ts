@@ -84,7 +84,7 @@ export const copyNotionalSeries = (
 	const unplaced = one<{ n: number }>(
 		`SELECT count(DISTINCT e.seat) AS n FROM notional_component.notional_estimate e
 		WHERE e.method IN (SELECT method FROM notional_component.notional_model)
-			AND NOT EXISTS (SELECT 1 FROM area_version v JOIN area a ON a.id = v.area_id
+			AND NOT EXISTS (SELECT 1 FROM area a CROSS JOIN area_version v ON v.area_id = a.id
 				WHERE v.release_id = ? AND a.code = e.seat)`,
 		release.id,
 	)!;
