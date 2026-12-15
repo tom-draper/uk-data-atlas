@@ -34,31 +34,36 @@ export function createStatisticsAreaLookup() {
 	const areaLookup = (database: DatabaseSync, position: number) => {
 		let areas = releaseAreas.get(position);
 		if (!areas) {
-			areas = new Map(
-				database
-					.prepare(
-						"SELECT v.id, a.code, v.name FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.release_id = ?",
-					)
-					.all(position)
-					.map((row) => [
-						String(row.code),
-						{ id: Number(row.id), name: String(row.name) },
-					]),
+			areas = new Map();
+			const read = database.prepare(
+				"SELECT a.code, v.id, v.name FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.release_id = ?",
 			);
+			read.setReturnArrays(true);
+			for (const row of read.iterate(position)) {
+				const [code, id, name] = row as unknown as [
+					string,
+					number,
+					string,
+				];
+				areas.set(code, { id, name });
+			}
 			releaseAreas.set(position, areas);
 		}
 		return areas;
 	};
+	const areaAt = (database: DatabaseSync, position: number, code: string) =>
+		areaLookup(database, position).get(code);
 	const area = (
 		database: DatabaseSync,
 		dataset: string,
 		release: AreaRelease,
 		code: string,
 	) => {
-		const found = areaLookup(
+		const found = areaAt(
 			database,
 			releasePosition(database, release),
-		).get(code);
+			code,
+		);
 		if (!found)
 			throw new Error(
 				`Unknown area ${code} in ${release.geography}/${release.id} for dataset ${dataset}`,
@@ -145,6 +150,9 @@ export function createStatisticsAreaLookup() {
 				);
 			return matches[0];
 		};
+		let geography: string | undefined;
+		let id: string | undefined;
+		let codes: ReturnType<typeof areaLookup>;
 		return {
 			find,
 			release(geography, year) {
@@ -155,12 +163,19 @@ export function createStatisticsAreaLookup() {
 					);
 				return found;
 			},
-			has: (release, code) =>
-				areaLookup(database, releasePosition(database, release)).has(
-					code,
-				),
+			has(release, code) {
+				if (release.geography !== geography || release.id !== id) {
+					codes = areaLookup(
+						database,
+						releasePosition(database, release),
+					);
+					geography = release.geography;
+					id = release.id;
+				}
+				return codes.has(code);
+			},
 		};
 	};
 
-	return { releasePosition, area, areaIndex, namedArea };
+	return { releasePosition, area, areaAt, areaIndex, namedArea };
 }

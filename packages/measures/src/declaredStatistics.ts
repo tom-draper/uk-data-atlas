@@ -905,9 +905,9 @@ export function assembleStatistics(
 					code: raw.code,
 					period: raw.period.label,
 					value: raw.value,
-					...(raw.lower === undefined ? {} : { lower: raw.lower }),
-					...(raw.upper === undefined ? {} : { upper: raw.upper }),
-					...(raw.status === undefined ? {} : { status: raw.status }),
+					...(raw.lower !== undefined && { lower: raw.lower }),
+					...(raw.upper !== undefined && { upper: raw.upper }),
+					...(raw.status !== undefined && { status: raw.status }),
 				};
 		},
 		areaNames: () => names.values(),
