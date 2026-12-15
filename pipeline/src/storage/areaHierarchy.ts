@@ -21,6 +21,6 @@ export function writeAreaHierarchy(database: DatabaseSync) {
 		accuracy TEXT NOT NULL CHECK (accuracy IN ('exact', 'approximate')),
 		PRIMARY KEY (child_version_id, parent_version_id, crosswalk_id)
 	) STRICT, WITHOUT ROWID;
-	CREATE INDEX area_hierarchy_parent ON area_hierarchy(parent_version_id, child_version_id);
-	INSERT INTO area_hierarchy ${HIERARCHY_LINKS_SQL};`);
+	INSERT INTO area_hierarchy ${HIERARCHY_LINKS_SQL};
+	CREATE INDEX area_hierarchy_parent ON area_hierarchy(parent_version_id, child_version_id);`);
 }
