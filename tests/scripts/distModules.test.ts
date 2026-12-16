@@ -24,11 +24,11 @@ const fact = (licenceName: string, tag: string): SourceFact => ({
 
 const OGL = "Open Government Licence v3.0";
 
-const SHARE_ALIKE = "Creative Commons Attribution-ShareAlike 3.0 Unported";
+const CC_BY = "Creative Commons Attribution 4.0";
 
 /**
- * One OGL fact per dataset. The local elections also have a share-alike
- * source, as a leftover download might, under a licence they do not declare.
+ * One OGL fact per dataset. The local elections also have a CC BY 4.0 source,
+ * as Democracy Club's 2016 to 2019 results do.
  */
 const facts = (): DistFacts => {
 	const ids = buildModuleManifests({ datasets: () => [] }).flatMap(
@@ -39,7 +39,7 @@ const facts = (): DistFacts => {
 			ids.map((id) => [
 				id,
 				id === "local-election"
-					? [fact(OGL, `${id}-open`), fact(SHARE_ALIKE, id)]
+					? [fact(OGL, `${id}-open`), fact(CC_BY, id)]
 					: [fact(OGL, id)],
 			]),
 		),
@@ -107,7 +107,7 @@ describe("planDist", () => {
 		expect(licences.conflicts).toEqual([]);
 		const politics = plan.get("politics/README.md")!;
 		expect(politics).not.toContain("Licence conflict");
-		expect(politics).not.toContain("ShareAlike");
+		expect(politics).not.toContain("cc-by-sa-3.0");
 		expect(politics).not.toContain("**Add-ons.**");
 	});
 
