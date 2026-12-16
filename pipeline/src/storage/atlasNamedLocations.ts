@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { SQLInputValue } from "node:sqlite";
 import type {
 	NamedLocation,
 	NamedLocationInventory,
@@ -43,6 +44,23 @@ export const namedLocationTables = (
 			);
 		return id;
 	};
+	// Keep the packed rows, releasing the larger coordinate arrays before
+	// statistics planning. Leaving the property in place preserves its field list.
+	const geometryRows: SQLInputValue[][] = [];
+	for (const location of inventory.locations) {
+		if (!location.geometry) continue;
+		const { geometry, boundaryRelease } = location.geometry;
+		const rounded = roundGeometry(geometry);
+		const bbox = geometryBounds(rounded);
+		if (!bbox) throw new Error("Geometry has no coordinates once rounded");
+		geometryRows.push([
+			placeId(location.id),
+			boundaryRelease,
+			...bbox,
+			packText(JSON.stringify(rounded), 5),
+		]);
+		location.geometry = undefined;
+	}
 	return {
 		named_location_inventory_metadata: {
 			build: true,
@@ -181,24 +199,7 @@ export const namedLocationTables = (
 			key: ["place_id"],
 			// Rounded to about a metre and compressed. The bounds are measured
 			// from the rounded shape so they match what readers return.
-			rows: function* () {
-				for (const location of inventory.locations) {
-					if (!location.geometry) continue;
-					const rounded = roundGeometry(location.geometry.geometry);
-					const bbox = geometryBounds(rounded);
-					if (!bbox)
-						throw new Error(
-							"Geometry has no coordinates once rounded",
-						);
-					const geometry = packText(JSON.stringify(rounded), 5);
-					yield [
-						placeId(location.id),
-						location.geometry.boundaryRelease,
-						...bbox,
-						geometry,
-					];
-				}
-			},
+			rows: geometryRows,
 		},
 	};
 };
