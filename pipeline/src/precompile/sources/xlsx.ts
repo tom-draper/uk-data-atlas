@@ -5,8 +5,8 @@ import {
 	findSheetPath,
 	parseSharedStrings,
 	percentageStyles,
+	projectSheetRow,
 	rowsToCsv,
-	selectedSheetRow,
 	sheetRow,
 	sheetRows,
 } from "@uk-data-atlas/datasets";
@@ -160,12 +160,11 @@ export const visitXlsxSheetSelectedRows = async (
 	const entry = workbookEntry(fullPath, 64 * MEGABYTE);
 	const sheetPath = locateSheet(entry, sheetName);
 	const sharedStrings = readSharedStrings(entry);
-	const selectedColumns = new Set(columns);
+	const project = projectSheetRow(sharedStrings, columns);
 	await streamSheetRows(
 		fullPath,
 		sheetPath,
 		`${path}#${sheetName}`,
-		(rowXml) =>
-			visit(selectedSheetRow(rowXml, sharedStrings, selectedColumns)),
+		(rowXml) => visit(project(rowXml)),
 	);
 };
