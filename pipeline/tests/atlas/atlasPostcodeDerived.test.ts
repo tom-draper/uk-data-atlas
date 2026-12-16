@@ -209,6 +209,27 @@ test("a corrupt postcode area component does not replace the published database"
 	assert.deepEqual(readFileSync(path), before);
 });
 
+test("a failed atlas foreign key check preserves both published files", (t) => {
+	const { root, path } = fixture(t);
+	const buildPath = buildMetadataPathOf(path);
+	const atlasBefore = readFileSync(path);
+	const buildBefore = readFileSync(buildPath);
+	const base = new DatabaseSync(join(root, "data/build/atlas-base.sqlite"));
+	try {
+		base.exec(`PRAGMA foreign_keys = OFF;
+			CREATE TABLE broken_reference (area_id INTEGER REFERENCES area(id));
+			INSERT INTO broken_reference VALUES (-1)`);
+	} finally {
+		base.close();
+	}
+	assert.throws(
+		() => assembleAtlas(root, { crosswalkWeights: false }),
+		/Foreign key check failed: broken_reference -> area/,
+	);
+	assert.deepEqual(readFileSync(path), atlasBefore);
+	assert.deepEqual(readFileSync(buildPath), buildBefore);
+});
+
 test("readers refuse a database built before postcode area sets", (t) => {
 	const { root, path, compiled, texts } = fixture(t);
 	storePostcodeAreas(root, compiled.artifact, (name) => texts.get(name)!);
