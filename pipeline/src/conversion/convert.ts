@@ -93,6 +93,14 @@ const startValue = (value: number): CarriedValue => ({
 	inputs: 1,
 });
 
+/** An ordered set of values keyed by source area. */
+export interface AreaValues<Value = number> extends Iterable<[number, Value]> {
+	readonly size: number;
+	get(area: number): Value | undefined;
+	has(area: number): boolean;
+	keys(): Iterable<number>;
+}
+
 export const startValues = (
 	values: Iterable<readonly [number, number]>,
 ): Map<number, CarriedValue> => {
@@ -294,7 +302,7 @@ export const landGroup = (tally: Tally, group: Group) =>
 const throughStep = (
 	step: Step,
 	previous: Step | undefined,
-	held: ReadonlyMap<number, number | CarriedValue>,
+	held: AreaValues<number | CarriedValue>,
 	gaps: Map<number, GapReason>,
 	groups: readonly Group[],
 	owed: Map<number, ReadonlySet<Group>>,
@@ -462,7 +470,7 @@ export const convertThroughSteps = (
 /** Numeric observations have no conversion metadata before the first step. */
 export const convertObservations = (
 	steps: readonly Step[],
-	values: ReadonlyMap<number, number>,
+	values: AreaValues,
 ): ConvertedValues =>
 	convertFromValues(steps, values, () =>
 		startValues(values),
@@ -471,12 +479,12 @@ export const convertObservations = (
 /** Sum-only callers need no input counts. Keep whole regroupings numeric. */
 export const convertObservationSums = (
 	steps: readonly Step[],
-	values: ReadonlyMap<number, number>,
+	values: AreaValues,
 ) => convertFromValues(steps, values, () => new Map(values), true);
 
 const convertFromValues = (
 	steps: readonly Step[],
-	values: ReadonlyMap<number, number | CarriedValue>,
+	values: AreaValues<number | CarriedValue>,
 	unconverted: () => Map<number, number | CarriedValue>,
 	numeric = false,
 ) => {
@@ -540,8 +548,8 @@ export type ConvertedMeans = {
  */
 export const convertWeightedMeans = (
 	steps: readonly Step[],
-	means: ReadonlyMap<number, number>,
-	weights: ReadonlyMap<number, number>,
+	means: AreaValues,
+	weights: AreaValues,
 ): ConvertedMeans => {
 	const products = new Map<number, number>();
 	const pairedWeights = new Map<number, number>();
@@ -598,8 +606,8 @@ export type BoundedMean = { value: number; lower: number; upper: number };
  */
 export const convertProxyWeightedMeans = (
 	steps: readonly Step[],
-	means: ReadonlyMap<number, number>,
-	weights: ReadonlyMap<number, number>,
+	means: AreaValues,
+	weights: AreaValues,
 ): Map<number, BoundedMean> => {
 	const held = new Map(
 		[...weights].filter(([area, weight]) => means.has(area) && weight > 0),
