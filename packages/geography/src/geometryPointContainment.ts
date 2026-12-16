@@ -83,8 +83,8 @@ const pointOnSegment = (
 type PreparedRing = {
 	coordinates: Coordinate[];
 	bounds: GeometryBounds;
-	latitudeBuckets: Map<number, number[]>;
-	bucketDegrees: number;
+	latitudeBuckets: Map<number, number[]> | undefined;
+	bucketDegrees: number | null;
 };
 type PreparedPolygon = { rings: PreparedRing[] };
 type PreparedGeometry =
@@ -107,7 +107,7 @@ const polygonBand = (latitude: number) =>
 
 const prepareRing = (
 	value: unknown,
-	bucketDegrees: number,
+	bucketDegrees: number | null,
 ): PreparedRing | undefined => {
 	if (!Array.isArray(value)) return undefined;
 	const coordinates = value.filter(isCoordinate);
@@ -116,7 +116,8 @@ const prepareRing = (
 	let south = Infinity;
 	let east = -Infinity;
 	let north = -Infinity;
-	const latitudeBuckets = new Map<number, number[]>();
+	const latitudeBuckets =
+		bucketDegrees === null ? undefined : new Map<number, number[]>();
 	for (
 		let index = 0, previous = coordinates.length - 1;
 		index < coordinates.length;
@@ -124,11 +125,12 @@ const prepareRing = (
 	) {
 		const longitude = coordinates[index]![0];
 		const latitude = coordinates[index]![1];
-		const previousLatitude = coordinates[previous]![1];
 		west = Math.min(west, longitude);
 		south = Math.min(south, latitude);
 		east = Math.max(east, longitude);
 		north = Math.max(north, latitude);
+		if (bucketDegrees === null || !latitudeBuckets) continue;
+		const previousLatitude = coordinates[previous]![1];
 		const minBucket = Math.floor(
 			(Math.min(previousLatitude, latitude) - EPSILON) / bucketDegrees,
 		);
@@ -151,7 +153,7 @@ const prepareRing = (
 
 const preparePolygon = (
 	value: unknown,
-	bucketDegrees: number,
+	bucketDegrees: number | null,
 ): PreparedPolygon | undefined => {
 	if (!Array.isArray(value)) return undefined;
 	const rings = value.flatMap((ring) => {
@@ -179,7 +181,7 @@ const indexPolygonBands = (polygons: PreparedPolygon[]) => {
 
 const prepareUncached = (
 	geometry: GeoJsonGeometry,
-	bucketDegrees = RING_LATITUDE_BUCKET_DEGREES,
+	bucketDegrees: number | null = RING_LATITUDE_BUCKET_DEGREES,
 ): PreparedGeometry => {
 	if (geometry.type === "Polygon") {
 		const polygon = preparePolygon(geometry.coordinates, bucketDegrees);
@@ -231,10 +233,15 @@ const pointInRing = (
 	if (!pointInBounds(point, ring.bounds)) return "outside";
 	const coordinates = ring.coordinates;
 	const candidates =
-		ring.latitudeBuckets.get(Math.floor(point[1] / ring.bucketDegrees)) ??
-		[];
+		ring.bucketDegrees === null
+			? undefined
+			: (ring.latitudeBuckets!.get(
+					Math.floor(point[1] / ring.bucketDegrees),
+				) ?? []);
+	const length = candidates?.length ?? coordinates.length;
 	let inside = false;
-	for (const index of candidates) {
+	for (let at = 0; at < length; at++) {
+		const index = candidates?.[at] ?? at;
 		const previous = index === 0 ? coordinates.length - 1 : index - 1;
 		const start = coordinates[previous] as Coordinate;
 		const end = coordinates[index] as Coordinate;
@@ -319,10 +326,11 @@ export const containPoint = (
  * stream of other geometries would push it out between tests. Finer latitude
  * bands suit a detailed outline tested at many points: each test then walks
  * the edges near its point rather than all those across a wide band.
+ * Pass null for the bucket size when only a few points will be tested.
  */
 export const pointContainment = (
 	geometry: GeoJsonGeometry,
-	bucketDegrees = RING_LATITUDE_BUCKET_DEGREES,
+	bucketDegrees: number | null = RING_LATITUDE_BUCKET_DEGREES,
 ) => {
 	const prepared = prepareUncached(geometry, bucketDegrees);
 	return (point: Coordinate): PointContainment =>
