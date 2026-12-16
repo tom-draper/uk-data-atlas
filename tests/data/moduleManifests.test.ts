@@ -14,10 +14,11 @@ import {
 const OGL = "Open Government Licence v3.0";
 const OPL = "Open Parliament Licence";
 const CC = "Creative Commons Attribution-ShareAlike 3.0 Unported";
+const CC_BY = "Creative Commons Attribution 4.0";
 
 const names = (id: string) =>
 	id === "local-election"
-		? [OPL, CC]
+		? [OPL, CC_BY]
 		: id === "general-election"
 			? [OPL]
 			: [OGL];
