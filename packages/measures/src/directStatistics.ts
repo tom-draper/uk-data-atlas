@@ -21,6 +21,7 @@ import {
 	memberCode,
 	statisticsSeriesIdentity,
 	type DeclaredManifestEntry,
+	type StatisticsAssemblyOptions,
 } from "./declaredStatistics.ts";
 
 /**
@@ -37,6 +38,7 @@ export function directStatistics(
 	config: DeclaredDataset,
 	parts: readonly DirectPart[] | (() => readonly DirectPart[]),
 	entry: DeclaredManifestEntry,
+	options?: StatisticsAssemblyOptions,
 ): (areas: AreaIndex) => StatisticsDataset {
 	const type = config.type;
 	if (!config.payload)
@@ -389,6 +391,6 @@ export function directStatistics(
 				}
 			}
 		}
-		return assembleStatistics(config, entry, walk);
+		return assembleStatistics(config, entry, walk, options);
 	};
 }
