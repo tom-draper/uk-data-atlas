@@ -13,7 +13,7 @@ import { readBoundaryRegistry } from "@uk-data-atlas/catalogue/node";
 import { compileAreaSearchIndex } from "@uk-data-atlas/areas";
 import { compilePlaceIndex } from "@uk-data-atlas/places";
 import { createGeographyResolver } from "@uk-data-atlas/atlas-loader";
-import { route } from "../../services/api/src/routes";
+import { route } from "../../services/api/tests/boundRoute";
 import { testContext } from "../../services/api/tests/routeFixtures";
 import { artifactDirectory } from "@uk-data-atlas/atlas-db";
 
