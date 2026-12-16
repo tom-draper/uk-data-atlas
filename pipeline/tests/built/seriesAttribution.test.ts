@@ -83,26 +83,10 @@ test("a series with an unknown licence is never reported commercial-safe", () =>
 	);
 });
 
-test("a converted series built from ShareAlike inputs is ShareAlike", () => {
-	const rows = all(`SELECT t.series_id FROM v_series_terms t
-		JOIN series s ON s.id = t.series_id
-		WHERE s.method = 'converted' AND t.share_alike = 1`);
-	assert.ok(rows.length > 0, "some converted series are ShareAlike");
-	for (const { series_id } of rows)
-		assert.ok(
-			one(`SELECT count(*) AS n FROM series_source_licence sl
-				 JOIN licence l ON l.id = sl.licence_id
-				 WHERE sl.series_id = ${series_id} AND l.share_alike = 1`) > 0,
-			`series ${series_id} is ShareAlike through a licence it reaches`,
-		);
-	// ShareAlike through an input, not through its own dataset.
-	assert.deepEqual(
-		all(`SELECT s.id FROM series s
-			 JOIN v_series_terms t ON t.series_id = s.id
-			 JOIN series_input i ON i.series_id = s.id
-			 JOIN v_series_terms ti ON ti.series_id = i.input_series_id
-			 WHERE ti.share_alike = 1 AND t.share_alike <> 1 LIMIT 10`),
-		[],
+test("no series is ShareAlike, as no source is", () => {
+	assert.equal(
+		one("SELECT count(*) AS n FROM v_series_terms WHERE share_alike = 1"),
+		0,
 	);
 });
 
