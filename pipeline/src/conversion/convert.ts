@@ -298,8 +298,9 @@ const throughStep = (
 	gaps: Map<number, GapReason>,
 	groups: readonly Group[],
 	owed: Map<number, ReadonlySet<Group>>,
+	numeric: boolean,
 ) => {
-	const next = new Map<number, CarriedValue>();
+	const next = new Map<number, number | CarriedValue>();
 	const nextGaps = new Map<number, GapReason>();
 	const nextGroups: Group[] = [];
 	const nextOwed = new Map<number, Set<Group>>();
@@ -370,7 +371,8 @@ const throughStep = (
 			nextOwed.delete(target);
 			continue;
 		}
-		const tally = newTally();
+		let tally = numeric ? undefined : newTally();
+		let sum = 0;
 		let owes = nextOwed.get(target);
 		let missing = false;
 		for (const source of step.feeders.get(target) ?? []) {
@@ -388,10 +390,27 @@ const throughStep = (
 			)
 				continue;
 			const edges = step.edges.get(source);
-			if (edges)
-				for (const edge of edges)
-					if (edge.to === target)
+			if (edges) {
+				for (const edge of edges) {
+					if (edge.to !== target) continue;
+					if (
+						!tally &&
+						typeof carried === "number" &&
+						edge.weight === 1 &&
+						edge.risk === 0 &&
+						edge.pruned === 0 &&
+						Number.isFinite(carried)
+					) {
+						sum += carried;
+					} else {
+						if (!tally) {
+							tally = newTally();
+							tally.value = sum;
+						}
 						carryOverEdge(tally, carried, edge, source);
+					}
+				}
+			}
 			if (owed.size > 0) {
 				const earlier = owed.get(source);
 				if (earlier)
@@ -400,8 +419,12 @@ const throughStep = (
 			}
 		}
 		const groupsHere = landed.get(target) ?? [];
+		if (groupsHere.length && !tally) {
+			tally = newTally();
+			tally.value = sum;
+		}
 		for (const group of groupsHere) {
-			landGroup(tally, group);
+			landGroup(tally!, group);
 			for (const earlier of group.owes) (owes ??= new Set()).add(earlier);
 		}
 		if (owes) for (const group of groupsHere) owes.delete(group);
@@ -410,7 +433,8 @@ const throughStep = (
 			nextOwed.delete(target);
 			continue;
 		}
-		if (tally.open) next.set(target, settle(tally));
+		if (!tally) next.set(target, sum);
+		else if (tally.open) next.set(target, settle(tally));
 		else {
 			// This tally is finished. Reuse it as the carried value when there
 			// are no open splits to settle.
@@ -432,21 +456,31 @@ export const isRegrouped = (value: Pick<CarriedValue, "atRisk" | "pruned">) =>
 export const convertThroughSteps = (
 	steps: readonly Step[],
 	values: Map<number, CarriedValue>,
-): ConvertedValues => convertFromValues(steps, values, () => values);
+): ConvertedValues =>
+	convertFromValues(steps, values, () => values) as ConvertedValues;
 
 /** Numeric observations have no conversion metadata before the first step. */
 export const convertObservations = (
 	steps: readonly Step[],
 	values: ReadonlyMap<number, number>,
 ): ConvertedValues =>
-	convertFromValues(steps, values, () => startValues(values));
+	convertFromValues(steps, values, () =>
+		startValues(values),
+	) as ConvertedValues;
+
+/** Sum-only callers need no input counts. Keep whole regroupings numeric. */
+export const convertObservationSums = (
+	steps: readonly Step[],
+	values: ReadonlyMap<number, number>,
+) => convertFromValues(steps, values, () => new Map(values), true);
 
 const convertFromValues = (
 	steps: readonly Step[],
 	values: ReadonlyMap<number, number | CarriedValue>,
-	unconverted: () => Map<number, CarriedValue>,
-): ConvertedValues => {
-	let held: Map<number, CarriedValue> | undefined;
+	unconverted: () => Map<number, number | CarriedValue>,
+	numeric = false,
+) => {
+	let held: Map<number, number | CarriedValue> | undefined;
 	let gaps = new Map<number, GapReason>();
 	let groups: readonly Group[] = [];
 	let owed = new Map<number, ReadonlySet<Group>>();
@@ -460,6 +494,7 @@ const convertFromValues = (
 			gaps,
 			groups,
 			owed,
+			numeric,
 		);
 		previous = step;
 		held = result.next;

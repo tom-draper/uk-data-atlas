@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { populationClassOf } from "./backtestCases.ts";
 import {
 	convertObservations,
+	convertObservationSums,
 	convertProxyWeightedMeans,
 	convertWeightedMeans,
 	isRegrouped,
@@ -478,7 +479,7 @@ const crosswalksOf = (steps: readonly Step[]) =>
 		.map((crosswalk, position) => ({ position, ...crosswalk }));
 
 const collectGaps = (
-	converted: ConvertedValues,
+	converted: Pick<ConvertedValues, "gaps" | "uncarried">,
 	period: number,
 	gaps: SeriesGap[],
 	seen = new Set<number>(),
@@ -621,14 +622,20 @@ function* convertSources(
 				? populationClassOf(members)
 				: undefined;
 		for (const period of periods) {
-			const converted = convertObservations(steps, valuesOf(period.id));
+			const converted = convertObservationSums(
+				steps,
+				valuesOf(period.id),
+			);
 			const seen = collectGaps(converted, period.id, gaps);
 			for (const [area, carried] of converted.values) {
-				if (isRegrouped(carried)) {
+				if (typeof carried === "number" || isRegrouped(carried)) {
 					observations.push({
 						area,
 						period: period.id,
-						value: carried.value,
+						value:
+							typeof carried === "number"
+								? carried
+								: carried.value,
 						status: STATUS_DERIVED,
 						lower: null,
 						upper: null,
