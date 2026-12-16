@@ -139,8 +139,10 @@ export function assembleAtlas(
 				database
 					.prepare("ATTACH DATABASE ? AS notional_component")
 					.run(notionalPath(root));
+			// The private database has no cascading foreign keys. Check all
+			// references before publishing instead of probing them on every insert.
 			database.exec(
-				"PRAGMA cache_size = -65536; PRAGMA mmap_size = 2147483648; PRAGMA foreign_keys = ON; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; BEGIN",
+				"PRAGMA cache_size = -65536; PRAGMA mmap_size = 2147483648; PRAGMA foreign_keys = OFF; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; BEGIN",
 			);
 			const insertStored = build.prepare(
 				"INSERT OR REPLACE INTO payload (id, payload) VALUES (?, ?)",
@@ -262,6 +264,14 @@ export function assembleAtlas(
 			if (convertedSeries) copyConvertedSeries(database, ids);
 			// Every basis is in main now, and so are the error factors: each old
 			// release gets one edge to the current one.
+			// Routers read all bases from main once the component is copied.
+			// Release the attachments that the rest of assembly no longer needs.
+			database.exec("COMMIT; DETACH DATABASE postcode_component");
+			if (crosswalkWeights)
+				database.exec("DETACH DATABASE weights_component");
+			if (convertedSeries)
+				database.exec("DETACH DATABASE converted_component");
+			database.exec("BEGIN");
 			if (crosswalkWeights) writeCrosswalkChains(database, ids);
 			// The population step of each pair of releases, which needs the
 			// same weights, says how much each persisting area changed.
@@ -365,33 +375,40 @@ export function assembleAtlas(
 		} finally {
 			hasMeta.close();
 		}
-		// The build metadata goes first, so a reader that finds the new
-		// database always finds the metadata it was built with.
-		publishVacuumed(buildTemporary, buildPath, {
-			atlasIdentity: false,
-			check: "integrity_check",
-			finish: (database) => {
-				if (Object.keys(provenance).length === 0) return;
-				writeSqliteTables(database, {
-					build_provenance: {
-						strict: true,
-						columns: ["key TEXT NOT NULL", "value TEXT NOT NULL"],
-						key: ["key"],
-						rows: Object.entries(provenance),
-					},
-				});
-			},
-			beforeReplace: () => closeReadOnlyDatabase(buildPath),
-		});
 		// Assembly already writes a private file beside the destination.
 		// Publish it directly after collecting statistics and validating it.
 		publishPreparedDatabase(temporary, path, {
 			check: "integrity_check",
 			// Planner statistics ship with the file, so ad-hoc queries choose
 			// indexes without the reader running ANALYZE.
-			finish: (database) => database.exec("ANALYZE; PRAGMA optimize"),
-			// Readers in this process must not keep the file about to be replaced.
-			beforeReplace: () => closeReadOnlyDatabase(path),
+			finish: (database) =>
+				database.exec(
+					"PRAGMA mmap_size = 2147483648; ANALYZE; PRAGMA optimize",
+				),
+			beforeReplace: () => {
+				// The metadata goes first so readers always find it beside the
+				// new atlas, but only after the atlas passes validation.
+				publishVacuumed(buildTemporary, buildPath, {
+					atlasIdentity: false,
+					check: "integrity_check",
+					finish: (database) => {
+						if (Object.keys(provenance).length === 0) return;
+						writeSqliteTables(database, {
+							build_provenance: {
+								strict: true,
+								columns: [
+									"key TEXT NOT NULL",
+									"value TEXT NOT NULL",
+								],
+								key: ["key"],
+								rows: Object.entries(provenance),
+							},
+						});
+					},
+					beforeReplace: () => closeReadOnlyDatabase(buildPath),
+				});
+				closeReadOnlyDatabase(path);
+			},
 		});
 		ids.save();
 	} finally {
