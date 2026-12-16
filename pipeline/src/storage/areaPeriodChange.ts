@@ -391,16 +391,30 @@ CREATE TEMP TABLE span_pair (
   t INTEGER NOT NULL,
   PRIMARY KEY (f, t)
 ) WITHOUT ROWID;
-INSERT OR IGNORE INTO temp.span_pair
-SELECT from_published_version_id AS f, to_published_version_id AS t
-FROM (SELECT ${publishedVersion("f")} AS from_published_version_id,
-    ${publishedVersion("t")} AS to_published_version_id
+-- Only converted series can have published boundaries elsewhere. Repeat
+-- observations from the same area and source releases need one lookup.
+WITH candidate AS (
+  SELECT DISTINCT c.area_version_id, fk.release_id AS from_release, tk.release_id AS to_release
   FROM area_period_change c
-  JOIN area_version v ON v.id = c.area_version_id
   JOIN series fs ON fs.id = c.from_series_id
   JOIN series ts ON ts.id = c.to_series_id
-  WHERE fs.method IN ('published', 'converted') AND ts.method IN ('published', 'converted'))
-WHERE f IS NOT NULL AND t IS NOT NULL AND f <> t`);
+  LEFT JOIN series_published_counterpart fk ON fk.series_id = fs.id
+  LEFT JOIN series_published_counterpart tk ON tk.series_id = ts.id
+  WHERE (fk.release_id IS NOT NULL OR fs.method = 'published')
+    AND (tk.release_id IS NOT NULL OR ts.method = 'published')
+    AND fk.release_id IS NOT tk.release_id
+)
+INSERT OR IGNORE INTO temp.span_pair
+SELECT CASE WHEN c.from_release IS NULL THEN v.id ELSE f.id END,
+  CASE WHEN c.to_release IS NULL THEN v.id ELSE t.id END
+FROM candidate c
+JOIN area_version v ON v.id = c.area_version_id
+LEFT JOIN area_version f ON f.release_id = c.from_release AND f.area_id = v.area_id
+LEFT JOIN area_version t ON t.release_id = c.to_release AND t.area_id = v.area_id
+WHERE (c.from_release IS NULL OR f.id IS NOT NULL)
+  AND (c.to_release IS NULL OR t.id IS NOT NULL)
+  AND (c.from_release IS NOT NULL OR t.id <> v.id)
+  AND (c.to_release IS NOT NULL OR f.id <> v.id)`);
 	database.exec(`
 INSERT INTO area_change_span
 WITH RECURSIVE walk (start, cur, hops, rl, rg, ll, lg) AS (
