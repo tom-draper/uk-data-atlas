@@ -54,6 +54,8 @@ export const compileObservationDownloads = (
 		.slice(constants.length)
 		.map(() => []);
 	const csvRows = [`${columns.map(([name]) => csvCell(name)).join(",")}\r\n`];
+	const previous: Array<string | number | null> = [];
+	const cells: string[] = [];
 	const add = (
 		period: string,
 		record:
@@ -75,9 +77,15 @@ export const compileObservationDownloads = (
 			interval?.lower ?? null,
 			interval?.upper ?? null,
 		];
-		for (let index = 0; index < row.length; index++)
-			values[index]!.push(row[index]!);
-		csvRows.push(`${prefix},${row.map(csvCell).join(",")}\r\n`);
+		for (let index = 0; index < row.length; index++) {
+			const value = row[index]!;
+			values[index]!.push(value);
+			if (cells[index] === undefined || previous[index] !== value) {
+				cells[index] = csvCell(value);
+				previous[index] = value;
+			}
+		}
+		csvRows.push(`${prefix},${cells.join(",")}\r\n`);
 	};
 	if (isMeasureTable(artifact)) {
 		const index = artifact.measures.indexOf(entry.measureId);
