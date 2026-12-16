@@ -11,8 +11,8 @@ import GeometryFactory from "jsts/org/locationtech/jts/geom/GeometryFactory.js";
 import GeoJSONReader from "jsts/org/locationtech/jts/io/GeoJSONReader.js";
 import InteriorPointArea from "jsts/org/locationtech/jts/algorithm/InteriorPointArea.js";
 import {
-	containPoint,
 	geometryBounds,
+	pointContainment,
 	type GeoJsonGeometry,
 } from "@uk-data-atlas/geography";
 import {
@@ -23,27 +23,34 @@ import { SyncWorkerPool, workerCount } from "../lib/syncWorkerPool.ts";
 
 const reader = new GeoJSONReader(new GeometryFactory());
 
-/** A scanline interior point, not a population-weighted centroid. */
-export function areaLocation(geometry: GeoJsonGeometry) {
+function interiorLocation(geometry: GeoJsonGeometry) {
 	const bounds = geometryBounds(geometry);
 	if (!bounds) return undefined;
 	try {
 		const point = InteriorPointArea.getInteriorPoint(reader.read(geometry));
 		if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y))
 			return undefined;
-		if (containPoint([point.x, point.y], geometry) !== "interior")
-			return undefined;
+		const contains = pointContainment(geometry, null);
+		if (contains([point.x, point.y]) !== "interior") return undefined;
 		return {
-			longitude: point.x as number,
-			latitude: point.y as number,
-			minLongitude: bounds[0],
-			minLatitude: bounds[1],
-			maxLongitude: bounds[2],
-			maxLatitude: bounds[3],
+			contains,
+			location: {
+				longitude: point.x as number,
+				latitude: point.y as number,
+				minLongitude: bounds[0],
+				minLatitude: bounds[1],
+				maxLongitude: bounds[2],
+				maxLatitude: bounds[3],
+			},
 		};
 	} catch {
 		return undefined;
 	}
+}
+
+/** A scanline interior point, not a population-weighted centroid. */
+export function areaLocation(geometry: GeoJsonGeometry) {
+	return interiorLocation(geometry)?.location;
 }
 
 /** An area's place as `area_location` stores it, in whole microdegrees. */
@@ -67,15 +74,14 @@ export type StoredAreaLocation = {
 export function storedAreaLocation(
 	geometry: GeoJsonGeometry,
 ): StoredAreaLocation | undefined {
-	const location = areaLocation(geometry);
-	if (!location) return undefined;
+	const found = interiorLocation(geometry);
+	if (!found) return undefined;
+	const { contains, location } = found;
 	const longitude = toMicrodegrees(location.longitude);
 	const latitude = toMicrodegrees(location.latitude);
 	const inside =
-		containPoint(
-			[fromMicrodegrees(longitude), fromMicrodegrees(latitude)],
-			geometry,
-		) === "interior";
+		contains([fromMicrodegrees(longitude), fromMicrodegrees(latitude)]) ===
+		"interior";
 	return {
 		longitude: inside ? longitude : undefined,
 		latitude: inside ? latitude : undefined,
