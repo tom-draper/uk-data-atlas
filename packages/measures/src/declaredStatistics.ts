@@ -195,15 +195,25 @@ const sourceText = (
 	throw new Error(`${type} manifest source has no ${key}`);
 };
 
+export type StatisticsAssemblyOptions = {
+	/** The writer enforces a unique series, area and period key on every row. */
+	writerChecksObservationKeys?: boolean;
+	/** Retain observations from the planning pass for the writer. */
+	recordObservations?: (dataset: string) => {
+		write(observation: StatisticsObservation): void;
+		finish(): () => Iterable<StatisticsObservation>;
+	};
+};
+
 /**
- * Statistics rows for a compiled dataset. `read` is called once to plan the
- * series and again to stream observations, so the parsed JSON is never held
- * between the two.
+ * Statistics rows for a compiled dataset. Without a recorder, read the file
+ * again to stream observations so the parsed JSON need not stay in memory.
  */
 export function declaredStatistics(
 	config: DeclaredDataset,
 	read: () => string,
 	entry: DeclaredManifestEntry,
+	options?: StatisticsAssemblyOptions,
 ): (areas: AreaIndex) => StatisticsDataset {
 	const type = config.type;
 	const nameOf = (from: string, header: DeclaredHeader) =>
@@ -679,7 +689,7 @@ export function declaredStatistics(
 			}
 		}
 
-		return assembleStatistics(config, entry, walk);
+		return assembleStatistics(config, entry, walk, options);
 	};
 }
 
@@ -713,6 +723,16 @@ export const declaredMemberCodes = (config: DeclaredDataset) =>
 			]),
 	);
 
+const observationOf = (series: number, raw: Raw): StatisticsObservation => ({
+	series,
+	code: raw.code,
+	period: raw.period.label,
+	value: raw.value,
+	...(raw.lower !== undefined && { lower: raw.lower }),
+	...(raw.upper !== undefined && { upper: raw.upper }),
+	...(raw.status !== undefined && { status: raw.status }),
+});
+
 /**
  * The statistics rows of a dataset from a walk of its values: the series,
  * periods, dimensions and names it finds, and a pass that streams its
@@ -723,6 +743,10 @@ export function assembleStatistics(
 	config: DeclaredDataset,
 	entry: DeclaredManifestEntry,
 	walk: Walk,
+	{
+		writerChecksObservationKeys = false,
+		recordObservations,
+	}: StatisticsAssemblyOptions = {},
 ): StatisticsDataset {
 	const type = config.type;
 	const declaredMembers = declaredMemberCodes(config);
@@ -764,7 +788,9 @@ export function assembleStatistics(
 			parent: { release: AreaRelease; code: string };
 		}
 	>();
-	const seen: Map<string, Set<string>>[] = [];
+	const seen: Map<string, Set<string>>[] | undefined =
+		writerChecksObservationKeys ? undefined : [];
+	const recorder = recordObservations?.(entry.output);
 	let count = 0;
 	for (const raw of walk(
 		(dimension, key, parent) => {
@@ -835,17 +861,21 @@ export function assembleStatistics(
 					`${type}: period ${label} declared twice differently`,
 				);
 		}
-		const byPeriod = (seen[index] ??= new Map());
-		let codes = byPeriod.get(label);
-		if (!codes) byPeriod.set(label, (codes = new Set()));
-		if (codes.has(raw.code))
-			throw new Error(
-				`${type}: two values for ${raw.measure} in ${raw.code} for ${raw.period.label}`,
-			);
-		codes.add(raw.code);
+		if (seen) {
+			const byPeriod = (seen[index] ??= new Map());
+			let codes = byPeriod.get(label);
+			if (!codes) byPeriod.set(label, (codes = new Set()));
+			if (codes.has(raw.code))
+				throw new Error(
+					`${type}: two values for ${raw.measure} in ${raw.code} for ${raw.period.label}`,
+				);
+			codes.add(raw.code);
+		}
+		recorder?.write(observationOf(index, raw));
 		count++;
 	}
-	seen.length = 0;
+	const recorded = recorder?.finish();
+	if (seen) seen.length = 0;
 
 	const dimensions: StatisticsDimension[] = (config.dimensions ?? []).map(
 		(dimension) => {
@@ -898,18 +928,12 @@ export function assembleStatistics(
 		dimensions,
 		periods: [...periodList.values()],
 		series,
-		*observations(): Generator<StatisticsObservation> {
-			for (const raw of walk())
-				yield {
-					series: seriesIndex.get(seriesKey(raw))!,
-					code: raw.code,
-					period: raw.period.label,
-					value: raw.value,
-					...(raw.lower !== undefined && { lower: raw.lower }),
-					...(raw.upper !== undefined && { upper: raw.upper }),
-					...(raw.status !== undefined && { status: raw.status }),
-				};
-		},
+		observations:
+			recorded ??
+			function* (): Generator<StatisticsObservation> {
+				for (const raw of walk())
+					yield observationOf(seriesIndex.get(seriesKey(raw))!, raw);
+			},
 		areaNames: () => names.values(),
 		areaKeys: () => keys.values(),
 		...(config.keyScheme ? { keyScheme: config.keyScheme } : {}),

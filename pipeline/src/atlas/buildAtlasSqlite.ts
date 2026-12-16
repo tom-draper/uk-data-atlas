@@ -3,12 +3,14 @@ import { datasetCoverageGapTables } from "../storage/datasetCoverageGaps.ts";
 import { crosswalkInputSourceTables } from "../storage/crosswalkInputSources.ts";
 import { licenceTables } from "../storage/licenceTables.ts";
 import {
+	type StatisticsAssemblyOptions,
 	type StatisticsInput,
 	type DatasetTopic,
 } from "@uk-data-atlas/measures";
 import { statisticsTables } from "../storage/index.ts";
 import { declaredStatistics, directStatistics } from "@uk-data-atlas/measures";
 import type { DirectParts } from "../statistics/directParts.ts";
+import { withObservationSpool } from "../statistics/observationSpool.ts";
 import {
 	STATISTICS_DATASETS,
 	UNSTORED_DATASETS,
@@ -90,6 +92,7 @@ const statisticsInputs = (
 	}[],
 	unstored: Readonly<Record<string, { reason: string; topic: DatasetTopic }>>,
 	direct: DirectParts,
+	options: StatisticsAssemblyOptions,
 ): StatisticsInput[] =>
 	entries.flatMap((entry): StatisticsInput[] => {
 		const read = () =>
@@ -105,8 +108,13 @@ const statisticsInputs = (
 					`${entry.type} has no compiled file and no direct rows`,
 				);
 			const statistics = hasDirect
-				? directStatistics(config, () => direct.get(entry.type)!, entry)
-				: declaredStatistics(config, read, entry);
+				? directStatistics(
+						config,
+						() => direct.get(entry.type)!,
+						entry,
+						options,
+					)
+				: declaredStatistics(config, read, entry, options);
 			if (
 				entry.type === "general-election" ||
 				entry.type === "local-election"
@@ -315,7 +323,7 @@ export const buildAtlasSqlite = (
 	const registry = readBuildBoundaryRegistry(repositoryRoot);
 	// Written in a call of its own, so the statistics it registers, the
 	// largest thing this stage holds, are free before the payloads are rebuilt.
-	const writeBase = () => {
+	withObservationSpool(directory, (recordObservations) => {
 		const tables = {
 			...areaTables(artifactDirectory(repositoryRoot), ids, registry),
 			...boundaryReleaseTables(registry, ids),
@@ -331,6 +339,10 @@ export const buildAtlasSqlite = (
 							...unstored,
 						},
 						direct,
+						{
+							writerChecksObservationKeys: true,
+							recordObservations,
+						},
 					),
 					// After the declared datasets, whose measures and members
 					// the census tables share.
@@ -364,8 +376,7 @@ export const buildAtlasSqlite = (
 			{ schemaVersion: String(ATLAS_SCHEMA_VERSION) },
 			{ ...tables, payload: payloadTable(storedPayloads()) },
 		);
-	};
-	writeBase();
+	});
 	const written = new DatabaseSync(path, { readOnly: true });
 	try {
 		if (Number(written.prepare(AREA_GEOGRAPHY_MISMATCH).get()?.n) !== 0)
