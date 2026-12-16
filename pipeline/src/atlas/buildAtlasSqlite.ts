@@ -375,6 +375,8 @@ export const buildAtlasSqlite = (
 			path,
 			{ schemaVersion: String(ATLAS_SCHEMA_VERSION) },
 			{ ...tables, payload: payloadTable(storedPayloads()) },
+			undefined,
+			{ checkForeignKeysAfterLoad: true },
 		);
 	});
 	const written = new DatabaseSync(path, { readOnly: true });

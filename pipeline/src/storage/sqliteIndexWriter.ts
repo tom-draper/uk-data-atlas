@@ -21,6 +21,9 @@ export const writeSqliteIndex = (
 	allTables: Record<string, SqliteTable>,
 	/** Smaller pages waste less on values that overflow them. */
 	pageSize = 4096,
+	{
+		checkForeignKeysAfterLoad = false,
+	}: { checkForeignKeysAfterLoad?: boolean } = {},
 ) => {
 	const { domain, build } = splitBuildTables(allTables);
 	const temporary = `${path}.tmp`;
@@ -28,7 +31,7 @@ export const writeSqliteIndex = (
 	const database = new DatabaseSync(temporary);
 	try {
 		database.exec(
-			`PRAGMA cache_size = -65536; PRAGMA foreign_keys = ON; PRAGMA page_size = ${pageSize}; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; BEGIN;`,
+			`PRAGMA cache_size = -65536; PRAGMA foreign_keys = ${checkForeignKeysAfterLoad ? "OFF" : "ON"}; PRAGMA page_size = ${pageSize}; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; BEGIN;`,
 		);
 		database.exec(
 			"CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT, WITHOUT ROWID",
@@ -37,6 +40,16 @@ export const writeSqliteIndex = (
 		for (const [key, value] of Object.entries(meta))
 			insertMeta.run(key, value);
 		writeSqliteTables(database, domain);
+		// Check every foreign key before publishing the temporary database.
+		if (checkForeignKeysAfterLoad) {
+			const violation = database
+				.prepare("PRAGMA foreign_key_check")
+				.get();
+			if (violation)
+				throw new Error(
+					`FOREIGN KEY constraint failed: ${violation.table} references ${violation.parent}`,
+				);
+		}
 		database.exec("COMMIT");
 	} finally {
 		database.close();
