@@ -89,7 +89,7 @@ Source: Weights Office'),
 			('open', 'local election 2021-05-06', 'election/ward:2021'),
 			('open', 'weights', 'weights:population (2019 to 2024)'),
 			('sharealike', 'local election 2021-05-06', 'election/ward:2021'),
-			('sharealike', 'local election 2017-05-04', 'dataset:local-election (leap-2017.csv)'),
+			('sharealike', 'local election 2017-05-04', 'dataset:local-election (results-2017.csv)'),
 			('sharealike', 'weights', 'weights:population');
 	`);
 	return database;
