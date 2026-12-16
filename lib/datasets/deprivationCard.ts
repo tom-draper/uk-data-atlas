@@ -33,11 +33,23 @@ export interface DeprivationCardConfig extends DeprivationIndex {
 	headlineMeasure: string;
 	/** Present when the measures after the headline are domain scores. */
 	domains?: { attribution: string };
-	/** Earlier editions, listed beneath the latest and never as a trend. */
+	/** Earlier editions, each on a card of its own and never as a trend. */
 	earlierEditions?: {
 		/** The record field holding each small area's published rank. */
 		rankField: string;
-		/** Each earlier edition with how many small areas it ranks. */
-		editions: { year: number; areaCount: number }[];
+		/** Each earlier edition with how many small areas it ranks and its source. */
+		editions: DeprivationEdition[];
 	};
+	/**
+	 * Set on an earlier edition's own card: the edition it shows, and the
+	 * year of the latest edition, which decides the areas it is shown for.
+	 */
+	edition?: DeprivationEdition & { latestYear: number };
+}
+
+/** One earlier edition of a deprivation index. */
+export interface DeprivationEdition {
+	year: number;
+	areaCount: number;
+	attribution: string;
 }

@@ -11,7 +11,11 @@ import { resolveDeprivation } from "@/components/datasets/society/deprivation/de
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
 import { declaredMeasure } from "@/lib/datasets/declared";
 import type { DeprivationCardConfig } from "@/lib/datasets/deprivationCard";
-import { earlierEditionRows } from "@/lib/datasets/deprivationEditions";
+import {
+	EDITIONS_NOTE,
+	earlierEditionRows,
+	type EarlierEditionRow,
+} from "@/lib/datasets/deprivationEditions";
 import type { ActiveViz } from "@/lib/types";
 import type {
 	DeprivationSummary,
@@ -61,6 +65,19 @@ export default function MeasureDeprivationChart({
 			{ [year: string]: DeprivationDataset } | undefined
 	)?.[year];
 	if (!deprivation || !dataset) return null;
+	if (deprivation.edition)
+		return (
+			<EarlierEditionCard
+				deprivation={deprivation}
+				edition={deprivation.edition}
+				dataset={dataset}
+				availableDatasets={availableDatasets}
+				selectedArea={selectedArea}
+				codeMapper={codeMapper}
+				activeDataset={activeDataset}
+				setActiveViz={setActiveViz}
+			/>
+		);
 
 	const resolved = resolveDeprivation<Record, Summary>({
 		aggregated: (aggregatedData?.[dataset.year] as Summary) ?? null,
@@ -103,24 +120,75 @@ export default function MeasureDeprivationChart({
 		};
 	}
 
-	const earlierEditions = earlierEditionRows({
-		config: deprivation,
-		latest: dataset,
-		datasets:
-			(availableDatasets as unknown as {
-				[year: string]: DeprivationDataset | undefined;
-			}) ?? {},
-		selectedArea,
-		codeMapper,
-	});
-
 	return (
 		<DeprivationChart
 			index={deprivation}
 			dataset={dataset}
 			activeDataset={activeDataset}
 			view={view}
-			earlierEditions={earlierEditions}
+			setActiveViz={setActiveViz}
+		/>
+	);
+}
+
+/**
+ * An earlier edition's own card: the selected area's position in that
+ * edition's year, never set against the latest. It stays in place while
+ * nothing matches, so the cards below never move as areas are hovered.
+ */
+function EarlierEditionCard({
+	deprivation,
+	edition,
+	dataset,
+	availableDatasets,
+	selectedArea,
+	codeMapper,
+	activeDataset,
+	setActiveViz,
+}: {
+	deprivation: DeprivationCardConfig;
+	edition: NonNullable<DeprivationCardConfig["edition"]>;
+	dataset: DeprivationDataset;
+	availableDatasets: ChartComponentProps["availableDatasets"];
+	selectedArea: ChartComponentProps["selectedArea"];
+	codeMapper: ChartComponentProps["codeMapper"];
+	activeDataset: ChartComponentProps["activeDataset"];
+	setActiveViz: ChartComponentProps["setActiveViz"];
+}) {
+	const datasets =
+		(availableDatasets as unknown as {
+			[year: string]: DeprivationDataset | undefined;
+		}) ?? {};
+	const latest = datasets[String(edition.latestYear)];
+	const row = latest
+		? earlierEditionRows({
+				config: {
+					...deprivation,
+					earlierEditions: deprivation.earlierEditions && {
+						...deprivation.earlierEditions,
+						editions: [edition],
+					},
+				},
+				latest,
+				datasets,
+				selectedArea,
+				codeMapper,
+			})[0]
+		: undefined;
+	const { view, emptyMessage } = editionView(row, selectedArea !== null);
+	return (
+		<DeprivationChart
+			index={{
+				...deprivation,
+				// An edition shows ranks, scaled to the areas it ranks.
+				metric: "rank",
+				metricMaximum: edition.areaCount,
+				attribution: `${edition.attribution}\n\n${EDITIONS_NOTE}`,
+			}}
+			dataset={dataset}
+			activeDataset={activeDataset}
+			view={view}
+			emptyMessage={emptyMessage}
 			setActiveViz={setActiveViz}
 		/>
 	);
@@ -176,4 +244,46 @@ function DomainScoreCard({
 			/>
 		</ChartCard>
 	);
+}
+
+/** What an earlier edition's card shows for one row, or says in its place. */
+function editionView(
+	row: EarlierEditionRow | undefined,
+	areaSelected: boolean,
+): { view: DeprivationView | null; emptyMessage?: string } {
+	if (row === undefined)
+		return {
+			view: null,
+			emptyMessage: areaSelected
+				? undefined
+				: "Shown for one area at a time",
+		};
+	switch (row.kind) {
+		case "area":
+			return {
+				view: {
+					kind: "area",
+					decile: row.decile,
+					detail:
+						row.rank === null
+							? null
+							: { kind: "rank", value: row.rank },
+				},
+			};
+		case "summary":
+			return {
+				view: {
+					kind: "summary",
+					summary: {
+						mostDeprivedCount: row.mostDeprivedCount,
+						areaCount: row.areaCount,
+					},
+				},
+			};
+		case "noMatch":
+			return {
+				view: null,
+				emptyMessage: "Boundaries changed, no direct match",
+			};
+	}
 }

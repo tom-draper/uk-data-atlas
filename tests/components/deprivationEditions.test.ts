@@ -1,12 +1,6 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { EarlierEditions } from "@/components/datasets/society/deprivation/EarlierEditions";
 import {
-	EDITIONS_NOTE,
-	earlierEditionCells,
 	earlierEditionRows,
-	type EarlierEditionRow,
 	type EditionDataset,
 } from "@/lib/datasets/deprivationEditions";
 import type { SelectedArea } from "@/lib/types/areas";
@@ -20,7 +14,9 @@ const config: EditionsConfig = {
 	decileField: "imdDecile",
 	earlierEditions: {
 		rankField: "imdRank",
-		editions: [{ year: 2015, areaCount: 32844 }],
+		editions: [
+			{ year: 2015, areaCount: 32844, attribution: "MHCLG. IoD 2015." },
+		],
 	},
 };
 
@@ -121,20 +117,6 @@ describe("earlier deprivation editions", () => {
 });
 
 describe("earlier editions are never shown as a change", () => {
-	const rows: EarlierEditionRow[] = [
-		{ kind: "area", year: 2015, decile: 4, rank: 12816, areaCount: 32844 },
-		{ kind: "summary", year: 2015, mostDeprivedCount: 19, areaCount: 58 },
-		{ kind: "noMatch", year: 2015, area: "smallArea" },
-	];
-
-	it("states each edition's position in its own terms", () => {
-		expect(rows.map((row) => earlierEditionCells(row, "LSOAs"))).toEqual([
-			["2015", "Decile 4", "Rank 12,816 of 32,844"],
-			["2015", "33% in most deprived 10%", "19 of 58 LSOAs"],
-			["2015", "Boundaries changed, no direct match", ""],
-		]);
-	});
-
 	it("carries no difference from another edition", () => {
 		const produced = [
 			area("lsoa", "E01008162"),
@@ -154,25 +136,5 @@ describe("earlier editions are never shown as a change", () => {
 		expect(produced).toHaveLength(4);
 		for (const row of produced)
 			for (const key of Object.keys(row)) expect(allowed).toContain(key);
-	});
-
-	it("renders the rows and note with no arrows, signs or chart", () => {
-		const markup = renderToStaticMarkup(
-			createElement(EarlierEditions, { rows, areaNoun: "LSOAs" }),
-		);
-		expect(markup).toContain("Earlier editions");
-		expect(markup).toContain("Rank 12,816 of 32,844");
-		expect(markup).toContain(EDITIONS_NOTE);
-		expect(markup).not.toMatch(/[↑↓▲▼←→⬆⬇+]|<svg|<path|<line/);
-		expect(markup).not.toMatch(/(^|[\s>])[-−]\d/);
-		expect(markup).not.toContain("\u2014");
-	});
-
-	it("renders nothing when there are no earlier editions", () => {
-		expect(
-			renderToStaticMarkup(
-				createElement(EarlierEditions, { rows: [], areaNoun: "LSOAs" }),
-			),
-		).toBe("");
 	});
 });

@@ -126,6 +126,7 @@ export const DEFAULT_CHARTS_BY_THEME: Record<DatasetTheme, readonly string[]> =
 		education: ["education-school-performance", "education-qualification"],
 		society: [
 			"society-imd",
+			"society-imd-2015",
 			"society-child-poverty",
 			"society-fuel-poverty",
 			"society-crime",

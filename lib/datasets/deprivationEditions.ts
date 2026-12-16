@@ -3,7 +3,6 @@ import {
 	selectedAreaLadCode,
 	type LadResolver,
 } from "@/lib/areas/selectedAreaLad";
-import { formatCount } from "@/lib/utils/formatCount";
 import type { DeprivationCardConfig } from "./deprivationCard";
 
 /**
@@ -57,8 +56,8 @@ const summaryOf = (dataset: EditionDataset, field: string, code: string) => {
 };
 
 /**
- * The earlier editions to list beneath the latest for the current selection,
- * oldest first.
+ * The earlier editions for the current selection, oldest first, each shown on
+ * a card of its own.
  *
  * Rows are given only where the latest edition has the area, so an index
  * never adds rows for an area outside its nation. A small area is matched to
@@ -138,35 +137,4 @@ export function earlierEditionRows({
 					: { kind: "noMatch", year, area: "smallArea" },
 			];
 		});
-}
-
-/**
- * The cells of one earlier-edition row: its year, then that edition's own
- * position, stated without reference to any other edition.
- */
-export function earlierEditionCells(
-	row: EarlierEditionRow,
-	areaNoun: string,
-): [year: string, position: string, detail: string] {
-	const year = String(row.year);
-	switch (row.kind) {
-		case "area":
-			return [
-				year,
-				row.decile === null
-					? "No decile"
-					: `Decile ${Math.round(row.decile)}`,
-				row.rank === null
-					? ""
-					: `Rank ${formatCount(Math.round(row.rank))} of ${formatCount(row.areaCount)}`,
-			];
-		case "summary":
-			return [
-				year,
-				`${Math.round((row.mostDeprivedCount / row.areaCount) * 100)}% in most deprived 10%`,
-				`${formatCount(row.mostDeprivedCount)} of ${formatCount(row.areaCount)} ${areaNoun}`,
-			];
-		case "noMatch":
-			return [year, "Boundaries changed, no direct match", ""];
-	}
 }

@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode } from "react";
 import { ChartCardValueBar } from "@/components/charts/ChartCardValueBar";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { useChartsLoading } from "@/components/charts/ChartLoadingPlaceholder";
@@ -42,8 +41,8 @@ interface DecileChartProps {
 	colorValue?: boolean;
 	isActive: boolean;
 	onClick: () => void;
-	/** Shown beneath the value, such as earlier editions of the index. */
-	footer?: ReactNode;
+	/** What to say in place of a value, where there is none. */
+	emptyMessage?: string;
 }
 
 export default function DecileChart({
@@ -60,7 +59,7 @@ export default function DecileChart({
 	colorValue = false,
 	isActive,
 	onClick,
-	footer,
+	emptyMessage,
 }: DecileChartProps) {
 	const chartsLoading = useChartsLoading();
 
@@ -86,8 +85,8 @@ export default function DecileChart({
 				barColor={color}
 				valueColor={colorValue ? color : undefined}
 				secondaryColor={secondary ? color : undefined}
+				emptyMessage={emptyMessage}
 			/>
-			{!chartsLoading && footer}
 		</ChartCard>
 	);
 }
