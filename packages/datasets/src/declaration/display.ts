@@ -341,10 +341,9 @@ export type DisplayDeprivation = {
 	 */
 	domains?: { attribution: string };
 	/**
-	 * Earlier editions held in the same payload, each listed beneath the
-	 * latest as its own position in its own year. They are never drawn as a
-	 * trend, since each edition ranks its areas against each other at the
-	 * time.
+	 * Earlier editions held in the same payload, each shown on a card of its
+	 * own as its position in its own year. They are never drawn as a trend,
+	 * since each edition ranks its areas against each other at the time.
 	 */
 	earlierEditions?: DisplayDeprivationEditions;
 };
@@ -359,8 +358,8 @@ export type DisplayDeprivation = {
 export type DisplayDeprivationEditions = {
 	/** The record field holding each small area's published rank. */
 	rankField: string;
-	/** Each earlier edition with how many small areas it ranks. */
-	editions: { year: number; areaCount: number }[];
+	/** Each earlier edition with how many small areas it ranks and its source. */
+	editions: { year: number; areaCount: number; attribution: string }[];
 };
 
 /**

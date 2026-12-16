@@ -262,7 +262,13 @@ export const imd = defineDataset<IMDDataset>({
 			},
 			earlierEditions: {
 				rankField: "imdRank",
-				editions: [{ year: 2015, areaCount: EDITIONS["2015"].areas }],
+				editions: [
+					{
+						year: 2015,
+						areaCount: EDITIONS["2015"].areas,
+						attribution: `${EDITIONS["2015"].source} gov.uk`,
+					},
+				],
 			},
 		},
 		measures,
