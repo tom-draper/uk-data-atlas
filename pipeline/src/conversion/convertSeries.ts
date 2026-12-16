@@ -283,11 +283,15 @@ type ObservedValue = readonly [area: number, value: number];
 
 /** Reuse published observations when several targets read the same series. */
 class DenseObservationValues implements AreaValues {
-	constructor(
-		public readonly size: number,
-		private readonly first: number,
-		private readonly values: Float64Array,
-	) {}
+	readonly size: number;
+	private readonly first: number;
+	private readonly values: Float64Array;
+
+	constructor(size: number, first: number, values: Float64Array) {
+		this.size = size;
+		this.first = first;
+		this.values = values;
+	}
 
 	get(area: number) {
 		const value = this.values[area - this.first];
