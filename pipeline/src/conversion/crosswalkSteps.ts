@@ -159,9 +159,23 @@ export const readCrosswalks = (database: DatabaseSync): CrosswalkRow[] =>
 const edgeRows = (
 	database: DatabaseSync,
 	weights: WeightTables,
-	crosswalk: number,
+	crosswalk: CrosswalkRow,
 	basis: ConversionBasis,
-): EdgeRow[] => {
+): Iterable<EdgeRow> => {
+	// Completely exact methods cannot use weight or coverage columns.
+	if (
+		isExactMethod(crosswalk.method) ||
+		(crosswalk.method === "official-lookup" &&
+			crosswalk.purpose === "membership")
+	)
+		return database
+			.prepare(
+				`SELECT from_version_id AS f, to_version_id AS t,
+				1 AS exact_rule, NULL AS weight, NULL AS source_share, NULL AS coverage
+			FROM crosswalk_edge WHERE crosswalk_id = ? ORDER BY from_version_id, to_version_id`,
+			)
+			.iterate(crosswalk.id) as Iterable<EdgeRow>;
+
 	const joins = weights
 		.map(
 			(table, index) =>
@@ -187,7 +201,7 @@ const edgeRows = (
 			WHERE e.crosswalk_id = ?2
 			ORDER BY e.from_version_id, e.to_version_id`,
 		)
-		.all(basis, crosswalk) as EdgeRow[];
+		.iterate(basis, crosswalk.id) as Iterable<EdgeRow>;
 };
 
 type Carried =
@@ -256,15 +270,21 @@ export const carrySource = (
 	};
 };
 
-const bySource = (rows: readonly EdgeRow[]) => {
-	const grouped = new Map<number, EdgeRow[]>();
+function* bySource(rows: Iterable<EdgeRow>) {
+	// The query returns sources consecutively, so only keep one source's
+	// rows while building the step.
+	let source: number | undefined;
+	const group: EdgeRow[] = [];
 	for (const row of rows) {
-		const held = grouped.get(row.f);
-		if (held) held.push(row);
-		else grouped.set(row.f, [row]);
+		if (source !== undefined && row.f !== source) {
+			yield [source, group] as const;
+			group.length = 0;
+		}
+		source = row.f;
+		group.push(row);
 	}
-	return grouped;
-};
+	if (source !== undefined) yield [source, group] as const;
+}
 
 const priorityOf = (method: string) => {
 	const index = (CARRYING_METHODS as readonly string[]).indexOf(method);
@@ -311,7 +331,7 @@ export const buildStep = (
 	};
 	for (const crosswalk of ordered)
 		for (const [source, rows] of bySource(
-			edgeRows(database, weights, crosswalk.id, basis),
+			edgeRows(database, weights, crosswalk, basis),
 		)) {
 			if (step.edges.has(source) || step.blocked.has(source)) continue;
 			const carried = carrySource(crosswalk, rows);
