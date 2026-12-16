@@ -26,7 +26,10 @@ const OGL = "Open Government Licence v3.0";
 
 const SHARE_ALIKE = "Creative Commons Attribution-ShareAlike 3.0 Unported";
 
-/** One OGL fact per dataset. The local elections also have a share-alike source. */
+/**
+ * One OGL fact per dataset. The local elections also have a share-alike
+ * source, as a leftover download might, under a licence they do not declare.
+ */
 const facts = (): DistFacts => {
 	const ids = buildModuleManifests({ datasets: () => [] }).flatMap(
 		({ datasets }) => datasets.map(({ id }) => id),
