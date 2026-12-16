@@ -159,20 +159,31 @@ const rowCells = (
 	sharedStrings: string[],
 	percentageStyleIds: ReadonlySet<number>,
 	columns?: ReadonlySet<number>,
+	unselectedCells?: RegExp,
 ): Map<number, string> => {
 	const row = new Map<number, string>();
 	let nextColumn = 0;
+	let skipped = false;
 	// A shared pattern scanned with exec, rather than matchAll, which clones
 	// the pattern and allocates an iterator for every row of a large sheet.
 	CELL.lastIndex = 0;
-	for (
-		let cellMatch = CELL.exec(rowXml);
-		cellMatch !== null;
-		cellMatch = CELL.exec(rowXml)
-	) {
+	while (true) {
+		if (unselectedCells) {
+			unselectedCells.lastIndex = CELL.lastIndex;
+			if (unselectedCells.test(rowXml)) {
+				CELL.lastIndex = unselectedCells.lastIndex;
+				skipped = true;
+			}
+		}
+		const cellMatch = CELL.exec(rowXml);
+		if (!cellMatch) break;
 		const attrs = cellMatch[1] ?? cellMatch[2] ?? "";
 		const body = cellMatch[3] ?? "";
 		const reference = /\br="([^"]*)"/.exec(attrs)?.[1];
+		// An implicit reference depends on the columns we skipped. Decode
+		// the whole row with the projection so those positions count again.
+		if (!reference && skipped)
+			return rowCells(rowXml, sharedStrings, percentageStyleIds, columns);
 		const column = reference ? columnIndex(reference) : nextColumn;
 		nextColumn = Math.max(nextColumn, column + 1);
 		if (columns && !columns.has(column)) continue;
@@ -238,6 +249,43 @@ export function selectedSheetRow(
 	percentageStyleIds: ReadonlySet<number> = new Set(),
 ): ReadonlyMap<number, string> {
 	return sheetRow(rowXml, sharedStrings, percentageStyleIds, columns);
+}
+
+function columnLetters(column: number): string {
+	const letter = String.fromCharCode(65 + (column % 26));
+	return column < 26
+		? letter
+		: columnLetters(Math.floor(column / 26) - 1) + letter;
+}
+
+/** Prepares a column projection for repeated use on rows from one sheet. */
+export function projectSheetRow(
+	sharedStrings: string[],
+	columns: readonly number[],
+	percentageStyleIds: ReadonlySet<number> = new Set(),
+): (rowXml: string) => ReadonlyMap<number, string> {
+	const selected = new Set(columns);
+	// Three-letter columns end at ZZZ. The regular cell form we can skip
+	// starts with an explicit reference and has at most a plain value.
+	const selectedLetters = [...selected]
+		.filter(
+			(column) =>
+				Number.isInteger(column) && column >= 0 && column < 18278,
+		)
+		.map(columnLetters)
+		.join("|");
+	const unselectedCells = new RegExp(
+		`(?:<c r="(?!(?:${selectedLetters})[0-9])[A-Z]{1,3}[0-9]+"[^>]*(?:/>|><v>[^<]*</v></c>))+`,
+		"y",
+	);
+	return (rowXml) =>
+		rowCells(
+			rowXml,
+			sharedStrings,
+			percentageStyleIds,
+			selected,
+			unselectedCells,
+		);
 }
 
 /**

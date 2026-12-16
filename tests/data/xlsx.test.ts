@@ -4,6 +4,7 @@ import {
 	findSheetPath,
 	parseSharedStrings,
 	percentageStyles,
+	projectSheetRow,
 	rowsToCsv,
 	sheetRow,
 	selectedSheetRow,
@@ -157,6 +158,28 @@ describe("selectedSheetRow", () => {
 			new Set([1]),
 		);
 		expect([...row]).toEqual([[1, "2371"]]);
+	});
+});
+
+describe("projectSheetRow", () => {
+	it("skips unselected cells while retaining sparse values and styles", () => {
+		const project = projectSheetRow(["Ward"], [0, 4, 26], new Set([1]));
+		const row = project(
+			`<row><c r="A1" t="s"><v>0</v></c><c r="B1"/><c r="C1"><v>999</v></c><c r="E1" s="1"><v>0.25</v></c><c r="AB1"><v>10</v></c><c r="AA1"/></row>`,
+		);
+		expect([...row]).toEqual([
+			[0, "Ward"],
+			[4, "25"],
+			[26, ""],
+		]);
+	});
+
+	it("accounts for skipped columns before an implicit reference", () => {
+		const project = projectSheetRow([], [4]);
+		const row = project(
+			`<row><c r="A1"/><c r="D1"><v>9</v></c><c><v>10</v></c></row>`,
+		);
+		expect([...row]).toEqual([[4, "10"]]);
 	});
 });
 
