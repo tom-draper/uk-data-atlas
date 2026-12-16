@@ -16,7 +16,7 @@ import { collectBoundaryRecords } from "@/lib/datasets/aggregation/numeric";
 import { formatCompactCount, formatCount } from "@/lib/utils/formatCount";
 import type { CatalogueDataset } from "@/lib/data/catalog";
 import type { MapOptions } from "@/lib/types/mapOptions";
-import type { ChartDatasetDefinition } from "./types.ts";
+import type { ChartDatasetDefinition, ChartDefinition } from "./types.ts";
 import type { BarsCardConfig } from "../measures/barsConfig.ts";
 import type { DeprivationCardConfig } from "./deprivationCard.ts";
 import type { BreakdownCardConfig } from "../measures/breakdownConfig.ts";
@@ -351,6 +351,29 @@ const deprivationFor = (
 	headlineMeasure: declaration.display.measures[0].id,
 });
 
+/**
+ * A card for each earlier edition of a deprivation index, after the latest.
+ * Each is always shown, so hovering an area never adds or removes a card and
+ * shifts the cards below.
+ */
+const editionCharts = (
+	latest: ChartDefinition,
+	deprivation: DeprivationCardConfig,
+): ChartDefinition[] =>
+	[...(deprivation.earlierEditions?.editions ?? [])]
+		.sort((a, b) => b.year - a.year)
+		.map((edition) => ({
+			topic: latest.topic,
+			key: `${latest.key}-${edition.year}`,
+			label: `Deprivation (${deprivation.label}) [${edition.year}]`,
+			componentPath: latest.componentPath,
+			deprivation: {
+				...deprivation,
+				edition: { ...edition, latestYear: latest.year },
+			},
+			year: edition.year,
+		}));
+
 const barsFor = (
 	declaration: Displayed,
 	bars: NonNullable<DatasetDisplay["bars"]>,
@@ -591,79 +614,88 @@ const chartDefinitionOf = (declaration: Displayed): ChartDatasetDefinition => {
 			cards.set(measure, cardFor(declaration, measure));
 		return cards.get(measure);
 	};
+	const chart: ChartDefinition = {
+		topic: declaration.topic,
+		key: declaredChartKey(declaration),
+		label: display.label,
+		componentPath: display.component ?? DECLARED_CHART_COMPONENT,
+		...(display.card
+			? {
+					card: cardOf(
+						measureFor(display, display.card.fixedMeasure),
+					),
+					cardForOptions: (options: MapOptions) =>
+						cardOf(
+							display.card?.fixedMeasure
+								? measureFor(display, display.card.fixedMeasure)
+								: optionsOf(options),
+						)!,
+				}
+			: {}),
+		...(display.series
+			? {
+					seriesForOptions: (options: MapOptions) =>
+						seriesFor(
+							declaration,
+							display.series!,
+							optionsOf(options).id,
+						),
+				}
+			: {}),
+		...(display.breakdown
+			? { breakdown: breakdownFor(declaration, display.breakdown) }
+			: {}),
+		...(display.deprivation
+			? {
+					deprivation: deprivationFor(
+						declaration,
+						display.deprivation,
+					),
+				}
+			: {}),
+		// The editions are told apart by id, the first being the one shown.
+		...(display.bars
+			? {
+					bars: barsFor(declaration, display.bars),
+					datasetId: Object.keys(display.bars.measures)[0],
+					keyBy: "id" as const,
+				}
+			: {}),
+		calculateStats: (
+			aggregator,
+			geojson,
+			data,
+			location,
+			datasetId,
+			dataset,
+		) => {
+			const records = recordsVia ? dataset : data;
+			return records
+				? aggregator.aggregate(
+						aggregation,
+						geojson,
+						records as Record<string, unknown>,
+						location,
+						datasetId,
+					)
+				: null;
+		},
+		year: display.year,
+	};
 	return {
 		...definitionOf(declaration),
-		chart: {
-			topic: declaration.topic,
-			key: declaredChartKey(declaration),
-			label: display.label,
-			componentPath: display.component ?? DECLARED_CHART_COMPONENT,
-			...(display.card
-				? {
-						card: cardOf(
-							measureFor(display, display.card.fixedMeasure),
+		chart,
+		...(display.deprivation?.earlierEditions
+			? {
+					charts: [
+						chart,
+						...editionCharts(
+							chart,
+							deprivationFor(declaration, display.deprivation),
 						),
-						cardForOptions: (options: MapOptions) =>
-							cardOf(
-								display.card?.fixedMeasure
-									? measureFor(
-											display,
-											display.card.fixedMeasure,
-										)
-									: optionsOf(options),
-							)!,
-					}
-				: {}),
-			...(display.series
-				? {
-						seriesForOptions: (options: MapOptions) =>
-							seriesFor(
-								declaration,
-								display.series!,
-								optionsOf(options).id,
-							),
-					}
-				: {}),
-			...(display.breakdown
-				? { breakdown: breakdownFor(declaration, display.breakdown) }
-				: {}),
-			...(display.deprivation
-				? {
-						deprivation: deprivationFor(
-							declaration,
-							display.deprivation,
-						),
-					}
-				: {}),
-			// The editions are told apart by id, the first being the one shown.
-			...(display.bars
-				? {
-						bars: barsFor(declaration, display.bars),
-						datasetId: Object.keys(display.bars.measures)[0],
-						keyBy: "id" as const,
-					}
-				: {}),
-			calculateStats: (
-				aggregator,
-				geojson,
-				data,
-				location,
-				datasetId,
-				dataset,
-			) => {
-				const records = recordsVia ? dataset : data;
-				return records
-					? aggregator.aggregate(
-							aggregation,
-							geojson,
-							records as Record<string, unknown>,
-							location,
-							datasetId,
-						)
-					: null;
-			},
-			year: display.year,
-		},
+					],
+				}
+			: {}),
 		map: {
 			valueFor: (dataset, code, options) => {
 				const key = recordKey(

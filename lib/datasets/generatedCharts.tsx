@@ -128,6 +128,7 @@ export const CHART_PRESENTATIONS = {
 	"housing-housing-affordability": Chart7Presentation,
 	"housing-housing-tenure": Chart7Presentation,
 	"society-imd": Chart10Presentation,
+	"society-imd-2015": Chart10Presentation,
 	"economy-income": Chart9Presentation,
 	"economy-jobs": Chart7Presentation,
 	"health-life-expectancy": Chart11Presentation,

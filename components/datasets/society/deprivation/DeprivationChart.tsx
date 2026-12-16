@@ -5,8 +5,6 @@ import type {
 	ScoredDeprivationSummary,
 } from "@uk-data-atlas/datasets";
 import DecileChart from "./DecileChart";
-import { EarlierEditions } from "./EarlierEditions";
-import type { EarlierEditionRow } from "@/lib/datasets/deprivationEditions";
 import { formatCount } from "@/lib/utils/formatCount";
 import type {
 	DeprivationDetail,
@@ -113,7 +111,7 @@ export function DeprivationChart({
 	dataset,
 	activeDataset,
 	view,
-	earlierEditions = [],
+	emptyMessage,
 	setActiveViz,
 }: {
 	index: DeprivationIndex;
@@ -126,8 +124,8 @@ export function DeprivationChart({
 	};
 	activeDataset: Dataset | null;
 	view: DeprivationView | null;
-	/** Earlier editions for the same area, listed beneath and never compared. */
-	earlierEditions?: EarlierEditionRow[];
+	/** What to say in place of a value, where there is none. */
+	emptyMessage?: string;
 	setActiveViz: (value: ActiveViz) => void;
 }) {
 	const display =
@@ -168,12 +166,7 @@ export function DeprivationChart({
 					datasetYear: dataset.year,
 				})
 			}
-			footer={
-				<EarlierEditions
-					rows={earlierEditions}
-					areaNoun={index.areaNoun}
-				/>
-			}
+			emptyMessage={emptyMessage}
 		/>
 	);
 }

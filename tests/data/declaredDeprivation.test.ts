@@ -143,11 +143,23 @@ describe("deprivation cards", () => {
 		expect(definitionOf("wimd").chart.deprivation?.domains).toBeUndefined();
 	});
 
-	it("lists IMD 2015 beneath the English index only", () => {
-		expect(definitionOf("imd").chart.deprivation?.earlierEditions).toEqual({
+	it("gives IMD 2015 a card of its own for the English index only", () => {
+		const imd = definitionOf("imd");
+		expect(imd.chart.deprivation?.earlierEditions).toEqual({
 			rankField: "imdRank",
-			editions: [{ year: 2015, areaCount: 32844 }],
+			editions: [
+				{
+					year: 2015,
+					areaCount: 32844,
+					attribution:
+						"Ministry of Housing, Communities & Local Government. English Indices of Deprivation 2015. gov.uk",
+				},
+			],
 		});
+		expect(imd.charts?.map(({ key, year }) => [key, year])).toEqual([
+			["society-imd", 2025],
+			["society-imd-2015", 2015],
+		]);
 		for (const type of ["wimd", "simd", "nimdm"])
 			expect(
 				definitionOf(type).chart.deprivation?.earlierEditions,
