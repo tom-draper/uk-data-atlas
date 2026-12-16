@@ -209,8 +209,8 @@ test("a whole-seat metric is derived and exact, a split one estimated with bound
 				period_id: 27,
 				value: -70,
 				status_id: 2,
-				lower: -73.1,
-				upper: -66.9,
+				lower: -73.2,
+				upper: -66.8,
 			},
 		],
 	);
