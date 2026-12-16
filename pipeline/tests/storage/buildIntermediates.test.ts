@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "vitest";
@@ -276,4 +282,37 @@ test("a database path overrides the build database", (context) => {
 	const root = fixture(context);
 	const other = join(root, "elsewhere.sqlite");
 	assert.throws(() => readAreaInventory(root, other));
+});
+
+test("checks foreign keys before publishing a bulk-loaded index", ({
+	onTestFinished,
+}) => {
+	const directory = mkdtempSync(join(tmpdir(), "atlas-bulk-load-"));
+	onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+	const path = join(directory, "index.sqlite");
+	assert.throws(
+		() =>
+			writeSqliteIndex(
+				path,
+				{},
+				{
+					parent: {
+						columns: ["id INTEGER NOT NULL"],
+						key: ["id"],
+						rows: [],
+					},
+					child: {
+						columns: [
+							"parent_id INTEGER NOT NULL REFERENCES parent(id)",
+						],
+						key: ["parent_id"],
+						rows: [[42]],
+					},
+				},
+				undefined,
+				{ checkForeignKeysAfterLoad: true },
+			),
+		/FOREIGN KEY constraint failed: child references parent/,
+	);
+	assert.equal(existsSync(path), false);
 });
