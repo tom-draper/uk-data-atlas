@@ -201,6 +201,23 @@ const plainValues = (column: ParquetColumn): Buffer => {
 		}
 		case "string":
 		case "binary": {
+			// Source exports repeat metadata in every row. Encode a repeated
+			// text value once, then fill the page with its PLAIN representation.
+			const first = present[0];
+			if (
+				present.length > 1 &&
+				typeof first === "string" &&
+				present.at(-1) === first &&
+				allValuesMatch(present, first)
+			) {
+				const byteLength = Buffer.byteLength(first, "utf8");
+				const encoded = Buffer.allocUnsafe(4 + byteLength);
+				encoded.writeUInt32LE(byteLength, 0);
+				encoded.write(first, 4, byteLength, "utf8");
+				return Buffer.allocUnsafe(encoded.length * present.length).fill(
+					encoded,
+				);
+			}
 			if (
 				!present.every(
 					(value): value is string | Uint8Array =>
