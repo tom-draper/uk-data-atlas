@@ -154,11 +154,8 @@ export function writePostcodeAreas(
 		`SELECT ${postcodeFields.join(",")} FROM postcode_component.postcode WHERE ${postcodeDistrictWhere} ORDER BY postcode`,
 	);
 	readPostcodes.setReturnArrays(true);
-	const readDistrict = preparePostcodeAreaDistrictReader(
-		database,
-		artifact,
-		"postcode",
-	);
+	let readDistrict:
+		ReturnType<typeof preparePostcodeAreaDistrictReader> | undefined;
 	for (const entry of artifact.shards) {
 		const text = readShard(entry.path);
 		if (sha256(text) !== entry.contentHash)
@@ -213,6 +210,12 @@ export function writePostcodeAreas(
 				return id;
 			});
 		});
+		// The component compiler writes the same canonical form as the SQLite
+		// reader. Track the codes and matches actually written so older or
+		// noncanonical shards can still use the database's reconstruction.
+		const usedCodes = localIds.map((codes) => new Uint8Array(codes.length));
+		const matchPositions = new Uint32Array(columns.length);
+		let canonical = true;
 		const areas = new Array<number | null>(columns.length);
 		let lastSetId: number | undefined;
 		for (let position = 0; position < rows.length; position++) {
@@ -236,10 +239,14 @@ export function writePostcodeAreas(
 					throw new Error(
 						`Invalid postcode area reference ${entry.path}`,
 					);
+				const used = usedCodes[releasePosition]!;
+				if (area >= 0) used[area] = 1;
 				const areaId = area >= 0 ? codes[area]! : null;
 				sameSet &&= areas[releasePosition] === areaId;
 				areas[releasePosition] = areaId;
 				const distance = value.distanceCm[position]!;
+				canonical &&=
+					Number.isInteger(area) && Number.isSafeInteger(distance);
 				const fallback = fallbackDistances[releasePosition]!;
 				// Null where an earlier release holds the same distance.
 				postcodeParameters[setParameter + 1 + releasePosition] =
@@ -254,10 +261,15 @@ export function writePostcodeAreas(
 						throw new Error(
 							`Missing postcode area matches ${entry.path}`,
 						);
-					for (const [
-						at,
-						[code, containment, distance],
-					] of matches.entries())
+					matchPositions[releasePosition]!++;
+					for (const [at, match] of matches.entries()) {
+						const [code, containment, distance] = match;
+						used[code] = 1;
+						canonical &&=
+							match.length === 3 &&
+							Number.isInteger(code) &&
+							typeof containment === "string" &&
+							Number.isSafeInteger(distance);
 						addMatch.run(
 							entry.district,
 							releasePosition,
@@ -267,6 +279,7 @@ export function writePostcodeAreas(
 							containment,
 							distance,
 						);
+					}
 				}
 			}
 			if (!sameSet) {
@@ -302,7 +315,50 @@ export function writePostcodeAreas(
 			postcodeParameters[setParameter] = lastSetId!;
 			addPostcode.run(...postcodeParameters);
 		}
-		const derived = readDistrict(entry.district, postcodeEntry.contentHash);
+		let derived: string;
+		if (
+			canonical &&
+			releaseValues.every(
+				(value, i) =>
+					value.codes.every(
+						(code, at) =>
+							typeof code === "string" &&
+							usedCodes[i]![at] === 1 &&
+							(at === 0 || value.codes[at - 1]! < code),
+					) &&
+					Object.keys(value.several ?? {}).length ===
+						matchPositions[i],
+			)
+		) {
+			const releases = Object.fromEntries(
+				columns.map(({ key }, i) => {
+					const { codes, area, distanceCm, several } =
+						releaseValues[i]!;
+					return [
+						key,
+						{
+							codes,
+							area,
+							distanceCm,
+							...(matchPositions[i] ? { several } : {}),
+						},
+					];
+				}),
+			);
+			derived = `${JSON.stringify({
+				schemaVersion: 1,
+				district: entry.district,
+				postcodeShard: postcodeEntry.contentHash,
+				releases,
+			})}\n`;
+		} else {
+			readDistrict ??= preparePostcodeAreaDistrictReader(
+				database,
+				artifact,
+				"postcode",
+			);
+			derived = readDistrict(entry.district, postcodeEntry.contentHash);
+		}
 		addShardHash.run(
 			entry.district,
 			sha256(derived),
