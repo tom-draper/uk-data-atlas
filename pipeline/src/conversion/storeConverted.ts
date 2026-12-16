@@ -244,6 +244,18 @@ export const openConvertedWriter = (path: string) => {
 	const observation = database.prepare(
 		"INSERT INTO converted_observation VALUES (?,?,?,?,?,?,?,?)",
 	);
+	const columnsPerObservation = 8;
+	const observationBatchRows = 64;
+	const observationBatch = database.prepare(
+		`INSERT INTO converted_observation VALUES ${Array<string>(
+			observationBatchRows,
+		)
+			.fill("(?,?,?,?,?,?,?,?)")
+			.join(",")}`,
+	);
+	const observationParameters = new Array<number | null>(
+		observationBatchRows * columnsPerObservation,
+	);
 	const gap = database.prepare("INSERT INTO converted_gap VALUES (?,?,?,?)");
 	const notCarried = database.prepare(
 		"INSERT INTO converted_not_carried VALUES (?,?,?)",
@@ -296,7 +308,33 @@ export const openConvertedWriter = (path: string) => {
 				);
 			for (const c of converted.crosswalks)
 				crosswalk.run(n, c.position, c.id, c.slug, c.reversed ? 1 : 0);
-			for (const o of converted.observations)
+			let index = 0;
+			const rows = converted.observations;
+			for (
+				;
+				index + observationBatchRows <= rows.length;
+				index += observationBatchRows
+			) {
+				let parameter = 0;
+				for (
+					let row = index;
+					row < index + observationBatchRows;
+					row++
+				) {
+					const o = rows[row]!;
+					observationParameters[parameter++] = n;
+					observationParameters[parameter++] = o.area;
+					observationParameters[parameter++] = o.period;
+					observationParameters[parameter++] = o.value;
+					observationParameters[parameter++] = o.status;
+					observationParameters[parameter++] = o.lower;
+					observationParameters[parameter++] = o.upper;
+					observationParameters[parameter++] = estimatedShareOf(o);
+				}
+				observationBatch.run(...observationParameters);
+			}
+			for (; index < rows.length; index++) {
+				const o = rows[index]!;
 				observation.run(
 					n,
 					o.area,
@@ -307,6 +345,7 @@ export const openConvertedWriter = (path: string) => {
 					o.upper,
 					estimatedShareOf(o),
 				);
+			}
 			const dropped = new Map<
 				string,
 				{ period: number; areas: number[] }
