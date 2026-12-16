@@ -15,7 +15,7 @@ import { readAreaLookup } from "@uk-data-atlas/areas";
 import { readAreaInventory } from "@uk-data-atlas/atlas-loader";
 import { compilePlaceIndex } from "@uk-data-atlas/places";
 import { namedLocationMembersTable } from "@uk-data-atlas/areas";
-import { route } from "../../services/api/src/routes";
+import { route } from "../../services/api/tests/boundRoute";
 import { testContext } from "../../services/api/tests/routeFixtures";
 import { artifactDirectory, roundGeometry } from "@uk-data-atlas/atlas-db";
 import { geometryBounds } from "@uk-data-atlas/geography";

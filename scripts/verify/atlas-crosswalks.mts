@@ -24,7 +24,7 @@ import {
 } from "../../pipeline/src/relationships/relationshipPaths";
 import { readApprovedRelationshipPaths } from "../../pipeline/src/relationships/relationshipPathAdapters";
 import { createGeographyResolver } from "@uk-data-atlas/atlas-loader";
-import { route } from "../../services/api/src/routes";
+import { route } from "../../services/api/tests/boundRoute";
 import { testContext } from "../../services/api/tests/routeFixtures";
 import { apiRootOf, artifactDirectory } from "@uk-data-atlas/atlas-db";
 
