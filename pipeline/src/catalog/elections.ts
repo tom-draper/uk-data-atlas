@@ -300,7 +300,7 @@ export const compileElections = (
 					"Turnout is a percentage of the electorate, so it does not add across areas. A combined turnout needs the summed electorate as its denominator.",
 					...(election.turnoutPeriods === "reported"
 						? [
-								"The Local Elections Archive Project files for 2016–2019 do not publish electorate or turnout, so those polling years are deliberately absent rather than represented as zero turnout.",
+								"The Democracy Club results for 2016–2019 too rarely record electorate or turnout to use, so those polling years are deliberately absent rather than represented as zero turnout.",
 							]
 						: []),
 				],
