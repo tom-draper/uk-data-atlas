@@ -81,7 +81,7 @@ const sourceFiles = (directory: string): string[] =>
 const unfiltered = (text: string) => {
 	const found: string[] = [];
 	for (const match of text.matchAll(
-		/\b(?:FROM|JOIN)\s+series\b(?![_.])(?:\s+(?:AS\s+)?(?!WHERE\b|JOIN\b|ON\b|ORDER\b|LEFT\b)(\w+))?/g,
+		/\b(?:FROM|JOIN)\s+series\b(?![_.])(?:\s+(?:AS\s+)?(?!WHERE\b|JOIN\b|ON\b|ORDER\b|GROUP\b|LEFT\b)(\w+))?/g,
 	)) {
 		// To the end of the string the query is written in.
 		const rest = text.slice(match.index, match.index + 2500);
@@ -110,6 +110,10 @@ test("finds a query that reads series without naming a method", () => {
 		"FROM series",
 	]);
 	assert.deepEqual(unfiltered("`SELECT 1 FROM series_member sm`"), []);
+	assert.deepEqual(
+		unfiltered('"SELECT method, count(*) FROM series GROUP BY method"'),
+		[],
+	);
 });
 
 test("every query that reads series names the method it wants", () => {
