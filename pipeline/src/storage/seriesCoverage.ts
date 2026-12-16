@@ -151,9 +151,11 @@ const tableExists = (database: DatabaseSync, name: string) =>
 		.get(name) !== undefined;
 
 const countriesSql = NATIONS.map(
-	(nation) =>
-		`CASE WHEN max(o.has_value AND n.nation = '${nation}') THEN '${nation},' ELSE '' END`,
+	(nation, index) =>
+		`CASE WHEN nation_mask & ${1 << index} THEN '${nation},' ELSE '' END`,
 ).join(" || ");
+
+const nationMask = (nation: Nation) => 1 << NATIONS.indexOf(nation);
 
 export type SeriesCoverageSummary = {
 	rows: number;
@@ -185,7 +187,7 @@ export const releaseNationsOf = (
 const writeAreaNations = (database: DatabaseSync) => {
 	const releaseNations = releaseNationsOf(database);
 	database.exec(
-		"CREATE TEMP TABLE area_nation (area_version_id INTEGER PRIMARY KEY, nation TEXT NOT NULL)",
+		"CREATE TEMP TABLE area_nation (area_version_id INTEGER PRIMARY KEY, mask INTEGER NOT NULL)",
 	);
 	const insert = database.prepare(
 		"INSERT INTO temp.area_nation VALUES (?, ?)",
@@ -201,7 +203,9 @@ const writeAreaNations = (database: DatabaseSync) => {
 	}>)
 		insert.run(
 			row.id,
-			nationOf(row.code, releaseNations.get(row.release_id) ?? []),
+			nationMask(
+				nationOf(row.code, releaseNations.get(row.release_id) ?? []),
+			),
 		);
 };
 
@@ -281,10 +285,14 @@ export const writeSeriesCoverage = (
 				.map(({ release_id, areas }) => [release_id, areas]),
 		);
 		// Count the winning rows in the same pass as coverage. Only a
-		// lower-ranked series needs to look for a better observation.
+		// lower-ranked series needs to look for a better observation. Add
+		// each nation's bit once per period, and format the mask after grouping.
 		const insert = database.prepare(`
 INSERT INTO series_coverage (series_id, period_id, areas, areas_with_value, release_areas, countries, default_areas)
-SELECT o.series_id, o.period_id, count(*), sum(o.has_value), ?, rtrim(${countriesSql}, ','),
+SELECT series_id, period_id, areas, areas_with_value, ?1, rtrim(${countriesSql}, ','), default_areas
+FROM (
+SELECT o.series_id, o.period_id, count(*) AS areas, sum(o.has_value) AS areas_with_value,
+  sum(DISTINCT CASE WHEN o.has_value THEN n.mask ELSE 0 END) AS nation_mask,
   sum(CASE
     WHEN ?2 IS NULL THEN 0
     WHEN ?3 = 1 THEN 1
@@ -293,14 +301,14 @@ SELECT o.series_id, o.period_id, count(*), sum(o.has_value), ?, rtrim(${countrie
       JOIN observation ob ON ob.series_id = better.series_id
         AND ob.area_version_id = o.area_version_id AND ob.period_id = o.period_id
       WHERE better.quantity_id = ?2 AND better.rank < ?3)
-  END)
+  END) AS default_areas
 FROM (
   SELECT series_id, period_id, area_version_id, value IS NOT NULL OR category_id IS NOT NULL AS has_value
   FROM observation
 ) o
 JOIN temp.area_nation n ON n.area_version_id = o.area_version_id
-WHERE o.series_id = ?
-GROUP BY o.period_id`);
+WHERE o.series_id = ?4
+GROUP BY o.period_id)`);
 		for (const { id, release_id, quantity_id, rank } of database
 			.prepare(
 				`SELECT s.id, s.release_id, p.quantity_id, p.rank FROM series s
