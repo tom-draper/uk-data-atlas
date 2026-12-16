@@ -6,6 +6,7 @@ import {
 	workerData,
 	type MessagePort,
 } from "node:worker_threads";
+import type { SupervisorData } from "./syncWorkerSupervisor.ts";
 
 /**
  * Work for worker threads, taken back by synchronous code. A stage that is
@@ -36,9 +37,11 @@ export const workerCount = (
 };
 
 export class SyncWorkerPool<Job, Result> {
-	private readonly workers: Worker[] = [];
+	private supervisor: Worker | undefined;
 	private readonly ports: MessagePort[] = [];
 	private readonly signal = new Int32Array(new SharedArrayBuffer(4));
+	/** Written by the supervisor when a worker stops: see `failed`. */
+	private readonly failure = new SharedArrayBuffer(4 + 1024);
 	private readonly done = new Map<number, Reply<Result>>();
 	private nextTicket = 0;
 
@@ -47,25 +50,40 @@ export class SyncWorkerPool<Job, Result> {
 	 * `options` is handed to the worker as `workerData.options`.
 	 */
 	constructor(module: URL, size: number, options?: unknown) {
+		const theirs: MessagePort[] = [];
 		for (let started = 0; started < size; started++) {
 			const { port1, port2 } = new MessageChannel();
-			const worker = new Worker(module, {
-				workerData: {
-					port: port2,
-					signal: this.signal.buffer,
-					options,
-				},
-				transferList: [port2],
-			});
-			// The caller closes the pool; a worker must not outlive a failure.
-			worker.unref();
-			this.workers.push(worker);
 			this.ports.push(port1);
+			theirs.push(port2);
 		}
+		// The workers belong to a supervisor thread, which stays free to hear
+		// one stop while this thread blocks in `take`.
+		const data: SupervisorData = {
+			module: module.href,
+			ports: theirs,
+			signal: this.signal.buffer as SharedArrayBuffer,
+			failure: this.failure,
+			options,
+		};
+		this.supervisor = new Worker(
+			new URL("./syncWorkerSupervisor.ts", import.meta.url),
+			{ workerData: data, transferList: theirs },
+		);
+		// The caller closes the pool; a worker must not outlive a failure.
+		this.supervisor.unref();
 	}
 
 	get size() {
-		return this.workers.length;
+		return this.ports.length;
+	}
+
+	/** Why a worker stopped, once one has. */
+	private failed(): string | undefined {
+		const length = Atomics.load(new Int32Array(this.failure, 0, 1), 0);
+		if (length === 0) return undefined;
+		return new TextDecoder().decode(
+			new Uint8Array(this.failure, 4, length).slice(),
+		);
 	}
 
 	/** Start a job on the next worker and return its ticket. */
@@ -101,6 +119,9 @@ export class SyncWorkerPool<Job, Result> {
 					});
 				return reply.result;
 			}
+			// Its job will never come back, so waiting out the stall is pointless.
+			const failure = this.failed();
+			if (failure) throw new Error(failure);
 			const remaining = lastProgress + STALL_MS - performance.now();
 			if (remaining <= 0)
 				throw new Error(
@@ -111,9 +132,10 @@ export class SyncWorkerPool<Job, Result> {
 	}
 
 	close() {
-		for (const worker of this.workers) void worker.terminate();
+		// Ending the supervisor ends the workers it started.
+		void this.supervisor?.terminate();
+		this.supervisor = undefined;
 		for (const port of this.ports) port.close();
-		this.workers.length = 0;
 		this.ports.length = 0;
 	}
 }

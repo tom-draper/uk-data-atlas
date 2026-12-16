@@ -31,6 +31,14 @@ test("a job that throws surfaces its message and leaves the pool working", () =>
 	assert.equal(pool.take(pool.submit(6)), 13);
 });
 
+test("a worker that stops fails its job at once instead of stalling", () => {
+	const pool = start(2);
+	const lost = pool.submit(999);
+	const started = performance.now();
+	assert.throws(() => pool.take(lost), /Worker 1 stopped with exit code 7/);
+	assert.ok(performance.now() - started < 30_000);
+});
+
 test("worker count follows the environment, else the cores, within a limit", () => {
 	const name = "SYNC_POOL_TEST_WORKERS";
 	delete process.env[name];
