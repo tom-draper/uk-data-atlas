@@ -65,7 +65,7 @@ async function main() {
 	);
 	const charts = [
 		...chartDefinitions.flatMap(({ charts }) => charts),
-		...declared.map(({ chart }) => chart),
+		...declared.flatMap(({ chart, charts }) => charts ?? [chart]),
 	];
 	const componentPaths = [
 		...new Set(charts.map((chart) => chart.componentPath)),
