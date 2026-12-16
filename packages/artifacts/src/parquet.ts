@@ -243,7 +243,7 @@ const plainValues = (column: ParquetColumn): Buffer => {
  * which is always valid and, for a column that is rarely null, short.
  */
 const definitionLevels = (values: ParquetColumn["values"]): Buffer => {
-	const bytes: Buffer[] = [];
+	const bytes = [0, 0, 0, 0];
 	let index = 0;
 	while (index < values.length) {
 		const level = values[index] === null ? 0 : 1;
@@ -253,25 +253,32 @@ const definitionLevels = (values: ParquetColumn["values"]): Buffer => {
 			(values[index + length] === null ? 0 : 1) === level
 		)
 			length += 1;
-		const header = new CompactWriter();
-		header.varint(BigInt(length) << BigInt(1));
-		bytes.push(header.toBuffer(), Buffer.from([level]));
+		let header = length * 2;
+		while (header >= 128) {
+			bytes.push(128 + (header % 128));
+			header = Math.floor(header / 128);
+		}
+		bytes.push(header, level);
 		index += length;
 	}
-	const body = Buffer.concat(bytes);
-	const prefix = Buffer.alloc(4);
-	prefix.writeUInt32LE(body.length);
-	return Buffer.concat([prefix, body]);
+	const body = Buffer.from(bytes);
+	body.writeUInt32LE(body.length - 4);
+	return body;
 };
 
 /** Min and max in the column's own PLAIN form, for numeric columns only. */
 const statistics = (column: ParquetColumn): Field[] | undefined => {
+	if (column.type === "string" || column.type === "binary") {
+		let nulls = 0;
+		if (column.optional)
+			for (const value of column.values)
+				if (value === null || value === undefined) nulls++;
+		return [{ id: 3, kind: "i64", value: nulls }];
+	}
 	const present = column.optional
 		? column.values.filter((value) => value !== null)
 		: column.values;
 	const nulls = column.values.length - present.length;
-	if (column.type === "string" || column.type === "binary")
-		return [{ id: 3, kind: "i64", value: nulls }];
 	if (present.length === 0) return [{ id: 3, kind: "i64", value: nulls }];
 	const numbers = present as Array<number | bigint>;
 	// NaN has no place in an order, so a column holding one states no bounds.
@@ -406,7 +413,7 @@ const leafOrder = (columns: ParquetColumn[]) => {
 };
 
 /** The table checked, and each column's page as it is before compression. */
-const pages = (table: ParquetTable): Buffer[] => {
+const pageColumns = (table: ParquetTable) => {
 	const rowCount = table.columns[0]?.values.length ?? 0;
 	if (table.columns.length === 0)
 		throw new Error("A Parquet table needs at least one column.");
@@ -418,12 +425,24 @@ const pages = (table: ParquetTable): Buffer[] => {
 		if (!column.optional && column.values.includes(null))
 			throw new Error(`${column.name} is required but holds a null.`);
 	}
-	return leafOrder(table.columns).map((column) => {
-		const values = plainValues(column);
-		return column.optional
-			? Buffer.concat([definitionLevels(column.values), values])
-			: values;
-	});
+	return leafOrder(table.columns);
+};
+
+const pageBody = (column: ParquetColumn) => {
+	const values = plainValues(column);
+	return column.optional
+		? Buffer.concat([definitionLevels(column.values), values])
+		: values;
+};
+
+const pages = (table: ParquetTable) => pageColumns(table).map(pageBody);
+
+const allValuesMatch = (
+	values: ParquetColumn["values"],
+	expected: string | null,
+) => {
+	for (const value of values) if (value !== expected) return false;
+	return true;
 };
 
 // mtime 0 and a fixed level keep the page bytes a function of the values
@@ -457,7 +476,7 @@ export const writeParquetAsync = async (
 
 const encodeRowGroup = (
 	table: ParquetTable,
-	bodies: Buffer[],
+	bodies: readonly { length: number }[],
 	compressedPages: Buffer[],
 	startOffset: number,
 ) => {
@@ -602,6 +621,15 @@ export class ParquetFileWriter {
 	private rowCount = 0;
 	private readonly rowGroups: Field[][] = [];
 	private readonly schema: string;
+	private readonly constantPages: Array<
+		| {
+				value: string | null;
+				count: number;
+				body: { length: number };
+				compressed: Buffer;
+		  }
+		| undefined
+	> = [];
 
 	private readonly table: ParquetTable;
 	constructor(path: string, table: ParquetTable) {
@@ -632,11 +660,46 @@ export class ParquetFileWriter {
 				"Parquet row group schema does not match the file schema.",
 			);
 		const table = { columns };
-		const bodies = pages(table);
+		const bodies: Array<{ length: number }> = [];
+		const compressedPages: Buffer[] = [];
+		for (const [index, column] of pageColumns(table).entries()) {
+			const { values } = column;
+			const value = values[0];
+			const constant =
+				(value === null ||
+					(column.type === "string" && typeof value === "string")) &&
+				values.at(-1) === value &&
+				allValuesMatch(values, value);
+			const previous = this.constantPages[index];
+			if (
+				constant &&
+				previous !== undefined &&
+				previous.value === value &&
+				previous.count === values.length
+			) {
+				bodies.push(previous.body);
+				compressedPages.push(previous.compressed);
+				continue;
+			}
+			const body = pageBody(column);
+			const compressed = gzipPage(body);
+			bodies.push(body);
+			compressedPages.push(compressed);
+			// Constant text and all-null pages recur across adjacent row groups.
+			// Keep the encoded page and its size, without retaining its raw bytes.
+			this.constantPages[index] = constant
+				? {
+						value,
+						count: values.length,
+						body: { length: body.length },
+						compressed,
+					}
+				: undefined;
+		}
 		const group = encodeRowGroup(
 			table,
 			bodies,
-			bodies.map(gzipPage),
+			compressedPages,
 			this.offset,
 		);
 		for (const chunk of group.chunks) writeFileSync(this.fd, chunk);
