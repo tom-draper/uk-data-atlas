@@ -6,6 +6,7 @@ import {
 	type ModuleLicenceInput,
 } from "@uk-data-atlas/datasets/registry";
 import { loadCatalogue } from "@/lib/docs/catalogue";
+import { readBoundaryFiles } from "./boundaries.server";
 import type { DownloadFormat, DownloadModule } from "./selection";
 
 const ROOT = process.cwd();
@@ -88,6 +89,16 @@ const bytesOf = (
 	return { sqlite: sum("sqlite"), parquet: sum("parquet") };
 };
 
+/**
+ * The boundaries module is not built as a module yet. It would hold the
+ * full-detail GeoParquet the map-resource build already makes, whichever
+ * format is chosen for the tables, so those files give its size.
+ */
+const boundaryBytes = (): Record<DownloadFormat, number | null> => {
+	const bytes = readBoundaryFiles()?.geoparquet.bytes || null;
+	return { sqlite: bytes, parquet: bytes };
+};
+
 /** Every module a download can hold, with its licences and measured sizes. */
 export const loadDownloadCatalogue = async (): Promise<DownloadCatalogue> => {
 	const builds = readBuilds();
@@ -111,7 +122,10 @@ export const loadDownloadCatalogue = async (): Promise<DownloadCatalogue> => {
 						commercialUse: licence.commercialUse,
 						shareAlike: licence.shareAlike,
 					})),
-		bytes: bytesOf(builds?.[manifest.id]),
+		bytes:
+			manifest.id === "boundaries" && !builds?.[manifest.id]
+				? boundaryBytes()
+				: bytesOf(builds?.[manifest.id]),
 	}));
 	// Core first, then the other foundation parts, then the themes.
 	const rank = (module: DownloadModule) =>
