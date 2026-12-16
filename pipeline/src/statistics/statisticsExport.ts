@@ -185,8 +185,7 @@ export function readStatisticsExport(
 		? scanOnce
 			? `chosen
 				CROSS JOIN observation o ON o.series_id = chosen.series_id
-				CROSS JOIN selected ON selected.series_id = o.series_id AND selected.period_id = o.period_id
-				JOIN series s ON s.method = 'published' AND s.id = o.series_id`
+				CROSS JOIN selected ON selected.series_id = o.series_id AND selected.period_id = o.period_id`
 			: `(${selectedRows}) selected CROSS JOIN observation o ON o.series_id = selected.series_id AND o.period_id = selected.period_id JOIN series s ON s.method = 'published' AND s.id = o.series_id`
 		: "series s JOIN observation o ON o.series_id = s.id";
 	const filter = selection ? "1" : "m.slug = ?";
@@ -236,12 +235,29 @@ export function readStatisticsExport(
 	const chosenSeries = scanOnce
 		? `WITH selected AS MATERIALIZED (${selectedRows}),
 			chosen AS MATERIALIZED (
-				SELECT s.id AS series_id
+					SELECT s.id AS series_id, s.key, s.dataset_id, s.release_id,
+						d.slug AS dataset, mu.label AS unit, r.geography, r.release
 				${memberValues.map((value, index) => `, ${value} AS member_${index}`).join("")}
 				FROM (SELECT DISTINCT series_id FROM selected) ids
-				JOIN series s ON s.id = ids.series_id
+					JOIN series s ON s.id = ids.series_id AND s.method = 'published'
+					JOIN measure m ON m.id = s.measure_id
+					JOIN unit mu ON mu.id = m.unit_id
+					JOIN dataset d ON d.id = s.dataset_id
+					JOIN area_release r ON r.id = s.release_id
 			)`
 		: "";
+	const seriesFacts = scanOnce
+		? ""
+		: `
+		JOIN measure m ON m.id = s.measure_id
+		JOIN unit mu ON mu.id = m.unit_id
+		JOIN dataset d ON d.id = s.dataset_id
+		JOIN area_release r ON r.id = s.release_id`;
+	const seriesAlias = scanOnce ? "chosen" : "s";
+	const dataset = scanOnce ? "chosen.dataset" : "d.slug";
+	const geography = scanOnce ? "chosen.geography" : "r.geography";
+	const unit = scanOnce ? "chosen.unit" : "mu.label";
+	const seriesRelease = scanOnce ? "chosen.release" : "r.release";
 	const intervalMeasure =
 		measure === "unemployment-rate"
 			? "unemployment-rate-interval"
@@ -250,7 +266,7 @@ export function readStatisticsExport(
 				: undefined;
 	const intervalJoins = intervalMeasure
 		? `LEFT JOIN measure im ON im.slug = '${intervalMeasure}'
-		LEFT JOIN series ins ON ins.method = 'published' AND ins.dataset_id = s.dataset_id AND ins.release_id = s.release_id AND ins.measure_id = im.id
+		LEFT JOIN series ins ON ins.method = 'published' AND ins.dataset_id = ${seriesAlias}.dataset_id AND ins.release_id = ${seriesAlias}.release_id AND ins.measure_id = im.id
 		LEFT JOIN observation ino ON ino.series_id = ins.id AND ino.area_version_id = o.area_version_id AND ino.period_id = o.period_id`
 		: "";
 	const lower = intervalMeasure ? "round(o.value - ino.value, 1)" : "o.lower";
@@ -279,19 +295,16 @@ export function readStatisticsExport(
 		? "CASE WHEN a.code='E05013831' THEN 'E05011412' ELSE coalesce(house_parent.code,a.code) END"
 		: "a.code";
 	const release = housePrice
-		? `coalesce((SELECT r2.release FROM area a2 JOIN area_version av2 ON av2.area_id=a2.id JOIN area_release r2 ON r2.id=av2.release_id WHERE a2.code=${areaCode} AND r2.geography='ward' AND r2.release LIKE '2020-%' LIMIT 1), r.release)`
-		: "r.release";
+		? `coalesce((SELECT r2.release FROM area a2 JOIN area_version av2 ON av2.area_id=a2.id JOIN area_release r2 ON r2.id=av2.release_id WHERE a2.code=${areaCode} AND r2.geography='ward' AND r2.release LIKE '2020-%' LIMIT 1), ${seriesRelease})`
+		: seriesRelease;
 	const statement = database.prepare(
 		election?.sql ??
 			`${chosenSeries}
-			SELECT d.slug, ?, ${density ? "'people per square kilometre'" : "mu.label"}, r.geography, ${release},
+			SELECT ${dataset}, ?, ${density ? "'people per square kilometre'" : unit}, ${geography}, ${release},
 		${areaCode}, p.label, ${values}
 		${memberColumns.length ? `, ${memberColumns.join(", ")}` : ""}
-		FROM ${source} JOIN measure m ON m.id = s.measure_id
-		JOIN unit mu ON mu.id = m.unit_id
-		JOIN dataset d ON d.id = s.dataset_id
-		JOIN area_release r ON r.id = s.release_id
-		JOIN area_version av ON av.id = o.area_version_id
+		FROM ${source} ${seriesFacts}
+		${scanOnce ? "CROSS JOIN" : "JOIN"} area_version av ON av.id = o.area_version_id
 		JOIN area a ON a.id = av.area_id
 		JOIN period p ON p.id = o.period_id
 		JOIN status st ON st.id = o.status_id
@@ -300,7 +313,7 @@ export function readStatisticsExport(
 		${houseJoin}
 		WHERE ${filter}
 		${aggregatePopulation ? "GROUP BY d.slug, mu.label, r.geography, r.release, a.code, p.label" : ""}
-		ORDER BY 4, 5, 7, 6, 1${aggregatePopulation ? "" : ", s.key"}`,
+		ORDER BY 4, 5, 7, 6, 1${aggregatePopulation ? "" : `, ${seriesAlias}.key`}`,
 	);
 	statement.setReturnArrays(true);
 	const parameters = election
@@ -351,6 +364,8 @@ export function writeStatisticsExport(
 	let count = 0;
 	let batch: Array<Array<string | number | null>> = columns.map(() => []);
 	let csvRows: string[] = [];
+	const previous: SQLOutputValue[] = [];
+	const cells: string[] = [];
 	const flush = () => {
 		writeFileSync(csv, csvRows.join(""));
 		csvRows = [];
@@ -368,10 +383,20 @@ export function writeStatisticsExport(
 			`${columns.map((column) => cell(column.name)).join(",")}\r\n`,
 		);
 		for (const row of rows) {
-			csvRows.push(`${row.map(cell).join(",")}\r\n`);
-			row.forEach((value, index) =>
-				batch[index]!.push(value as string | number | null),
-			);
+			cells.length = row.length;
+			for (let index = 0; index < row.length; index++) {
+				const value = row[index]!;
+				if (
+					cells[index] === undefined ||
+					value !== previous[index] ||
+					value instanceof Uint8Array
+				) {
+					cells[index] = cell(value);
+					previous[index] = value;
+				}
+				batch[index]!.push(value as string | number | null);
+			}
+			csvRows.push(`${cells.join(",")}\r\n`);
 			count++;
 			if (count % 2048 === 0) flush();
 		}
