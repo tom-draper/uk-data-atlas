@@ -295,3 +295,35 @@ test("writes bounded row groups deterministically", () => {
 		rmSync(directory, { recursive: true, force: true });
 	}
 });
+
+test("preserves row group values when constant pages stop matching", () => {
+	const directory = mkdtempSync(join(tmpdir(), "atlas-parquet-"));
+	try {
+		const path = join(directory, "rows.parquet");
+		const column = {
+			name: "code",
+			type: "string" as const,
+			optional: true,
+		};
+		const groups = [
+			["a", "a"],
+			["a", "a"],
+			["b", "b"],
+			[null, null],
+			[null, null],
+			["b", null],
+			["b"],
+		];
+		const writer = new ParquetFileWriter(path, {
+			columns: [{ ...column, values: [] }],
+		});
+		for (const values of groups) writer.write([{ ...column, values }]);
+		writer.close();
+		assert.deepEqual(
+			readParquet(readFileSync(path)).rows,
+			groups.flat().map((code) => ({ code })),
+		);
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
