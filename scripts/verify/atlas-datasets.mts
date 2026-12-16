@@ -6,8 +6,15 @@ import { readAtlasPayload } from "@uk-data-atlas/catalogue/node";
 import { directPayloadProblem } from "../../pipeline/src/checks/directPayloadGoldens";
 import { datasetCatalogInputs } from "../../pipeline/src/catalog/buildDataCatalog";
 import { compileDataCatalog } from "../../pipeline/src/catalog/compileDataCatalog";
-import { route } from "../../services/api/src/routes";
+import { catalogueWithSeries } from "../../pipeline/src/catalog/catalogueSeries";
+import { route } from "../../services/api/tests/boundRoute";
 import { testContext } from "../../services/api/tests/routeFixtures";
+import {
+	dimensionCatalogue,
+	MEASURE_DIMENSIONS_CONFIG,
+	readStatisticsVocabulary,
+} from "@uk-data-atlas/measures";
+import { atlasDatabasePath } from "@uk-data-atlas/atlas-db";
 
 const root = resolve(import.meta.dirname, "../..");
 const manifestText = readFileSync(
@@ -29,14 +36,22 @@ for (const { type, output, direct } of manifest.datasets) {
 	);
 }
 const inputs = datasetCatalogInputs(root);
-const result = compileDataCatalog(inputs);
+// The catalogue as the build publishes it, each measure mapped to its series.
+const catalog = catalogueWithSeries(compileDataCatalog(inputs).catalog);
 inputs.rows.close();
-const context = testContext({ dataCatalog: result.catalog });
+// The measure vocabulary the API serves with, as readApiCatalogues builds it.
+const measureDimensions = {
+	config: MEASURE_DIMENSIONS_CONFIG,
+	vocabulary: readStatisticsVocabulary(atlasDatabasePath(root)),
+};
+const context = testContext({ dataCatalog: catalog, measureDimensions });
+// A measure is served by its dimensional id, each series a member of it.
+const measures = dimensionCatalogue(catalog, measureDimensions).measures;
 const urls = [
 	"/v1/datasets",
 	"/v1/measures",
-	...result.catalog.datasets.map(({ id }) => `/v1/datasets/${id}`),
-	...result.catalog.measures.map(({ id }) => `/v1/measures/${id}`),
+	...catalog.datasets.map(({ id }) => `/v1/datasets/${id}`),
+	...measures.map(({ id }) => `/v1/measures/${id}`),
 ];
 for (const url of urls)
 	assert.equal(route("GET", url, context).status, 200, url);
