@@ -2083,7 +2083,7 @@ export const schemaExamples: readonly SchemaExample[] = [
 		question:
 			"Can the notional 2019 general election vote for Labour be used commercially, and must a copy be ShareAlike?",
 		sql: "SELECT series, licences, commercial_use, share_alike, attribution FROM v_series_terms WHERE series LIKE 'general-election/party-votes/constituency:2019-12-uk-bgc/party=lab~notional-%' ORDER BY series",
-		expect: "Two rows, one per model. notional-open is under ogl-3.0 and open-parliament, commercial_use 1 and share_alike 0. notional-sharealike also takes cc-by-sa-3.0 from the Local Elections Archive Project results, so share_alike is 1 and the attribution carries the ShareAlike statement.",
+		expect: "One row, for notional-open: under ogl-3.0 and open-parliament, commercial_use 1 and share_alike 0, with an attribution that names each publisher.",
 	},
 	{
 		id: "population-attribution",
@@ -2097,7 +2097,7 @@ export const schemaExamples: readonly SchemaExample[] = [
 		question:
 			"How many series of each method are ShareAlike, and how many have terms that are not known?",
 		sql: "SELECT method, count(*) AS series, sum(share_alike = 1) AS sharealike, sum(share_alike IS NULL OR commercial_use IS NULL) AS unknown FROM v_series_terms GROUP BY method ORDER BY method",
-		expect: "One row each for converted, modelled and published. A converted or modelled series is ShareAlike when any input it was built from is, so converted and modelled rows have more than their own dataset's licence would give. The unknown column is 0 in a release that builds.",
+		expect: "One row each for converted, modelled and published. A converted or modelled series is ShareAlike when any input it was built from is. No source is ShareAlike today, so the sharealike column is 0. The unknown column is 0 in a release that builds.",
 	},
 	{
 		id: "area-location",
