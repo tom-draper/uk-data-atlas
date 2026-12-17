@@ -583,6 +583,237 @@ interface SuperOutputAreaProperties2011 {
 }
 
 // Unified mapping of all boundary types by year
+// Earlier ONS editions of geographies served above
+interface CombinedAuthorityProperties2021 {
+	CAUTH21CD: string;
+	CAUTH21NM: string;
+}
+
+interface CombinedAuthorityProperties2022 {
+	CAUTH22CD: string;
+	CAUTH22NM: string;
+}
+
+interface CombinedAuthorityProperties2023 {
+	CAUTH23CD: string;
+	CAUTH23NM: string;
+}
+
+interface CommunitySafetyPartnershipProperties2017 {
+	csp17cd: string;
+	csp17nm: string;
+}
+
+interface CommunitySafetyPartnershipProperties2019 {
+	CSP19CD: string;
+	CSP19NM: string;
+}
+
+interface CommunitySafetyPartnershipProperties2020 {
+	CSP20CD: string;
+	CSP20NM: string;
+}
+
+interface CommunitySafetyPartnershipProperties2021 {
+	CSP21CD: string;
+	CSP21NM: string;
+}
+
+interface CommunitySafetyPartnershipProperties2022 {
+	CSP22CD: string;
+	CSP22NM: string;
+}
+
+interface CountyAndUnitaryAuthorityProperties2019 {
+	ctyua19cd: string;
+	ctyua19nm: string;
+}
+
+interface CountyAndUnitaryAuthorityProperties2020 {
+	CTYUA20CD: string;
+	CTYUA20NM: string;
+}
+
+interface CountyAndUnitaryAuthorityProperties2021 {
+	CTYUA21CD: string;
+	CTYUA21NM: string;
+}
+
+interface CountyAndUnitaryAuthorityProperties2022 {
+	CTYUA22CD: string;
+	CTYUA22NM: string;
+}
+
+interface CountyAndUnitaryAuthorityProperties2023 {
+	CTYUA23CD: string;
+	CTYUA23NM: string;
+}
+
+interface CountyAndUnitaryAuthorityProperties2024 {
+	CTYUA24CD: string;
+	CTYUA24NM: string;
+}
+
+interface CountyElectoralDivisionProperties2024 {
+	CED24CD: string;
+	CED24NM: string;
+}
+
+interface CountyElectoralDivisionProperties2026 {
+	CED26CD: string;
+	CED26NM: string;
+}
+
+interface FireAndRescueAuthorityProperties2017 {
+	fra17cd: string;
+	fra17nm: string;
+}
+
+interface FireAndRescueAuthorityProperties2019 {
+	FRA19CD: string;
+	FRA19NM: string;
+}
+
+interface FireAndRescueAuthorityProperties2022 {
+	FRA22CD: string;
+	FRA22NM: string;
+}
+
+interface FireAndRescueAuthorityProperties2023 {
+	FRA23CD: string;
+	FRA23NM: string;
+}
+
+interface FireAndRescueAuthorityProperties2024 {
+	FRA24CD: string;
+	FRA24NM: string;
+}
+
+interface IntegratedCareBoardProperties2022 {
+	ICB22CD: string;
+	ICB22NM: string;
+}
+
+interface LocalHealthBoardProperties2020 {
+	LHB20CD: string;
+	LHB20NM: string;
+}
+
+interface LocalHealthBoardProperties2022 {
+	LHB22CD: string;
+	LHB22NM: string;
+}
+
+interface LocalPlanningAuthorityProperties2020 {
+	LPA19CD: string;
+	LPA19NM: string;
+}
+
+interface LocalPlanningAuthorityProperties2021 {
+	LPA21CD: string;
+	LPA21NM: string;
+}
+
+interface LocalPlanningAuthorityProperties2022 {
+	LPA22CD: string;
+	LPA22NM: string;
+}
+
+interface LocalPlanningAuthorityProperties2023 {
+	LPA23CD: string;
+	LPA23NM: string;
+}
+
+interface LocalPlanningAuthorityProperties2026 {
+	LPA26CD: string;
+	LPA26NM: string;
+}
+
+interface NationalParkProperties2019 {
+	NPARK19CD: string;
+	NPARK19NM: string;
+}
+
+interface NationalParkProperties2021 {
+	NPARK21CD: string;
+	NPARK21NM: string;
+}
+
+interface NationalParkProperties2022 {
+	NPARK22CD: string;
+	NPARK22NM: string;
+}
+
+interface NhsEnglandRegionProperties2021 {
+	NHSER21CD: string;
+	NHSER21NM: string;
+}
+
+interface PoliceForceAreaProperties2017 {
+	pfa17cd: string;
+	pfa17nm: string;
+}
+
+interface PoliceForceAreaProperties2019 {
+	PFA19CD: string;
+	PFA19NM: string;
+}
+
+interface PoliceForceAreaProperties2020 {
+	PFA20CD: string;
+	PFA20NM: string;
+}
+
+interface PoliceForceAreaProperties2021 {
+	PFA21CD: string;
+	PFA21NM: string;
+}
+
+interface PoliceForceAreaProperties2022 {
+	PFA22CD: string;
+	PFA22NM: string;
+}
+
+interface PoliceForceAreaProperties2024 {
+	PFA24CD: string;
+	PFA24NM: string;
+}
+
+interface RegionProperties2020 {
+	RGN20CD: string;
+	RGN20NM: string;
+}
+
+interface RegionProperties2021 {
+	RGN21CD: string;
+	RGN21NM: string;
+}
+
+interface RegionProperties2022 {
+	RGN22CD: string;
+	RGN22NM: string;
+}
+
+interface RegionProperties2023 {
+	RGN23CD: string;
+	RGN23NM: string;
+}
+
+interface RegionProperties2024 {
+	RGN24CD: string;
+	RGN24NM: string;
+}
+
+interface ScottishParliamentaryRegionProperties2026 {
+	SPR26CD: string;
+	SPR26NM: string;
+}
+
+interface SubIntegratedCareBoardLocationProperties2022 {
+	SICBL22CD: string;
+	SICBL22NM: string;
+}
+
 export type YearToProperties = {
 	// LSOAs
 	lsoa_2001: LSOAProperties2001;
@@ -704,6 +935,52 @@ export type YearToProperties = {
 	parish_2022: ParishProperties2022;
 	parish_2021: ParishProperties2021;
 	parish_2019: ParishProperties2019;
+	combinedAuthority_2021: CombinedAuthorityProperties2021;
+	combinedAuthority_2022: CombinedAuthorityProperties2022;
+	combinedAuthority_2023: CombinedAuthorityProperties2023;
+	communitySafetyPartnership_2017: CommunitySafetyPartnershipProperties2017;
+	communitySafetyPartnership_2019: CommunitySafetyPartnershipProperties2019;
+	communitySafetyPartnership_2020: CommunitySafetyPartnershipProperties2020;
+	communitySafetyPartnership_2021: CommunitySafetyPartnershipProperties2021;
+	communitySafetyPartnership_2022: CommunitySafetyPartnershipProperties2022;
+	countyAndUnitaryAuthority_2019: CountyAndUnitaryAuthorityProperties2019;
+	countyAndUnitaryAuthority_2020: CountyAndUnitaryAuthorityProperties2020;
+	countyAndUnitaryAuthority_2021: CountyAndUnitaryAuthorityProperties2021;
+	countyAndUnitaryAuthority_2022: CountyAndUnitaryAuthorityProperties2022;
+	countyAndUnitaryAuthority_2023: CountyAndUnitaryAuthorityProperties2023;
+	countyAndUnitaryAuthority_2024: CountyAndUnitaryAuthorityProperties2024;
+	countyElectoralDivision_2024: CountyElectoralDivisionProperties2024;
+	countyElectoralDivision_2026: CountyElectoralDivisionProperties2026;
+	fireAndRescueAuthority_2017: FireAndRescueAuthorityProperties2017;
+	fireAndRescueAuthority_2019: FireAndRescueAuthorityProperties2019;
+	fireAndRescueAuthority_2022: FireAndRescueAuthorityProperties2022;
+	fireAndRescueAuthority_2023: FireAndRescueAuthorityProperties2023;
+	fireAndRescueAuthority_2024: FireAndRescueAuthorityProperties2024;
+	integratedCareBoard_2022: IntegratedCareBoardProperties2022;
+	localHealthBoard_2020: LocalHealthBoardProperties2020;
+	localHealthBoard_2022: LocalHealthBoardProperties2022;
+	localPlanningAuthority_2020: LocalPlanningAuthorityProperties2020;
+	localPlanningAuthority_2021: LocalPlanningAuthorityProperties2021;
+	localPlanningAuthority_2022: LocalPlanningAuthorityProperties2022;
+	localPlanningAuthority_2023: LocalPlanningAuthorityProperties2023;
+	localPlanningAuthority_2026: LocalPlanningAuthorityProperties2026;
+	nationalPark_2019: NationalParkProperties2019;
+	nationalPark_2021: NationalParkProperties2021;
+	nationalPark_2022: NationalParkProperties2022;
+	nhsEnglandRegion_2021: NhsEnglandRegionProperties2021;
+	policeForceArea_2017: PoliceForceAreaProperties2017;
+	policeForceArea_2019: PoliceForceAreaProperties2019;
+	policeForceArea_2020: PoliceForceAreaProperties2020;
+	policeForceArea_2021: PoliceForceAreaProperties2021;
+	policeForceArea_2022: PoliceForceAreaProperties2022;
+	policeForceArea_2024: PoliceForceAreaProperties2024;
+	region_2020: RegionProperties2020;
+	region_2021: RegionProperties2021;
+	region_2022: RegionProperties2022;
+	region_2023: RegionProperties2023;
+	region_2024: RegionProperties2024;
+	scottishParliamentaryRegion_2026: ScottishParliamentaryRegionProperties2026;
+	subIntegratedCareBoardLocation_2022: SubIntegratedCareBoardLocationProperties2022;
 };
 
 export type Properties = ValueOf<YearToProperties>;
