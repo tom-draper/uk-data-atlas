@@ -175,10 +175,10 @@ test("measure semantics describe units, universes and dimension-selected pay", (
 	);
 });
 
-test("published weighted means without weights refuse conversion", () => {
+test("published weighted means without weights are only carried", () => {
 	assert.deepEqual(
 		all(`SELECT m.slug FROM measure m JOIN measure_conversion c ON c.measure_id = m.id
-			WHERE m.aggregation = 'weighted_mean' AND m.weight_id IS NULL AND c.rule <> 'refuse'`),
+			WHERE m.aggregation = 'weighted_mean' AND m.weight_id IS NULL AND c.rule <> 'carry'`),
 		[],
 	);
 	assert.equal(
