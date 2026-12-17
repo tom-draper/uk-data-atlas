@@ -121,16 +121,27 @@ const drawn = (
 		for (const feature of layer!.features) {
 			const code = feature.properties.code as string;
 			present.add(code);
+			// An edge an area runs along once each way encloses none of it: a
+			// strip narrower than the grid, rounded to a line, as Bristol's
+			// along the Avon between its neighbours is at zoom 6.
+			const directed = new Map<string, number>();
 			for (const ring of feature.rings)
 				for (let i = 0; i < ring.length; i += 1) {
 					const from = ring[i]!.join(",");
 					const to = ring[(i + 1) % ring.length]!.join(",");
 					if (from === to) continue;
 					const key = from < to ? `${from}|${to}` : `${to}|${from}`;
-					const set = owners.get(key);
-					if (set) set.add(code);
-					else owners.set(key, new Set([code]));
+					directed.set(
+						key,
+						(directed.get(key) ?? 0) + (from < to ? 1 : -1),
+					);
 				}
+			for (const [key, net] of directed) {
+				if (net === 0) continue;
+				const set = owners.get(key);
+				if (set) set.add(code);
+				else owners.set(key, new Set([code]));
+			}
 		}
 		const shares = new Set<string>();
 		for (const set of owners.values()) {
