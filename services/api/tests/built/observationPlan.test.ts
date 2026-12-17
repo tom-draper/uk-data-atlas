@@ -18,8 +18,16 @@ import { readApiCatalogues } from "../../src/server";
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const catalogues = readApiCatalogues(resolveRepositoryRoot(apiRoot, "../.."));
 
-const plan = (request: Parameters<typeof resolveObservations>[1]) => {
-	const resolved = resolveObservations(catalogues, request);
+type Request = Parameters<typeof resolveObservations>[1];
+
+/** The measure's headline series, which a route passes from the path it was asked. */
+const withSeries = (request: Request): Request => ({
+	seriesKey: JSON.stringify([request.measureId, [], null]),
+	...request,
+});
+
+const plan = (request: Request) => {
+	const resolved = resolveObservations(catalogues, withSeries(request));
 	assert.equal(
 		resolved.kind,
 		"plan",
@@ -28,8 +36,8 @@ const plan = (request: Parameters<typeof resolveObservations>[1]) => {
 	return resolved.kind === "plan" ? resolved.plan : undefined!;
 };
 
-const refusal = (request: Parameters<typeof resolveObservations>[1]) => {
-	const resolved = resolveObservations(catalogues, request);
+const refusal = (request: Request) => {
+	const resolved = resolveObservations(catalogues, withSeries(request));
 	assert.equal(resolved.kind, "refusal", "expected a refusal");
 	return resolved.kind === "refusal" ? resolved.refusal : undefined!;
 };
