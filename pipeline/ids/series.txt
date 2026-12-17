@@ -30272,3 +30272,13 @@ local-election/party-votes/ward:2019-12-uk-bgc/party=lab~notional-local-open:war
 local-election/party-votes/ward:2019-12-uk-bgc/party=ld~notional-local-open:ward:2023-12-uk-bgc
 local-election/party-votes/ward:2019-12-uk-bgc/party=other~notional-local-open:ward:2023-12-uk-bgc
 local-election/party-votes/ward:2019-12-uk-bgc/party=ukip~notional-local-open:ward:2023-12-uk-bgc
+local-election/electorate/countyElectoralDivision:2025-05-en-bgc~converted:itl1:2025-01-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=lab~converted:itl1:2025-01-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=con~converted:itl1:2025-01-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=ld~converted:itl1:2025-01-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=green~converted:itl1:2025-01-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=ref~converted:itl1:2025-01-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=ind~converted:itl1:2025-01-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=other~converted:itl1:2025-01-uk-bgc
+local-election/party-votes/countyElectoralDivision:2025-05-en-bgc/party=ukip~converted:itl1:2025-01-uk-bgc
+local-election/turnout/countyElectoralDivision:2025-05-en-bgc~converted:itl1:2025-01-uk-bgc
