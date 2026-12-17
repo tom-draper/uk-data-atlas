@@ -129,6 +129,7 @@ type ObservationCacheEntry = {
 /** Budgets retained UTF-16 text plus the source JSON byte allowance for parsed views. */
 export class ObservationCache {
 	private readonly entries = new Map<string, ObservationCacheEntry>();
+	private oversizedReads?: Map<string, ObservationCacheEntry>;
 	private bytes = 0;
 	/** The generation of each database the entries were read from. */
 	private readonly generations = new Map<string, number>();
@@ -160,6 +161,17 @@ export class ObservationCache {
 			bytes: this.bytes,
 			maxBytes: this.maxBytes,
 		};
+	}
+
+	/** Reuse oversized artifacts during one synchronous batch of related reads. */
+	withOversizedReads<Result>(read: () => Result): Result {
+		if (this.oversizedReads) return read();
+		this.oversizedReads = new Map();
+		try {
+			return read();
+		} finally {
+			this.oversizedReads = undefined;
+		}
 	}
 
 	bindCatalogue(
@@ -361,6 +373,8 @@ export class ObservationCache {
 				? `${databasePath}:table:${selector.id}`
 				: `${databasePath}:${artifactName}`;
 		this.dropReplaced(databasePath);
+		const oversized = this.oversizedReads?.get(path);
+		if (oversized) return oversized;
 		let entry = this.entries.get(path);
 		if (entry) {
 			this.entries.delete(path);
@@ -384,7 +398,7 @@ export class ObservationCache {
 				}
 				this.entries.set(path, entry);
 				this.bytes += entry.bytes;
-			}
+			} else this.oversizedReads?.set(path, entry);
 		}
 		return entry;
 	}
@@ -394,6 +408,9 @@ export class ObservationCache {
 		const generation = databaseGeneration(databasePath);
 		if (this.generations.get(databasePath) === generation) return;
 		this.generations.set(databasePath, generation);
+		for (const key of this.oversizedReads?.keys() ?? [])
+			if (key.startsWith(`${databasePath}:`))
+				this.oversizedReads?.delete(key);
 		for (const [key, entry] of this.entries)
 			if (key.startsWith(`${databasePath}:`)) {
 				this.entries.delete(key);
