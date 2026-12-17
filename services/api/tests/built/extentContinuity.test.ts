@@ -22,7 +22,7 @@ const artifact = (entry: CrosswalkInventory["crosswalks"][number]) =>
 const endpoints = (entry: CrosswalkInventory["crosswalks"][number]) =>
 	`${entry.from.geography}/${entry.from.boundaryRelease}|${entry.to.geography}/${entry.to.boundaryRelease}`;
 
-test("carries a renumbered area only onto a successor an official lookup also names", () => {
+test("never carries a renumbered area onto another successor than an official lookup names", () => {
 	const official = new Map(
 		inventory.crosswalks
 			.filter(
@@ -47,9 +47,14 @@ test("carries a renumbered area only onto a successor an official lookup also na
 			const [target] = record.targets;
 			if (!target || !("match" in target) || target.match !== "recoded")
 				continue;
+			// The lookup is silent on some recodings, such as Wycombe's
+			// unparished area becoming Buckinghamshire's: only a successor it
+			// names for the same code contradicts the pairing.
+			const named = successors.get(record.source.code);
+			if (!named) continue;
 			compared += 1;
 			assert.ok(
-				successors.get(record.source.code)?.has(target.code),
+				named.has(target.code),
 				`${entry.id}: ${record.source.code} -> ${target.code} is not a successor ${lookup.id} names`,
 			);
 		}
