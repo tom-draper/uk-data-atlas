@@ -52,13 +52,20 @@ test("a regrouped value has no bounds, and a split value has bounds that hold it
 			 JOIN series_conversion c ON c.series_id = o.series_id
 			 WHERE o.status_id = ${ESTIMATED}`) > 0,
 	);
+	// A bound falls below zero only for a measure that can, such as a
+	// Progress 8 score.
 	assert.deepEqual(
 		all(`SELECT o.series_id, o.area_version_id, o.period_id
 			 FROM observation o
 			 JOIN series_conversion c ON c.series_id = o.series_id
+			 JOIN series s ON s.id = o.series_id
 			 WHERE o.status_id = ${ESTIMATED}
 			   AND (o.lower IS NULL OR o.upper IS NULL
-			        OR o.lower < 0 OR o.lower > o.value OR o.upper < o.value)
+			        OR o.lower > o.value OR o.upper < o.value
+			        OR (o.lower < 0 AND NOT EXISTS (
+			          SELECT 1 FROM observation signed
+			          JOIN series ss ON ss.id = signed.series_id
+			          WHERE ss.measure_id = s.measure_id AND signed.value < 0)))
 			 LIMIT 5`),
 		[],
 	);
