@@ -24,7 +24,10 @@ import {
 	rebuildDatasetPayload,
 } from "@uk-data-atlas/catalogue/node";
 
-import { ATLAS_SCHEMA_VERSION, artifactDirectory } from "@uk-data-atlas/atlas-db";
+import {
+	ATLAS_SCHEMA_VERSION,
+	artifactDirectory,
+} from "@uk-data-atlas/atlas-db";
 
 /** In drop order: children before the tables they reference. */
 const statisticsTableNames = [
