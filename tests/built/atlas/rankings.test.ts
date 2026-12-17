@@ -40,7 +40,7 @@ describe("ranking pages", () => {
 	it("has no page for a single council's local authority ranking", () => {
 		expect(hasRankingFor("rutland", "crime")).toBe(false);
 		expect(hasRankingFor("london", "crime")).toBe(true);
-		expect(hasRankingFor("london", "local-election")).toBe(false);
+		expect(hasRankingFor("london", "adult-social-care-outcomes")).toBe(false);
 	});
 
 	it("reads values in full where the map's legend rounds them", () => {
