@@ -189,8 +189,10 @@ test("the worked answers hold", () => {
 			 WHERE measure = 'gross-annual-pay' AND members LIKE '%pay-statistic=median%'
 			 ORDER BY geography`),
 		[
+			{ geography: "ceremonialCounty" },
 			{ geography: "country" },
 			{ geography: "countyAndUnitaryAuthority" },
+			{ geography: "itl3" },
 			{ geography: "localAuthority" },
 			{ geography: "region" },
 		],
@@ -198,7 +200,7 @@ test("the worked answers hold", () => {
 	assert.deepEqual(
 		all(`SELECT DISTINCT reason FROM v_coverage_missing
 			 WHERE measure = 'claimant-rate' AND geography = 'ward'`),
-		[{ reason: "refused-measure" }],
+		[{ reason: "no-route" }],
 	);
 });
 
