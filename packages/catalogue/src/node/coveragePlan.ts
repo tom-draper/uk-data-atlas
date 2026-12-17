@@ -56,22 +56,21 @@ export type CoveragePlan<Conversion = MeasureConversionPath> = {
  * is counted apart rather than dropped, so the countries always account for
  * the whole release.
  */
-const countriesOf = (codes: Iterable<string>) => {
-	const byCountry = new Map<Country, Set<string>>();
-	const unattributed = new Set<string>();
+const countriesOf = (codes: Iterable<string>, within?: AreaCodes) => {
+	const counts = new Map<Country, number>();
+	let unattributed = 0;
 	for (const code of codes) {
+		if (within && !within.has(code)) continue;
 		let country: Country;
 		try {
 			country = countryForCode(code);
 		} catch {
-			unattributed.add(code);
+			unattributed++;
 			continue;
 		}
-		const held = byCountry.get(country) ?? new Set<string>();
-		held.add(code);
-		byCountry.set(country, held);
+		counts.set(country, (counts.get(country) ?? 0) + 1);
 	}
-	return Object.assign(byCountry, { unattributed });
+	return { counts, unattributed };
 };
 
 /**
@@ -79,8 +78,12 @@ const countriesOf = (codes: Iterable<string>) => {
  * measure asks, so the grouping is made once per release rather than once per
  * measure and release: it was most of what a plan cost.
  */
-const releaseCountries = new WeakMap<object, ReturnType<typeof countriesOf>>();
-const countriesOfRelease = (areas: ReadonlyMap<string, unknown>) => {
+type AreaCodes = Pick<ReadonlySet<string>, "keys" | "has" | "size">;
+const releaseCountries = new WeakMap<
+	AreaCodes,
+	ReturnType<typeof countriesOf>
+>();
+const countriesOfRelease = (areas: AreaCodes) => {
 	let held = releaseCountries.get(areas);
 	if (!held) {
 		held = countriesOf(areas.keys());
@@ -99,33 +102,35 @@ export const reviewedCoveragePlan = (
 ): CoveragePlan<ReviewedConversion> => {
 	const targetByCountry = countriesOfRelease(areas);
 	const covered = new Set(targetCodes.filter((code) => areas.has(code)));
-	const coveredByCountry = countriesOf(covered);
+	const coveredByCountry = countriesOf(covered).counts;
 	const routeId =
 		"path" in conversion ? conversion.path.id : conversion.crosswalk.id;
-	const countries = [...targetByCountry]
+	const countries = [...targetByCountry.counts]
 		.sort(([left], [right]) => left.localeCompare(right))
-		.map(([country, codes]): CoverageCountryPlan<ReviewedConversion> => {
-			const coveredAreaCount = coveredByCountry.get(country)?.size ?? 0;
-			return {
-				country,
-				areaCount: codes.size,
-				coveredAreaCount,
-				status:
-					coveredAreaCount === codes.size
-						? "converted"
-						: coveredAreaCount > 0
-							? "partial"
-							: "missing",
-				...(coveredAreaCount > 0 ? { conversion } : {}),
-				reason: `${conversion.source.datasetId} reaches ${coveredAreaCount} of ${codes.size} areas in ${country} for ${conversion.source.period} through ${routeId}.`,
-			};
-		});
+		.map(
+			([country, areaCount]): CoverageCountryPlan<ReviewedConversion> => {
+				const coveredAreaCount = coveredByCountry.get(country) ?? 0;
+				return {
+					country,
+					areaCount,
+					coveredAreaCount,
+					status:
+						coveredAreaCount === areaCount
+							? "converted"
+							: coveredAreaCount > 0
+								? "partial"
+								: "missing",
+					...(coveredAreaCount > 0 ? { conversion } : {}),
+					reason: `${conversion.source.datasetId} reaches ${coveredAreaCount} of ${areaCount} areas in ${country} for ${conversion.source.period} through ${routeId}.`,
+				};
+			},
+		);
 	return summariseCoveragePlan(
 		measure,
 		target,
 		areas.size,
 		countries,
-		targetByCountry.unattributed.size,
+		targetByCountry.unattributed,
 		covered.size,
 		"Coverage counts target areas reached by the selected conversion for this source and period.",
 	);
@@ -150,13 +155,14 @@ export const coveragePlan = (
 	context: MeasureContext,
 	measure: Measure,
 	target: CoverageTarget,
+	readAreas: (target: CoverageTarget) => AreaCodes | undefined = ({
+		geography,
+		boundaryRelease,
+	}) => context.geographyResolver.releaseAreas(geography, boundaryRelease),
 ): CoveragePlan | undefined => {
 	const { dataCatalog, measureCompatibilityInventory } = context;
 	if (!dataCatalog || !measureCompatibilityInventory) return undefined;
-	const areas = context.geographyResolver.releaseAreas(
-		target.geography,
-		target.boundaryRelease,
-	);
+	const areas = readAreas(target);
 	if (!areas) return undefined;
 	const targetByCountry = countriesOfRelease(areas);
 	const coverage = measureCoverage(
@@ -176,7 +182,7 @@ export const coveragePlan = (
 	// names a country but holds no area of it is not counted as serving it.
 	const served = new Map<
 		Country,
-		{ codes: Set<string>; source: CoverageCountryPlan["source"] }
+		{ count: number; source: CoverageCountryPlan["source"] }
 	>();
 	for (const source of measure.sources) {
 		if (source.sourceGeography.type !== target.geography) continue;
@@ -200,11 +206,11 @@ export const coveragePlan = (
 						.filter((code) => areas.has(code)) ?? [],
 			),
 		);
-		for (const [country, inCountry] of countriesOf(codes)) {
+		for (const [country, count] of countriesOf(codes).counts) {
 			const held = served.get(country);
-			if (held && held.codes.size >= inCountry.size) continue;
+			if (held && held.count >= count) continue;
 			served.set(country, {
-				codes: inCountry,
+				count,
 				source: {
 					datasetId: source.datasetId,
 					geography: source.sourceGeography.type,
@@ -219,72 +225,69 @@ export const coveragePlan = (
 	// route would accept may still reach some of it.
 	const converted = new Map<
 		Country,
-		{ codes: Set<string>; path: MeasureConversionPath }
+		{ count: number; path: MeasureConversionPath }
 	>();
 	for (const { path, targets } of conversionCoverageOnto(
 		context,
 		measure,
 		target,
 	)) {
-		for (const [country, inCountry] of countriesOf(
-			[...targets].filter((code) => areas.has(code)),
-		)) {
+		for (const [country, count] of countriesOf(targets, areas).counts) {
 			const held = converted.get(country);
-			if (held && held.codes.size >= inCountry.size) continue;
-			converted.set(country, { codes: inCountry, path });
+			if (held && held.count >= count) continue;
+			converted.set(country, { count, path });
 		}
 	}
 
-	const countries = [...targetByCountry]
+	const countries = [...targetByCountry.counts]
 		.sort(([left], [right]) => left.localeCompare(right))
-		.map(([country, codes]): CoverageCountryPlan => {
+		.map(([country, areaCount]): CoverageCountryPlan => {
 			const release = releaseKey(
 				target.geography,
 				target.boundaryRelease,
 			);
 			const source = served.get(country);
-			if (source && source.codes.size === codes.size)
+			if (source && source.count === areaCount)
 				return {
 					country,
-					areaCount: codes.size,
-					coveredAreaCount: source.codes.size,
+					areaCount,
+					coveredAreaCount: source.count,
 					status: "source-exact",
 					source: source.source,
 					reason: `${source.source!.datasetId} publishes a value for every ${target.geography} of ${release} in ${country}.`,
 				};
 			const conversion = converted.get(country);
 			const bestConversion =
-				conversion &&
-				(!source || conversion.codes.size > source.codes.size)
+				conversion && (!source || conversion.count > source.count)
 					? conversion
 					: undefined;
 			if (bestConversion)
 				return {
 					country,
-					areaCount: codes.size,
-					coveredAreaCount: bestConversion.codes.size,
+					areaCount,
+					coveredAreaCount: bestConversion.count,
 					status:
-						bestConversion.codes.size === codes.size
+						bestConversion.count === areaCount
 							? "converted"
 							: "partial",
 					conversion: bestConversion.path,
-					reason: `${bestConversion.path.source.datasetId} reaches ${bestConversion.codes.size} of ${codes.size} through ${bestConversion.path.crosswalk.id}, ${bestConversion.path.method}.`,
+					reason: `${bestConversion.path.source.datasetId} reaches ${bestConversion.count} of ${areaCount} through ${bestConversion.path.crosswalk.id}, ${bestConversion.path.method}.`,
 				};
 			if (source)
 				return {
 					country,
-					areaCount: codes.size,
-					coveredAreaCount: source.codes.size,
+					areaCount,
+					coveredAreaCount: source.count,
 					status: "partial",
 					source: source.source,
-					reason: `${source.source!.datasetId} publishes a value for ${source.codes.size} of the ${codes.size} ${target.geography} areas of ${release} in ${country}.`,
+					reason: `${source.source!.datasetId} publishes a value for ${source.count} of the ${areaCount} ${target.geography} areas of ${release} in ${country}.`,
 				};
 			const elsewhere = measure.sources.filter((candidate) =>
 				candidate.coverage.countries.includes(country),
 			);
 			return {
 				country,
-				areaCount: codes.size,
+				areaCount,
 				coveredAreaCount: 0,
 				status: "missing",
 				reason:
@@ -312,7 +315,7 @@ export const coveragePlan = (
 		target,
 		areas.size,
 		countries,
-		targetByCountry.unattributed.size,
+		targetByCountry.unattributed,
 		coveredAreaCount,
 		"Each country is answered from the areas a source or conversion actually carries. A country with no source is reported missing; no value is estimated to fill it.",
 	);

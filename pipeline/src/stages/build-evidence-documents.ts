@@ -7,6 +7,7 @@ import {
 	measureQuality,
 } from "@uk-data-atlas/catalogue/node";
 import { measureCapability } from "@uk-data-atlas/measures";
+import { releaseKey } from "@uk-data-atlas/geography";
 import { relationshipRepairsReport } from "@uk-data-atlas/relationships";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -70,8 +71,31 @@ const main = () => {
 		loadEvidenceDocuments: false,
 		// The release lists these documents, so it is written after them.
 		loadAtlasRelease: false,
+		// Coverage plans share a code-only lookup across measures.
+		areaCacheRecords: 0,
 		crosswalkCacheBytes: CROSSWALK_CACHE_BYTES,
 	});
+	const releaseAreaCodes = new Map<string, Set<string>>();
+	const readAreaCodes = ({
+		geography,
+		boundaryRelease,
+	}: {
+		geography: string;
+		boundaryRelease: string;
+	}) => {
+		const key = releaseKey(geography, boundaryRelease);
+		let codes = releaseAreaCodes.get(key);
+		if (!codes) {
+			const areas = context.geographyResolver.releaseAreas(
+				geography,
+				boundaryRelease,
+			);
+			if (!areas) return undefined;
+			codes = new Set(areas.keys());
+			releaseAreaCodes.set(key, codes);
+		}
+		return codes;
+	};
 	const documents = [
 		write("corrections", { status: 200, data: correctionsReport(null) }),
 		write("geography-health", {
@@ -148,7 +172,13 @@ const main = () => {
 						);
 					},
 					reconciliation: reconciliationEvidence,
-					coveragePlan: coveragePlanEvidence,
+					coveragePlan: (context, measure, target) =>
+						coveragePlanEvidence(
+							context,
+							measure,
+							target,
+							readAreaCodes,
+						),
 					measureCapability,
 					availableReconciliations,
 					write,
