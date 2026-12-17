@@ -87,7 +87,9 @@
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
 			"relationshipPurpose": "membership",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"from": {
 				"geography": "dataZone",
 				"boundaryRelease": "2021-ni",
@@ -1524,528 +1526,6 @@
 			"changeProperty": "CHGIND"
 		},
 		{
-			"id": "constituency-2015-12-gb-bgc-to-2016-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "constituency",
-				"boundaryRelease": "2015-12-gb-bgc"
-			},
-			"to": {
-				"geography": "constituency",
-				"boundaryRelease": "2016-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "constituency-2016-12-uk-bgc-to-2017-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "constituency",
-				"boundaryRelease": "2016-12-uk-bgc"
-			},
-			"to": {
-				"geography": "constituency",
-				"boundaryRelease": "2017-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "constituency-2017-12-uk-bgc-to-2018-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "constituency",
-				"boundaryRelease": "2017-12-uk-bgc"
-			},
-			"to": {
-				"geography": "constituency",
-				"boundaryRelease": "2018-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "constituency-2018-12-uk-bgc-to-2019-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "constituency",
-				"boundaryRelease": "2018-12-uk-bgc"
-			},
-			"to": {
-				"geography": "constituency",
-				"boundaryRelease": "2019-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "constituency-2019-12-uk-bgc-to-2020-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "constituency",
-				"boundaryRelease": "2019-12-uk-bgc"
-			},
-			"to": {
-				"geography": "constituency",
-				"boundaryRelease": "2020-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "constituency-2020-12-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "constituency",
-				"boundaryRelease": "2020-12-uk-bgc"
-			},
-			"to": {
-				"geography": "constituency",
-				"boundaryRelease": "2021-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "constituency-2021-12-uk-bgc-to-2022-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "constituency",
-				"boundaryRelease": "2021-12-uk-bgc"
-			},
-			"to": {
-				"geography": "constituency",
-				"boundaryRelease": "2022-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "country-2020-12-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "country",
-				"boundaryRelease": "2020-12-uk-bgc"
-			},
-			"to": {
-				"geography": "country",
-				"boundaryRelease": "2021-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "country-2021-12-uk-bgc-to-2022-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "country",
-				"boundaryRelease": "2021-12-uk-bgc"
-			},
-			"to": {
-				"geography": "country",
-				"boundaryRelease": "2022-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "country-2022-12-uk-bgc-to-2023-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "country",
-				"boundaryRelease": "2022-12-uk-bgc"
-			},
-			"to": {
-				"geography": "country",
-				"boundaryRelease": "2023-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "country-2023-12-uk-bgc-to-2024-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "country",
-				"boundaryRelease": "2023-12-uk-bgc"
-			},
-			"to": {
-				"geography": "country",
-				"boundaryRelease": "2024-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "country-2024-12-uk-bgc-to-2025-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "country",
-				"boundaryRelease": "2024-12-uk-bgc"
-			},
-			"to": {
-				"geography": "country",
-				"boundaryRelease": "2025-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "itl1-2021-01-uk-bgc-to-2025-01-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "itl1",
-				"boundaryRelease": "2021-01-uk-bgc"
-			},
-			"to": {
-				"geography": "itl1",
-				"boundaryRelease": "2025-01-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "itl2-2021-01-uk-bgc-v2-to-2025-01-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "itl2",
-				"boundaryRelease": "2021-01-uk-bgc-v2"
-			},
-			"to": {
-				"geography": "itl2",
-				"boundaryRelease": "2025-01-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "itl3-2021-01-uk-bgc-v3-to-2025-01-uk-bgc-v2-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "itl3",
-				"boundaryRelease": "2021-01-uk-bgc-v3"
-			},
-			"to": {
-				"geography": "itl3",
-				"boundaryRelease": "2025-01-uk-bgc-v2"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2008-12-gb-bgc-to-2009-12-gb-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2008-12-gb-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2009-12-gb-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2011-12-gb-bgc-to-2015-12-gb-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2011-12-gb-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2015-12-gb-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2015-12-gb-bgc-to-2016-12-gb-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2015-12-gb-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2016-12-gb-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2016-12-gb-bgc-to-2017-12-gb-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2016-12-gb-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2017-12-gb-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2017-12-gb-bgc-to-2018-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2017-12-gb-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2018-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2018-12-uk-bgc-to-2019-04-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2018-12-uk-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2019-04-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2019-04-uk-bgc-to-2019-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2019-04-uk-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2019-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2019-12-uk-bgc-to-2020-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2019-12-uk-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2020-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2020-12-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2020-12-uk-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2021-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2021-12-uk-bgc-to-2022-12-uk-bgc-v2-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2021-12-uk-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2022-12-uk-bgc-v2"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2023-05-uk-bgc-v2-to-2023-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2023-05-uk-bgc-v2"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2023-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2023-12-uk-bgc-to-2024-05-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2023-12-uk-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2024-05-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2024-05-uk-bgc-to-2024-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2024-05-uk-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2024-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "local-authority-2025-05-uk-bgc-v2-to-2025-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2025-05-uk-bgc-v2"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2025-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
 			"id": "local-authority-2025-05-uk-bgc-v2-to-2025-12-uk-bgc-postcode-overlap",
 			"method": "postcode-overlap",
 			"quality": "derived",
@@ -2170,582 +1650,6 @@
 				"geography": "constituency",
 				"boundaryRelease": "2024-07-uk-bgc"
 			}
-		},
-		{
-			"id": "local-authority-2025-12-uk-bgc-to-2026-05-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2025-12-uk-bgc"
-			},
-			"to": {
-				"geography": "localAuthority",
-				"boundaryRelease": "2026-05-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "lsoa-2001-12-ew-bgc-to-2011-12-ew-bgc-v3-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "lsoa",
-				"boundaryRelease": "2001-12-ew-bgc"
-			},
-			"to": {
-				"geography": "lsoa",
-				"boundaryRelease": "2011-12-ew-bgc-v3"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "lsoa-2001-12-ew-bgc-v2-to-2011-12-ew-bgc-v3-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "lsoa",
-				"boundaryRelease": "2001-12-ew-bgc-v2"
-			},
-			"to": {
-				"geography": "lsoa",
-				"boundaryRelease": "2011-12-ew-bgc-v3"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "lsoa-2011-12-ew-bgc-v3-to-2011-12-w-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "lsoa",
-				"boundaryRelease": "2011-12-ew-bgc-v3"
-			},
-			"to": {
-				"geography": "lsoa",
-				"boundaryRelease": "2011-12-w-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "msoa-2001-12-ew-bgc-v2-to-2011-12-ew-bgc-v3-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "msoa",
-				"boundaryRelease": "2001-12-ew-bgc-v2"
-			},
-			"to": {
-				"geography": "msoa",
-				"boundaryRelease": "2011-12-ew-bgc-v3"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "msoa-2011-12-ew-bgc-v3-to-2021-12-ew-bgc-v3-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "msoa",
-				"boundaryRelease": "2011-12-ew-bgc-v3"
-			},
-			"to": {
-				"geography": "msoa",
-				"boundaryRelease": "2021-12-ew-bgc-v3"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "output-area-2001-12-ew-bgc-to-2011-12-ew-bgc-v2-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "outputArea",
-				"boundaryRelease": "2001-12-ew-bgc"
-			},
-			"to": {
-				"geography": "outputArea",
-				"boundaryRelease": "2011-12-ew-bgc-v2"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "output-area-2011-12-ew-bgc-v2-to-2021-12-ew-bgc-v2-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "outputArea",
-				"boundaryRelease": "2011-12-ew-bgc-v2"
-			},
-			"to": {
-				"geography": "outputArea",
-				"boundaryRelease": "2021-12-ew-bgc-v2"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "parish-2019-04-ew-bgc-to-2021-12-ew-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "parish",
-				"boundaryRelease": "2019-04-ew-bgc"
-			},
-			"to": {
-				"geography": "parish",
-				"boundaryRelease": "2021-12-ew-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "parish-2021-12-ew-bgc-to-2022-12-ew-bgc-v3-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "parish",
-				"boundaryRelease": "2021-12-ew-bgc"
-			},
-			"to": {
-				"geography": "parish",
-				"boundaryRelease": "2022-12-ew-bgc-v3"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "parish-2022-12-ew-bgc-v3-to-2023-12-ew-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "parish",
-				"boundaryRelease": "2022-12-ew-bgc-v3"
-			},
-			"to": {
-				"geography": "parish",
-				"boundaryRelease": "2023-12-ew-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "parish-2023-12-ew-bgc-to-2024-12-ew-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "parish",
-				"boundaryRelease": "2023-12-ew-bgc"
-			},
-			"to": {
-				"geography": "parish",
-				"boundaryRelease": "2024-12-ew-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "parish-2024-12-ew-bgc-to-2025-05-ew-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "parish",
-				"boundaryRelease": "2024-12-ew-bgc"
-			},
-			"to": {
-				"geography": "parish",
-				"boundaryRelease": "2025-05-ew-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "parish-2025-05-ew-bgc-to-2026-05-ew-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "parish",
-				"boundaryRelease": "2025-05-ew-bgc"
-			},
-			"to": {
-				"geography": "parish",
-				"boundaryRelease": "2026-05-ew-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "scottish-parliamentary-constituency-2016-05-sc-gcb-to-2021-05-sc-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "scottishParliamentaryConstituency",
-				"boundaryRelease": "2016-05-sc-gcb"
-			},
-			"to": {
-				"geography": "scottishParliamentaryConstituency",
-				"boundaryRelease": "2021-05-sc-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "scottish-parliamentary-constituency-2021-05-sc-bgc-to-2022-12-sc-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "scottishParliamentaryConstituency",
-				"boundaryRelease": "2021-05-sc-bgc"
-			},
-			"to": {
-				"geography": "scottishParliamentaryConstituency",
-				"boundaryRelease": "2022-12-sc-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2011-12-ew-bgc-to-2015-12-gb-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2011-12-ew-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2015-12-gb-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2015-12-gb-bgc-to-2016-12-gb-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2015-12-gb-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2016-12-gb-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2016-12-gb-bgc-to-2017-12-gb-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2016-12-gb-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2017-12-gb-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2017-12-gb-bgc-to-2018-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2017-12-gb-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2018-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2018-12-uk-bgc-to-2019-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2018-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2019-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2019-12-uk-bgc-to-2019-12-gb-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2019-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2019-12-gb-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2019-12-uk-bgc-to-2020-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2019-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2020-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2020-12-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2020-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2021-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2021-12-uk-bgc-to-2022-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2021-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2022-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2022-12-uk-bgc-to-2023-05-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2022-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2023-05-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2023-05-uk-bgc-to-2023-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2023-05-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2023-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2023-12-uk-bgc-to-2024-05-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2023-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2024-05-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2024-05-uk-bgc-to-2024-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2024-05-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2024-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2024-12-uk-bgc-to-2025-05-uk-bgc-v2-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2024-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2025-05-uk-bgc-v2"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2025-05-uk-bgc-v2-to-2025-12-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2025-05-uk-bgc-v2"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2025-12-uk-bgc"
-			},
-			"sliverWidthM": 100
-		},
-		{
-			"id": "ward-2025-12-uk-bgc-to-2026-05-uk-bgc-extent-continuity",
-			"method": "extent-continuity",
-			"quality": "derived",
-			"relationshipPurpose": "identity",
-			"weighting": {
-				"status": "not-applicable"
-			},
-			"from": {
-				"geography": "ward",
-				"boundaryRelease": "2025-12-uk-bgc"
-			},
-			"to": {
-				"geography": "ward",
-				"boundaryRelease": "2026-05-uk-bgc"
-			},
-			"sliverWidthM": 100
 		},
 		{
 			"id": "constituency-2024-07-uk-bgc-to-local-authority-2024-05-uk-bgc-population-overlap",
@@ -4743,7 +3647,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4763,7 +3669,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4783,7 +3691,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4803,7 +3713,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4823,7 +3735,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4843,7 +3757,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4863,7 +3779,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4883,7 +3801,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4903,7 +3823,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4923,7 +3845,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4943,7 +3867,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4963,7 +3889,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -4983,7 +3911,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -5003,7 +3933,9 @@
 			"input": "lookups/ward-history/2025-12-uk/ONS_Code_History_Database_June_2026.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "ward",
@@ -5023,7 +3955,9 @@
 			"input": "lookups/code-history/2026-06-uk/local-authority-legacy-codes.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "localAuthority",
@@ -5043,7 +3977,9 @@
 			"input": "lookups/code-history/2026-06-uk/local-authority.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "localAuthority",
@@ -5063,7 +3999,9 @@
 			"input": "lookups/code-history/2026-06-uk/local-authority.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "localAuthority",
@@ -5083,7 +4021,9 @@
 			"input": "lookups/code-history/2026-06-uk/local-authority.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "localAuthority",
@@ -5103,7 +4043,9 @@
 			"input": "lookups/code-history/2026-06-uk/lsoa.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "lsoa",
@@ -5123,7 +4065,9 @@
 			"input": "lookups/code-history/2026-06-uk/msoa.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "msoa",
@@ -5143,7 +4087,9 @@
 			"input": "lookups/code-history/2026-06-uk/msoa.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "msoa",
@@ -5163,7 +4109,9 @@
 			"input": "lookups/code-history/2026-06-uk/output-area.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "outputArea",
@@ -5183,7 +4131,9 @@
 			"input": "lookups/code-history/2026-06-uk/output-area.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "outputArea",
@@ -5203,7 +4153,9 @@
 			"input": "lookups/code-history/2026-06-uk/parish.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "parish",
@@ -5223,7 +4175,9 @@
 			"input": "lookups/code-history/2026-06-uk/parish.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "parish",
@@ -5243,7 +4197,9 @@
 			"input": "lookups/code-history/2026-06-uk/parish.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "parish",
@@ -5263,7 +4219,9 @@
 			"input": "lookups/code-history/2026-06-uk/parish.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "parish",
@@ -5283,7 +4241,9 @@
 			"input": "lookups/code-history/2026-06-uk/parish.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "parish",
@@ -5303,7 +4263,9 @@
 			"input": "lookups/code-history/2026-06-uk/parish.geojson",
 			"method": "official-lookup",
 			"quality": "publisher-supplied",
-			"weighting": { "status": "not-provided" },
+			"weighting": {
+				"status": "not-provided"
+			},
 			"filterToEndpoints": true,
 			"from": {
 				"geography": "parish",
@@ -5641,7 +4603,9 @@
 			"method": "geometric-containment",
 			"quality": "derived",
 			"relationshipPurpose": "membership",
-			"weighting": { "status": "not-applicable" },
+			"weighting": {
+				"status": "not-applicable"
+			},
 			"from": {
 				"geography": "dataZone",
 				"boundaryRelease": "2022-sc-bfc"
@@ -6435,6 +5399,2058 @@
 				"codeProperty": "CED17CD",
 				"nameProperty": "CED17NM"
 			}
+		},
+		{
+			"id": "clinical-commissioning-group-2019-04-en-bgc-to-2020-04-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "clinicalCommissioningGroup",
+				"boundaryRelease": "2019-04-en-bgc"
+			},
+			"to": {
+				"geography": "clinicalCommissioningGroup",
+				"boundaryRelease": "2020-04-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "clinical-commissioning-group-2020-04-en-bgc-to-2021-04-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "clinicalCommissioningGroup",
+				"boundaryRelease": "2020-04-en-bgc"
+			},
+			"to": {
+				"geography": "clinicalCommissioningGroup",
+				"boundaryRelease": "2021-04-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "combined-authority-2021-12-en-bgc-to-2022-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2021-12-en-bgc"
+			},
+			"to": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2022-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "combined-authority-2022-12-en-bgc-to-2023-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2022-12-en-bgc"
+			},
+			"to": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2023-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "combined-authority-2023-12-en-bgc-to-2025-05-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2023-12-en-bgc"
+			},
+			"to": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2025-05-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "combined-authority-2025-05-en-bgc-to-2025-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2025-05-en-bgc"
+			},
+			"to": {
+				"geography": "combinedAuthority",
+				"boundaryRelease": "2025-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "community-safety-partnership-2017-12-ew-bgc-to-2019-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2017-12-ew-bgc"
+			},
+			"to": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2019-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "community-safety-partnership-2019-12-ew-bgc-to-2020-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2019-12-ew-bgc"
+			},
+			"to": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2020-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "community-safety-partnership-2020-12-ew-bgc-to-2021-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2020-12-ew-bgc"
+			},
+			"to": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2021-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "community-safety-partnership-2021-12-ew-bgc-to-2022-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2021-12-ew-bgc"
+			},
+			"to": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2022-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "community-safety-partnership-2022-12-ew-bgc-to-2023-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2022-12-ew-bgc"
+			},
+			"to": {
+				"geography": "communitySafetyPartnership",
+				"boundaryRelease": "2023-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "constituency-2015-12-gb-bgc-to-2016-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2015-12-gb-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2016-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "constituency-2016-12-uk-bgc-to-2017-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2016-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2017-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "constituency-2017-12-uk-bgc-to-2018-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2017-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2018-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "constituency-2018-12-uk-bgc-to-2019-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2018-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2019-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "constituency-2019-12-uk-bgc-to-2020-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2019-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "constituency-2020-12-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "constituency-2021-12-uk-bgc-to-2022-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "country-2020-12-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "country",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"to": {
+				"geography": "country",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "country-2021-12-uk-bgc-to-2022-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "country",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"to": {
+				"geography": "country",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "country-2022-12-uk-bgc-to-2023-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "country",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"to": {
+				"geography": "country",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "country-2023-12-uk-bgc-to-2024-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "country",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"to": {
+				"geography": "country",
+				"boundaryRelease": "2024-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "country-2024-12-uk-bgc-to-2025-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "country",
+				"boundaryRelease": "2024-12-uk-bgc"
+			},
+			"to": {
+				"geography": "country",
+				"boundaryRelease": "2025-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2019-04-uk-bgc-to-2019-12-uk-gcb-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2019-04-uk-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2019-12-uk-gcb"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2019-12-uk-gcb-to-2020-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2019-12-uk-gcb"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2020-12-uk-bgc-to-2021-05-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2021-05-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2021-05-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2021-05-uk-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2021-12-uk-bgc-to-2022-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2022-12-uk-bgc-to-2023-05-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2023-05-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2023-05-uk-bgc-to-2023-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2023-05-uk-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2023-12-uk-bgc-to-2024-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2024-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-and-unitary-authority-2024-12-uk-bgc-to-2025-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2024-12-uk-bgc"
+			},
+			"to": {
+				"geography": "countyAndUnitaryAuthority",
+				"boundaryRelease": "2025-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-electoral-division-2023-05-en-bgc-to-2024-05-en-bgc-v3-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2023-05-en-bgc"
+			},
+			"to": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2024-05-en-bgc-v3"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-electoral-division-2024-05-en-bgc-v3-to-2025-05-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2024-05-en-bgc-v3"
+			},
+			"to": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2025-05-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "county-electoral-division-2025-05-en-bgc-to-2026-05-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2025-05-en-bgc"
+			},
+			"to": {
+				"geography": "countyElectoralDivision",
+				"boundaryRelease": "2026-05-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "fire-and-rescue-authority-2017-12-ew-bgc-to-2019-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2017-12-ew-bgc"
+			},
+			"to": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2019-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "fire-and-rescue-authority-2019-12-ew-bgc-to-2021-05-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2019-12-ew-bgc"
+			},
+			"to": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2021-05-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "fire-and-rescue-authority-2021-05-ew-bgc-to-2022-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2021-05-ew-bgc"
+			},
+			"to": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2022-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "fire-and-rescue-authority-2022-12-ew-bgc-to-2023-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2022-12-ew-bgc"
+			},
+			"to": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2023-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "fire-and-rescue-authority-2023-12-ew-bgc-to-2024-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2023-12-ew-bgc"
+			},
+			"to": {
+				"geography": "fireAndRescueAuthority",
+				"boundaryRelease": "2024-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "integrated-care-board-2022-07-en-bgc-v3-to-2023-04-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "integratedCareBoard",
+				"boundaryRelease": "2022-07-en-bgc-v3"
+			},
+			"to": {
+				"geography": "integratedCareBoard",
+				"boundaryRelease": "2023-04-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "integrated-care-board-2023-04-en-bgc-to-2026-04-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "integratedCareBoard",
+				"boundaryRelease": "2023-04-en-bgc"
+			},
+			"to": {
+				"geography": "integratedCareBoard",
+				"boundaryRelease": "2026-04-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "itl1-2021-01-uk-bgc-to-2025-01-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "itl1",
+				"boundaryRelease": "2021-01-uk-bgc"
+			},
+			"to": {
+				"geography": "itl1",
+				"boundaryRelease": "2025-01-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2008-12-gb-bgc-to-2009-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2008-12-gb-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2009-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2011-12-gb-bgc-to-2015-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2011-12-gb-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2015-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2015-12-gb-bgc-to-2016-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2015-12-gb-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2016-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2016-12-gb-bgc-to-2017-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2016-12-gb-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2017-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2017-12-gb-bgc-to-2018-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2017-12-gb-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2018-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2018-12-uk-bgc-to-2019-04-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2018-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2019-04-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2019-04-uk-bgc-to-2019-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2019-04-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2019-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2019-12-uk-bgc-to-2020-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2019-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2020-12-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2021-12-uk-bgc-to-2022-12-uk-bgc-v2-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2022-12-uk-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2023-05-uk-bgc-v2-to-2023-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2023-05-uk-bgc-v2"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2023-12-uk-bgc-to-2024-05-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2024-05-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2024-05-uk-bgc-to-2024-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2024-05-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2024-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2025-05-uk-bgc-v2-to-2025-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2025-05-uk-bgc-v2"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2025-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-authority-2025-12-uk-bgc-to-2026-05-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2025-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2026-05-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-enterprise-partnership-2020-04-en-bgc-to-2021-05-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localEnterprisePartnership",
+				"boundaryRelease": "2020-04-en-bgc"
+			},
+			"to": {
+				"geography": "localEnterprisePartnership",
+				"boundaryRelease": "2021-05-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-enterprise-partnership-2021-05-en-bgc-to-2022-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localEnterprisePartnership",
+				"boundaryRelease": "2021-05-en-bgc"
+			},
+			"to": {
+				"geography": "localEnterprisePartnership",
+				"boundaryRelease": "2022-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-health-board-2020-04-w-bgc-to-2022-04-w-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localHealthBoard",
+				"boundaryRelease": "2020-04-w-bgc"
+			},
+			"to": {
+				"geography": "localHealthBoard",
+				"boundaryRelease": "2022-04-w-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-health-board-2022-04-w-bgc-to-2023-12-w-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localHealthBoard",
+				"boundaryRelease": "2022-04-w-bgc"
+			},
+			"to": {
+				"geography": "localHealthBoard",
+				"boundaryRelease": "2023-12-w-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-planning-authority-2019-04-uk-bgc-to-2020-04-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2019-04-uk-bgc"
+			},
+			"to": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2020-04-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-planning-authority-2020-04-uk-bgc-to-2021-05-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2020-04-uk-bgc"
+			},
+			"to": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2021-05-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-planning-authority-2021-05-uk-bgc-to-2022-04-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2021-05-uk-bgc"
+			},
+			"to": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2022-04-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-planning-authority-2022-04-uk-bgc-to-2023-04-uk-bgc-v2-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2022-04-uk-bgc"
+			},
+			"to": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2023-04-uk-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "local-planning-authority-2023-04-uk-bgc-v2-to-2026-01-uk-bgc-v2-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2023-04-uk-bgc-v2"
+			},
+			"to": {
+				"geography": "localPlanningAuthority",
+				"boundaryRelease": "2026-01-uk-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "lsoa-2001-12-ew-bgc-to-2001-12-ew-bgc-v2-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "lsoa",
+				"boundaryRelease": "2001-12-ew-bgc"
+			},
+			"to": {
+				"geography": "lsoa",
+				"boundaryRelease": "2001-12-ew-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "lsoa-2011-12-ew-bgc-v3-to-2011-12-w-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "lsoa",
+				"boundaryRelease": "2011-12-ew-bgc-v3"
+			},
+			"to": {
+				"geography": "lsoa",
+				"boundaryRelease": "2011-12-w-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "msoa-2001-12-ew-bgc-v2-to-2011-12-ew-bgc-v3-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "msoa",
+				"boundaryRelease": "2001-12-ew-bgc-v2"
+			},
+			"to": {
+				"geography": "msoa",
+				"boundaryRelease": "2011-12-ew-bgc-v3"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "msoa-2011-12-ew-bgc-v3-to-2021-12-ew-bgc-v3-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "msoa",
+				"boundaryRelease": "2011-12-ew-bgc-v3"
+			},
+			"to": {
+				"geography": "msoa",
+				"boundaryRelease": "2021-12-ew-bgc-v3"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "national-park-2019-12-gb-bgc-to-2020-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "nationalPark",
+				"boundaryRelease": "2019-12-gb-bgc"
+			},
+			"to": {
+				"geography": "nationalPark",
+				"boundaryRelease": "2020-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "national-park-2020-12-gb-bgc-to-2021-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "nationalPark",
+				"boundaryRelease": "2020-12-gb-bgc"
+			},
+			"to": {
+				"geography": "nationalPark",
+				"boundaryRelease": "2021-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "national-park-2021-12-gb-bgc-to-2022-12-gb-bgc-v4-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "nationalPark",
+				"boundaryRelease": "2021-12-gb-bgc"
+			},
+			"to": {
+				"geography": "nationalPark",
+				"boundaryRelease": "2022-12-gb-bgc-v4"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "nhs-england-region-2021-04-en-bgc-to-2022-07-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "nhsEnglandRegion",
+				"boundaryRelease": "2021-04-en-bgc"
+			},
+			"to": {
+				"geography": "nhsEnglandRegion",
+				"boundaryRelease": "2022-07-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "nhs-england-region-2022-07-en-bgc-to-2024-01-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "nhsEnglandRegion",
+				"boundaryRelease": "2022-07-en-bgc"
+			},
+			"to": {
+				"geography": "nhsEnglandRegion",
+				"boundaryRelease": "2024-01-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "output-area-2001-12-ew-bgc-to-2011-12-ew-bgc-v2-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2001-12-ew-bgc"
+			},
+			"to": {
+				"geography": "outputArea",
+				"boundaryRelease": "2011-12-ew-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "output-area-2011-12-ew-bgc-v2-to-2021-12-ew-bgc-v2-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "outputArea",
+				"boundaryRelease": "2011-12-ew-bgc-v2"
+			},
+			"to": {
+				"geography": "outputArea",
+				"boundaryRelease": "2021-12-ew-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "parish-2019-04-ew-bgc-to-2021-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2019-04-ew-bgc"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2021-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "parish-2021-12-ew-bgc-to-2022-12-ew-bgc-v3-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2021-12-ew-bgc"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2022-12-ew-bgc-v3"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "parish-2022-12-ew-bgc-v3-to-2023-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2022-12-ew-bgc-v3"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2023-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "parish-2023-12-ew-bgc-to-2024-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2023-12-ew-bgc"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2024-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "parish-2024-12-ew-bgc-to-2025-05-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2024-12-ew-bgc"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2025-05-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "parish-2025-05-ew-bgc-to-2026-05-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "parish",
+				"boundaryRelease": "2025-05-ew-bgc"
+			},
+			"to": {
+				"geography": "parish",
+				"boundaryRelease": "2026-05-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "police-force-area-2017-12-ew-bgc-to-2019-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2017-12-ew-bgc"
+			},
+			"to": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2019-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "police-force-area-2019-12-ew-bgc-to-2020-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2019-12-ew-bgc"
+			},
+			"to": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2020-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "police-force-area-2020-12-ew-bgc-to-2021-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2020-12-ew-bgc"
+			},
+			"to": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2021-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "police-force-area-2021-12-ew-bgc-to-2022-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2021-12-ew-bgc"
+			},
+			"to": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2022-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "police-force-area-2022-12-ew-bgc-to-2023-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2022-12-ew-bgc"
+			},
+			"to": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2023-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "police-force-area-2023-12-ew-bgc-to-2024-12-ew-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2023-12-ew-bgc"
+			},
+			"to": {
+				"geography": "policeForceArea",
+				"boundaryRelease": "2024-12-ew-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "region-2020-12-en-bgc-to-2021-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "region",
+				"boundaryRelease": "2020-12-en-bgc"
+			},
+			"to": {
+				"geography": "region",
+				"boundaryRelease": "2021-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "region-2021-12-en-bgc-to-2022-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "region",
+				"boundaryRelease": "2021-12-en-bgc"
+			},
+			"to": {
+				"geography": "region",
+				"boundaryRelease": "2022-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "region-2022-12-en-bgc-to-2023-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "region",
+				"boundaryRelease": "2022-12-en-bgc"
+			},
+			"to": {
+				"geography": "region",
+				"boundaryRelease": "2023-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "region-2023-12-en-bgc-to-2024-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "region",
+				"boundaryRelease": "2023-12-en-bgc"
+			},
+			"to": {
+				"geography": "region",
+				"boundaryRelease": "2024-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "region-2024-12-en-bgc-to-2025-12-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "region",
+				"boundaryRelease": "2024-12-en-bgc"
+			},
+			"to": {
+				"geography": "region",
+				"boundaryRelease": "2025-12-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "scottish-parliamentary-constituency-2016-05-sc-gcb-to-2021-05-sc-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "scottishParliamentaryConstituency",
+				"boundaryRelease": "2016-05-sc-gcb"
+			},
+			"to": {
+				"geography": "scottishParliamentaryConstituency",
+				"boundaryRelease": "2021-05-sc-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "scottish-parliamentary-constituency-2021-05-sc-bgc-to-2022-12-sc-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "scottishParliamentaryConstituency",
+				"boundaryRelease": "2021-05-sc-bgc"
+			},
+			"to": {
+				"geography": "scottishParliamentaryConstituency",
+				"boundaryRelease": "2022-12-sc-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "sub-integrated-care-board-location-2022-07-en-bgc-to-2026-04-en-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "subIntegratedCareBoardLocation",
+				"boundaryRelease": "2022-07-en-bgc"
+			},
+			"to": {
+				"geography": "subIntegratedCareBoardLocation",
+				"boundaryRelease": "2026-04-en-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2011-12-ew-bgc-to-2015-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2011-12-ew-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2015-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2015-12-gb-bgc-to-2016-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2015-12-gb-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2016-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2016-12-gb-bgc-to-2017-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2016-12-gb-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2017-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2017-12-gb-bgc-to-2018-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2017-12-gb-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2018-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2018-12-uk-bgc-to-2019-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2018-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2019-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2019-12-uk-bgc-to-2019-12-gb-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2019-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2019-12-gb-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2019-12-uk-bgc-to-2020-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2019-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2020-12-uk-bgc-to-2021-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2021-12-uk-bgc-to-2022-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2022-12-uk-bgc-to-2023-05-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2023-05-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2023-05-uk-bgc-to-2023-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2023-05-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2023-12-uk-bgc-to-2024-05-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2024-05-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2024-05-uk-bgc-to-2024-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2024-05-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2024-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2024-12-uk-bgc-to-2025-05-uk-bgc-v2-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2024-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2025-05-uk-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2025-05-uk-bgc-v2-to-2025-12-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2025-05-uk-bgc-v2"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2025-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2025-12-uk-bgc-to-2026-05-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2025-12-uk-bgc"
+			},
+			"to": {
+				"geography": "ward",
+				"boundaryRelease": "2026-05-uk-bgc"
+			},
+			"sliverWidthM": 100
 		}
 	]
 }
