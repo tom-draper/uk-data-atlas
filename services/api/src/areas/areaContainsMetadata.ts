@@ -160,16 +160,14 @@ export const areaContainsMetadata = {
 								},
 								{
 									geography: "combinedAuthority",
+									boundaryRelease: "2025-05-en-bgc",
 									selection: {
 										policy: "latest-release-dated-on-or-before",
 										date: "2025-06-01",
 									},
-									status: "no-release-for-date",
-									detail: "The earliest combinedAuthority boundary release is dated 2025-12, after 2025-06.",
-									earliest: {
-										id: "2025-12-en-bgc",
-										month: "2025-12",
-									},
+									status: "outside-coverage",
+									reason: "country-not-covered",
+									detail: "combinedAuthority/2025-05-en-bgc covers GB-ENG, and the point lies in GB-WLS.",
 									matches: [],
 								},
 							],
