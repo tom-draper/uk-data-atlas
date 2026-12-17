@@ -1682,7 +1682,7 @@ const CATALOG = {
 				codeKey: "CED25CD",
 				nameKey: "CED25NM",
 				holdReason:
-					"Held for the May 2025 county council results; the map draws the May 2023 divisions.",
+					"Held for the May 2025 county council results; the map draws the May 2024 and May 2026 divisions either side.",
 			},
 			{
 				id: "2024-05-en-bgc-v3",
