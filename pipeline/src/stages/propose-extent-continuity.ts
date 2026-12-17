@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AreaInventory, AreaReleaseArtifact } from "@uk-data-atlas/areas";
 import { readShapefileFeatures } from "@uk-data-atlas/geometry/shapefile";
+import { readGeoJsonFeatures } from "@uk-data-atlas/geometry";
 import type { BoundaryRegistry } from "@uk-data-atlas/catalogue";
 import type { ExtentContinuityCrosswalkAdapter } from "@uk-data-atlas/relationships";
 import type { CrosswalkInventory } from "@uk-data-atlas/relationships";
@@ -53,13 +54,16 @@ export const proposeExtentContinuity = (repositoryRoot: string) => {
 		if (!input) return false;
 		if (!holdsGeometry.has(identity)) {
 			const path = join(repositoryRoot, "data/source", input);
+			// Read lazily: some sources are longer than V8's largest string.
+			const lazily = () => {
+				const read = readGeoJsonFeatures(path);
+				return read.type === "FeatureCollection"
+					? ([...read.features] as Array<{ geometry?: unknown }>)
+					: [];
+			};
 			const features = path.toLowerCase().endsWith(".shp")
 				? readShapefileFeatures(path)
-				: (
-						readJsonSync(path) as {
-							features: Array<{ geometry?: unknown }>;
-						}
-					).features;
+				: lazily();
 			holdsGeometry.set(
 				identity,
 				features.length > 0 &&
