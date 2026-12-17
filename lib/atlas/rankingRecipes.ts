@@ -1037,7 +1037,8 @@ export const RANKING_RECIPES: Readonly<Record<string, RankingRecipe>> = {
 	},
 	"pupil-absence": {
 		label: "Sessions missed",
-		format: percentOne,
+		// Councils' rates sit within a few points, so one decimal ties many.
+		format: { kind: "decimal", digits: 2, suffix: "%" },
 		columns: [
 			column("Persistently absent", "percent", (record) =>
 				share(
