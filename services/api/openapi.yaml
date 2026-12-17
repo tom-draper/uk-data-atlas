@@ -7309,14 +7309,13 @@ paths:
                           containment: interior
                           nearBoundary: false
                     - geography: combinedAuthority
+                      boundaryRelease: 2025-05-en-bgc
                       selection:
                         policy: latest-release-dated-on-or-before
                         date: 2025-06-01
-                      status: no-release-for-date
-                      detail: The earliest combinedAuthority boundary release is dated 2025-12, after 2025-06.
-                      earliest:
-                        id: 2025-12-en-bgc
-                        month: 2025-12
+                      status: outside-coverage
+                      reason: country-not-covered
+                      detail: combinedAuthority/2025-05-en-bgc covers GB-ENG, and the point lies in GB-WLS.
                       matches: []
         "400":
           description: >
@@ -8239,7 +8238,21 @@ paths:
                   boundaryRelease: 2023-05-uk-bgc-v2
                   code: E08000025
                   name: Birmingham
-                  relationships: []
+                  relationships:
+                    - relation: within
+                      counterpart:
+                        id: combinedAuthority/2023-12-en-bgc/E47000007
+                        geography: combinedAuthority
+                        boundaryRelease: 2023-12-en-bgc
+                        code: E47000007
+                        labels:
+                          - West Midlands
+                      crosswalk:
+                        id: local-authority-2023-05-uk-bgc-v2-to-combined-authority-2023-12-en-bgc-official-lookup
+                        method: official-lookup
+                        quality: publisher-supplied
+                        weighting:
+                          status: not-provided
                 meta:
                   nextCursor: null
         "404":

@@ -51,7 +51,26 @@ export const areaParentsMetadata = {
 							boundaryRelease: "2023-05-uk-bgc-v2",
 							code: "E08000025",
 							name: "Birmingham",
-							relationships: [],
+							relationships: [
+								{
+									relation: "within",
+									counterpart: {
+										id: "combinedAuthority/2023-12-en-bgc/E47000007",
+										geography: "combinedAuthority",
+										boundaryRelease: "2023-12-en-bgc",
+										code: "E47000007",
+										labels: ["West Midlands"],
+									},
+									crosswalk: {
+										id: "local-authority-2023-05-uk-bgc-v2-to-combined-authority-2023-12-en-bgc-official-lookup",
+										method: "official-lookup",
+										quality: "publisher-supplied",
+										weighting: {
+											status: "not-provided",
+										},
+									},
+								},
+							],
 						},
 						meta: {
 							nextCursor: null,
