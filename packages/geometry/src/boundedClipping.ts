@@ -441,7 +441,8 @@ export class BoundedClipper {
 						stalled ||
 						(!answer && performance.now() >= busy.deadline)
 					) {
-						this.stop(slot);
+						// The worker has already unwound the operation when it reports a cycle.
+						if (!stalled) this.stop(slot);
 						answer = {
 							status: "failed",
 							reason: `Clipping did not finish within ${this.timeoutMs} ms.`,
