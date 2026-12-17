@@ -79,7 +79,6 @@ describe("chart dataset registry contract", () => {
 			(definition) => definition.legendAggregation,
 		);
 		expect(definitions.map((definition) => definition.type)).toEqual([
-			"ethnicity",
 			"general-election",
 			"local-election",
 		]);
@@ -98,10 +97,9 @@ describe("chart dataset registry contract", () => {
 		).toEqual([
 			["brexit", "brexit"],
 			["brexit-constituency", "brexit"],
-			["ethnicity", "ethnicity"],
+			["ethnicity", "category"],
 			["general-election", "party"],
 			["local-election", "party"],
-			["population", "population"],
 		]);
 	});
 
