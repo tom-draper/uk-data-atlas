@@ -88,6 +88,7 @@ type Series = {
 	measure: string;
 	members: Map<string, { code: string; label: string; parent?: string }>;
 	geography: string;
+	release: string;
 };
 
 export function rebuildFromDeclaration(
@@ -169,7 +170,7 @@ export function rebuildFromDeclaration(
 
 	const series: Series[] = [];
 	const seriesQuery = database.prepare(
-		`SELECT s.id, m.slug AS measure, r.geography FROM series s JOIN measure m ON m.id = s.measure_id JOIN area_release r ON r.id = s.release_id WHERE s.dataset_id = ? AND s.method = 'published' ORDER BY s.id`,
+		`SELECT s.id, m.slug AS measure, r.geography, r.release FROM series s JOIN measure m ON m.id = s.measure_id JOIN area_release r ON r.id = s.release_id WHERE s.dataset_id = ? AND s.method = 'published' ORDER BY s.id`,
 	);
 	const memberQuery = database.prepare(
 		`SELECT d.slug AS dimension, dm.code, dm.label, pm.label AS parent
@@ -195,6 +196,7 @@ export function rebuildFromDeclaration(
 			measure: String(row.measure),
 			members,
 			geography: String(row.geography),
+			release: String(row.release),
 		});
 	}
 	// Ids follow the registry's history, so the payload's key order must not.
@@ -205,6 +207,8 @@ export function rebuildFromDeclaration(
 			...[...one.members]
 				.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
 				.map(([dimension, { code }]) => `${dimension}=${code}`),
+			// Series that differ only by boundary release would tie.
+			one.release,
 		].join("\u0000");
 	series.sort((a, b) => {
 		const [left, right] = [canonical(a), canonical(b)];

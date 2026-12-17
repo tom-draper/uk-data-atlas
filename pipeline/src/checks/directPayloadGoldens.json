@@ -64,15 +64,15 @@
 		"bytes": 22771412
 	},
 	"income": {
-		"sha256": "f390f9e3f5bcd4f0910833c17b5066efeab455d0148443eb48572c72d791176a",
+		"sha256": "42b186541daaacab971962908c5368936bfaf96de2b856b18017a97ad7df6c2d",
 		"bytes": 3095223
 	},
 	"workplace-income": {
-		"sha256": "8ae92f1c843542a36eb0e2540577591979ee14d4c9c0e5fb37d1d8810e9b5846",
+		"sha256": "ff60ae0b0c7a5cd806663a33f151d10b6f072c1c3cf4f7991b4d78c5934daff1",
 		"bytes": 3095875
 	},
 	"claimant-count": {
-		"sha256": "cc660d32aad9b321e6d9b3c017897e2a3954aaad29dcc2a104bd630c8a358bee",
+		"sha256": "c7302b8c45615e4bcacf29f116dc01d211cf9aae3d85b259505bb382485eaa2a",
 		"bytes": 53685
 	},
 	"jobs": {
@@ -80,7 +80,7 @@
 		"bytes": 637729
 	},
 	"unemployment": {
-		"sha256": "09213ee94117f9f6295cb5f0bf45f856f919aaffb71f88dab5f97389e2924f11",
+		"sha256": "896243789767c405ce3586b1cb64f49b73d247175853c287dd1d6e996e5d673d",
 		"bytes": 484231
 	},
 	"regional-gdp": {
@@ -124,11 +124,11 @@
 		"bytes": 63545
 	},
 	"school-performance": {
-		"sha256": "affcb09fbd9ce75d6f55a0a107835963c514945771ecfb051f343799349151c0",
+		"sha256": "88dcc9374f6727217778dd3560091bf6a5454764b9ad7aa8a0bbcec9a2b5967d",
 		"bytes": 437081
 	},
 	"school-performance-disadvantage": {
-		"sha256": "9246f35556f3d7842379d35594b8c01ca3fb9024efecaaf8897c37152aa2df87",
+		"sha256": "9a83ef3ab31aa51f3196dc2b84841a4f0e7418e5f1e98cc37cae26d2293c4d01",
 		"bytes": 376794
 	},
 	"general-health": {
@@ -156,7 +156,7 @@
 		"bytes": 5148704
 	},
 	"crime": {
-		"sha256": "4ca6d0cecbafc20c8bb33af52a196f459476c11efadfab087cde5e4d5c8c3a0b",
+		"sha256": "f0b948e9b7fa23e2bbaa48b174177f3fc87549b77949a5eb1832db3fa48293ec",
 		"bytes": 463783
 	},
 	"child-poverty": {
@@ -216,7 +216,7 @@
 		"bytes": 4792783
 	},
 	"local-election": {
-		"sha256": "5a415d4f7d9eb72c31bb2e902ae8357771112eb58ba544981f5d80d672bc5772",
+		"sha256": "327b4b0b1c9ec269872c27bfbde5bce0e754cd3e8f644f18118bcbdd7e30f13a",
 		"bytes": 7000025
 	},
 	"public-health": {
