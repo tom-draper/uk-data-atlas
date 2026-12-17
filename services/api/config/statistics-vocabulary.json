@@ -94,7 +94,7 @@
 		},
 		"collected-waste": {
 			"label": "Local authority collected waste",
-			"description": "Waste collected by the local authority, collection authorities only.",
+			"description": "Waste the local authority collected or, as a disposal authority, received.",
 			"unit": "tonnes",
 			"valueKind": "amount",
 			"aggregation": "sum"
@@ -251,7 +251,7 @@
 			"description": "Mean price paid for residential property sold in the year.",
 			"unit": "gbp",
 			"valueKind": "mean",
-			"aggregation": "none"
+			"aggregation": "weighted_mean"
 		},
 		"house-price-median": {
 			"label": "Median house price",
@@ -1405,6 +1405,13 @@
 			"label": "Scotland's Census 2022: UK Armed Forces veterans - Households",
 			"description": "Scotland's Census 2022: UK Armed Forces veterans - Households. Table UV902. Universe: All households.",
 			"unit": "households",
+			"valueKind": "count",
+			"aggregation": "sum"
+		},
+		"house-price-sales": {
+			"label": "Residential property sales",
+			"description": "Number of residential property sales in the year, the sales each mean price is taken over.",
+			"unit": "sales",
 			"valueKind": "count",
 			"aggregation": "sum"
 		}
