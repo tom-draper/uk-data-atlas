@@ -49,8 +49,10 @@ describe("dataset region chunks", () => {
 		const edition = "2025";
 		const datasets = join(process.cwd(), "public", "data", "datasets");
 		const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
-		const full = JSON.parse(
-			readAtlasPayload(process.cwd(), `dataset:${file}`),
+		const full = (
+			decodeCompactPayload(
+				JSON.parse(readAtlasPayload(process.cwd(), `dataset:${file}`)),
+			) as Record<string, unknown>
 		)[edition] as {
 			boundaryYear: number;
 			data: Record<string, unknown>;
@@ -64,8 +66,10 @@ describe("dataset region chunks", () => {
 
 		const chunkOf = new Map<string, string>();
 		for (const region of REGION_CHUNK_KEYS) {
-			const chunk = read(
-				join(datasets, "chunks", file, `${region}.json`),
+			const chunk = (
+				decodeDataColumns(
+					read(join(datasets, "chunks", file, `${region}.json`)),
+				) as Record<string, unknown>
 			)[edition] as { data: Record<string, unknown> };
 			for (const code of Object.keys(chunk.data)) {
 				expect(chunkOf.has(code)).toBe(false);
