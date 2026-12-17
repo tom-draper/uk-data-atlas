@@ -40,6 +40,7 @@ export const coveragePlanEvidence = (
 	},
 	measure: Measure,
 	target: { geography: string; boundaryRelease: string },
+	readAreas?: Parameters<typeof coveragePlan>[3],
 ) => {
 	const unavailable = context.geographyResolver.missingRequirement("areas");
 	if (unavailable)
@@ -69,7 +70,7 @@ export const coveragePlanEvidence = (
 			},
 		};
 	}
-	const plan = coveragePlan(context, measure, target);
+	const plan = coveragePlan(context, measure, target, readAreas);
 	if (!plan) throw new Error("Measure coverage plan unavailable");
 	return { status: 200 as const, data: plan };
 };
