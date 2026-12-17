@@ -845,7 +845,7 @@ export const apiStages = [
 			"pipeline/src/stages/build-evidence-documents.ts",
 		],
 		{
-			memoryMb: 3392,
+			memoryMb: 2808,
 			writes: [
 				`${artifacts}/documents`,
 				`${artifacts}/evidence-documents.json`,
