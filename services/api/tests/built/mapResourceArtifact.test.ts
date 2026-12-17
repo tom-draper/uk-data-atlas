@@ -134,6 +134,12 @@ test("names the publisher file the shapes were compiled from", () => {
 	}
 });
 
+/**
+ * Releases whose publisher named only some areas, so the rest carry their
+ * code: only some Scottish councils named their 2001 data zones.
+ */
+const partlyNamed = new Set(["dataZone/2001-sc-bfc"]);
+
 test("carries a real name, not the code again, into the tiles", () => {
 	// Some releases publish no names at all: an output area is known only by
 	// its code. There the code is the only label there is.
@@ -176,6 +182,10 @@ test("carries a real name, not the code again, into the tiles", () => {
 			if (name !== code) named += 1;
 			assert.ok(!ids.has(feature.id), `feature id ${feature.id} repeats`);
 			ids.add(feature.id);
+		}
+		if (partlyNamed.has(resource.id)) {
+			assert.ok(named > 0, `${resource.id} carried none of its names`);
+			continue;
 		}
 		assert.equal(
 			named,
