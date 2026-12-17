@@ -127,64 +127,67 @@ const main = () => {
 						compilerHash,
 					)
 				: undefined) ??
-				buildEvidenceMeasure(context, measure.id, {
-					measureQuality: (context, id) => {
-						if (!context.measureCompatibilityInventory)
-							throw new Error(
-								"Measure compatibility is required to build evidence",
+				context.observationCache.withOversizedReads(() =>
+					// Capability and coverage share their dry runs for this measure.
+					buildEvidenceMeasure({ ...context }, measure.id, {
+						measureQuality: (context, id) => {
+							if (!context.measureCompatibilityInventory)
+								throw new Error(
+									"Measure compatibility is required to build evidence",
+								);
+							const quality = measureQuality(
+								context.dataCatalog,
+								context.measureCompatibilityInventory,
+								id,
+								context,
 							);
-						const quality = measureQuality(
-							context.dataCatalog,
-							context.measureCompatibilityInventory,
-							id,
-							context,
-						);
-						if (!quality)
-							throw new Error(
-								`No published measure quality record matches ${id}`,
+							if (!quality)
+								throw new Error(
+									`No published measure quality record matches ${id}`,
+								);
+							return quality;
+						},
+						measureCoverage: (context, id) => {
+							if (!context.measureCompatibilityInventory)
+								throw new Error(
+									"Measure compatibility is required to build evidence",
+								);
+							const coverage = measureCoverage(
+								context.dataCatalog,
+								context.measureCompatibilityInventory,
+								id,
 							);
-						return quality;
-					},
-					measureCoverage: (context, id) => {
-						if (!context.measureCompatibilityInventory)
-							throw new Error(
-								"Measure compatibility is required to build evidence",
+							if (!coverage)
+								throw new Error(
+									`No published measure coverage record matches ${id}`,
+								);
+							return coverage;
+						},
+						measureCompatibility: (context, id) => {
+							if (!context.measureCompatibilityInventory)
+								throw new Error(
+									"Measure compatibility is required to build evidence",
+								);
+							return measureCompatibilityReport(
+								context.measureCompatibilityInventory,
+								id,
 							);
-						const coverage = measureCoverage(
-							context.dataCatalog,
-							context.measureCompatibilityInventory,
-							id,
-						);
-						if (!coverage)
-							throw new Error(
-								`No published measure coverage record matches ${id}`,
-							);
-						return coverage;
-					},
-					measureCompatibility: (context, id) => {
-						if (!context.measureCompatibilityInventory)
-							throw new Error(
-								"Measure compatibility is required to build evidence",
-							);
-						return measureCompatibilityReport(
-							context.measureCompatibilityInventory,
-							id,
-						);
-					},
-					reconciliation: reconciliationEvidence,
-					coveragePlan: (context, measure, target) =>
-						coveragePlanEvidence(
-							context,
-							measure,
-							target,
-							readAreaCodes,
-						),
-					measureCapability,
-					availableReconciliations,
-					write,
-					compilerHash,
-					inputsHash,
-				}),
+						},
+						reconciliation: reconciliationEvidence,
+						coveragePlan: (context, measure, target) =>
+							coveragePlanEvidence(
+								context,
+								measure,
+								target,
+								readAreaCodes,
+							),
+						measureCapability,
+						availableReconciliations,
+						write,
+						compilerHash,
+						inputsHash: () => sourceHash,
+					}),
+				),
 		);
 		buildLog.detail(`Built evidence for ${measure.id}`);
 	}

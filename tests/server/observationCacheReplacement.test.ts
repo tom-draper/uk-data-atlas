@@ -128,4 +128,18 @@ describe("observation cache and a replaced database", () => {
 		replace(450);
 		expect(votes(cache)).toBe(450);
 	});
+
+	it("retains oversized reads only for the batch and observes replacements", () => {
+		const cache = new ObservationCache(0);
+		cache.bindCatalogue(path, catalog, readPath);
+		const first = cache.withOversizedReads(() => {
+			const original = cache.read(path, key);
+			expect(cache.read(path, key)).toBe(original);
+			replace(450);
+			expect(votes(cache)).toBe(450);
+			return cache.read(path, key);
+		});
+		expect(cache.read(path, key)).not.toBe(first);
+		expect(cache.stats().entries).toBe(0);
+	});
 });
