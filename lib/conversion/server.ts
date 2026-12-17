@@ -1052,6 +1052,40 @@ const buildLatest = (
 };
 
 /**
+ * The latest results per ward, with each area that held an election in the
+ * year asked for, such as a county's divisions, drawn from that election.
+ */
+const overlaid = (
+	database: ReadOnlyDatabase,
+	target: ScaleTarget,
+	latest: Built,
+	year: Built,
+): Built => {
+	const codes = Object.keys(year.values.records);
+	if (codes.length === 0) return latest;
+	const estimated = { ...latest.values.estimated };
+	for (const code of codes) {
+		delete estimated[code];
+		const share = year.values.estimated[code];
+		if (share !== undefined) estimated[code] = share;
+	}
+	const records = { ...latest.values.records, ...year.values.records };
+	return {
+		coverage: coveredOf(database, target, Object.keys(records).length),
+		values: {
+			...latest.values,
+			period:
+				year.values.period > latest.values.period
+					? year.values.period
+					: latest.values.period,
+			records,
+			estimated,
+		},
+		used: [...latest.used, ...year.used],
+	};
+};
+
+/**
  * The dataset's converted series, and an open model's estimates where the
  * build holds one. The source covering more areas is drawn, and the other
  * fills the areas it leaves empty for the same period, so areas that regroup
@@ -1070,12 +1104,14 @@ const build = (
 		...(sibling ? [readSeries(database, sibling, target)] : []),
 	]);
 	const latest = buildLatest(database, declaration, measure, target, year);
+	if (latest && "reason" in converted) return latest;
 	if (
 		latest &&
-		("reason" in converted ||
-			("values" in latest && latest.coverage > converted.coverage))
+		"values" in latest &&
+		!("reason" in converted) &&
+		latest.coverage > converted.coverage
 	)
-		return latest;
+		return overlaid(database, target, latest, converted);
 	const modelledSeries = readModelled(database, declaration.id, target);
 	if (modelledSeries.length === 0) return converted;
 	const modelled = buildFrom(database, declaration, measure, target, year, [
