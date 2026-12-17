@@ -381,7 +381,17 @@ export function buildPlaceProfiles(ROOT: string) {
 				relation === "within" && counterpart.geography !== geography,
 		);
 		const parents = current
-			? newestPerGeography(within).map(ref)
+			? // Crosswalks that agree name the same parent more than once.
+				[
+					...new Map(
+						newestPerGeography(within)
+							.map(ref)
+							.map((parent) => [
+								`${parent.geography}/${parent.release}/${parent.code}`,
+								parent,
+							]),
+					).values(),
+				]
 			: [
 					...new Set(
 						within.map(({ counterpart }) => counterpart.geography),
