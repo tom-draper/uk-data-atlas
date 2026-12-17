@@ -24,7 +24,7 @@ import {
 	rebuildDatasetPayload,
 } from "@uk-data-atlas/catalogue/node";
 
-import { artifactDirectory } from "@uk-data-atlas/atlas-db";
+import { ATLAS_SCHEMA_VERSION, artifactDirectory } from "@uk-data-atlas/atlas-db";
 
 /** In drop order: children before the tables they reference. */
 const statisticsTableNames = [
@@ -83,11 +83,11 @@ it("builds and serves every real fuel poverty value byte for byte from its sourc
 		mkdirSync(join(output, "location-projections"), { recursive: true });
 		buildTerrainCatalogue(root);
 		mkdirSync(join(output, "geography"), { recursive: true });
-		write(join(output, "geography/boundary-releases.json"), {
-			schemaVersion: 1,
-			contentHash: "fixture",
-			releases: [],
-		});
+		// Every inventoried area release must be in the registry.
+		cpSync(
+			join(repositoryRoot, "data/build/geography/boundary-releases.json"),
+			join(output, "geography/boundary-releases.json"),
+		);
 		cpSync(
 			join(artifactDirectory(repositoryRoot), "areas"),
 			join(publicRoot, "areas"),
@@ -128,6 +128,10 @@ it("builds and serves every real fuel poverty value byte for byte from its sourc
 		});
 		const path = buildAtlasSqlite(root, { censusTables: [], direct });
 		symlinkSync("atlas-base.sqlite", join(output, "atlas.sqlite"));
+		symlinkSync(
+			"atlas-base-build.sqlite",
+			join(output, "atlas-build.sqlite"),
+		);
 		const database = new DatabaseSync(path);
 		try {
 			const text = rebuildDatasetPayload(
@@ -146,7 +150,7 @@ it("builds and serves every real fuel poverty value byte for byte from its sourc
 						"SELECT value FROM meta WHERE key = 'schemaVersion'",
 					)
 					.get()?.value,
-			).toBe("3");
+			).toBe(String(ATLAS_SCHEMA_VERSION));
 			expect(database.prepare("PRAGMA foreign_key_check").all()).toEqual(
 				[],
 			);
