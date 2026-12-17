@@ -136,6 +136,7 @@ export const handleDataRoutes = ({
 		periods: [period],
 		geography,
 		boundaryYear,
+		datasetId: requested.datasetId,
 		release: requestedRelease,
 	});
 	if (resolved.kind === "refusal") return refused(resolved.refusal);

@@ -23,6 +23,16 @@ export const dataObservationsMetadata = {
 			$ref: "#/components/parameters/OptionalSourceCodeYear",
 		},
 		{
+			name: "datasetId",
+			in: "query",
+			required: false,
+			schema: {
+				type: "string",
+			},
+			description:
+				"Chooses between datasets that publish the measure on the same geography and boundary year, such as the UK and Northern Ireland local authority population. The 400 that names the partitions asks for it.\n",
+		},
+		{
 			name: "release",
 			in: "query",
 			required: false,
