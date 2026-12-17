@@ -86,7 +86,7 @@ export const schemaGuide: readonly GuideTopic[] = [
 	},
 	{
 		topic: "licences",
-		body: "Every dataset names a source, and every source has one or more licences (source_licence, licence). licence.commercial_use and licence.share_alike are 0 or 1. v_source_terms rolls them up per source: commercial_use is 1 only if every licence allows it, share_alike is 1 if any licence requires it. Election results can carry their own licence (v_election_terms). Most data is under the Open Government Licence v3.0, which needs attribution. The 2016 to 2019 local elections are CC BY-SA, so anything derived from them must be shared alike. Citing and licences of a series: a series depends on more than its dataset's source, since a converted series also rests on its input, its crosswalks, the weights those were counted from and the boundary files, and a modelled series on everything its model read. v_series_attribution lists every source of a series, one row each, with publisher, licences, terms and how it was reached: SELECT source_id, publisher, licences, commercial_use, share_alike, via FROM v_series_attribution WHERE series_id = ? ORDER BY depth. v_series_terms has one row per series with the terms rolled up over all of them (commercial_use is the lowest, share_alike the highest, null when a source has no licence on record) and attribution, the text to print: SELECT commercial_use, share_alike, attribution FROM v_series_terms WHERE series_id = ?. Take series_id from the row you read (v_observation_default and v_observation return it). A series built from ShareAlike inputs is ShareAlike. The two notional election models differ only in this: notional-open read no CC BY-SA result and notional-sharealike did. A source that is under different licences in different years (the local election archive) counts as the licence of the years a series holds, so a series of 2021 to 2025 results is not ShareAlike. Print the attribution with any figure you show; a derived figure credits everything it is made from.",
+		body: "Every dataset names a source, and every source has one or more licences (source_licence, licence). licence.commercial_use and licence.share_alike are 0 or 1. v_source_terms rolls them up per source: commercial_use is 1 only if every licence allows it, share_alike is 1 if any licence requires it. Election results can carry their own licence (v_election_terms). Most data is under the Open Government Licence v3.0, which needs attribution. Citing and licences of a series: a series depends on more than its dataset's source, since a converted series also rests on its input, its crosswalks, the weights those were counted from and the boundary files, and a modelled series on everything its model read. v_series_attribution lists every source of a series, one row each, with publisher, licences, terms and how it was reached: SELECT source_id, publisher, licences, commercial_use, share_alike, via FROM v_series_attribution WHERE series_id = ? ORDER BY depth. v_series_terms has one row per series with the terms rolled up over all of them (commercial_use is the lowest, share_alike the highest, null when a source has no licence on record) and attribution, the text to print: SELECT commercial_use, share_alike, attribution FROM v_series_terms WHERE series_id = ?. Take series_id from the row you read (v_observation_default and v_observation return it). A series built from ShareAlike inputs is ShareAlike. A source that is under different licences in different years (the local election archive) counts as the licence of the years a series holds. Print the attribution with any figure you show; a derived figure credits everything it is made from.",
 	},
 	{
 		topic: "performance",
@@ -342,7 +342,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	election_licence: {
 		audience: "reference",
 		description:
-			"A licence that applies to one election's results in addition to its dataset's source, such as the CC BY-SA 2016 to 2019 local elections.",
+			"A licence that applies to one election's results in addition to its dataset's source, such as the CC BY 4.0 2016 to 2019 local elections.",
 		columns: {
 			election_id: "The election (election.id).",
 			licence_id: "The licence (licence.id).",
@@ -575,7 +575,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	series_source_licence: {
 		audience: "reference",
 		description:
-			"The licences a series holds a source under, one row for each (series, source, licence). Usually the source's own licences (source_licence). A source whose licence depends on the election, such as the local election archive (CC BY-SA 2016 to 2019, Open Parliament Licence 2021 to 2025), gives a series only the licences of the elections it holds (election_licence), or of the election a model read for the role date of its model_input row, so an open notional model does not carry CC BY-SA. A source with no row here has no licence on record and its terms are unknown.",
+			"The licences a series holds a source under, one row for each (series, source, licence). Usually the source's own licences (source_licence). A source whose licence depends on the election, such as the local election archive (CC BY 4.0 2016 to 2019, Open Parliament Licence 2021 to 2025), gives a series only the licences of the elections it holds (election_licence), or of the election a model read for the role date of its model_input row. A source with no row here has no licence on record and its terms are unknown.",
 		columns: {
 			series_id: "The series (series.id).",
 			source_id: "The source (source.id).",
@@ -2332,9 +2332,9 @@ export const schemaExamples: readonly SchemaExample[] = [
 	{
 		id: "licence-check",
 		question:
-			"Which datasets cannot be used commercially or must be shared alike?",
-		sql: "SELECT d.slug, t.licences, t.commercial_use, t.share_alike FROM dataset d JOIN v_source_terms t ON t.source_id = d.source_id WHERE t.share_alike = 1 OR t.commercial_use = 0",
-		expect: "local-election (CC BY-SA).",
+			"Which datasets are licensed other than under the Open Government Licence, and on what terms?",
+		sql: "SELECT d.slug, t.licences, t.commercial_use, t.share_alike FROM dataset d JOIN v_source_terms t ON t.source_id = d.source_id WHERE t.licences <> 'ogl-3.0' ORDER BY d.slug",
+		expect: "The election datasets, under the Open Parliament Licence and, for local-election, CC BY 4.0. Each allows commercial use without share-alike.",
 	},
 	{
 		id: "area-now",
