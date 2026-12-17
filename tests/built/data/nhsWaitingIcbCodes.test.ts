@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readAtlasPayload } from "@uk-data-atlas/catalogue/node";
 import { ICB_ODS_TO_GSS } from "@uk-data-atlas/datasets";
 import { expect, it } from "vitest";
 
 it("maps every ICB in the compiled waiting-times dataset one to one", () => {
 	const dataset = JSON.parse(
-		readFileSync("data/build/datasets/nhs-waiting.json", "utf8"),
+		readAtlasPayload(process.cwd(), "dataset:nhs-waiting"),
 	) as Record<string, { data: Record<string, unknown> }>;
 	const codes = Object.values(dataset).flatMap(({ data }) =>
 		Object.keys(data),
