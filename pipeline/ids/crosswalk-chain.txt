@@ -417,3 +417,119 @@ households
 dwellings
 addresses
 postcodes
+@combinedAuthority	2025-05-en-bgc	2025-12-en-bgc
+any
+@combinedAuthority	2023-12-en-bgc	2025-12-en-bgc
+any
+@combinedAuthority	2022-12-en-bgc	2025-12-en-bgc
+any
+@combinedAuthority	2021-12-en-bgc	2025-12-en-bgc
+any
+@communitySafetyPartnership	2022-12-ew-bgc	2023-12-ew-bgc
+any
+@communitySafetyPartnership	2021-12-ew-bgc	2023-12-ew-bgc
+any
+@communitySafetyPartnership	2020-12-ew-bgc	2023-12-ew-bgc
+any
+@communitySafetyPartnership	2019-12-ew-bgc	2023-12-ew-bgc
+any
+@communitySafetyPartnership	2017-12-ew-bgc	2023-12-ew-bgc
+any
+@countyAndUnitaryAuthority	2024-12-uk-bgc	2025-12-uk-bgc
+any
+@countyAndUnitaryAuthority	2023-12-uk-bgc	2025-12-uk-bgc
+any
+@countyAndUnitaryAuthority	2023-05-uk-bgc	2025-12-uk-bgc
+any
+@countyAndUnitaryAuthority	2022-12-uk-bgc	2025-12-uk-bgc
+any
+@countyAndUnitaryAuthority	2021-12-uk-bgc	2025-12-uk-bgc
+any
+@countyAndUnitaryAuthority	2021-05-uk-bgc	2025-12-uk-bgc
+any
+@countyAndUnitaryAuthority	2020-12-uk-bgc	2025-12-uk-bgc
+any
+@countyAndUnitaryAuthority	2019-12-uk-gcb	2025-12-uk-bgc
+any
+@countyAndUnitaryAuthority	2019-04-uk-bgc	2025-12-uk-bgc
+any
+@countyElectoralDivision	2025-05-en-bgc	2026-05-en-bgc
+any
+@countyElectoralDivision	2024-05-en-bgc-v3	2026-05-en-bgc
+any
+@countyElectoralDivision	2023-05-en-bgc	2026-05-en-bgc
+any
+@countyElectoralDivision	2017-05-en-names	2026-05-en-bgc
+population
+households
+dwellings
+addresses
+postcodes
+@fireAndRescueAuthority	2023-12-ew-bgc	2024-12-ew-bgc
+any
+@fireAndRescueAuthority	2022-12-ew-bgc	2024-12-ew-bgc
+any
+@fireAndRescueAuthority	2021-05-ew-bgc	2024-12-ew-bgc
+any
+@fireAndRescueAuthority	2019-12-ew-bgc	2024-12-ew-bgc
+any
+@fireAndRescueAuthority	2017-12-ew-bgc	2024-12-ew-bgc
+any
+@integratedCareBoard	2022-07-en-bgc-v3	2026-04-en-bgc
+population
+households
+dwellings
+addresses
+postcodes
+@localEnterprisePartnership	2021-05-en-bgc	2022-12-en-bgc
+any
+@localEnterprisePartnership	2020-04-en-bgc	2022-12-en-bgc
+any
+@localHealthBoard	2022-04-w-bgc	2023-12-w-bgc
+any
+@localHealthBoard	2020-04-w-bgc	2023-12-w-bgc
+any
+@localPlanningAuthority	2023-04-uk-bgc-v2	2026-01-uk-bgc-v2
+any
+@localPlanningAuthority	2022-04-uk-bgc	2026-01-uk-bgc-v2
+any
+@localPlanningAuthority	2021-05-uk-bgc	2026-01-uk-bgc-v2
+any
+@localPlanningAuthority	2020-04-uk-bgc	2026-01-uk-bgc-v2
+any
+@localPlanningAuthority	2019-04-uk-bgc	2026-01-uk-bgc-v2
+any
+@nationalPark	2021-12-gb-bgc	2022-12-gb-bgc-v4
+any
+@nationalPark	2020-12-gb-bgc	2022-12-gb-bgc-v4
+any
+@nationalPark	2019-12-gb-bgc	2022-12-gb-bgc-v4
+any
+@nhsEnglandRegion	2022-07-en-bgc	2024-01-en-bgc
+any
+@nhsEnglandRegion	2021-04-en-bgc	2024-01-en-bgc
+any
+@policeForceArea	2023-12-ew-bgc	2024-12-ew-bgc
+any
+@policeForceArea	2022-12-ew-bgc	2024-12-ew-bgc
+any
+@policeForceArea	2021-12-ew-bgc	2024-12-ew-bgc
+any
+@policeForceArea	2020-12-ew-bgc	2024-12-ew-bgc
+any
+@policeForceArea	2019-12-ew-bgc	2024-12-ew-bgc
+any
+@policeForceArea	2017-12-ew-bgc	2024-12-ew-bgc
+any
+@region	2024-12-en-bgc	2025-12-en-bgc
+any
+@region	2023-12-en-bgc	2025-12-en-bgc
+any
+@region	2022-12-en-bgc	2025-12-en-bgc
+any
+@region	2021-12-en-bgc	2025-12-en-bgc
+any
+@region	2020-12-en-bgc	2025-12-en-bgc
+any
+@subIntegratedCareBoardLocation	2022-07-en-bgc	2026-04-en-bgc
+any
