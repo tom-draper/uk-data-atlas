@@ -185,6 +185,7 @@ test("v_crosswalk_chain_edge reads a chain stored without a basis once for each 
 	assert.deepEqual(
 		all(`SELECT DISTINCT basis FROM v_crosswalk_chain_edge ORDER BY basis`),
 		[
+			{ basis: "addresses" },
 			{ basis: "dwellings" },
 			{ basis: "households" },
 			{ basis: "population" },
