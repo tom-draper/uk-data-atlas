@@ -251,6 +251,20 @@ export const GEOGRAPHIES: Record<string, GeographyContent> = {
 		group: "statistical",
 		intro: "The built-up extents of the largest towns and cities in England and Wales. Useful for giving a map context, rather than for joining data to.",
 	},
+	postcodeDistrict: {
+		slug: "postcode-districts",
+		title: "Postcode districts",
+		singular: "Postcode district",
+		group: "statistical",
+		intro: "The outward part of a postcode, such as SW1A. The Atlas builds them from the postcodes in the ONS Postcode Directory, so they have no drawn boundary, and weights them onto official areas.",
+	},
+	postcodeSector: {
+		slug: "postcode-sectors",
+		title: "Postcode sectors",
+		singular: "Postcode sector",
+		group: "statistical",
+		intro: "A postcode district and the first digit of the inward part, such as SW1A 1. Like districts, they're built from the ONS Postcode Directory's postcodes rather than drawn boundaries.",
+	},
 	integratedCareBoard: {
 		slug: "integrated-care-boards",
 		title: "Integrated care boards",
