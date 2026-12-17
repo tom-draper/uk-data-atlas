@@ -78,6 +78,15 @@ const partitions = (catalogues.dataCatalog?.measures ?? []).flatMap((measure) =>
 			limit: "1",
 			...mapping.dimensions,
 		});
+		// A partition another source shares can only be chosen by dataset.
+		const shared = measure.sources.some(
+			(other) =>
+				other !== source &&
+				other.sourceGeography.type === source.sourceGeography.type &&
+				other.sourceGeography.boundaryYear ===
+					source.sourceGeography.boundaryYear,
+		);
+		if (shared) query.set("datasetId", source.datasetId);
 		return period
 			? [
 					{
