@@ -252,3 +252,34 @@ test("a task that throws stops the run", () => {
 		clipper.close();
 	}
 });
+
+test("a clip can carry its own timeout in place of the clipper's", () => {
+	// A ring of many vertices, so the clip outlasts a millisecond.
+	const circle = (radius: number): MultiPolygon => {
+		const ring = Array.from({ length: 50_000 }, (_, step) => {
+			const angle = (2 * Math.PI * step) / 50_000;
+			return [radius * Math.cos(angle), radius * Math.sin(angle)] as [
+				number,
+				number,
+			];
+		});
+		return [[[...ring, ring[0]!]]];
+	};
+	function* task(): ClipTask<string> {
+		const clipped = yield {
+			operation: "xor",
+			first: circle(1),
+			second: circle(1.5),
+			timeoutMs: 1,
+		};
+		return clipped.status === "failed" ? clipped.reason : "clipped";
+	}
+	const clipper = new BoundedClipper(60_000);
+	const results: string[] = [];
+	try {
+		clipper.run([task()], (result) => results.push(result));
+	} finally {
+		clipper.close();
+	}
+	assert.deepEqual(results, ["Clipping did not finish within 1 ms."]);
+});

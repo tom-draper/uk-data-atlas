@@ -213,6 +213,8 @@ export type ClipRequest = {
 	second: ClipOperand;
 	/** For intersection and difference, the envelope of the entire first operand. */
 	firstBounds?: GeometryBounds;
+	/** How long this clip may run, in place of the clipper's own timeout. */
+	timeoutMs?: number;
 };
 
 /**
@@ -241,6 +243,7 @@ type Slot = {
 		task: ClipTask<unknown>;
 		index: number;
 		requestId: number;
+		timeoutMs: number;
 		deadline: number;
 	};
 };
@@ -376,11 +379,13 @@ export class BoundedClipper {
 					step = task.next(sent);
 					continue;
 				}
+				const timeoutMs = step.value.timeoutMs ?? this.timeoutMs;
 				slot.busy = {
 					task: task as ClipTask<unknown>,
 					index,
 					requestId: sent,
-					deadline: performance.now() + this.timeoutMs,
+					timeoutMs,
+					deadline: performance.now() + timeoutMs,
 				};
 				return;
 			}
@@ -445,7 +450,7 @@ export class BoundedClipper {
 						if (!stalled) this.stop(slot);
 						answer = {
 							status: "failed",
-							reason: `Clipping did not finish within ${this.timeoutMs} ms.`,
+							reason: `Clipping did not finish within ${busy.timeoutMs} ms.`,
 						};
 					}
 					if (!answer) {
