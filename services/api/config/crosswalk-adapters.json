@@ -6157,6 +6157,90 @@
 			"sliverWidthM": 100
 		},
 		{
+			"id": "itl1-2018-01-uk-bgc-to-2021-01-uk-bgc-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "itl1",
+				"boundaryRelease": "2018-01-uk-bgc"
+			},
+			"to": {
+				"geography": "itl1",
+				"boundaryRelease": "2021-01-uk-bgc"
+			},
+			"sliverWidthM": 100,
+			"reissuedCodes": {
+				"reason": "ONS replaced NUTS with International Territorial Levels in January 2021, keeping the NUTS 2018 areas and reissuing each UK code under TL.",
+				"prefix": {
+					"from": "UK",
+					"to": "TL"
+				}
+			}
+		},
+		{
+			"id": "itl2-2018-01-uk-bgc-to-2021-01-uk-bgc-v2-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "itl2",
+				"boundaryRelease": "2018-01-uk-bgc"
+			},
+			"to": {
+				"geography": "itl2",
+				"boundaryRelease": "2021-01-uk-bgc-v2"
+			},
+			"sliverWidthM": 100,
+			"reissuedCodes": {
+				"reason": "ONS replaced NUTS with International Territorial Levels in January 2021, keeping the NUTS 2018 areas and reissuing each UK code under TL.",
+				"prefix": {
+					"from": "UK",
+					"to": "TL"
+				}
+			}
+		},
+		{
+			"id": "itl3-2018-01-uk-bgc-to-2021-01-uk-bgc-v3-extent-continuity",
+			"method": "extent-continuity",
+			"quality": "derived",
+			"relationshipPurpose": "identity",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "itl3",
+				"boundaryRelease": "2018-01-uk-bgc"
+			},
+			"to": {
+				"geography": "itl3",
+				"boundaryRelease": "2021-01-uk-bgc-v3"
+			},
+			"sliverWidthM": 100,
+			"reissuedCodes": {
+				"reason": "ONS replaced NUTS with International Territorial Levels in January 2021, keeping the NUTS 2018 areas and reissuing each UK code under TL.",
+				"prefix": {
+					"from": "UK",
+					"to": "TL"
+				},
+				"codes": {
+					"UKN10": "TLN0A",
+					"UKN11": "TLN0B",
+					"UKN12": "TLN0C",
+					"UKN13": "TLN0D",
+					"UKN14": "TLN0E",
+					"UKN15": "TLN0F",
+					"UKN16": "TLN0G"
+				}
+			}
+		},
+		{
 			"id": "itl1-2021-01-uk-bgc-to-2025-01-uk-bgc-extent-continuity",
 			"method": "extent-continuity",
 			"quality": "derived",
