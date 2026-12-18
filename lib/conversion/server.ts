@@ -30,7 +30,8 @@ import {
  * counts rather than averaged. Server only.
  */
 
-const databasePath = () => join(process.cwd(), "data/build/atlas.sqlite");
+const databasePath = () =>
+	join(/* turbopackIgnore: true */ process.cwd(), "data/build/atlas.sqlite");
 
 type Json = number | string | boolean | null | Json[] | { [key: string]: Json };
 type JsonRecord = { [key: string]: Json };

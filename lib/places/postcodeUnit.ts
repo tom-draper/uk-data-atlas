@@ -158,7 +158,8 @@ let read:
 	  }
 	| undefined;
 
-const databasePath = () => join(process.cwd(), "data/build/atlas.sqlite");
+const databasePath = () =>
+	join(/* turbopackIgnore: true */ process.cwd(), "data/build/atlas.sqlite");
 
 // A district's postcodes, in the order its area placements are numbered.
 const DISTRICT_ROWS =
