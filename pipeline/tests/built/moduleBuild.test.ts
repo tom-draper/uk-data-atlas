@@ -8,7 +8,6 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
@@ -31,7 +30,11 @@ import { sqlitePath } from "../../src/modules/buildModules";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const ATLAS = join(ROOT, "data/build/atlas.sqlite");
 const BUILT = join(ROOT, "data/build/modules");
-const scratch = mkdtempSync(join(tmpdir(), "module-built-"));
+// The assembled atlas copy runs to gigabytes, more than a tmpfs `/tmp` on an
+// 8 GB machine holds, so the scratch folder sits in the repository's ignored
+// cache on disk.
+mkdirSync(join(ROOT, ".cache"), { recursive: true });
+const scratch = mkdtempSync(join(ROOT, ".cache", "module-built-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const open = (path: string) => new DatabaseSync(path, { readOnly: true });
