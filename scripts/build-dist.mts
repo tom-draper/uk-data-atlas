@@ -34,8 +34,8 @@ import {
  */
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const SOURCE = join(ROOT, "data/source");
-const DIST = join(ROOT, "data/dist");
+const SOURCE = join(/* turbopackIgnore: true */ ROOT, "data/source");
+const DIST = join(/* turbopackIgnore: true */ ROOT, "data/dist");
 
 /** Which foundation part a source kind feeds. */
 const PART_OF_KIND: Readonly<Record<string, DatasetFoundationPart>> = {
@@ -117,11 +117,11 @@ export const checkDistFacts = (facts: DistFacts): string[] => {
 	]);
 };
 
-const BUILT = join(ROOT, "data/build/modules");
+const BUILT = join(/* turbopackIgnore: true */ ROOT, "data/build/modules");
 
 /** The results of `pnpm data:build --only build-modules`, or none when it has not run. */
 export const readBuilds = (dir = BUILT): DistBuilds => {
-	const path = join(dir, BUILD_FILE);
+	const path = join(/* turbopackIgnore: true */ dir, BUILD_FILE);
 	if (!existsSync(path)) return {};
 	const file = JSON.parse(readFileSync(path, "utf8")) as {
 		schemaVersion?: number;
@@ -136,7 +136,11 @@ export const readBuilds = (dir = BUILT): DistBuilds => {
 	for (const build of Object.values(modules))
 		if (build.status === "built")
 			for (const { path: relativePath } of build.files)
-				if (!existsSync(join(dir, relativePath)))
+				if (
+					!existsSync(
+						join(/* turbopackIgnore: true */ dir, relativePath),
+					)
+				)
 					throw new Error(
 						`${relativePath} is listed in ${path} but missing. Run the module build again.`,
 					);
@@ -151,9 +155,9 @@ const placeBuilt = async (builds: DistBuilds, root: string) => {
 			const to = join(root, path);
 			await mkdir(dirname(to), { recursive: true });
 			try {
-				linkSync(join(BUILT, path), to);
+				linkSync(join(/* turbopackIgnore: true */ BUILT, path), to);
 			} catch {
-				copyFileSync(join(BUILT, path), to);
+				copyFileSync(join(/* turbopackIgnore: true */ BUILT, path), to);
 			}
 		}
 	}

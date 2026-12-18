@@ -10,9 +10,15 @@ import { readBoundaryFiles } from "./boundaries.server";
 import type { DownloadFormat, DownloadModule } from "./selection";
 
 const ROOT = process.cwd();
-const BUILD_FILE = join(ROOT, "data/build/modules/build.json");
-const SOURCE = join(ROOT, "data/source");
-const RELEASE_FILE = join(ROOT, "data-release.json");
+const BUILD_FILE = join(
+	/* turbopackIgnore: true */ ROOT,
+	"data/build/modules/build.json",
+);
+const SOURCE = join(/* turbopackIgnore: true */ ROOT, "data/source");
+const RELEASE_FILE = join(
+	/* turbopackIgnore: true */ ROOT,
+	"data-release.json",
+);
 
 export interface ReleaseInfo {
 	/** The data release tag, such as "data-2026-12-14". */

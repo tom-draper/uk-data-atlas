@@ -2,7 +2,10 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-const SQLITE = join(process.cwd(), "data/build/modules/sqlite");
+const SQLITE = join(
+	/* turbopackIgnore: true */ process.cwd(),
+	"data/build/modules/sqlite",
+);
 
 /** How much the module build on this machine holds, counted from its files. */
 export interface ReleaseScale {
