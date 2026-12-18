@@ -63,8 +63,10 @@ function getDesktopLayoutSnapshot() {
 
 /**
  * Whether the desktop panels fit, or null on the server and while hydrating,
- * when the viewport is not yet known. Guessing there would draw one layout
- * and swap to the other once the page hydrates.
+ * when the viewport is not yet known. Both layouts are drawn until then, and
+ * CSS shows the one that fits, so the first paint already has its panels
+ * (drawing none held back the page's largest paint and shifted the layout
+ * when they appeared).
  */
 function useIsDesktopLayout(): boolean | null {
 	return useSyncExternalStore(
@@ -196,67 +198,81 @@ export default function UIOverlay({
 		<PanelContext.Provider value={panelContextValue}>
 			<ExcludedCategoriesContext.Provider value={excludedCategories}>
 				<div className="fixed inset-0 z-50 size-full pointer-events-none">
-					{isDesktopLayout === null ? null : isDesktopLayout ? (
-						<>
-							<div className="absolute left-0 flex h-full">
-								<ControlPanel
-									populationDataset={
-										datasets.population[2022]
-									}
-									selectedLocation={selectedLocation}
-									onLocationClick={onLocationClick}
-									onZoomIn={onZoomIn}
-									onZoomOut={onZoomOut}
-									handleMapOptionsChange={onMapOptionsChange}
-									mapOptions={mapOptions}
-									onExport={onExport}
-								/>
-							</div>
-							<div className="absolute right-0 flex h-full">
-								{legendPanel}
-								<ChartPanel {...chartProps} />
-							</div>
-						</>
-					) : (
-						<MobilePanels
-							isDark={mapOptions.baseStyle.id === "darkMatter"}
-							activeChartCard={
-								<ActiveChartCard {...chartProps} />
-							}
-							renderChartPanel={(closePanel) => (
-								<ChartPanel
-									{...chartProps}
-									setActiveViz={(viz) => {
-										setActiveViz(viz);
-										closePanel();
-									}}
-									cardsOnly
-								/>
-							)}
-							renderLocationPanel={(closePanel) => (
-								<LocationPanel
-									populationDataset={
-										datasets.population[2022]
-									}
-									selectedLocation={selectedLocation}
-									onLocationClick={(location) => {
-										onLocationClick(location);
-										closePanel();
-									}}
-								/>
-							)}
-							mapOptions={
-								<MapOptionsPane
-									onZoomIn={onZoomIn}
-									onZoomOut={onZoomOut}
-									handleMapOptionsChange={onMapOptionsChange}
-									mapOptions={mapOptions}
-									onExport={onExport}
-								/>
-							}
-							legend={legendPanel}
-						/>
-					)}
+					{/* Each layout keeps its wrapper, so the one that fits is not
+					    remounted once the viewport is known. md is the 768px
+					    DESKTOP_MEDIA_QUERY. */}
+					<div className="hidden md:contents">
+						{isDesktopLayout !== false && (
+							<>
+								<div className="absolute left-0 flex h-full">
+									<ControlPanel
+										populationDataset={
+											datasets.population[2022]
+										}
+										selectedLocation={selectedLocation}
+										onLocationClick={onLocationClick}
+										onZoomIn={onZoomIn}
+										onZoomOut={onZoomOut}
+										handleMapOptionsChange={
+											onMapOptionsChange
+										}
+										mapOptions={mapOptions}
+										onExport={onExport}
+									/>
+								</div>
+								<div className="absolute right-0 flex h-full">
+									{legendPanel}
+									<ChartPanel {...chartProps} />
+								</div>
+							</>
+						)}
+					</div>
+					<div className="contents md:hidden">
+						{isDesktopLayout !== true && (
+							<MobilePanels
+								isDark={
+									mapOptions.baseStyle.id === "darkMatter"
+								}
+								activeChartCard={
+									<ActiveChartCard {...chartProps} />
+								}
+								renderChartPanel={(closePanel) => (
+									<ChartPanel
+										{...chartProps}
+										setActiveViz={(viz) => {
+											setActiveViz(viz);
+											closePanel();
+										}}
+										cardsOnly
+									/>
+								)}
+								renderLocationPanel={(closePanel) => (
+									<LocationPanel
+										populationDataset={
+											datasets.population[2022]
+										}
+										selectedLocation={selectedLocation}
+										onLocationClick={(location) => {
+											onLocationClick(location);
+											closePanel();
+										}}
+									/>
+								)}
+								mapOptions={
+									<MapOptionsPane
+										onZoomIn={onZoomIn}
+										onZoomOut={onZoomOut}
+										handleMapOptionsChange={
+											onMapOptionsChange
+										}
+										mapOptions={mapOptions}
+										onExport={onExport}
+									/>
+								}
+								legend={legendPanel}
+							/>
+						)}
+					</div>
 				</div>
 			</ExcludedCategoriesContext.Provider>
 		</PanelContext.Provider>
