@@ -47,20 +47,21 @@ function mapEntries(): MetadataRoute.Sitemap {
 /**
  * The sitemaps, each within Google's 50,000 URL limit: the site's own pages
  * with its councils, constituencies, towns and named places, then the many
- * narrow places in sitemaps of their own.
+ * narrow places in sitemaps of their own. Current parishes are left out: over
+ * 11,000 pages drew almost no search visits, and they are noindex.
  */
-export const SITEMAPS = ["site", "wards", "parishes", "former"] as const;
+export const SITEMAPS = ["site", "wards", "former"] as const;
 
 type SitemapId = (typeof SITEMAPS)[number];
 
-/** Which sitemap an area's page is in. */
-const sitemapOf = (kind: string, lastYear: number | null): SitemapId =>
+/** Which sitemap an area's page is in, or null for none. */
+const sitemapOf = (kind: string, lastYear: number | null): SitemapId | null =>
 	lastYear !== null
 		? "former"
 		: kind === "ward"
 			? "wards"
 			: kind === "parish"
-				? "parishes"
+				? null
 				: "site";
 
 /** The places in one sitemap, and the places index in the site's own. */
@@ -83,8 +84,8 @@ async function placeEntries(id: SitemapId): Promise<MetadataRoute.Sitemap> {
 			.map(([place, , , , , lastYear]) => ({
 				url: `${SITE_URL}/places/${place}`,
 				changeFrequency: "monthly" as const,
-				// Current councils and named places lead; wards, parishes and
-				// areas no longer in use are many and narrow.
+				// Current councils and named places lead; wards and areas no
+				// longer in use are many and narrow.
 				priority: lastYear !== null ? 0.3 : id === "site" ? 0.6 : 0.4,
 			})),
 	];
