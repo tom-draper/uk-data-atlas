@@ -41,7 +41,7 @@ const dependencies: Record<CacheComponent, string[]> = {
 };
 
 export const atlasCachePath = (root: string) =>
-	join(root, "data/build/atlas-cache.sqlite");
+	join(/* turbopackIgnore: true */ root, "data/build/atlas-cache.sqlite");
 
 /**
  * Where the stage that builds a component leaves it, before `assemble-cache`
@@ -50,7 +50,11 @@ export const atlasCachePath = (root: string) =>
  * release carries only the assembled cache, so these exist in a build tree.
  */
 export const atlasCachePartPath = (root: string, component: CacheComponent) =>
-	join(root, "data/build/atlas-cache-parts", `${component}.sqlite`);
+	join(
+		/* turbopackIgnore: true */ root,
+		"data/build/atlas-cache-parts",
+		`${component}.sqlite`,
+	);
 
 /**
  * The semantic generation of the canonical inputs used by one compiler. Always
@@ -63,7 +67,10 @@ export const atlasCachePartPath = (root: string, component: CacheComponent) =>
 export function cacheGeneration(
 	root: string,
 	component: CacheComponent,
-	canonicalPath = join(root, "data/build/atlas.sqlite"),
+	canonicalPath = join(
+		/* turbopackIgnore: true */ root,
+		"data/build/atlas.sqlite",
+	),
 	payloads: Readonly<Record<string, string>> = {},
 ): string {
 	const build = openBuildMetadata(canonicalPath, { fresh: true });
@@ -134,10 +141,16 @@ export function requireAtlasCache(
 	for (const candidate of candidates) {
 		try {
 			const canonical = openReadOnlyDatabase(
-				join(root, "data/build/atlas.sqlite"),
+				join(
+					/* turbopackIgnore: true */ root,
+					"data/build/atlas.sqlite",
+				),
 			);
 			const canonicalBuild = openBuildMetadata(
-				join(root, "data/build/atlas.sqlite"),
+				join(
+					/* turbopackIgnore: true */ root,
+					"data/build/atlas.sqlite",
+				),
 			);
 			const database = openReadOnlyDatabase(candidate);
 			try {

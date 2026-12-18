@@ -16,7 +16,10 @@ import {
 export function readAtlasPayload(
 	repositoryRoot: string,
 	id: string,
-	path = join(repositoryRoot, "data/build/atlas.sqlite"),
+	path = join(
+		/* turbopackIgnore: true */ repositoryRoot,
+		"data/build/atlas.sqlite",
+	),
 ): string {
 	const stored = readStoredAtlasPayload(repositoryRoot, id, path);
 	if (stored !== undefined) return stored;
@@ -32,7 +35,10 @@ export function readAtlasDatasetUrls(
 	repositoryRoot: string,
 ): Record<string, string> {
 	const build = openBuildMetadata(
-		join(repositoryRoot, "data/build/atlas.sqlite"),
+		join(
+			/* turbopackIgnore: true */ repositoryRoot,
+			"data/build/atlas.sqlite",
+		),
 	);
 	try {
 		const cached = new Map<string, { source: string; hash: string }>();

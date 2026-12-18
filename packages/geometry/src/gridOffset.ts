@@ -38,7 +38,7 @@ export const readGridOffset = (
 	id: string,
 ): GridOffset => {
 	const path = join(
-		repositoryRoot,
+		/* turbopackIgnore: true */ repositoryRoot,
 		"data/source",
 		"boundaries",
 		`${id}.json`,

@@ -9,7 +9,10 @@ import { readBuildPayload } from "./buildMetadata.ts";
 export function readStoredAtlasPayload(
 	repositoryRoot: string,
 	id: string,
-	path = join(repositoryRoot, "data/build/atlas.sqlite"),
+	path = join(
+		/* turbopackIgnore: true */ repositoryRoot,
+		"data/build/atlas.sqlite",
+	),
 ): string | undefined {
 	return readBuildPayload(path, id);
 }
@@ -18,7 +21,10 @@ export function readStoredAtlasPayload(
 export function requireAtlasPayload(
 	repositoryRoot: string,
 	id: string,
-	path = join(repositoryRoot, "data/build/atlas.sqlite"),
+	path = join(
+		/* turbopackIgnore: true */ repositoryRoot,
+		"data/build/atlas.sqlite",
+	),
 ): string {
 	const stored = readStoredAtlasPayload(repositoryRoot, id, path);
 	if (stored !== undefined) return stored;

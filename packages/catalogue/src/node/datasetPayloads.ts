@@ -144,7 +144,9 @@ export function readStoredDatasetPayload(
 	output: string,
 	sha256: string,
 ): StoredDatasetPayload | undefined {
-	const build = openBuildMetadata(join(root, "data/build/atlas.sqlite"));
+	const build = openBuildMetadata(
+		join(/* turbopackIgnore: true */ root, "data/build/atlas.sqlite"),
+	);
 	try {
 		const row = build
 			.prepare(
@@ -179,7 +181,10 @@ export function readDatasetPayloadWithHash(
 	root: string,
 	output: string,
 ): { payload: string; sha256: string } | undefined {
-	const path = join(root, "data/build/atlas.sqlite");
+	const path = join(
+		/* turbopackIgnore: true */ root,
+		"data/build/atlas.sqlite",
+	);
 	const build = openBuildMetadata(path);
 	try {
 		const row = build

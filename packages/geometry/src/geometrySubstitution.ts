@@ -75,7 +75,11 @@ export const loadSubstitutions = (
 				`${identity}: ${id} takes areas from a Shapefile, which is not supported.`,
 			);
 		const content = readFileSync(
-			join(repositoryRoot, "data/source", donor.input),
+			join(
+				/* turbopackIgnore: true */ repositoryRoot,
+				"data/source",
+				donor.input,
+			),
 		);
 		const collection = JSON.parse(content.toString("utf8")) as Collection;
 		if (
