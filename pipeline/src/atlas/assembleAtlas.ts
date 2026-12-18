@@ -305,7 +305,9 @@ export function assembleAtlas(
 				const rateStart = performance.now();
 				const rates = writeCountRates(database, ids);
 				dropDefaultObservation(database);
-				writeDefaultObservation(database);
+				writeDefaultObservation(database, undefined, {
+					checkUniqueRows: crosswalkWeights ? "canonical" : true,
+				});
 				for (const rate of rates)
 					buildLog.info(
 						`Rebuilt ${rate.rate}: ${formatCount(rate.values)} values in ${formatCount(rate.series)} series, ${formatCount(rate.earlier)} on an earlier year's denominator, ${formatCount(rate.unmatched)} counts with none`,
