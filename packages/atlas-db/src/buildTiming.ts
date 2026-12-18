@@ -117,9 +117,13 @@ export const createBuildLog = ({
 
 export const buildLog: BuildLog = createBuildLog();
 
-const REPOSITORY_ROOT = decodeURIComponent(
-	new URL("../../../../", import.meta.url).pathname,
-);
+// The repository root, three folders up from packages/atlas-db/src. Built from
+// the path rather than `new URL("../../../", import.meta.url)`: Turbopack reads
+// a relative folder URL as a module to resolve, which fails `next build`.
+const REPOSITORY_ROOT = `${decodeURIComponent(new URL(import.meta.url).pathname)
+	.split("/")
+	.slice(0, -4)
+	.join("/")}/`;
 
 /** A path relative to the repository root, as build logs print them. */
 export const repoPath = (path: string) =>
