@@ -754,7 +754,8 @@ export const apiStages = [
 			// A cached build plans in 420 MB and reuses every release.
 			trial: { memoryMb: 800 },
 			compact: {
-				memoryMb: 5120,
+				// The complete uncached three-worker build peaked at 2563 MiB RSS.
+				memoryMb: 2816,
 				variable: "ATLAS_MAP_RESOURCE_JOBS",
 				// Workers reserve memory by release size within the budget,
 				// so small releases share it and the largest runs alone.
