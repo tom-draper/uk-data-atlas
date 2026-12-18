@@ -221,9 +221,12 @@ test("any ward of an old release reaches the current wards in one join", () => {
 
 test("every older release reaches the current one, bar the releases no carrying crosswalk joins", () => {
 	// Releases with no crosswalk that carries a value to the next one, plus
-	// nhsEnglandRegion 2022-07, whose only crosswalk is area-overlap, which is not
-	// a carrying method, dataZone 2021-ni, which is not a Scottish release, and
-	// dataZone 2001-sc-bfc, held until the 2001 to 2011 matching file is linked.
+	// dataZone 2021-ni, which is not a Scottish release, and dataZone
+	// 2001-sc-bfc, held until the 2001 to 2011 matching file is linked. The
+	// earlier builtUpArea, intermediateZone and scottishParliamentaryRegion
+	// editions have no crosswalk yet, and ITL 2018 has only area-overlap ones,
+	// which do not carry. nhsEnglandRegion 2022-07 now carries by extent
+	// continuity.
 	// A planned release is only ever a target, so it is left out.
 	const unrouted = all(`SELECT r.geography, r.release FROM area_release r
 		WHERE r.planned = 0 AND r.inventory_position > (
@@ -233,6 +236,8 @@ test("every older release reaches the current one, bar the releases no carrying 
 	assert.deepEqual(
 		unrouted.map((row) => `${row.geography}|${row.release}`),
 		[
+			"builtUpArea|2011-12-ew-bgg-v2",
+			"builtUpArea|2022-12-gb-bgg",
 			"dataZone|2001-sc-bfc",
 			"dataZone|2021-ni",
 			"historicalConstituency|1918-uk",
@@ -242,7 +247,11 @@ test("every older release reaches the current one, bar the releases no carrying 
 			"historicalConstituency|1974-uk",
 			"historicalConstituency|1983-uk",
 			"historicalConstituency|1997-uk",
-			"nhsEnglandRegion|2022-07-en-bgc",
+			"intermediateZone|2011-12-sc-bfc",
+			"itl1|2018-01-uk-bgc",
+			"itl2|2018-01-uk-bgc",
+			"itl3|2018-01-uk-bgc",
+			"scottishParliamentaryRegion|2022-12-sc-bgc",
 		],
 	);
 	// The releases the postcode-overlap crosswalks added all reach the current one.
