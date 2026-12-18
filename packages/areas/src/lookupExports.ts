@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { AreaRecord } from "./areaInventory.ts";
 import { sha256 } from "@uk-data-atlas/artifacts";
 
@@ -312,30 +313,70 @@ const csvCell = (value: Value) => {
 	return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
+const LOOKUP_CONTENT_TYPES: Record<LookupFormat, string> = {
+	csv: "text/csv; charset=utf-8",
+	ndjson: "application/x-ndjson; charset=utf-8",
+};
+
+const RENDER_BATCH_ROWS = 1024;
+
+const lookupChunks = (
+	table: LookupTable,
+	format: LookupFormat,
+	write: (chunk: string) => void,
+) => {
+	const names = table.columns.map((entry) => entry.name);
+	const lines: string[] = [];
+	if (format === "csv") lines.push(`${names.join(",")}\n`);
+	const cells = new Array<string>(names.length);
+	// Initialize the properties in the declared order, including any that
+	// are absent from individual rows. Each row is serialized before reuse.
+	const record: Record<string, Value> = Object.fromEntries(
+		names.map((name) => [name, null]),
+	);
+	const previousValues = new Array<Value | undefined>(names.length);
+	for (const row of table.rows) {
+		if (format === "csv") {
+			for (let index = 0; index < names.length; index++) {
+				const value = row[names[index]!] ?? null;
+				if (value !== previousValues[index] || Array.isArray(value)) {
+					cells[index] = csvCell(value);
+					previousValues[index] = value;
+				}
+			}
+			lines.push(`${cells.join(",")}\n`);
+		} else {
+			for (const name of names) record[name] = row[name] ?? null;
+			lines.push(`${JSON.stringify(record)}\n`);
+		}
+		if (lines.length === RENDER_BATCH_ROWS) {
+			write(lines.join(""));
+			lines.length = 0;
+		}
+	}
+	if (lines.length > 0) write(lines.join(""));
+};
+
 /** Renders a lookup table. The same table always renders the same bytes. */
 export const renderLookup = (table: LookupTable, format: LookupFormat) => {
-	const names = table.columns.map((entry) => entry.name);
-	if (format === "ndjson") {
-		return {
-			contentType: "application/x-ndjson; charset=utf-8",
-			body: table.rows
-				.map(
-					(row) =>
-						`${JSON.stringify(Object.fromEntries(names.map((name) => [name, row[name] ?? null])))}\n`,
-				)
-				.join(""),
-		};
-	}
+	const chunks: string[] = [];
+	lookupChunks(table, format, (chunk) => chunks.push(chunk));
+	return { contentType: LOOKUP_CONTENT_TYPES[format], body: chunks.join("") };
+};
+
+const describeLookup = (table: LookupTable, format: LookupFormat) => {
+	const hash = createHash("sha256");
+	let bytes = 0;
+	lookupChunks(table, format, (chunk) => {
+		const encoded = Buffer.from(chunk, "utf8");
+		bytes += encoded.byteLength;
+		hash.update(encoded);
+	});
 	return {
-		contentType: "text/csv; charset=utf-8",
-		body: [
-			names.join(","),
-			...table.rows.map((row) =>
-				names.map((name) => csvCell(row[name] ?? null)).join(","),
-			),
-		]
-			.map((line) => `${line}\n`)
-			.join(""),
+		contentType: LOOKUP_CONTENT_TYPES[format],
+		bytes,
+		contentHash: `sha256:${hash.digest("hex")}`,
+		href: `/v1/lookups/${table.id}?format=${format}`,
 	};
 };
 
@@ -355,6 +396,7 @@ export const compileLookupManifest = (
 		}
 		ids.add(table.id);
 		for (const entry of table.columns) {
+			if (!entry.required) continue;
 			const empty = rows.some((row) => {
 				const value = row[entry.name];
 				return (
@@ -364,7 +406,7 @@ export const compileLookupManifest = (
 					(Array.isArray(value) && value.length === 0)
 				);
 			});
-			if (entry.required && empty) {
+			if (empty) {
 				throw new Error(
 					`${table.id}: required column ${entry.name} is empty in some rows.`,
 				);
@@ -374,21 +416,10 @@ export const compileLookupManifest = (
 			...table,
 			rowCount: rows.length,
 			formats: Object.fromEntries(
-				LOOKUP_FORMATS.map((format) => {
-					const { contentType, body } = renderLookup(
-						{ ...table, rows },
-						format,
-					);
-					return [
-						format,
-						{
-							contentType,
-							bytes: Buffer.byteLength(body, "utf8"),
-							contentHash: sha256(body),
-							href: `/v1/lookups/${table.id}?format=${format}`,
-						},
-					];
-				}),
+				LOOKUP_FORMATS.map((format) => [
+					format,
+					describeLookup({ ...table, rows }, format),
+				]),
 			) as LookupManifest["lookups"][number]["formats"],
 		});
 	}
