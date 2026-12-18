@@ -33,7 +33,6 @@ describe("sitemap", () => {
 				"/places/aberdeen",
 				"/places/E08000003",
 				"/places/E05004705",
-				"/places/E04001132",
 				"/places/J01000046",
 				"/docs/v1",
 				"/docs/v1/datasets/population",
@@ -50,6 +49,8 @@ describe("sitemap", () => {
 			"/docs",
 			"/atlas/england",
 			"/atlas/scotland/adult-social-care-activity",
+			// A current parish: noindex, so out of the sitemap.
+			"/places/E04001132",
 		]) {
 			expect(paths).not.toContain(path);
 		}
