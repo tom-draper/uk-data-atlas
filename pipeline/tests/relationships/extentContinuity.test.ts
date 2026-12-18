@@ -326,6 +326,100 @@ test("reads a same-code adapter only between two releases of one geography", () 
 	}
 });
 
+// A publisher that reissues every code at once shares none to measure noise
+// from, so the adapter names each code's successor: A1 and A3 hold their
+// extent, A2 loses a strip 334 m wide to a new area.
+test("judges a declared reissued code as a shared one and publishes it as reissued", () => {
+	const root = mkdtempSync(join(tmpdir(), "uk-data-atlas-api-"));
+	try {
+		writeCollection(root, "ward-1.geojson", [
+			["A1", box(0, D)],
+			["A2", box(D, 2 * D)],
+			["A3", box(2 * D, 3 * D)],
+		]);
+		writeCollection(root, "ward-2.geojson", [
+			["B1", box(0, D)],
+			["B2", box(D, 1.7 * D)],
+			["N1", box(1.7 * D, 2 * D)],
+			["C9", box(2 * D, 3 * D)],
+		]);
+		const release = (boundaryRelease: string, codes: string[]) => ({
+			schemaVersion: 1 as const,
+			contentHash: `sha256:ward-${boundaryRelease}`,
+			geography: "ward",
+			boundaryRelease,
+			codeProperty: "WDCD",
+			nameProperty: "WDNM",
+			areas: codes.map((code) => ({ code, name: code })),
+		});
+		const reissuedCodes = {
+			reason: "The publisher reissued every code.",
+			prefix: { from: "A", to: "B" },
+			codes: { A3: "C9" },
+		};
+		const artifact = compileExtentContinuityCrosswalk(
+			root,
+			{ ...adapter, reissuedCodes },
+			geometrySources,
+			createAreaLookup([
+				release("1", ["A1", "A2", "A3"]),
+				release("2", ["B1", "B2", "N1", "C9"]),
+			]),
+		);
+		assert.deepEqual(
+			artifact.records.map((record) => [
+				record.source.code,
+				record.targets[0]?.code,
+				record.targets[0]?.match,
+			]),
+			[
+				["A1", "B1", "reissued"],
+				["A3", "C9", "reissued"],
+			],
+		);
+		assert.deepEqual(
+			artifact.validation.continuity.reissuedCodes,
+			reissuedCodes,
+		);
+		assert.equal(artifact.validation.continuity.continuousCount, 2);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test("refuses a reissued code declaration that names no successor", () => {
+	const directory = mkdtempSync(join(tmpdir(), "uk-data-atlas-api-"));
+	const read = (crosswalks: unknown[]) => {
+		const path = join(directory, "crosswalk-adapters.json");
+		writeFileSync(path, JSON.stringify({ schemaVersion: 1, crosswalks }));
+		return readCrosswalkAdapters(path);
+	};
+	try {
+		const reissued = {
+			...adapter,
+			reissuedCodes: {
+				reason: "Reissued.",
+				prefix: { from: "A", to: "B" },
+			},
+		};
+		assert.deepEqual(read([reissued]), [reissued]);
+		for (const reissuedCodes of [
+			{ reason: "", prefix: { from: "A", to: "B" } },
+			{ reason: "Reissued." },
+			{ reason: "Reissued.", prefix: { from: "A", to: "A" } },
+			{ reason: "Reissued.", prefix: { from: "", to: "B" } },
+			{ reason: "Reissued.", codes: { A1: "B1", A2: "B1" } },
+		]) {
+			assert.throws(
+				() => read([{ ...adapter, reissuedCodes }]),
+				/Invalid crosswalk adapter/,
+			);
+		}
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+});
+
 // A row of squares, each D high, starting `row` squares north of the equator.
 const rect = (west: number, east: number, row: number): Polygon => [
 	[

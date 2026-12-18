@@ -1,5 +1,6 @@
 import { NORTHERN_IRELAND_REASON } from "../relationships/postcodeOverlap.ts";
 import type { CrosswalkInventory } from "@uk-data-atlas/relationships";
+import { reissuedSuccessor } from "@uk-data-atlas/relationships";
 import { type Finding, sha256, listed, check } from "./findings.ts";
 import type { ValidationInputs } from "./inputs.ts";
 
@@ -504,9 +505,15 @@ export const crosswalkFindings = (
 			.filter((record) => {
 				const [target] = record.targets;
 				if (record.targets.length !== 1 || !target) return true;
-				if (target.match === "same-code")
+				if (target.match === "same-code" || target.match === "reissued")
 					return (
-						target.code !== record.source.code ||
+						target.code !==
+							reissuedSuccessor(
+								continuity.reissuedCodes,
+								record.source.code,
+							) ||
+						(target.match === "reissued") ===
+							(target.code === record.source.code) ||
 						(target.claimedDifferenceM ??
 							target.widestDifferenceM) >=
 							continuity.sliverWidthM / 2
@@ -530,7 +537,7 @@ export const crosswalkFindings = (
 						(recoded.status === "compared"
 							? recoded.matchedCount
 							: 0),
-				`Pairs that are not one same-code target differing by less than ${continuity.sliverWidthM / 2} m, nor one recoded target within the release pair's noise: ${listed(broken)}.`,
+				`Pairs that are not one same-code or declared reissued target differing by less than ${continuity.sliverWidthM / 2} m, nor one recoded target within the release pair's noise: ${listed(broken)}.`,
 				{
 					sliverWidthM: continuity.sliverWidthM,
 					sharedCodeCount: continuity.sharedCodeCount,

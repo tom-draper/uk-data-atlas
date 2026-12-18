@@ -275,7 +275,7 @@ export const compareBoundaryReleases = (
 			for (const target of record.targets) {
 				const fromCode =
 					direction === "forward" ? record.source.code : target.code;
-				if (target.match === "recoded")
+				if (target.match !== "same-code")
 					recoded.set(fromCode, {
 						fromCode,
 						toCode:
