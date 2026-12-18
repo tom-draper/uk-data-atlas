@@ -10,6 +10,7 @@
  * boundary, so a page draws the wards its postcodes fall in.
  */
 
+import { readDatasetJson } from "./datasetJson";
 import type { BoundingBox } from "@uk-data-atlas/catalogue/place-profile";
 
 export const POSTCODE_GEOGRAPHIES = [
@@ -407,9 +408,7 @@ let compiled: Promise<PostcodeDistricts | null> | undefined;
 
 /** The compiled districts, or null where the build has not written them. */
 export function loadPostcodeDistricts() {
-	compiled ??= import("@/public/data/datasets/place-postcodes.json")
-		.then((module) => module.default as unknown as PostcodeDistricts)
-		.catch(() => null);
+	compiled ??= readDatasetJson<PostcodeDistricts>("place-postcodes.json");
 	return compiled;
 }
 
@@ -417,10 +416,9 @@ let compiledSectors: Promise<PostcodeSectors | null> | undefined;
 
 /** The compiled sectors, or null where the build has not written them. */
 export function loadPostcodeSectors() {
-	compiledSectors ??=
-		import("@/public/data/datasets/place-postcode-sectors.json")
-			.then((module) => module.default as unknown as PostcodeSectors)
-			.catch(() => null);
+	compiledSectors ??= readDatasetJson<PostcodeSectors>(
+		"place-postcode-sectors.json",
+	);
 	return compiledSectors;
 }
 
@@ -449,9 +447,8 @@ let compiledNeighbourhoods: Promise<PlaceNeighbourhoods | null> | undefined;
 
 /** The compiled neighbourhoods, or null where the build has not written them. */
 export function loadNeighbourhoods() {
-	compiledNeighbourhoods ??=
-		import("@/public/data/datasets/place-neighbourhoods.json")
-			.then((module) => module.default as unknown as PlaceNeighbourhoods)
-			.catch(() => null);
+	compiledNeighbourhoods ??= readDatasetJson<PlaceNeighbourhoods>(
+		"place-neighbourhoods.json",
+	);
 	return compiledNeighbourhoods;
 }
