@@ -235,7 +235,7 @@ const plainValues = (column: ParquetColumn): Buffer => {
 						: value.byteLength),
 				0,
 			);
-			const out = Buffer.alloc(size);
+			const out = Buffer.allocUnsafe(size);
 			let offset = 0;
 			for (const value of present) {
 				const length =

@@ -1,3 +1,4 @@
+import { endianness } from "node:os";
 import type { Coordinate } from "@uk-data-atlas/geography";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geography";
 import type { PackedGeometry } from "@uk-data-atlas/geography";
@@ -97,6 +98,8 @@ const packedPolygons = (
  * GeoJSON. A collection of polygons is written as the one multipolygon it
  * is. Undefined for anything else.
  */
+const nativeLittleEndian = endianness() === "LE";
+
 export const packedWkb = (
 	packed: PackedGeometry,
 ): { type: "Polygon" | "MultiPolygon"; wkb: Buffer } | undefined => {
@@ -130,11 +133,22 @@ export const packedWkb = (
 		for (const { positions, start, length } of rings) {
 			out.writeUInt32LE(length, offset);
 			offset += 4;
-			for (let index = 0; index < length; index += 1) {
-				const at = start + index * stride;
-				out.writeDoubleLE(positions[at]!, offset);
-				out.writeDoubleLE(positions[at + 1]!, offset + 8);
-				offset += 16;
+			if (stride === 2 && nativeLittleEndian) {
+				const bytes = new Uint8Array(
+					positions.buffer,
+					positions.byteOffset +
+						start * Float64Array.BYTES_PER_ELEMENT,
+					length * 2 * Float64Array.BYTES_PER_ELEMENT,
+				);
+				out.set(bytes, offset);
+				offset += bytes.byteLength;
+			} else {
+				for (let index = 0; index < length; index += 1) {
+					const at = start + index * stride;
+					out.writeDoubleLE(positions[at]!, offset);
+					out.writeDoubleLE(positions[at + 1]!, offset + 8);
+					offset += 16;
+				}
 			}
 		}
 	}
