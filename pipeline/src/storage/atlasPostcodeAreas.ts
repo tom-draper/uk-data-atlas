@@ -365,6 +365,8 @@ export function writePostcodeAreas(
 			sha256(JSON.stringify(coordinateValues)),
 		);
 	}
-	database.exec(`CREATE VIEW postcode_decoded AS SELECT ${postcodeFields.map((field) => `p.${field}`).join(", ")}, p.latitude_microdegrees / 1000000.0 AS latitude, p.longitude_microdegrees / 1000000.0 AS longitude${columns.map((c, i) => `, s.${quote(c.area)}, ${distanceExpression(columns, fallbacks, i)} AS ${quote(c.distance)}`).join("")}${columns.map((c, i) => `, a${i}.code AS ${quote(c.area.replace(/_area_id$/, "_code"))}`).join("")} FROM postcode p JOIN postcode_area_set s ON s.id = p.area_set_id ${columns.map((c, i) => `LEFT JOIN area_version v${i} ON v${i}.id = s.${quote(c.area)} LEFT JOIN area a${i} ON a${i}.id = v${i}.area_id`).join(" ")};
+	// Each code is a scalar subquery rather than a join: two joins per
+	// release column pass SQLite's 64-table join limit once 31 are held.
+	database.exec(`CREATE VIEW postcode_decoded AS SELECT ${postcodeFields.map((field) => `p.${field}`).join(", ")}, p.latitude_microdegrees / 1000000.0 AS latitude, p.longitude_microdegrees / 1000000.0 AS longitude${columns.map((c, i) => `, s.${quote(c.area)}, ${distanceExpression(columns, fallbacks, i)} AS ${quote(c.distance)}`).join("")}${columns.map((c) => `, (SELECT a.code FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.id = s.${quote(c.area)}) AS ${quote(c.area.replace(/_area_id$/, "_code"))}`).join("")} FROM postcode p JOIN postcode_area_set s ON s.id = p.area_set_id;
 		CREATE VIEW postcode_area_match_decoded AS SELECT m.*, r.geography, r.boundary_release, a.code, v.name FROM postcode_area_match m JOIN postcode_area_release r ON r.position = m.release_position JOIN area_version v ON v.id = m.area_id JOIN area a ON a.id = v.area_id;`);
 }
