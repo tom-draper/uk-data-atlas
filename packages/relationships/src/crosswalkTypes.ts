@@ -9,6 +9,7 @@ import type {
 	PostcodeOverlapWeighting,
 	PropertyCrosswalkAdapter,
 	ExtentContinuityCrosswalkAdapter,
+	ExtentContinuityReissuedCodes,
 } from "./crosswalkAdapters.ts";
 import type { CrosswalkEndpointValidation } from "./crosswalkEndpointValidation.ts";
 import type { GeometryContainmentValidation } from "@uk-data-atlas/geography";
@@ -323,9 +324,20 @@ export type ExtentContinuityValidation = {
 	differenceRule: "claimed-by-another-area";
 	sourceAreaCount: number;
 	targetAreaCount: number;
-	/** Codes present in both releases, whether or not published. */
+	/**
+	 * The publisher's reissued codes the adapter declared: each source code is
+	 * compared with its successor as though the code were shared.
+	 */
+	reissuedCodes?: ExtentContinuityReissuedCodes;
+	/**
+	 * Codes present in both releases, or present in the second under their
+	 * declared new code, whether or not published.
+	 */
 	sharedCodeCount: number;
-	/** Shared codes whose extent held, published as same-code records. */
+	/**
+	 * Shared codes whose extent held, published as same-code or reissued
+	 * records.
+	 */
 	continuousCount: number;
 	/**
 	 * Shared codes left out because their geometries differ by more than
@@ -361,7 +373,7 @@ export type ExtentContinuityValidation = {
 	realigned: Array<{
 		code: string;
 		successor: string;
-		match: "same-code" | "recoded";
+		match: "same-code" | "reissued" | "recoded";
 		widestDifferenceM: number;
 		sourceShare: number;
 		targetShare: number;
@@ -421,10 +433,10 @@ export type ExtentContinuityCrosswalkArtifact = CrosswalkArtifactBase & {
 		targets: Array<
 			CrosswalkArea & {
 				/**
-				 * Whether the area kept its code, or carries on under a new one
-				 * with the same extent.
+				 * Whether the area kept its code, carries on under the new code
+				 * the adapter declared, or under a new one paired by shape.
 				 */
-				match: "same-code" | "recoded";
+				match: "same-code" | "reissued" | "recoded";
 				/** Width of the difference's widest piece, in metres. */
 				widestDifferenceM: number;
 				/**

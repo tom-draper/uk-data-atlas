@@ -567,7 +567,7 @@ export const crosswalkTables = (
 				...edgeKey,
 				"contained_share REAL",
 				"outside_width_m REAL",
-				"match TEXT CHECK (match IN ('same-code', 'recoded'))",
+				"match TEXT CHECK (match IN ('same-code', 'reissued', 'recoded'))",
 				"widest_difference_m REAL",
 				"claimed_difference_m REAL",
 				"check_source_share REAL",

@@ -145,6 +145,10 @@ const reusableGeometryCrosswalk = (
 			artifact.validation.continuity.sliverWidthM !==
 				adapter.sliverWidthM ||
 			artifact.validation.continuity.recoded === undefined ||
+			JSON.stringify(artifact.validation.continuity.reissuedCodes) !==
+				JSON.stringify(
+					(adapter as ExtentContinuityCrosswalkAdapter).reissuedCodes,
+				) ||
 			artifact.validation.continuity.differenceRule !== DIFFERENCE_RULE ||
 			artifact.validation.continuity.realignedShare !== REALIGNED_SHARE
 		)

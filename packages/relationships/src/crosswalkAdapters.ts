@@ -131,6 +131,35 @@ export type ExtentContinuityCrosswalkAdapter = {
 	 * identity while its widest difference is under half of it.
 	 */
 	sliverWidthM: number;
+	/**
+	 * Codes the publisher reissued without moving any boundary, such as the
+	 * NUTS codes ONS reissued as ITL codes in 2021. Each source code is
+	 * compared with its declared successor under the same-code rule rather
+	 * than paired by shape. A code `codes` names takes that successor; any
+	 * other starting with `prefix.from` takes `prefix.to` in its place.
+	 */
+	reissuedCodes?: ExtentContinuityReissuedCodes;
+};
+
+export type ExtentContinuityReissuedCodes = {
+	/** Where the publisher documents the change. */
+	reason: string;
+	prefix?: { from: string; to: string };
+	codes?: Record<string, string>;
+};
+
+/** The code a source code was reissued as, or the code itself. */
+export const reissuedSuccessor = (
+	reissued: ExtentContinuityReissuedCodes | undefined,
+	code: string,
+) => {
+	if (!reissued) return code;
+	const named = reissued.codes?.[code];
+	if (named !== undefined) return named;
+	const { prefix } = reissued;
+	return prefix && code.startsWith(prefix.from)
+		? prefix.to + code.slice(prefix.from.length)
+		: code;
 };
 
 // Population-overlap adapters reweight the pairs a published area-overlap
@@ -405,7 +434,34 @@ const validExtentContinuityAdapter = (
 	adapter.from.geography === adapter.to.geography &&
 	adapter.from.boundaryRelease !== adapter.to.boundaryRelease &&
 	typeof adapter.sliverWidthM === "number" &&
-	adapter.sliverWidthM > 0;
+	adapter.sliverWidthM > 0 &&
+	(adapter.reissuedCodes === undefined ||
+		validReissuedCodes(adapter.reissuedCodes));
+
+const validReissuedCodes = (value: unknown) => {
+	if (!isRecord(value) || typeof value.reason !== "string" || !value.reason)
+		return false;
+	const { prefix, codes } = value;
+	if (prefix === undefined && codes === undefined) return false;
+	if (
+		prefix !== undefined &&
+		!(
+			isRecord(prefix) &&
+			typeof prefix.from === "string" &&
+			typeof prefix.to === "string" &&
+			prefix.from !== "" &&
+			prefix.from !== prefix.to
+		)
+	)
+		return false;
+	if (codes === undefined) return true;
+	if (!isRecord(codes)) return false;
+	const successors = Object.values(codes);
+	return (
+		successors.every((code) => typeof code === "string" && code !== "") &&
+		new Set(successors).size === successors.length
+	);
+};
 
 export const parseCrosswalkAdapters = (
 	contents: string,

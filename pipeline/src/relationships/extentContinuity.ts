@@ -18,7 +18,10 @@ import {
 import { readGeometries } from "@uk-data-atlas/areas";
 import type { ExtentContinuityCrosswalkAdapter } from "@uk-data-atlas/relationships";
 import type { ExtentContinuityCrosswalkArtifact } from "@uk-data-atlas/relationships";
-import { validateEndpoint } from "@uk-data-atlas/relationships";
+import {
+	reissuedSuccessor,
+	validateEndpoint,
+} from "@uk-data-atlas/relationships";
 import { releaseKey } from "@uk-data-atlas/geography";
 import {
 	type Measured,
@@ -114,6 +117,11 @@ const realignedEnough = (measured: Measured) =>
  * released under a new code for a small realignment differs by little more
  * than that, and is listed for review rather than published.
  *
+ * Where a publisher reissued every code at once, as ONS did when ITL codes
+ * replaced NUTS codes, no code is shared to measure noise from. The adapter
+ * then declares each code's successor, and the pair is judged as a shared
+ * code is and published as reissued.
+ *
  * A pair beyond noise whose overlap still keeps `REALIGNED_SHARE` of each,
  * choosing only each other, is listed as realigned: not identity, since its
  * extent did change, but the area that succeeded the other, which is how a
@@ -155,7 +163,7 @@ export const compileExtentContinuityCrosswalk = (
 	const record = (
 		sourceCode: string,
 		targetCode: string,
-		match: "same-code" | "recoded",
+		match: "same-code" | "reissued" | "recoded",
 		measured: Measured & { claimedDifferenceM?: number },
 	): Record => ({
 		source: {
@@ -189,12 +197,18 @@ export const compileExtentContinuityCrosswalk = (
 	let recoded: Continuity["recoded"];
 	let continuousCount = 0;
 	const clipper = new BoundedClipper(CLIP_TIMEOUT_MS, clipThreads());
+	// A code the publisher reissued is compared with its new code as though
+	// the code were shared.
+	const successorOf = (code: string) =>
+		reissuedSuccessor(adapter.reissuedCodes, code);
 	const shared = sourceGeometries.flatMap(([code, source]) => {
-		const target = targets.geometries.get(code);
-		return target && targetAreas?.has(code)
-			? [{ code, source, target }]
+		const successor = successorOf(code);
+		const target = targets.geometries.get(successor);
+		return target && targetAreas?.has(successor)
+			? [{ code, successor, source, target }]
 			: [];
 	});
+	const reached = new Set(shared.map(({ successor }) => successor));
 	function* judge({
 		code,
 		source,
@@ -220,7 +234,8 @@ export const compileExtentContinuityCrosswalk = (
 	}
 	try {
 		clipper.run(lazily(shared, judge), ({ measured, claimed }, index) => {
-			const { code } = shared[index]!;
+			const { code, successor } = shared[index]!;
+			const match = successor === code ? "same-code" : "reissued";
 			sharedCodeCount += 1;
 			if ("reason" in measured) {
 				unmeasured.push({ code, reason: measured.reason });
@@ -244,16 +259,16 @@ export const compileExtentContinuityCrosswalk = (
 					if (realignedEnough(measured))
 						realigned.push({
 							code,
-							successor: code,
-							match: "same-code",
+							successor,
+							match,
 							...measured,
 						});
 					return;
 				}
-				records.push(record(code, code, "same-code", judged));
+				records.push(record(code, successor, match, judged));
 				return;
 			}
-			records.push(record(code, code, "same-code", measured));
+			records.push(record(code, successor, match, measured));
 		});
 		continuousCount = records.length;
 		recoded = compareRecoded(
@@ -263,8 +278,12 @@ export const compileExtentContinuityCrosswalk = (
 				({ targets: [target] }) =>
 					target!.claimedDifferenceM ?? target!.widestDifferenceM,
 			),
-			sourceGeometries.filter(([code]) => !targetAreas?.has(code)),
-			targetGeometries.filter(([code]) => !sourceAreas?.has(code)),
+			sourceGeometries.filter(
+				([code]) => !targetAreas?.has(successorOf(code)),
+			),
+			targetGeometries.filter(
+				([code]) => !sourceAreas?.has(code) && !reached.has(code),
+			),
 			(sourceCode, targetCode, measured) =>
 				records.push(
 					record(sourceCode, targetCode, "recoded", measured),
@@ -331,6 +350,9 @@ export const compileExtentContinuityCrosswalk = (
 			continuity: {
 				sliverWidthM: adapter.sliverWidthM,
 				differenceRule: DIFFERENCE_RULE,
+				...(adapter.reissuedCodes
+					? { reissuedCodes: adapter.reissuedCodes }
+					: {}),
 				sourceAreaCount: sourceAreas?.size ?? 0,
 				targetAreaCount: targetAreas?.size ?? 0,
 				sharedCodeCount,
