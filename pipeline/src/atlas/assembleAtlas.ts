@@ -55,6 +55,7 @@ import type { PostcodeAreasArtifact } from "@uk-data-atlas/geography";
 import {
 	postcodeAreasDirectory,
 	readPostcodeAreaComponent,
+	readPostcodeAreaDistanceFallbacks,
 } from "../postcodes/storePostcodeAreas.ts";
 import { loadIdRegistries } from "../ids/idRegistries.ts";
 import { geographyCatalogues } from "@uk-data-atlas/areas";
@@ -168,6 +169,7 @@ export function assembleAtlas(
 				postcodeAreas,
 				(name) => readPostcodeAreaComponent(root, name),
 				ids,
+				readPostcodeAreaDistanceFallbacks(root, postcodeAreas),
 			);
 			insertPayload("postcode-areas", JSON.stringify(postcodeAreas));
 			if (crosswalkWeights) {

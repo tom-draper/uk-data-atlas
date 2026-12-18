@@ -22,10 +22,39 @@ export function readPostcodeAreaComponent(root: string, path: string) {
 	).toString("utf8");
 }
 
+const DISTANCE_FALLBACKS_FILE = "distance-fallbacks.json";
+
+export function readPostcodeAreaDistanceFallbacks(
+	root: string,
+	artifact: PostcodeAreasArtifact,
+): Array<number | null> | undefined {
+	const path = join(postcodeAreasDirectory(root), DISTANCE_FALLBACKS_FILE);
+	if (!existsSync(path)) return undefined;
+	const { postcodeAreas, positions } = JSON.parse(
+		readFileSync(path, "utf8"),
+	) as {
+		postcodeAreas: unknown;
+		positions: unknown;
+	};
+	if (postcodeAreas !== artifact.contentHash) return undefined;
+	if (
+		!Array.isArray(positions) ||
+		positions.length !== artifact.releases.length ||
+		positions.some(
+			(position, at) =>
+				position !== null &&
+				(!Number.isInteger(position) || position < 0 || position >= at),
+		)
+	)
+		throw new Error(`Invalid postcode distance fallbacks in ${path}`);
+	return positions as Array<number | null>;
+}
+
 export function storePostcodeAreas(
 	root: string,
 	artifact: PostcodeAreasArtifact,
 	readShard: (path: string) => string,
+	distanceFallbacks?: readonly (number | null)[],
 ) {
 	const directory = postcodeAreasDirectory(root);
 	const temporary = mkdtempSync(join(root, "data/build/.postcode-areas-"));
@@ -43,6 +72,14 @@ export function storePostcodeAreas(
 			join(temporary, "manifest.json"),
 			JSON.stringify(artifact),
 		);
+		if (distanceFallbacks)
+			writeFileSync(
+				join(temporary, DISTANCE_FALLBACKS_FILE),
+				JSON.stringify({
+					postcodeAreas: artifact.contentHash,
+					positions: distanceFallbacks,
+				}),
+			);
 		if (existsSync(directory)) renameSync(directory, backup);
 		try {
 			renameSync(temporary, directory);
