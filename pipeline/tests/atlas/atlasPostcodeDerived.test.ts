@@ -32,6 +32,7 @@ import type { PostcodeAreasShard } from "@uk-data-atlas/places/postcodes";
 import { readAtlasPayload } from "@uk-data-atlas/catalogue/node";
 import { storePostcodeIndex } from "../../src/postcodes/storePostcodeIndex";
 import { assembleAtlas } from "../../src/atlas/assembleAtlas";
+import { distanceFallbacksFromColumns } from "../../src/storage/postcodeDistanceFallbacks";
 import { writeEmptyPostcodeAreas } from "../fixtures/atlasComponentFixtures";
 import { storePostcodeAreas as writePostcodeAreas } from "../../src/postcodes/storePostcodeAreas";
 import { buildDuckdbPostcodeCounts } from "../../src/postcode-counts/buildDuckdbPostcodeCounts";
@@ -77,8 +78,9 @@ const storePostcodeAreas: typeof writePostcodeAreas = (
 	root,
 	artifact,
 	readShard,
+	distanceFallbacks,
 ) => {
-	writePostcodeAreas(root, artifact, readShard);
+	writePostcodeAreas(root, artifact, readShard, distanceFallbacks);
 	registerBaseIds(root);
 	return assembleAtlas(root, { crosswalkWeights: false });
 };
@@ -763,7 +765,22 @@ test("a release stores null where an earlier release has the same distance", (t)
 			contentHash: sha256(files.get(entry.path)!),
 		})),
 	};
-	storePostcodeAreas(root, artifact, (name) => files.get(name)!);
+	const distances = artifact.releases.map(({ boundaryRelease }) =>
+		Int32Array.from(
+			[...files.values()].flatMap(
+				(text) =>
+					(JSON.parse(text) as PostcodeAreasShard).releases[
+						`ward/${boundaryRelease}`
+					]!.distanceCm,
+			),
+		),
+	);
+	storePostcodeAreas(
+		root,
+		artifact,
+		(name) => files.get(name)!,
+		distanceFallbacksFromColumns(distances.length, [distances]),
+	);
 	for (const entry of artifact.shards)
 		assert.deepEqual(
 			JSON.parse(readSqlitePostcodeAreaShard(root, entry.path)),
