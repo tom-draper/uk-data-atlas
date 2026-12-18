@@ -209,6 +209,7 @@ test("publishes a shared code as identity only where its extent held", () => {
 		assert.deepEqual(artifact.validation.continuity, {
 			sliverWidthM: 100,
 			differenceRule: "claimed-by-another-area",
+			retryPrecisions: [1e8, 1e7, 1e6],
 			sourceAreaCount: 7,
 			targetAreaCount: 9,
 			sharedCodeCount: 6,

@@ -322,6 +322,11 @@ export type ExtentContinuityValidation = {
 	 * out, moves no boundary between areas.
 	 */
 	differenceRule: "claimed-by-another-area";
+	/**
+	 * Coarser precisions, in steps per degree, a failed clip is retried at,
+	 * since polygon-clipping's sweep line fails on near-coincident edges.
+	 */
+	retryPrecisions: number[];
 	sourceAreaCount: number;
 	targetAreaCount: number;
 	/**

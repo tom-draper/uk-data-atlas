@@ -26,6 +26,7 @@ import { releaseKey } from "@uk-data-atlas/geography";
 import {
 	type Measured,
 	claimedDifference,
+	RETRY_PRECISIONS,
 	measure,
 } from "./extentContinuityMeasure.ts";
 import { clipThreads } from "./clipThreads.ts";
@@ -350,6 +351,7 @@ export const compileExtentContinuityCrosswalk = (
 			continuity: {
 				sliverWidthM: adapter.sliverWidthM,
 				differenceRule: DIFFERENCE_RULE,
+				retryPrecisions: RETRY_PRECISIONS,
 				...(adapter.reissuedCodes
 					? { reissuedCodes: adapter.reissuedCodes }
 					: {}),

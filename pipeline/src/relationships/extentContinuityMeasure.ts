@@ -20,7 +20,7 @@ import {
 // About a millimetre, then a centimetre, then ten centimetres: retries when
 // polygon-clipping's sweep line fails on near-coincident edges. Which
 // precision succeeds is unpredictable, and all are far below any sliver width.
-const RETRY_PRECISIONS = [1e8, 1e7, 1e6];
+export const RETRY_PRECISIONS = [1e8, 1e7, 1e6];
 
 // The largest outlines, such as Scotland's, clip in a few seconds alone but
 // can pass the clipper's timeout while every thread is busy. Past this many
