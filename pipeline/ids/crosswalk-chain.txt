@@ -533,3 +533,17 @@ any
 any
 @subIntegratedCareBoardLocation	2022-07-en-bgc	2026-04-en-bgc
 any
+@itl1	2018-01-uk-bgc	2025-01-uk-bgc
+any
+@itl2	2018-01-uk-bgc	2025-01-uk-bgc
+population
+households
+dwellings
+addresses
+postcodes
+@itl3	2018-01-uk-bgc	2025-01-uk-bgc-v2
+population
+households
+dwellings
+addresses
+postcodes
