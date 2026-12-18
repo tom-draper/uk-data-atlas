@@ -399,6 +399,34 @@ export type DefaultObservationSummary = {
 	contested: number;
 };
 
+function releaseKeysAreUnique(database: DatabaseSync): boolean {
+	// The canonical schema keys observation and series_preference by their
+	// ids, and period.label is unique. After ranking, the same area code can
+	// repeat only if two versions share a code or a series uses another
+	// release's versions. The foreign key checks still run at publication.
+	const duplicateCode = database
+		.prepare(
+			`
+		SELECT 1 FROM area_version v JOIN area a ON a.id = v.area_id
+		GROUP BY v.release_id, a.code HAVING count(*) > 1 LIMIT 1
+	`,
+		)
+		.get();
+	if (duplicateCode) return false;
+	const otherRelease = database
+		.prepare(
+			`
+		SELECT 1 FROM series_preference sp
+		CROSS JOIN quantity q ON q.id = sp.quantity_id
+		CROSS JOIN observation o ON o.series_id = sp.series_id
+		CROSS JOIN area_version v ON v.id = o.area_version_id
+		WHERE v.release_id <> q.release_id LIMIT 1
+	`,
+		)
+		.get();
+	return otherRelease === undefined;
+}
+
 /**
  * Writes the default view tables and the view. Fails, naming what is wrong,
  * when a dimension has no role, a tie is left, or a measure with series has no
@@ -407,7 +435,9 @@ export type DefaultObservationSummary = {
 export const writeDefaultObservation = (
 	database: DatabaseSync,
 	preferences: Preferences = MEASURE_PREFERENCES,
-	{ checkUniqueRows = true } = {},
+	{
+		checkUniqueRows = true,
+	}: { checkUniqueRows?: boolean | "canonical" } = {},
 ): DefaultObservationSummary => {
 	const measures = new Map(
 		(
@@ -574,7 +604,10 @@ export const writeDefaultObservation = (
 	database.exec(
 		`CREATE VIEW v_observation_default AS${DEFAULT_OBSERVATION_VIEW}`,
 	);
-	if (checkUniqueRows) {
+	if (
+		checkUniqueRows &&
+		(checkUniqueRows !== "canonical" || !releaseKeysAreUnique(database))
+	) {
 		// Scope each check to the series ranked for one quantity. This keeps the
 		// grouping to one quantity's rows and gives SQLite an indexed starting
 		// point even before the assembled database has planner statistics.
