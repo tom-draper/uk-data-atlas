@@ -1,5 +1,10 @@
 import type { MultiPolygon } from "polygon-clipping";
-import { type ClipTask, clipStep } from "@uk-data-atlas/geometry";
+import {
+	type BoundedClip,
+	type ClipRequest,
+	type ClipTask,
+	type ClippingOperation,
+} from "@uk-data-atlas/geometry";
 import {
 	type AreaGeometry,
 	type CrosswalkSpatialIndex,
@@ -12,9 +17,66 @@ import {
 	polygonWidthM,
 } from "@uk-data-atlas/geometry/tiles";
 
-// About a millimetre. Rounding only feeds a retry, when polygon-clipping's
-// sweep line fails on near-coincident edges.
-const RETRY_PRECISION = 1e8;
+// About a millimetre, then a centimetre, then ten centimetres: retries when
+// polygon-clipping's sweep line fails on near-coincident edges. Which
+// precision succeeds is unpredictable, and all are far below any sliver width.
+const RETRY_PRECISIONS = [1e8, 1e7, 1e6];
+
+// The largest outlines, such as Scotland's, clip in a few seconds alone but
+// can pass the clipper's timeout while every thread is busy. Past this many
+// vertices a clip is given a tenth of a millisecond per vertex instead.
+const LARGE_CLIP_VERTICES = 100_000;
+
+const vertexCount = (geometry: MultiPolygon) =>
+	geometry.reduce(
+		(count, polygon) =>
+			polygon.reduce((total, ring) => total + ring.length, count),
+		0,
+	);
+
+/** One clip, given longer to run when its operands are very large. */
+function* sizedClip(
+	operation: ClippingOperation,
+	first: MultiPolygon,
+	second: MultiPolygon,
+): Generator<ClipRequest, BoundedClip, BoundedClip> {
+	const vertices = vertexCount(first) + vertexCount(second);
+	return yield {
+		operation,
+		first,
+		second,
+		timeoutMs:
+			vertices > LARGE_CLIP_VERTICES
+				? Math.ceil(vertices / 10)
+				: undefined,
+	};
+}
+
+/**
+ * One clip, retried at coarser precisions while polygon-clipping's sweep
+ * line fails on near-coincident edges, or why it could not be made.
+ */
+function* clipRetried(
+	operation: ClippingOperation,
+	first: MultiPolygon,
+	second: MultiPolygon,
+): ClipTask<{ geometry: MultiPolygon } | { reason: string }> {
+	let attempt = yield* sizedClip(operation, first, second);
+	let reason = attempt.status === "failed" ? attempt.reason : "";
+	for (const precision of RETRY_PRECISIONS) {
+		if (attempt.status === "clipped") break;
+		attempt = yield* sizedClip(
+			operation,
+			roundedMultiPolygon(first, precision),
+			roundedMultiPolygon(second, precision),
+		);
+		if (attempt.status === "failed")
+			reason += ` Retried at 1e-${Math.log10(precision)} degrees: ${attempt.reason}`;
+	}
+	return attempt.status === "clipped"
+		? { geometry: attempt.geometry }
+		: { reason };
+}
 
 const sameGeometry = (source: AreaGeometry, target: AreaGeometry) => {
 	if (
@@ -43,54 +105,11 @@ const sameGeometry = (source: AreaGeometry, target: AreaGeometry) => {
 };
 
 /**
- * One clip, retried at a millimetre's precision if polygon-clipping's sweep
- * line fails on near-coincident edges, or why it could not be made.
- */
-function* clipRetried(
-	operation: "difference" | "intersection",
-	first: MultiPolygon,
-	second: MultiPolygon,
-): ClipTask<{ geometry: MultiPolygon } | { reason: string }> {
-	const attempt = yield* clipStep(operation, first, second);
-	if (attempt.status === "clipped") return { geometry: attempt.geometry };
-	const retry = yield* clipStep(
-		operation,
-		roundedMultiPolygon(first, RETRY_PRECISION),
-		roundedMultiPolygon(second, RETRY_PRECISION),
-	);
-	return retry.status === "clipped"
-		? { geometry: retry.geometry }
-		: {
-				reason: `${attempt.reason} Retried at 1e-8 degrees: ${retry.reason}`,
-			};
-}
-
-/**
  * Where two releases of one code disagree: the symmetric difference of the
- * whole multipolygons, retried at a millimetre's precision if the clipper
- * fails, or why it could not be measured.
+ * whole multipolygons, or why it could not be measured.
  */
-function* difference(
-	source: AreaGeometry,
-	target: AreaGeometry,
-): ClipTask<{ geometry: MultiPolygon } | { reason: string }> {
-	const first = yield* clipStep(
-		"xor",
-		areaMultiPolygon(source),
-		areaMultiPolygon(target),
-	);
-	if (first.status === "clipped") return { geometry: first.geometry };
-	const retry = yield* clipStep(
-		"xor",
-		areaMultiPolygon(source, RETRY_PRECISION),
-		areaMultiPolygon(target, RETRY_PRECISION),
-	);
-	return retry.status === "clipped"
-		? { geometry: retry.geometry }
-		: {
-				reason: `${first.reason} Retried at 1e-8 degrees: ${retry.reason}`,
-			};
-}
+const difference = (source: AreaGeometry, target: AreaGeometry) =>
+	clipRetried("xor", areaMultiPolygon(source), areaMultiPolygon(target));
 
 export type Measured = {
 	widestDifferenceM: number;
