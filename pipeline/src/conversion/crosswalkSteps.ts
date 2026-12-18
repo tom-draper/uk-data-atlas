@@ -208,22 +208,19 @@ type Carried =
 	{ edges: StepEdge[] } | { blocked: BlockReason; targets: number[] };
 
 /** How one source area's edges in one crosswalk carry its value. */
+const wholeEdge = (crosswalk: number, to: number, pruned = 0): Carried => ({
+	edges: [{ to, weight: 1, risk: 0, pruned, crosswalk }],
+});
+
 export const carrySource = (
 	crosswalk: Pick<CrosswalkRow, "id" | "method">,
 	rows: readonly Omit<EdgeRow, "f">[],
 ): Carried => {
-	const targets = rows.map((row) => row.t);
-	const exact = (to: number): Carried => ({
-		edges: [{ to, weight: 1, risk: 0, pruned: 0, crosswalk: crosswalk.id }],
-	});
-	const [only] = rows;
-	if (rows.every((row) => row.exact_rule))
-		return rows.length === 1
-			? exact(only!.t)
-			: { blocked: "ambiguous-membership", targets };
 	if (rows.length === 1) {
+		const only = rows[0]!;
 		// A publisher's lookup that names one successor gives it the whole area.
-		if (crosswalk.method === "official-lookup") return exact(only!.t);
+		if (only.exact_rule || crosswalk.method === "official-lookup")
+			return wholeEdge(crosswalk.id, only.t);
 		// What share of the source is in this target: of everything counted
 		// for a best fit or an area overlap, and of the residents the kept pairs
 		// hold for a postcode or population overlap. Neither depends on the
@@ -232,31 +229,29 @@ export const carrySource = (
 		const measured =
 			crosswalk.method === "postcode-overlap" ||
 			crosswalk.method === "population-overlap"
-				? only!.coverage
-				: only!.source_share;
-		if (measured === null && only!.weight === null)
-			return { blocked: "no-weight", targets };
+				? only.coverage
+				: only.source_share;
+		if (measured === null && only.weight === null)
+			return { blocked: "no-weight", targets: [only.t] };
 		const share = measured ?? 1;
-		if (share >= WHOLE_SHARE) return exact(only!.t);
+		if (share >= WHOLE_SHARE) return wholeEdge(crosswalk.id, only.t);
 		if (crosswalk.method === "best-fit")
-			return { blocked: "best-fit-straddler", targets };
-		return {
-			edges: [
-				{
-					to: only!.t,
-					weight: 1,
-					risk: 0,
-					pruned: 1 - share,
-					crosswalk: crosswalk.id,
-				},
-			],
-		};
+			return { blocked: "best-fit-straddler", targets: [only.t] };
+		return wholeEdge(crosswalk.id, only.t, 1 - share);
 	}
+	if (rows.every((row) => row.exact_rule))
+		return {
+			blocked: "ambiguous-membership",
+			targets: rows.map((row) => row.t),
+		};
 	if (rows.some((row) => row.weight === null))
-		return { blocked: "no-weight", targets };
+		return { blocked: "no-weight", targets: rows.map((row) => row.t) };
 	const total = rows.reduce((sum, row) => sum + row.weight!, 0);
 	if (Math.abs(total - 1) > WEIGHT_SUM_TOLERANCE)
-		return { blocked: "weights-do-not-sum", targets };
+		return {
+			blocked: "weights-do-not-sum",
+			targets: rows.map((row) => row.t),
+		};
 	// Dividing by the total takes out the rounding, so a count is conserved.
 	// A part measured empty (weight 0) carries nothing, so it has no edge.
 	return {
