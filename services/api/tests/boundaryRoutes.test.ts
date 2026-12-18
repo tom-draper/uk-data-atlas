@@ -588,6 +588,7 @@ test("reports published extent continuity findings separately from code-set evid
 			continuity: {
 				sliverWidthM: 100,
 				differenceRule: "claimed-by-another-area",
+				retryPrecisions: [1e8, 1e7, 1e6],
 				sourceAreaCount: 3,
 				targetAreaCount: 3,
 				sharedCodeCount: 2,

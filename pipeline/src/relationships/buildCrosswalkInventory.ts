@@ -37,6 +37,7 @@ import {
 	geometryContainmentInputs,
 } from "@uk-data-atlas/relationships";
 import { DIFFERENCE_RULE, REALIGNED_SHARE } from "./extentContinuity.ts";
+import { RETRY_PRECISIONS } from "./extentContinuityMeasure.ts";
 import {
 	addRelatedCodes,
 	releaseCoverageOf,
@@ -150,6 +151,8 @@ const reusableGeometryCrosswalk = (
 					(adapter as ExtentContinuityCrosswalkAdapter).reissuedCodes,
 				) ||
 			artifact.validation.continuity.differenceRule !== DIFFERENCE_RULE ||
+			JSON.stringify(artifact.validation.continuity.retryPrecisions) !==
+				JSON.stringify(RETRY_PRECISIONS) ||
 			artifact.validation.continuity.realignedShare !== REALIGNED_SHARE
 		)
 			return undefined;
