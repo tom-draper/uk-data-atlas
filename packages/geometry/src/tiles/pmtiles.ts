@@ -165,13 +165,98 @@ export type ArchiveDetails = {
 const e7 = (degrees: number) => Math.round(degrees * 10_000_000);
 
 /**
- * One archive from a pyramid of tiles.
- *
- * Tiles with identical bytes are stored once: a boundary layer repeats itself
- * across empty sea and across a zoom where nothing changed, and there is no
- * reason to carry the same bytes twice. Consecutive ids answered by the same
- * bytes collapse into a single entry with a run length.
+ * Accept tiles in archive order so only compressed contents survive a zoom.
+ * Identical raw tiles share one compressed block, with runs for adjacent ids.
  */
+export class ArchiveBuilder {
+	private readonly blocks: Uint8Array[] = [];
+	private readonly storedAt = new Map<
+		string,
+		{ offset: number; length: number }
+	>();
+	private readonly entries: Entry[] = [];
+	private dataLength = 0;
+	tileCount = 0;
+
+	private readonly gzip: Gzip;
+
+	constructor(gzip: Gzip) {
+		this.gzip = gzip;
+	}
+
+	add(id: number, bytes: Uint8Array) {
+		this.tileCount += 1;
+		const key = bytesKey(bytes);
+		let stored = this.storedAt.get(key);
+		if (!stored) {
+			const body = this.gzip(bytes);
+			stored = { offset: this.dataLength, length: body.length };
+			this.storedAt.set(key, stored);
+			this.blocks.push(body);
+			this.dataLength += body.length;
+		}
+		const last = this.entries[this.entries.length - 1];
+		if (
+			last &&
+			last.offset === stored.offset &&
+			last.length === stored.length &&
+			last.tileId + last.runLength === id
+		) {
+			last.runLength += 1;
+			return;
+		}
+		this.entries.push({
+			tileId: id,
+			offset: stored.offset,
+			length: stored.length,
+			runLength: 1,
+		});
+	}
+
+	finish(details: Omit<ArchiveDetails, "gzip">): Uint8Array {
+		const { root, leaves } = buildDirectories(this.entries, this.gzip);
+		const metadata = this.gzip(
+			new TextEncoder().encode(JSON.stringify(details.metadata)),
+		);
+
+		const rootOffset = HEADER_BYTES;
+		const metadataOffset = rootOffset + root.length;
+		const leafOffset = metadataOffset + metadata.length;
+		const dataOffset = leafOffset + leaves.length;
+
+		const header = new Uint8Array(HEADER_BYTES);
+		header.set(new TextEncoder().encode("PMTiles"), 0);
+		const view = new DataView(header.buffer);
+		view.setUint8(7, 3);
+		view.setBigUint64(8, BigInt(rootOffset), true);
+		view.setBigUint64(16, BigInt(root.length), true);
+		view.setBigUint64(24, BigInt(metadataOffset), true);
+		view.setBigUint64(32, BigInt(metadata.length), true);
+		view.setBigUint64(40, BigInt(leafOffset), true);
+		view.setBigUint64(48, BigInt(leaves.length), true);
+		view.setBigUint64(56, BigInt(dataOffset), true);
+		view.setBigUint64(64, BigInt(this.dataLength), true);
+		view.setBigUint64(72, BigInt(this.tileCount), true);
+		view.setBigUint64(80, BigInt(this.entries.length), true);
+		view.setBigUint64(88, BigInt(this.storedAt.size), true);
+		view.setUint8(96, 1); // clustered: entries ascend by tile id
+		view.setUint8(97, COMPRESSION_GZIP);
+		view.setUint8(98, COMPRESSION_GZIP);
+		view.setUint8(99, TILE_TYPE_MVT);
+		view.setUint8(100, details.minZoom);
+		view.setUint8(101, details.maxZoom);
+		view.setInt32(102, e7(details.bounds[0]), true);
+		view.setInt32(106, e7(details.bounds[1]), true);
+		view.setInt32(110, e7(details.bounds[2]), true);
+		view.setInt32(114, e7(details.bounds[3]), true);
+		view.setUint8(118, details.centre[2]);
+		view.setInt32(119, e7(details.centre[0]), true);
+		view.setInt32(123, e7(details.centre[1]), true);
+
+		return concat([header, root, metadata, leaves, ...this.blocks]);
+	}
+}
+
 export const buildArchive = (
 	tiles: ArchiveTile[],
 	details: ArchiveDetails,
@@ -182,81 +267,7 @@ export const buildArchive = (
 			body: tile.body,
 		}))
 		.sort((left, right) => left.id - right.id);
-
-	const blocks: Uint8Array[] = [];
-	const storedAt = new Map<string, { offset: number; length: number }>();
-	const entries: Entry[] = [];
-	let dataLength = 0;
-	for (const tile of ordered) {
-		const key = bytesKey(tile.body);
-		let stored = storedAt.get(key);
-		if (!stored) {
-			const body = details.gzip(tile.body);
-			stored = { offset: dataLength, length: body.length };
-			storedAt.set(key, stored);
-			blocks.push(body);
-			dataLength += body.length;
-		}
-		const last = entries[entries.length - 1];
-		if (
-			last &&
-			last.offset === stored.offset &&
-			last.length === stored.length &&
-			last.tileId + last.runLength === tile.id
-		) {
-			last.runLength += 1;
-			continue;
-		}
-		entries.push({
-			tileId: tile.id,
-			offset: stored.offset,
-			length: stored.length,
-			runLength: 1,
-		});
-	}
-
-	const { root, leaves } = buildDirectories(entries, details.gzip);
-	const metadata = details.gzip(
-		new TextEncoder().encode(JSON.stringify(details.metadata)),
-	);
-
-	const rootOffset = HEADER_BYTES;
-	const metadataOffset = rootOffset + root.length;
-	const leafOffset = metadataOffset + metadata.length;
-	const dataOffset = leafOffset + leaves.length;
-
-	const header = new Uint8Array(HEADER_BYTES);
-	header.set(new TextEncoder().encode("PMTiles"), 0);
-	const view = new DataView(header.buffer);
-	view.setUint8(7, 3);
-	view.setBigUint64(8, BigInt(rootOffset), true);
-	view.setBigUint64(16, BigInt(root.length), true);
-	view.setBigUint64(24, BigInt(metadataOffset), true);
-	view.setBigUint64(32, BigInt(metadata.length), true);
-	view.setBigUint64(40, BigInt(leafOffset), true);
-	view.setBigUint64(48, BigInt(leaves.length), true);
-	view.setBigUint64(56, BigInt(dataOffset), true);
-	view.setBigUint64(64, BigInt(dataLength), true);
-	view.setBigUint64(
-		72,
-		BigInt(entries.reduce((total, entry) => total + entry.runLength, 0)),
-		true,
-	);
-	view.setBigUint64(80, BigInt(entries.length), true);
-	view.setBigUint64(88, BigInt(storedAt.size), true);
-	view.setUint8(96, 1); // clustered: entries ascend by tile id
-	view.setUint8(97, COMPRESSION_GZIP);
-	view.setUint8(98, COMPRESSION_GZIP);
-	view.setUint8(99, TILE_TYPE_MVT);
-	view.setUint8(100, details.minZoom);
-	view.setUint8(101, details.maxZoom);
-	view.setInt32(102, e7(details.bounds[0]), true);
-	view.setInt32(106, e7(details.bounds[1]), true);
-	view.setInt32(110, e7(details.bounds[2]), true);
-	view.setInt32(114, e7(details.bounds[3]), true);
-	view.setUint8(118, details.centre[2]);
-	view.setInt32(119, e7(details.centre[0]), true);
-	view.setInt32(123, e7(details.centre[1]), true);
-
-	return concat([header, root, metadata, leaves, ...blocks]);
+	const archive = new ArchiveBuilder(details.gzip);
+	for (const { id, body } of ordered) archive.add(id, body);
+	return archive.finish(details);
 };
