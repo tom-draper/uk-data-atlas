@@ -1,9 +1,14 @@
-import { buildArchive, type ArchiveTile, type Gzip } from "./pmtiles.ts";
+import { ArchiveBuilder, tileId, type Gzip } from "./pmtiles.ts";
 import type { TileTier } from "./simplifyGeometry.ts";
-import { tileBounds, tilesCovering, type TileBox } from "./tileGrid.ts";
+import {
+	tileBounds,
+	tilesCovering,
+	type TileAddress,
+	type TileBox,
+} from "./tileGrid.ts";
 import {
 	boundsOf,
-	buildTile,
+	tileFeatures,
 	featuresByTile,
 	MAX_ZOOM,
 	MIN_ZOOM,
@@ -11,6 +16,7 @@ import {
 	type MapFeature,
 } from "./tileset.ts";
 import type { GeoJsonGeometry } from "./types.ts";
+import { tileEncoder } from "./vectorTile.ts";
 
 export const LAYER_NAME = "boundaries";
 export type ArchiveOptions = {
@@ -31,7 +37,8 @@ export function compileArchive(
 		throw new Error(`No geometry is available for ${options.name}.`);
 
 	const bounds: TileBox = [Infinity, Infinity, -Infinity, -Infinity];
-	const tiles: ArchiveTile[] = [];
+	const archive = new ArchiveBuilder(options.gzip);
+	const encode = tileEncoder(LAYER_NAME);
 	for (const band of ZOOM_TIERS) {
 		const areas = areasForTier(band.tier);
 
@@ -51,29 +58,34 @@ export function compileArchive(
 		});
 		for (let zoom = band.minZoom; zoom <= band.maxZoom; zoom += 1) {
 			const reaching = featuresByTile(features, zoom);
+			const ordered: {
+				id: number;
+				address: TileAddress;
+				candidates: MapFeature[];
+			}[] = [];
+			const size = 2 ** zoom;
 			for (const address of tilesCovering(bounds, zoom)) {
-				const candidates = reaching.get(
-					address.x * 2 ** zoom + address.y,
-				);
-				if (!candidates) continue;
-				const body = buildTile(
-					LAYER_NAME,
+				const candidates = reaching.get(address.x * size + address.y);
+				if (candidates)
+					ordered.push({
+						id: tileId(zoom, address.x, address.y),
+						address,
+						candidates,
+					});
+			}
+			ordered.sort((left, right) => left.id - right.id);
+			for (const { id, address, candidates } of ordered) {
+				const inTile = tileFeatures(
 					candidates,
 					address,
 					tileBounds(address),
 				);
-				if (body)
-					tiles.push({
-						z: address.z,
-						x: address.x,
-						y: address.y,
-						body,
-					});
+				if (inTile.length > 0) archive.add(id, encode(inTile));
 			}
 		}
 	}
 
-	const archive = buildArchive(tiles, {
+	const body = archive.finish({
 		minZoom: MIN_ZOOM,
 		maxZoom: MAX_ZOOM,
 		bounds,
@@ -82,7 +94,6 @@ export function compileArchive(
 			(bounds[1] + bounds[3]) / 2,
 			ZOOM_TIERS[0]!.maxZoom,
 		],
-		gzip: options.gzip,
 		// A renderer reads the archive alone, so what it needs to draw and to
 		// cite travels inside it.
 		metadata: {
@@ -105,5 +116,5 @@ export function compileArchive(
 		},
 	});
 
-	return { archive, bounds, tileCount: tiles.length, ids };
+	return { archive: body, bounds, tileCount: archive.tileCount, ids };
 }
