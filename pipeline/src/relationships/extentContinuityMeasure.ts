@@ -78,6 +78,15 @@ function* clipRetried(
 		: { reason };
 }
 
+// A loop rather than a spread: a difference can hold more pieces than a
+// call has room for arguments.
+const widestPieceM = (geometry: MultiPolygon) => {
+	let widest = 0;
+	for (const polygon of geometry)
+		widest = Math.max(widest, polygonWidthM(polygon));
+	return widest;
+};
+
 const sameGeometry = (source: AreaGeometry, target: AreaGeometry) => {
 	if (
 		!Number.isFinite(source.areaM2) ||
@@ -142,10 +151,7 @@ export function* measure(
 			2,
 	);
 	return {
-		widestDifferenceM: round(
-			Math.max(0, ...measured.geometry.map(polygonWidthM)),
-			1,
-		),
+		widestDifferenceM: round(widestPieceM(measured.geometry), 1),
 		sourceShare: round(Math.min(1, overlapAreaM2 / source.areaM2), 6),
 		targetShare: round(Math.min(1, overlapAreaM2 / target.areaM2), 6),
 	};
@@ -173,7 +179,7 @@ function* claimedWidthM(
 			areaMultiPolygon(other),
 		);
 		if ("reason" in claimed) return claimed;
-		widest = Math.max(widest, ...claimed.geometry.map(polygonWidthM));
+		widest = Math.max(widest, widestPieceM(claimed.geometry));
 	}
 	return round(widest, 1);
 }
