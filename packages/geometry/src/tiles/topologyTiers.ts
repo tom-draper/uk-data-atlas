@@ -7,7 +7,7 @@ import {
 	type GeometryTier,
 	type TileTier,
 } from "./simplifyGeometry.ts";
-import { rebuildAreas, rebuildRing, type Topology } from "./arcs.ts";
+import { rebuildAreas, type ArcRef, type Topology } from "./arcs.ts";
 import type { GeoJsonGeometry } from "./types.ts";
 
 /**
@@ -38,6 +38,23 @@ export type TierGeometry<T extends TileTier = TileTier> = {
 /** How far a threshold is cut each time a ring turns out to need more detail. */
 const REFINEMENT_STEP = 8;
 
+/** Check the rebuilt ring length without allocating its coordinates. */
+const ringSurvives = (refs: ArcRef[], arcs: Coordinate[][]) => {
+	let vertices = 0;
+	let first: Coordinate | undefined;
+	let last: Coordinate | undefined;
+	for (const { arc, reversed } of refs) {
+		const run = arcs[arc]!;
+		const skip = vertices === 0 ? 0 : 1;
+		if (run.length <= skip) continue;
+		vertices += run.length - skip;
+		if (vertices >= 4) return true;
+		first ??= reversed ? run[run.length - 1]! : run[0]!;
+		last = reversed ? run[0]! : run[run.length - 1]!;
+	}
+	return vertices === 3 && (first![0] !== last![0] || first![1] !== last![1]);
+};
+
 /**
  * One tier of a decomposed release: every arc generalised once, areas rebuilt.
  *
@@ -52,14 +69,11 @@ const REFINEMENT_STEP = 8;
 const compileTier = <T extends TileTier>(
 	topology: Topology,
 	tier: T,
-	importance: Float64Array[],
+	importance: (Float64Array | undefined)[],
+	verticesBefore: number,
 ): TierGeometry<T> => {
 	const toleranceM = TILE_TIERS[tier];
 	const minEffectiveAreaM2 = toleranceM * toleranceM;
-	const verticesBefore = topology.arcs.reduce(
-		(total, arc) => total + arc.length,
-		0,
-	);
 	if (toleranceM === 0)
 		return {
 			tier,
@@ -76,22 +90,24 @@ const compileTier = <T extends TileTier>(
 		minEffectiveAreaM2,
 	);
 	const refined = new Uint8Array(topology.arcs.length);
-	const simplify = (index: number) =>
-		topology.arcs[index]!.filter(
-			(_, vertex) => importance[index]![vertex]! >= thresholds[index]!,
-		);
+	const simplify = (index: number) => {
+		const arc = topology.arcs[index]!;
+		const weights = importance[index];
+		const threshold = thresholds[index]!;
+		return weights && threshold > 0
+			? arc.filter((_, vertex) => weights[vertex]! >= threshold)
+			: arc;
+	};
 	const arcs = topology.arcs.map((_, index) => simplify(index));
 
-	// A ring encloses nothing until it has three distinct coordinates and a
-	// repeat of the first.
-	const collapsed = () =>
-		[...topology.areas.values()].flatMap((polygons) =>
-			polygons.flatMap((polygon) =>
-				polygon.filter((ring) => rebuildRing(ring, arcs).length < 4),
-			),
-		);
+	// A ring encloses nothing until it has three corners and a repeat of
+	// the first. Collect collapsed rings in area order before changing thresholds.
 	for (let pass = 0; ; pass += 1) {
-		const rings = collapsed();
+		const rings: ArcRef[][] = [];
+		for (const polygons of topology.areas.values())
+			for (const polygon of polygons)
+				for (const ring of polygon)
+					if (!ringSurvives(ring, arcs)) rings.push(ring);
 		if (rings.length === 0) break;
 		let cut = false;
 		for (const ring of rings) {
@@ -141,11 +157,16 @@ export const compileTiers = <T extends TileTier = GeometryTier>(
 /** Reuse the vertex importance calculation across separately compiled tiers. */
 export const tierCompiler = (topology: Topology) => {
 	const maxThresholdM2 = Math.max(...Object.values(TILE_TIERS)) ** 2;
-	const importance = topology.arcs.map((arc, index) =>
-		vertexImportance(arc, topology.closed[index]!, maxThresholdM2),
-	);
+	let verticesBefore = 0;
+	const importance = topology.arcs.map((arc, index) => {
+		verticesBefore += arc.length;
+		const closed = topology.closed[index]!;
+		return arc.length <= (closed ? 3 : 2)
+			? undefined
+			: vertexImportance(arc, closed, maxThresholdM2);
+	});
 	return <T extends TileTier>(tier: T) =>
-		compileTier(topology, tier, importance);
+		compileTier(topology, tier, importance, verticesBefore);
 };
 
 /**

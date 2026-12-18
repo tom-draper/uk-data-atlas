@@ -72,30 +72,29 @@ export type CompiledTileset = {
  * caller names exactly how many over-shared edges it has.
  */
 export const compileTileset = (
-	areas: Map<string, GeoJsonGeometry>,
+	areas: Iterable<readonly [string, GeoJsonGeometry]>,
 	options: TilesetOptions,
 ): CompiledTileset => {
-	if (areas.size === 0)
-		throw new Error(`No geometry is available for ${options.name}.`);
-	const topology = decomposeArcs(areas);
 	const expected = options.overlappingEdges ?? 0;
-	if (expected > 0 && topology.overlappingEdges !== expected)
-		throw new Error(
-			`${options.name} has ${topology.overlappingEdges} edges on more than two areas, not the ${expected} expected. Check the source, then update the expected count.`,
-		);
-	if (topology.overlappingEdges > expected) {
-		const codes = topology.overlappingAreaCodes;
+	const topology = decomposeArcs(areas, (count, codes) => {
+		if (expected > 0 && count !== expected)
+			throw new Error(
+				`${options.name} has ${count} edges on more than two areas, not the ${expected} expected. Check the source, then update the expected count.`,
+			);
+		if (count <= expected) return;
 		const sample = codes.slice(0, 20).join(", ");
 		const remaining =
 			codes.length > 20 ? `, ... (${codes.length - 20} more)` : "";
 		throw new NonCoverageError(
-			`${options.name} is not a coverage: ${topology.overlappingEdges} edges lie on more than two areas, so it cannot be tiled without drawing one over another. Offending area codes: ${sample}${remaining}.`,
-			topology.overlappingEdges,
+			`${options.name} is not a coverage: ${count} edges lie on more than two areas, so it cannot be tiled without drawing one over another. Offending area codes: ${sample}${remaining}.`,
+			count,
 			codes,
 		);
-	}
+	});
+	if (topology.areas.size === 0)
+		throw new Error(`No geometry is available for ${options.name}.`);
 
-	const ids = featureIds([...areas.keys()]);
+	const ids = featureIds([...topology.areas.keys()]);
 	const compile = tierCompiler(topology);
 	const compiledTiers: CompiledTileset["compiledTiers"] = new Map();
 	if (options.retainTiers !== false)

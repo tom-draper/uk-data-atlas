@@ -41,6 +41,20 @@ export type BoundaryReleaseSummary = {
 	};
 };
 
+// Small tiles otherwise keep a full default zlib output buffer until the
+// archive is assembled. Chunk size controls allocation, not the gzip stream.
+const smallTileGzip = { chunkSize: 512 };
+const mediumTileGzip = { chunkSize: 4096 };
+const gzipTile = (bytes: Uint8Array) =>
+	gzipSync(
+		bytes,
+		bytes.length <= 480
+			? smallTileGzip
+			: bytes.length <= 4000
+				? mediumTileGzip
+				: undefined,
+	);
+
 export const compileMapResource = (
 	cache: MapGeometryCache,
 	release: BoundaryReleaseSummary,
@@ -52,19 +66,15 @@ export const compileMapResource = (
 	descriptor: MapResourceDescriptor;
 } => {
 	const { geography, id: boundaryRelease } = release;
-	// Only the release's own areas. A release can take its shapes from a
-	// larger publisher file, as Welsh 2011 LSOAs come from the England and
-	// Wales one, and the rest of that file is not this release.
-	const areas = new Map(
-		cache
-			.codes(geography, boundaryRelease)
-			.filter((code) => names.size === 0 || names.has(code))
-			.flatMap((code) => {
-				const geometry = cache.get(geography, boundaryRelease, code);
-				return geometry ? [[code, geometry] as const] : [];
-			}),
-	);
-	const areaCount = areas.size;
+	// Some releases take shapes from a publisher file covering more areas
+	// than the release. Unpack just the release's areas as the tiler reads them.
+	function* areas() {
+		for (const code of cache.codes(geography, boundaryRelease)) {
+			if (names.size > 0 && !names.has(code)) continue;
+			const geometry = cache.get(geography, boundaryRelease, code);
+			if (geometry) yield [code, geometry] as const;
+		}
+	}
 	const name = `${geography}/${boundaryRelease}`;
 	const attributionText = `Contains ${release.source.publisher} data, ${release.source.licence.name}`;
 	const attribution = {
@@ -132,21 +142,21 @@ export const compileMapResource = (
 	const {
 		archive: archiveBytes,
 		arcCount,
+		ids,
 		bounds,
 		tileCount,
 		tiers,
 		zooms,
-	} = compileTileset(areas, {
+	} = compileTileset(areas(), {
 		name,
 		description: release.title,
 		attribution: attributionText,
 		names,
-		gzip: gzipSync,
+		gzip: gzipTile,
 		overlappingEdges: NON_COVERAGE_RELEASES[name],
 		retainTiers: false,
 		onTier: compileDownloads,
 	});
-	areas.clear();
 	const archive = Buffer.from(
 		archiveBytes.buffer,
 		archiveBytes.byteOffset,
@@ -181,7 +191,7 @@ export const compileMapResource = (
 			boundaryRelease,
 			title: release.title,
 			topology: "shared-arc",
-			areaCount,
+			areaCount: ids.size,
 			arcCount,
 			bounds,
 			tiles: {

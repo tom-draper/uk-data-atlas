@@ -52,15 +52,14 @@ export type Topology = {
 const EDGE_SHIFT = 2 ** 24;
 const VERTEX_BAND_SIZE = 2 ** 21;
 
-const vertexKey = ([longitude, latitude]: Coordinate) => {
-	const x = Math.round(longitude * DEGREE_SCALE);
-	const y = Math.round(latitude * DEGREE_SCALE);
-	return longitude === x / DEGREE_SCALE &&
-		latitude === y / DEGREE_SCALE &&
-		Math.abs(x) < 2 ** 31 &&
-		Math.abs(y) < 2 ** 31
-		? ([Math.floor(y / VERTEX_BAND_SIZE), x, y] as const)
-		: undefined;
+/** The arc keys order vertex numbers as their decimal strings. */
+const reverseSortsFirst = (vertices: number[], start: number) => {
+	for (let end = vertices.length - 1; start < end; start += 1, end -= 1) {
+		const left = vertices[start]!;
+		const right = vertices[end]!;
+		if (left !== right) return String(right) < String(left);
+	}
+	return false;
 };
 
 const polygonsOf = (geometry: GeoJsonGeometry): Coordinate[][][] => {
@@ -96,24 +95,37 @@ const polygonsOf = (geometry: GeoJsonGeometry): Coordinate[][][] => {
  */
 export const decomposeArcs = (
 	areas: Iterable<readonly [string, GeoJsonGeometry]>,
+	checkOverlap?: (count: number, areaCodes: readonly string[]) => void,
 ): Topology => {
 	const vertexBands = new Map<number, Map<number, number>>();
 	const otherVertexIds = new Map<string, number>();
 	const vertices: Coordinate[] = [];
+	let activeBand = NaN;
+	let activeIds: Map<number, number> | undefined;
 	const idOf = (coordinate: Coordinate) => {
 		// Geometry-store coordinates can be keyed as integers without changing
 		// their equality. Separate latitude bands keep the packed key exact.
-		const packed = vertexKey(coordinate);
-		if (packed) {
-			const [band, x, y] = packed;
-			let ids = vertexBands.get(band);
-			if (!ids) vertexBands.set(band, (ids = new Map()));
+		const [longitude, latitude] = coordinate;
+		const x = Math.round(longitude * DEGREE_SCALE);
+		const y = Math.round(latitude * DEGREE_SCALE);
+		if (
+			longitude === x / DEGREE_SCALE &&
+			latitude === y / DEGREE_SCALE &&
+			Math.abs(x) < 2 ** 31 &&
+			Math.abs(y) < 2 ** 31
+		) {
+			const band = Math.floor(y / VERTEX_BAND_SIZE);
+			if (band !== activeBand) {
+				activeBand = band;
+				activeIds = vertexBands.get(band);
+				if (!activeIds) vertexBands.set(band, (activeIds = new Map()));
+			}
 			const key = x * VERTEX_BAND_SIZE + (y - band * VERTEX_BAND_SIZE);
-			const id = ids.get(key);
+			const id = activeIds!.get(key);
 			if (id !== undefined) return id;
-			ids.set(key, vertices.length);
+			activeIds!.set(key, vertices.length);
 		} else {
-			const key = `${coordinate[0]},${coordinate[1]}`;
+			const key = `${longitude},${latitude}`;
 			const id = otherVertexIds.get(key);
 			if (id !== undefined) return id;
 			otherVertexIds.set(key, vertices.length);
@@ -147,6 +159,7 @@ export const decomposeArcs = (
 
 	// Both indexes are large; their lifetimes must not overlap.
 	vertexBands.clear();
+	activeIds = undefined;
 	otherVertexIds.clear();
 	// Edges live in typed arrays, found through an open-addressed table of
 	// their numbers. A release has more than a million edges, and a Map of
@@ -213,6 +226,8 @@ export const decomposeArcs = (
 		}
 	}
 
+	const overlapCodes = [...overlappingAreaCodes].sort();
+	if (codes.length > 0) checkOverlap?.(overlappingEdges.size, overlapCodes);
 	edgeSlots = new Int32Array(0);
 
 	// Which pair of areas an edge separates, as one number, and then whether
@@ -220,14 +235,16 @@ export const decomposeArcs = (
 	const degree = new Int32Array(vertices.length);
 	const separates = new Float64Array(vertices.length).fill(-1);
 	const mixed = new Uint8Array(vertices.length);
+	const recordEdge = (vertex: number, pair: number) => {
+		degree[vertex] += 1;
+		if (separates[vertex] === -1) separates[vertex] = pair;
+		else if (separates[vertex] !== pair) mixed[vertex] = 1;
+	};
 	for (let edge = 0; edge < edgeCount; edge += 1) {
 		const pair =
 			firstOwner[edge]! * (codes.length + 1) + secondOwner[edge]!;
-		for (const vertex of [edgeStart[edge]!, edgeEnd[edge]!]) {
-			degree[vertex] += 1;
-			if (separates[vertex] === -1) separates[vertex] = pair;
-			else if (separates[vertex] !== pair) mixed[vertex] = 1;
-		}
+		recordEdge(edgeStart[edge]!, pair);
+		recordEdge(edgeEnd[edge]!, pair);
 	}
 	// An edge on more than two areas does not separate one pair, so it is an
 	// arc of its own, ending where it does, and every area on it shares it.
@@ -241,7 +258,8 @@ export const decomposeArcs = (
 	const arcs: Coordinate[][] = [];
 	const closed: boolean[] = [];
 	const arcIds = new Map<string, number>();
-	const store = (sequence: number[], isClosed: boolean, key: string) => {
+	const store = (sequence: number[], isClosed: boolean) => {
+		const key = sequence.join(",");
 		let id = arcIds.get(key);
 		if (id === undefined) {
 			id = arcs.length;
@@ -254,14 +272,9 @@ export const decomposeArcs = (
 
 	/** An arc between two junctions, stored in whichever direction sorts first. */
 	const openArc = (sequence: number[]): ArcRef => {
-		const forward = sequence.join(",");
-		const backward = [...sequence].reverse().join(",");
-		if (forward <= backward)
-			return { arc: store(sequence, false, forward), reversed: false };
-		return {
-			arc: store([...sequence].reverse(), false, backward),
-			reversed: true,
-		};
+		const reversed = reverseSortsFirst(sequence, 0);
+		if (reversed) sequence.reverse();
+		return { arc: store(sequence, false), reversed };
 	};
 
 	/**
@@ -275,26 +288,26 @@ export const decomposeArcs = (
 		let lowest = 0;
 		for (let i = 1; i < ring.length; i += 1)
 			if (ring[i]! < ring[lowest]!) lowest = i;
-		const forward = [
-			...ring.slice(lowest),
-			...ring.slice(0, lowest),
-		] as number[];
-		const backward = [forward[0]!, ...forward.slice(1).reverse()];
-		const forwardKey = forward.join(",");
-		const backwardKey = backward.join(",");
-		if (forwardKey <= backwardKey)
-			return { arc: store(forward, true, forwardKey), reversed: false };
-		return {
-			arc: store(backward, true, backwardKey),
-			reversed: true,
-		};
+		const sequence = ring.slice(lowest).concat(ring.slice(0, lowest));
+		const reversed = reverseSortsFirst(sequence, 1);
+		if (reversed)
+			for (
+				let left = 1, right = sequence.length - 1;
+				left < right;
+				left += 1, right -= 1
+			) {
+				const vertex = sequence[left]!;
+				sequence[left] = sequence[right]!;
+				sequence[right] = vertex;
+			}
+		return { arc: store(sequence, true), reversed };
 	};
 
 	const ringArcs = (ring: number[]): ArcRef[] => {
 		if (ring.length === 0) return [];
-		const junctions = ring.flatMap((vertex, index) =>
-			isJunction(vertex) ? [index] : [],
-		);
+		const junctions: number[] = [];
+		for (let index = 0; index < ring.length; index += 1)
+			if (isJunction(ring[index]!)) junctions.push(index);
 		if (junctions.length === 0) return [closedArc(ring)];
 		return junctions.map((start, index) => {
 			const end = junctions[(index + 1) % junctions.length]!;
@@ -318,7 +331,7 @@ export const decomposeArcs = (
 			]),
 		),
 		overlappingEdges: overlappingEdges.size,
-		overlappingAreaCodes: [...overlappingAreaCodes].sort(),
+		overlappingAreaCodes: overlapCodes,
 	};
 };
 
@@ -330,10 +343,14 @@ export const rebuildRing = (
 	const ring: Coordinate[] = [];
 	for (const { arc, reversed } of refs) {
 		const stored = arcs[arc]!;
-		const run = reversed ? [...stored].reverse() : stored;
 		// Consecutive arcs meet at a junction that both of them carry.
-		for (let i = ring.length === 0 ? 0 : 1; i < run.length; i += 1)
-			ring.push(run[i]!);
+		const skip = ring.length === 0 ? 0 : 1;
+		if (reversed) {
+			for (let i = stored.length - 1 - skip; i >= 0; i -= 1)
+				ring.push(stored[i]!);
+		} else {
+			for (let i = skip; i < stored.length; i += 1) ring.push(stored[i]!);
+		}
 	}
 	const first = ring[0];
 	const last = ring[ring.length - 1];
