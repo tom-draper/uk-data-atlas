@@ -9,6 +9,7 @@ import {
 	type AreaGeometry,
 	type CrosswalkSpatialIndex,
 	areaMultiPolygon,
+	boundsIntersect,
 	roundedMultiPolygon,
 } from "@uk-data-atlas/geography";
 import { round } from "../geographies/areaOverlap.ts";
@@ -78,6 +79,22 @@ function* clipRetried(
 		: { reason };
 }
 
+const polygonBounds = (polygon: MultiPolygon[number]) => {
+	const bounds: [number, number, number, number] = [
+		Infinity,
+		Infinity,
+		-Infinity,
+		-Infinity,
+	];
+	for (const [x, y] of polygon[0]!) {
+		bounds[0] = Math.min(bounds[0], x);
+		bounds[1] = Math.min(bounds[1], y);
+		bounds[2] = Math.max(bounds[2], x);
+		bounds[3] = Math.max(bounds[3], y);
+	}
+	return bounds;
+};
+
 // A loop rather than a spread: a difference can hold more pieces than a
 // call has room for arguments.
 const widestPieceM = (geometry: MultiPolygon) => {
@@ -128,33 +145,48 @@ export type Measured = {
 
 /**
  * The widest piece of two geometries' difference, and the share of each
+ * their overlap covers, with the difference itself, or why the clipper
+ * could not measure them.
+ */
+export function* measureDifference(
+	source: AreaGeometry,
+	target: AreaGeometry,
+): ClipTask<
+	{ measured: Measured; difference: MultiPolygon } | { reason: string }
+> {
+	if (sameGeometry(source, target))
+		return {
+			measured: { widestDifferenceM: 0, sourceShare: 1, targetShare: 1 },
+			difference: [],
+		};
+	const clipped = yield* difference(source, target);
+	if ("reason" in clipped) return clipped;
+	// The overlap is what the difference leaves of the two areas.
+	const overlapAreaM2 = Math.max(
+		0,
+		(source.areaM2 + target.areaM2 - multiPolygonAreaM2(clipped.geometry)) /
+			2,
+	);
+	return {
+		measured: {
+			widestDifferenceM: round(widestPieceM(clipped.geometry), 1),
+			sourceShare: round(Math.min(1, overlapAreaM2 / source.areaM2), 6),
+			targetShare: round(Math.min(1, overlapAreaM2 / target.areaM2), 6),
+		},
+		difference: clipped.geometry,
+	};
+}
+
+/**
+ * The widest piece of two geometries' difference, and the share of each
  * their overlap covers, or why the clipper could not measure them.
  */
 export function* measure(
 	source: AreaGeometry,
 	target: AreaGeometry,
 ): ClipTask<Measured | { reason: string }> {
-	if (sameGeometry(source, target))
-		return {
-			widestDifferenceM: 0,
-			sourceShare: 1,
-			targetShare: 1,
-		};
-	const measured = yield* difference(source, target);
-	if ("reason" in measured) return measured;
-	// The overlap is what the difference leaves of the two areas.
-	const overlapAreaM2 = Math.max(
-		0,
-		(source.areaM2 +
-			target.areaM2 -
-			multiPolygonAreaM2(measured.geometry)) /
-			2,
-	);
-	return {
-		widestDifferenceM: round(widestPieceM(measured.geometry), 1),
-		sourceShare: round(Math.min(1, overlapAreaM2 / source.areaM2), 6),
-		targetShare: round(Math.min(1, overlapAreaM2 / target.areaM2), 6),
-	};
+	const result = yield* measureDifference(source, target);
+	return "reason" in result ? result : result.measured;
 }
 
 /**
@@ -173,9 +205,19 @@ function* claimedWidthM(
 	let widest = 0;
 	for (const [otherCode, other] of areas.query(bounds)) {
 		if (otherCode === code) continue;
+		// Only pieces near the other area can meet it. Clipping the rest,
+		// such as every coastal sliver of Scotland against England, costs
+		// time and gives the sweep line more edges to fail on.
+		const near = difference.filter((polygon) => {
+			const piece = polygonBounds(polygon);
+			return other.pieces.some(({ bounds }) =>
+				boundsIntersect(piece, bounds),
+			);
+		});
+		if (near.length === 0) continue;
 		const claimed = yield* clipRetried(
 			"intersection",
-			difference,
+			near,
 			areaMultiPolygon(other),
 		);
 		if ("reason" in claimed) return claimed;
@@ -186,36 +228,31 @@ function* claimedWidthM(
 
 /**
  * The widest piece of a shared code's difference that another area claims,
- * in either direction, or why it could not be measured.
+ * in either direction, or why it could not be measured. The symmetric
+ * difference serves for both: the land the code lost lies in it and outside
+ * the new outline, so only another area of the new release can hold it, and
+ * the land it gained only another area of the old one. Clipping lost and
+ * gained land apart, as whole outlines, fails on the largest, such as
+ * Scotland's thousands of coastal pieces.
  */
 export function* claimedDifference(
 	code: string,
+	successor: string,
+	difference: MultiPolygon,
 	source: AreaGeometry,
 	target: AreaGeometry,
 	sources: CrosswalkSpatialIndex<[string, AreaGeometry]>,
 	targets: CrosswalkSpatialIndex<[string, AreaGeometry]>,
 ): ClipTask<number | { reason: string }> {
-	const lost = yield* clipRetried(
-		"difference",
-		areaMultiPolygon(source),
-		areaMultiPolygon(target),
-	);
-	if ("reason" in lost) return lost;
-	const gained = yield* clipRetried(
-		"difference",
-		areaMultiPolygon(target),
-		areaMultiPolygon(source),
-	);
-	if ("reason" in gained) return gained;
 	const toNeighbours = yield* claimedWidthM(
-		lost.geometry,
+		difference,
 		source.bounds,
 		targets,
-		code,
+		successor,
 	);
 	if (typeof toNeighbours !== "number") return toNeighbours;
 	const fromNeighbours = yield* claimedWidthM(
-		gained.geometry,
+		difference,
 		target.bounds,
 		sources,
 		code,

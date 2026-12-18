@@ -26,6 +26,7 @@ import { releaseKey } from "@uk-data-atlas/geography";
 import {
 	type Measured,
 	claimedDifference,
+	measureDifference,
 	RETRY_PRECISIONS,
 	measure,
 } from "./extentContinuityMeasure.ts";
@@ -212,20 +213,24 @@ export const compileExtentContinuityCrosswalk = (
 	const reached = new Set(shared.map(({ successor }) => successor));
 	function* judge({
 		code,
+		successor,
 		source,
 		target,
 	}: (typeof shared)[number]): ClipTask<{
 		measured: Measured | { reason: string };
 		claimed?: number | { reason: string };
 	}> {
-		const measured = yield* measure(source, target);
-		if ("reason" in measured) return { measured };
+		const result = yield* measureDifference(source, target);
+		if ("reason" in result) return { measured: result };
+		const { measured, difference } = result;
 		if (measured.widestDifferenceM < adapter.sliverWidthM / 2)
 			return { measured };
 		// Judge the difference by the land another area holds, not by
 		// coast one outline draws and the other does not.
 		const claimed = yield* claimedDifference(
 			code,
+			successor,
+			difference,
 			source,
 			target,
 			(sourceIndex ??= indexAreas(sourceGeometries)),
