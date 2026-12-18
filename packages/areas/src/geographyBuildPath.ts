@@ -12,5 +12,9 @@ export const geographyCatalogues = [
 /** Compiler inputs are kept outside the API's public directory. */
 export const buildArtifactPath = (repositoryRoot: string, filename: string) =>
 	geographyCatalogues.includes(filename.replace(/\.json$/, ""))
-		? join(repositoryRoot, "data/build/geography", filename)
+		? join(
+				/* turbopackIgnore: true */ repositoryRoot,
+				"data/build/geography",
+				filename,
+			)
 		: join(artifactDirectory(repositoryRoot), filename);

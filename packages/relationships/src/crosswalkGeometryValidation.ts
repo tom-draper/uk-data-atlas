@@ -50,7 +50,7 @@ export const geometryContainmentInputs = (
 				contentHash: sha256(
 					readFileSync(
 						join(
-							repositoryRoot,
+							/* turbopackIgnore: true */ repositoryRoot,
 							"data/source",
 							"boundaries",
 							`${id}.json`,
@@ -65,7 +65,7 @@ export const geometryContainmentInputs = (
 							contentHash: sha256(
 								readFileSync(
 									join(
-										repositoryRoot,
+										/* turbopackIgnore: true */ repositoryRoot,
 										"data/source",
 										"boundaries",
 										`${reversedGridOffset(id).offset}.json`,

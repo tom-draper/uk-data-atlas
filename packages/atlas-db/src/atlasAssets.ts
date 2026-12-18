@@ -46,4 +46,4 @@ export type AtlasLookupManifest = {
 };
 
 export const atlasAssetsDirectory = (root: string) =>
-	join(root, "data/build/atlas-assets");
+	join(/* turbopackIgnore: true */ root, "data/build/atlas-assets");
