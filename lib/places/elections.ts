@@ -9,6 +9,8 @@
  * A council's figures are wards won and vote share, never seats or control.
  */
 
+import { readDatasetJson } from "./datasetJson";
+
 /** Party key and votes, most votes first. */
 export type PartyVotes = [party: string, votes: number][];
 
@@ -152,9 +154,7 @@ let compiled: Promise<PlaceElections | null> | undefined;
 
 /** The compiled results, or null where the build has not written them. */
 function loadPlaceElections() {
-	compiled ??= import("@/public/data/datasets/place-elections.json")
-		.then((module) => module.default as unknown as PlaceElections)
-		.catch(() => null);
+	compiled ??= readDatasetJson<PlaceElections>("place-elections.json");
 	return compiled;
 }
 
