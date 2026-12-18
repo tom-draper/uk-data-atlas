@@ -927,12 +927,14 @@ export const apiStages = [
 			"map-resource",
 		],
 		[
-			// The full build peaked at 6.4 GB, so a 3 GB heap ran out.
-			"--max-old-space-size=7168",
+			// A 3 GB heap ran out, but the live heap stays near 3.5 GB. A
+			// 7 GB ceiling let V8 defer collection until the heap spilled
+			// into swap on an 8 GB machine and the parish profiles stalled.
+			"--max-old-space-size=4096",
 			"pipeline/src/stages/build-atlas-pages.ts",
 		],
 		{
-			memoryMb: 6656,
+			memoryMb: 4608,
 			writes: [
 				`${atlasAssets}/atlas-pages`,
 				`${atlasAssets}/atlas-pages.json`,
