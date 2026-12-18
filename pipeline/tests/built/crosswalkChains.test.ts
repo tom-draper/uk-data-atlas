@@ -224,8 +224,8 @@ test("every older release reaches the current one, bar the releases no carrying 
 	// dataZone 2021-ni, which is not a Scottish release, and dataZone
 	// 2001-sc-bfc, held until the 2001 to 2011 matching file is linked. The
 	// earlier builtUpArea, intermediateZone and scottishParliamentaryRegion
-	// editions have no crosswalk yet, and ITL 2018 has only area-overlap ones,
-	// which do not carry. nhsEnglandRegion 2022-07 now carries by extent
+	// editions have no crosswalk yet. nhsEnglandRegion 2022-07 and ITL 2018,
+	// through its declared NUTS to ITL code reissue, carry by extent
 	// continuity.
 	// A planned release is only ever a target, so it is left out.
 	const unrouted = all(`SELECT r.geography, r.release FROM area_release r
@@ -248,9 +248,6 @@ test("every older release reaches the current one, bar the releases no carrying 
 			"historicalConstituency|1983-uk",
 			"historicalConstituency|1997-uk",
 			"intermediateZone|2011-12-sc-bfc",
-			"itl1|2018-01-uk-bgc",
-			"itl2|2018-01-uk-bgc",
-			"itl3|2018-01-uk-bgc",
 			"scottishParliamentaryRegion|2022-12-sc-bgc",
 		],
 	);
