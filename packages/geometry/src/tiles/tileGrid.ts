@@ -113,17 +113,24 @@ type Point = [number, number];
  */
 const clipToEdge = (
 	ring: Point[],
-	inside: (point: Point) => boolean,
-	cross: (from: Point, to: Point) => Point,
+	axis: 0 | 1,
+	boundary: number,
+	keepAbove: boolean,
 ): Point[] => {
 	const out: Point[] = [];
-	for (let i = 0; i < ring.length; i += 1) {
-		const from = ring[i]!;
-		const to = ring[(i + 1) % ring.length]!;
-		const fromIn = inside(from);
-		const toIn = inside(to);
+	const first = ring[0]!;
+	let from = first;
+	let fromIn = keepAbove ? from[axis] >= boundary : from[axis] <= boundary;
+	for (let next = 1; next <= ring.length; next += 1) {
+		const to = next === ring.length ? first : ring[next]!;
+		const toIn = keepAbove ? to[axis] >= boundary : to[axis] <= boundary;
 		if (fromIn) out.push(from);
-		if (fromIn !== toIn) out.push(cross(from, to));
+		if (fromIn !== toIn)
+			out.push(
+				at(from, to, (boundary - from[axis]) / (to[axis] - from[axis])),
+			);
+		from = to;
+		fromIn = toIn;
 	}
 	return out;
 };
@@ -133,34 +140,15 @@ const at = (from: Point, to: Point, ratio: number): Point => [
 	Math.round(from[1] + (to[1] - from[1]) * ratio),
 ];
 
-/** Sutherland-Hodgman against each edge in turn, then tidied. */
 const clipToTile = (ring: Point[], buffer: number): Point[] => {
 	const low = -buffer;
 	const high = TILE_EXTENT + buffer;
 	let clipped = ring;
-	const edges: Array<
-		[(point: Point) => boolean, (from: Point, to: Point) => Point]
-	> = [
-		[
-			(point) => point[0] >= low,
-			(from, to) => at(from, to, (low - from[0]) / (to[0] - from[0])),
-		],
-		[
-			(point) => point[0] <= high,
-			(from, to) => at(from, to, (high - from[0]) / (to[0] - from[0])),
-		],
-		[
-			(point) => point[1] >= low,
-			(from, to) => at(from, to, (low - from[1]) / (to[1] - from[1])),
-		],
-		[
-			(point) => point[1] <= high,
-			(from, to) => at(from, to, (high - from[1]) / (to[1] - from[1])),
-		],
-	];
-	for (const [inside, cross] of edges) {
-		if (clipped.length === 0) return [];
-		clipped = clipToEdge(clipped, inside, cross);
+	for (let edge = 0; edge < 4; edge += 1) {
+		if (clipped.length === 0) return clipped;
+		const axis = edge < 2 ? 0 : 1;
+		const keepAbove = edge % 2 === 0;
+		clipped = clipToEdge(clipped, axis, keepAbove ? low : high, keepAbove);
 	}
 	return tidyTileRing(clipped);
 };
@@ -168,13 +156,14 @@ const clipToTile = (ring: Point[], buffer: number): Point[] => {
 const tidyTileRing = (ring: Point[]): Point[] => {
 	// Consecutive duplicates come from cutting a segment that ends exactly on
 	// the boundary or from rounding adjacent vertices to the same point.
-	const trimmed = ring.filter(
-		(point, index) =>
-			index === 0 ||
-			point[0] !== ring[index - 1]![0] ||
-			point[1] !== ring[index - 1]![1],
-	);
-	return trimmed.length < 3 ? [] : trimmed;
+	let count = 0;
+	for (const point of ring) {
+		const previous = ring[count - 1];
+		if (!previous || point[0] !== previous[0] || point[1] !== previous[1])
+			ring[count++] = point;
+	}
+	ring.length = count;
+	return count < 3 ? [] : ring;
 };
 
 /**
@@ -322,7 +311,14 @@ export const clipWorldRing = (
 	const right = units(maxX, x);
 	const top = units(minY, y);
 	const bottom = units(maxY, y);
-	if (right < low || left > high || bottom < low || top > high) return [];
+	if (
+		right < low ||
+		left > high ||
+		bottom < low ||
+		top > high ||
+		(left === right && top === bottom)
+	)
+		return [];
 
 	const vertices = world.length / 2;
 	// As clipRing does, a closing vertex that repeats the first is dropped.

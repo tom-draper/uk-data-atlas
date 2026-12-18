@@ -3,6 +3,7 @@ import type { GeoJsonGeometry } from "./types.ts";
 import type { TileTier } from "./simplifyGeometry.ts";
 import {
 	clipWorldRing,
+	TILE_BUFFER,
 	toWorldRing,
 	wind,
 	worldTile,
@@ -10,7 +11,7 @@ import {
 	type TileBox,
 	type WorldRing,
 } from "./tileGrid.ts";
-import { encodeTile, type TileFeature } from "./vectorTile.ts";
+import { encodeTile, TILE_EXTENT, type TileFeature } from "./vectorTile.ts";
 
 /**
  * Which generalisation a zoom level is drawn from, and the tiles themselves.
@@ -60,6 +61,7 @@ export type MapFeature = {
 	name: string;
 	geometry: GeoJsonGeometry;
 	bounds: TileBox;
+	worldBounds?: WorldRing["box"];
 	/**
 	 * The geometry's rings projected for tiling, filled in the first time the
 	 * feature reaches a tile. A release is cut into thousands of tiles, and
@@ -110,36 +112,61 @@ const overlaps = (
 	south <= otherNorth &&
 	otherSouth <= north;
 
+// Include the buffer and a grid unit for rounding. The final geographic
+// bounds test still decides whether a feature reaches a tile.
+const CANDIDATE_MARGIN = (TILE_BUFFER + 1) / TILE_EXTENT;
+
+const worldBoundsOf = ([
+	west,
+	south,
+	east,
+	north,
+]: TileBox): WorldRing["box"] => {
+	const [minX, minY] = worldTile([west, north], 0);
+	const [maxX, maxY] = worldTile([east, south], 0);
+	return [minX, minY, maxX, maxY];
+};
+
+const firstTile = (edge: number) =>
+	Math.max(Math.ceil(edge - 1 - CANDIDATE_MARGIN), 0);
+const lastTile = (edge: number, size: number) =>
+	Math.min(Math.floor(edge + CANDIDATE_MARGIN), size - 1);
+
 /**
  * The features that can reach each tile at one zoom, keyed by
- * `x * 2^zoom + y`, each list in the order it was given. Testing every area
- * against every tile was most of the cost of tiling a release of small areas:
- * output areas are 190,000 features over thousands of tiles. A tile's buffer
- * reaches less than a tile beyond it, so a feature can only reach the tiles
- * its own extent covers and their neighbours; tileFeatures still decides
- * exactly which do.
+ * `x * 2^zoom + y`, each list in the order it was given.
  */
 export const featuresByTile = (features: MapFeature[], zoom: number) => {
 	const byTile = new Map<number, MapFeature[]>();
 	const size = 2 ** zoom;
 	for (const feature of features) {
-		const [west, south, east, north] = feature.bounds;
-		const [minX, minY] = worldTile([west, north], zoom);
-		const [maxX, maxY] = worldTile([east, south], zoom);
-		if (![minX, minY, maxX, maxY].every(Number.isFinite)) continue;
-		const lastX = Math.min(Math.floor(maxX) + 1, size - 1);
-		const lastY = Math.min(Math.floor(maxY) + 1, size - 1);
-		for (let x = Math.max(Math.floor(minX) - 1, 0); x <= lastX; x += 1)
-			for (
-				let y = Math.max(Math.floor(minY) - 1, 0);
-				y <= lastY;
-				y += 1
-			) {
+		const world = (feature.worldBounds ??= worldBoundsOf(feature.bounds));
+		if (!world.every(Number.isFinite)) continue;
+		const minX = world[0] * size;
+		const minY = world[1] * size;
+		const maxX = world[2] * size;
+		const maxY = world[3] * size;
+		const endX = lastTile(maxX, size);
+		const endY = lastTile(maxY, size);
+		const startY = firstTile(minY);
+		for (let x = firstTile(minX); x <= endX; x += 1) {
+			const flatX =
+				Math.round((minX - x) * TILE_EXTENT) ===
+				Math.round((maxX - x) * TILE_EXTENT);
+			for (let y = startY; y <= endY; y += 1) {
+				// Every vertex would round to the same point.
+				if (
+					flatX &&
+					Math.round((minY - y) * TILE_EXTENT) ===
+						Math.round((maxY - y) * TILE_EXTENT)
+				)
+					continue;
 				const key = x * size + y;
 				const reaching = byTile.get(key);
 				if (reaching) reaching.push(feature);
 				else byTile.set(key, [feature]);
 			}
+		}
 	}
 	return byTile;
 };
@@ -152,13 +179,12 @@ const polygonsByTile = (polygons: WorldRing[][], zoom: number) => {
 		const outer = polygon[0];
 		if (!outer) continue;
 		const [west, north, east, south] = outer.box;
-		// Include neighbouring tiles for the buffer and coordinate rounding.
-		const firstX = Math.max(Math.floor(west * size) - 1, 0);
-		const firstY = Math.max(Math.floor(north * size) - 1, 0);
-		const lastX = Math.min(Math.floor(east * size) + 1, size - 1);
-		const lastY = Math.min(Math.floor(south * size) + 1, size - 1);
-		for (let x = firstX; x <= lastX; x += 1)
-			for (let y = firstY; y <= lastY; y += 1) {
+		const startX = firstTile(west * size);
+		const startY = firstTile(north * size);
+		const endX = lastTile(east * size, size);
+		const endY = lastTile(south * size, size);
+		for (let x = startX; x <= endX; x += 1)
+			for (let y = startY; y <= endY; y += 1) {
 				const key = x * size + y;
 				const reaching = byTile.get(key);
 				if (reaching) reaching.push(polygon);
@@ -202,13 +228,13 @@ export const tileFeatures = (
 		}
 		const rings: Array<Array<[number, number]>> = [];
 		for (const polygon of polygons) {
-			const [outer, ...holes] = polygon;
+			const outer = polygon[0];
 			if (!outer) continue;
 			const clipped = clipWorldRing(outer, address);
 			if (clipped.length === 0) continue;
 			rings.push(wind(clipped, true));
-			for (const hole of holes) {
-				const cut = clipWorldRing(hole, address);
+			for (let ring = 1; ring < polygon.length; ring += 1) {
+				const cut = clipWorldRing(polygon[ring]!, address);
 				if (cut.length > 0) rings.push(wind(cut, false));
 			}
 		}
