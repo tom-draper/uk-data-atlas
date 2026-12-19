@@ -225,11 +225,13 @@ export const carrySource = (
 		// A publisher's lookup that names one successor gives it the whole area.
 		if (crosswalk.method === "official-lookup") return exact(only!.t);
 		// What share of the source is in this target: of everything counted
-		// for a best fit or an overlap, and of what the pruned pairs left for a
-		// postcode overlap. Neither depends on the basis. Without one, a
-		// weight for the basis shows the edge was measured.
+		// for a best fit or an area overlap, and of the residents the kept pairs
+		// hold for a postcode or population overlap. Neither depends on the
+		// basis. Without one, a weight for the basis shows the edge was
+		// measured.
 		const measured =
-			crosswalk.method === "postcode-overlap"
+			crosswalk.method === "postcode-overlap" ||
+			crosswalk.method === "population-overlap"
 				? only!.coverage
 				: only!.source_share;
 		if (measured === null && only!.weight === null)
