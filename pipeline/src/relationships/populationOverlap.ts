@@ -371,20 +371,39 @@ export const compilePopulationOverlapCrosswalk = (
 			);
 
 	let assignedPopulation = 0;
+	let droppedPairCount = 0;
+	const { minimumShare } = adapter.weighting;
+	// Coverage is judged before pairs under the minimum share are dropped:
+	// those people were measured, and are left out on purpose.
 	const coverage: Array<[string, number]> = [];
 	const records = sourceCodes.map((sourceCode) => {
 		const people = sourcePopulation.get(sourceCode) ?? 0;
-		const byTarget = pairPopulation.get(sourceCode) ?? new Map();
-		const kept = [...byTarget.values()].reduce(
+		const byTarget: Map<string, number> =
+			pairPopulation.get(sourceCode) ?? new Map();
+		const measured = [...byTarget.values()].reduce(
 			(sum, value) => sum + value,
 			0,
 		);
-		if (people <= 0 || kept <= 0)
+		if (people <= 0 || measured <= 0)
 			throw new Error(
 				`${adapter.id}: ${sourceCode} holds no population from ${adapter.weighting.blocks.geography}/${adapter.weighting.blocks.boundaryRelease}.`,
 			);
+		coverage.push([sourceCode, measured / people]);
+		const pairs = [...keptTargets.get(sourceCode)!].filter(
+			([targetCode]) =>
+				minimumShare === undefined ||
+				(byTarget.get(targetCode) ?? 0) / people >= minimumShare,
+		);
+		droppedPairCount += keptTargets.get(sourceCode)!.size - pairs.length;
+		const kept = pairs.reduce(
+			(sum, [targetCode]) => sum + (byTarget.get(targetCode) ?? 0),
+			0,
+		);
+		if (kept <= 0)
+			throw new Error(
+				`${adapter.id}: ${sourceCode} has no target holding ${minimumShare} of its population.`,
+			);
 		assignedPopulation += kept;
-		coverage.push([sourceCode, kept / people]);
 		return {
 			source: {
 				code: sourceCode,
@@ -397,7 +416,7 @@ export const compilePopulationOverlapCrosswalk = (
 				population: Math.round(people),
 				coverage: round(Math.min(1, kept / people), 6),
 			},
-			targets: [...keptTargets.get(sourceCode)!]
+			targets: pairs
 				.sort(([left], [right]) => left.localeCompare(right))
 				.map(([targetCode, overlapAreaM2]) => {
 					const pairPeople = byTarget.get(targetCode) ?? 0;
@@ -512,6 +531,7 @@ export const compilePopulationOverlapCrosswalk = (
 					Math.min(...coverage.map(([, share]) => share)),
 					6,
 				),
+				...(minimumShare === undefined ? {} : { droppedPairCount }),
 			},
 		},
 		records,

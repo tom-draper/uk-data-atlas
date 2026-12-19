@@ -221,6 +221,31 @@ test("weights each pair by the people its blocks put there, not its land", () =>
 	});
 });
 
+test("drops pairs under the minimum share and reweights the rest", () => {
+	withFixture((root) => {
+		const base = populationOverlap();
+		const [, people] = compile(
+			root,
+			populationOverlap({
+				weighting: { ...base.weighting, minimumShare: 0.2 },
+			}),
+		);
+		if (people?.method !== "population-overlap")
+			throw new Error("expected a population overlap");
+		const [record] = people.records;
+		// T2 holds 200 of 1,200 people, under a fifth, so only T1 is kept.
+		// Coverage counts the people kept; the minimum coverage was judged
+		// on every measured pair.
+		assert.equal(record?.source.coverage, 0.833333);
+		assert.deepEqual(
+			record?.targets.map(({ code, weight }) => ({ code, weight })),
+			[{ code: "T1", weight: 1 }],
+		);
+		assert.equal(people.validation.population.droppedPairCount, 1);
+		assert.equal(people.validation.population.sliverPopulation, 200);
+	});
+});
+
 test("names a conversion through it population-weighted", () => {
 	withFixture((root) => {
 		const [, people] = compile(root);

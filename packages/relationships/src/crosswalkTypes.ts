@@ -149,6 +149,8 @@ export type PopulationOverlapValidation = {
 		reason: string;
 	}>;
 	minimumSourceCoverage: number;
+	/** Pairs dropped as under the weighting's `minimumShare`, when it is set. */
+	droppedPairCount?: number;
 };
 
 export type PopulationOverlapCrosswalkArtifact = CrosswalkArtifactBase & {

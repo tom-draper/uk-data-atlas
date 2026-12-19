@@ -32,6 +32,12 @@ export type PopulationOverlapWeighting = {
 	date: string;
 	/** The building blocks the count was published for. */
 	blocks: { geography: GeographyKind; boundaryRelease: string };
+	/**
+	 * Pairs holding less than this share of their source's people are dropped
+	 * and the rest reweighted, so border noise is not published as a
+	 * relationship. Absent keeps every pair that holds people.
+	 */
+	minimumShare?: number;
 };
 /**
  * Weights from resident population counted at the smallest units held: the
