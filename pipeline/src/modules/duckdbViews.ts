@@ -1,5 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { HIERARCHY_LINKS_SQL } from "../storage/areaHierarchy.ts";
 
 /**
  * The DuckDB views file for the Parquet folders of a release
@@ -30,6 +31,23 @@ export const listParquet = (root: string): string[] =>
 		.sort();
 
 /**
+ * Views `atlas.sqlite` derives from other tables rather than storing, so they
+ * have no Parquet file. Each is created when the tables it reads are, unless
+ * an older download still has a file of that name.
+ */
+const DERIVED_VIEWS: readonly {
+	name: string;
+	requires: readonly string[];
+	sql: string;
+}[] = [
+	{
+		name: "area_hierarchy",
+		requires: ["crosswalk", "crosswalk_edge"],
+		sql: HIERARCHY_LINKS_SQL,
+	},
+];
+
+/**
  * The DuckDB views file for the Parquet folders that are present. A table kept
  * by several modules (observation, series) becomes one view over all of them.
  * Paths are relative to the release root, where the file is run. A view is
@@ -53,5 +71,13 @@ export const renderDuckdbViews = (files: readonly string[]): string => {
 		lines.push(
 			`CREATE OR REPLACE VIEW ${quote(table)} AS SELECT * FROM read_parquet([${paths.map(text).join(", ")}], union_by_name = true);`,
 		);
+	for (const view of DERIVED_VIEWS)
+		if (
+			!byTable.has(view.name) &&
+			view.requires.every((table) => byTable.has(table))
+		)
+			lines.push(
+				`CREATE OR REPLACE VIEW ${quote(view.name)} AS ${view.sql.replace(/\s+/g, " ")};`,
+			);
 	return `${lines.join("\n")}\n`;
 };

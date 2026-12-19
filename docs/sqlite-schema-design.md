@@ -484,9 +484,12 @@ them as degrees under the names `longitude`, `latitude`, `min_longitude` and
 so on (schema version 9). `gap` explains why a row has no coordinates. See [the coverage audit](area-geometry-coverage.md)
 for the observed gaps and example queries.
 
-`area_hierarchy` stores direct child and parent area-version assignments from
-crosswalks, indexed in both directions. Join each version to `area_release`
-for geography and vintage, and `crosswalk` for its source. Published clean
+`area_hierarchy` is a view of the direct child and parent area-version
+assignments in the crosswalks. It stores nothing: the `crosswalk_edge` indexes
+serve both directions. `child_release_id` and `parent_release_id` are the
+crosswalk's releases, so filtering on them reads one pair of releases without
+touching any other edge. Join each version to `area_release` for geography and
+vintage, and `crosswalk` for its source. Published clean
 containment is labelled `exact`; best fit, geometry-derived containment (which
 allows boundary slivers), and official membership lookups without independent
 containment verification are labelled `approximate`. An approximate label can
