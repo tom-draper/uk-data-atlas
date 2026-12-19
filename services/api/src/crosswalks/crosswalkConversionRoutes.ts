@@ -5,6 +5,7 @@ import { relationshipPurposeFor } from "@uk-data-atlas/relationships";
 import { readChoice } from "../runtime/index.ts";
 import { QUERY_RULES } from "../runtime/queryRules";
 import { readPostedRows } from "../http/requestRows";
+import { crosswalkById } from "./servedCrosswalk.ts";
 import {
 	envelope,
 	invalidQuery,
@@ -61,13 +62,14 @@ export const handleCrosswalkConversionRoutes = ({
 	const resolver = context.geographyResolver;
 	const unavailable = requireGeography(resolver, "crosswalks");
 	if (unavailable) return unavailable;
-	const artifact = resolver.crosswalk(id);
-	if (!artifact)
+	const found = crosswalkById(resolver, id);
+	if (!found)
 		return problem(
 			404,
 			"Not Found",
 			"No published crosswalk matches that id.",
 		);
+	const artifact = found.crosswalk;
 	const purpose = relationshipPurposeFor(artifact);
 	if (!purpose || artifact.method === "best-fit")
 		return problem(

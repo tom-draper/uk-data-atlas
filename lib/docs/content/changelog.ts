@@ -29,6 +29,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2026-12-19",
+		title: "One postcode area crosswalk per pair, on every basis",
+		changes: [
+			"Each postcode district or sector pair now has one crosswalk, without a `-by-<basis>` suffix, in place of one per basis. Its `weighting.bases` lists `postcodes` and `population`; each source carries its estimated residents, and each target its `weight`, `overlap`, `sourceShare` and `targetShare` on every basis under `bases`. `GET /v1/crosswalks` lists the merged ids.",
+			"`GET /v1/crosswalks/{crosswalkId}` and `/records` take an optional `basis` (`postcodes` or `population`) that serves one basis in the shape the per-basis crosswalks had. The old ids ending `-by-postcodes` and `-by-population` still answer with that shape, so no existing request breaks. `basis` on another method, or one that disagrees with an old id, is a 400.",
+			"`GET /v1/data/{measure}` documents the optional `datasetId` it already accepted.",
+		],
+		surface: "d312c3a29cb9",
+	},
+	{
 		date: "2026-12-14",
 		title: "Local elections 2016 to 2019 from Democracy Club",
 		breaking: true,

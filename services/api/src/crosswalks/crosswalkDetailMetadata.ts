@@ -3,6 +3,9 @@ export const crosswalkDetailMetadata = {
 		{
 			$ref: "#/components/parameters/CrosswalkId",
 		},
+		{
+			$ref: "#/components/parameters/CrosswalkBasis",
+		},
 	],
 	operationId: "getCrosswalk",
 	tags: ["Geography"],
@@ -162,6 +165,9 @@ export const crosswalkDetailMetadata = {
 					},
 				},
 			},
+		},
+		"400": {
+			$ref: "#/components/responses/InvalidQuery",
 		},
 		"404": {
 			$ref: "#/components/responses/NotFound",
