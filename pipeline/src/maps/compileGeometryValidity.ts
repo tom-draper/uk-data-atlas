@@ -1,3 +1,6 @@
+import Orientation from "jsts/org/locationtech/jts/algorithm/Orientation.js";
+import RobustLineIntersector from "jsts/org/locationtech/jts/algorithm/RobustLineIntersector.js";
+import Coordinate from "jsts/org/locationtech/jts/geom/Coordinate.js";
 import GeometryFactory from "jsts/org/locationtech/jts/geom/GeometryFactory.js";
 import GeoJSONReader from "jsts/org/locationtech/jts/io/GeoJSONReader.js";
 import IsValidOp from "jsts/org/locationtech/jts/operation/valid/IsValidOp.js";
@@ -75,6 +78,108 @@ export const roundKeepingValidity = (
 		: rounded;
 };
 
+type ShellEdge = {
+	start: Coordinate;
+	end: Coordinate;
+	west: number;
+	south: number;
+	east: number;
+	north: number;
+};
+
+const shellIntersector = new RobustLineIntersector();
+
+/**
+ * Prove the common case of a single simple shell using JSTS segment tests.
+ * A closed ring with no zero-length edges and with adjacent edges meeting
+ * only at their shared vertex bounds one connected interior. Any other
+ * case goes through IsValidOp to retain its validity report and error point.
+ */
+const isSimplePackedShell = (
+	packed: Extract<PackedGeometry, { kind: "packed" }>,
+): boolean => {
+	const { type, counts, positions, stride } = packed;
+	const ringLevel = type === "Polygon" ? 1 : 2;
+	if (
+		counts.length !== ringLevel + 1 ||
+		counts.some((level) => level.length !== 1) ||
+		counts[ringLevel - 1]![0] !== 1 ||
+		(type === "MultiPolygon" && counts[0]![0] !== 1)
+	)
+		return false;
+	const length = counts[ringLevel]![0]!;
+	// Bound the cost of the sweep. Larger rings use JSTS's monotone chains.
+	if (
+		length < 4 ||
+		length > 1024 ||
+		!Number.isInteger(stride) ||
+		stride < 2 ||
+		length * stride !== positions.length
+	)
+		return false;
+	const last = positions.length - stride;
+	if (
+		positions[0] !== positions[last] ||
+		positions[1] !== positions[last + 1]
+	)
+		return false;
+
+	const vertices: Coordinate[] = [];
+	for (let at = 0; at < last; at += stride) {
+		const x = positions[at]!;
+		const y = positions[at + 1]!;
+		if (!(Math.abs(x) <= 180 && Math.abs(y) <= 90)) return false;
+		vertices.push(new Coordinate(x, y));
+	}
+
+	const edges: ShellEdge[] = [];
+	for (let i = 0; i < vertices.length; i++) {
+		const start = vertices[i]!;
+		const end = vertices[(i + 1) % vertices.length]!;
+		if (start.x === end.x && start.y === end.y) return false;
+		edges.push({
+			start,
+			end,
+			west: Math.min(start.x, end.x),
+			south: Math.min(start.y, end.y),
+			east: Math.max(start.x, end.x),
+			north: Math.max(start.y, end.y),
+		});
+	}
+	edges.sort((a, b) => a.west - b.west);
+	let pairs = 0;
+	for (let i = 0; i < edges.length; i++) {
+		const a = edges[i]!;
+		for (let j = i + 1; j < edges.length; j++) {
+			const b = edges[j]!;
+			if (b.west > a.east) break;
+			if (++pairs > 32 * edges.length) return false;
+			if (a.south > b.north || b.south > a.north) continue;
+			if (a.end === b.start || b.end === a.start) {
+				// These segments already share one endpoint. If their boxes
+				// overlap at more than one point, check for collinear overlap.
+				if (
+					b.west === Math.min(a.east, b.east) &&
+					Math.max(a.south, b.south) === Math.min(a.north, b.north)
+				)
+					continue;
+				const [first, second] = a.end === b.start ? [a, b] : [b, a];
+				if (Orientation.index(first.start, first.end, second.end) === 0)
+					return false;
+			} else {
+				shellIntersector.computeIntersection(
+					a.start,
+					a.end,
+					b.start,
+					b.end,
+				);
+				if (shellIntersector.hasIntersection()) return false;
+			}
+		}
+	}
+	return true;
+};
+
 const checkGeometry = (packed: PackedGeometry): GeometryValidityReport => {
 	if (packed.kind === "collection") return unchecked("unsupported-geometry");
 	const type = packed.kind === "packed" ? packed.type : packed.geometry.type;
@@ -90,6 +195,8 @@ const checkGeometry = (packed: PackedGeometry): GeometryValidityReport => {
 			))
 	)
 		return unchecked("position-limit");
+	if (packed.kind === "packed" && isSimplePackedShell(packed))
+		return { method: GEOMETRY_VALIDITY_METHOD, status: "valid" };
 	const geometry = unpackGeometry(packed);
 	const coordinates = geometry.coordinates;
 	if (!Array.isArray(coordinates))
