@@ -29,6 +29,7 @@ import { openConversionSource } from "./runConversionBacktest.ts";
 import {
 	planPopulationReleases,
 	plannedReleases,
+	type PublishedGroup,
 	planStandardReleases,
 	type PlanSkip,
 } from "./standardPlan.ts";
@@ -325,7 +326,18 @@ export const buildConvertedSeries = (
 		const measures = new Map(
 			rules.map((ruled) => [ruled.measure.slug, ruled]),
 		);
-		const standard = planStandardReleases(database, resolver, measures);
+		const observations = createConversionObservationReader(database);
+		const readAreas = ({ dataset, measure, releaseId }: PublishedGroup) =>
+			observations.publishedAreas(dataset, measure, releaseId);
+		const standard = planStandardReleases(
+			database,
+			resolver,
+			measures,
+			undefined,
+			undefined,
+			0,
+			readAreas,
+		);
 		// No pinned entry targets a planned release.
 		const planned = planStandardReleases(
 			database,
@@ -334,6 +346,7 @@ export const buildConvertedSeries = (
 			[],
 			plannedReleases(database),
 			1,
+			readAreas,
 		);
 		const population = planPopulationReleases(database, resolver);
 		const entries = [
@@ -361,7 +374,7 @@ export const buildConvertedSeries = (
 		const context = {
 			database,
 			resolver,
-			observations: createConversionObservationReader(database),
+			observations,
 			rules: new Map(
 				rules.map(({ measure, rule }) => [measure.slug, rule]),
 			),

@@ -201,6 +201,8 @@ export const planStandardReleases = (
 	 * crosswalk past the release it is based on.
 	 */
 	extraHops = 0,
+	readAreas: (group: PublishedGroup) => Map<number, number> = (group) =>
+		publishedAreas(database, group),
 ): StandardPlan => {
 	const entries = new Map<string, PlanEntry>();
 	const skips: PlanSkip[] = [];
@@ -242,8 +244,7 @@ export const planStandardReleases = (
 	}
 	const areas = new Map<PublishedGroup, Map<number, number>>();
 	const areasOf = (group: PublishedGroup) => {
-		if (!areas.has(group))
-			areas.set(group, publishedAreas(database, group));
+		if (!areas.has(group)) areas.set(group, readAreas(group));
 		return areas.get(group)!;
 	};
 	const reaches = (group: PublishedGroup, target: string) =>
