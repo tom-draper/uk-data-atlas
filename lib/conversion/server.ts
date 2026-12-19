@@ -751,13 +751,14 @@ const LATEST_CHAINS: Partial<Record<ScaleTarget, readonly Step[]>> = {
 	itl1: [WARD_TO_AUTHORITY, AUTHORITY_TO("itl3"), ITL3_TO_ITL2, ITL2_TO_ITL1],
 };
 
+/** Filtering on the hierarchy's release columns reads only the crosswalks between the two releases. */
 const LINK_SQL = `SELECT ca.code AS child, pa.code AS parent
-	FROM area_hierarchy h
+	FROM area_release cr
+	JOIN area_release pr
+	JOIN area_hierarchy h ON h.child_release_id = cr.id AND h.parent_release_id = pr.id
 	JOIN area_version cv ON cv.id = h.child_version_id
-	JOIN area_release cr ON cr.id = cv.release_id
 	JOIN area ca ON ca.id = cv.area_id
 	JOIN area_version pv ON pv.id = h.parent_version_id
-	JOIN area_release pr ON pr.id = pv.release_id
 	JOIN area pa ON pa.id = pv.area_id
 	WHERE cr.geography = ? AND cr.release = ? AND pr.geography = ? AND pr.release = ?`;
 
