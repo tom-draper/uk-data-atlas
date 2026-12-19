@@ -17,6 +17,7 @@ export const statisticsArtifactReader = (
 	database: DatabaseSync,
 	catalog: DataCatalog,
 	readPath: StatisticsReadPath,
+	tables = new Map<string, string>(),
 ) => {
 	if (readPath.dataCatalogHash !== catalog.contentHash)
 		throw new Error(
@@ -64,7 +65,6 @@ export const statisticsArtifactReader = (
 	// A measure table's text depends on its selector alone, and every
 	// measure of the table names the same one: 220 measures share 21 tables,
 	// about 17 MB of text, which would otherwise be rebuilt for each.
-	const tables = new Map<string, string>();
 	return (measureId: string, source: MeasureSource) => {
 		const selector = selectorFor(measureId, source);
 		const identity = byId.get(measureId)!.series!;

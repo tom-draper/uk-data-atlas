@@ -157,27 +157,42 @@ export const createMeasureSourceExporter = (
 	readArtifact: (measureId: string, source: MeasureSource) => string,
 	download: typeof compileObservationDownloads,
 ) => {
-	// Consecutive measures often share one wide observation table. Keep its
-	// parsed rows so each measure only needs to read its own column.
-	let lastTable: { content: string; table: MeasureTableArtifact } | undefined;
+	// Census measures often alternate between several geographies of the
+	// same dataset. Retain recent parsed tables by cell count to bound memory.
+	const maxCells = 1_000_000;
+	const tables = new Map<
+		string,
+		{ table: MeasureTableArtifact; bytes: number; cells: number }
+	>();
+	let cachedCells = 0;
 	return (measure: DataCatalog["measures"][number]) =>
 		measure.sources.map((source): BulkExport => {
 			const artifact = observationArtifactName(measure.id, source);
 			const content = readArtifact(measure.id, source);
-			const table =
-				lastTable?.content === content
-					? lastTable.table
-					: (JSON.parse(content) as unknown);
+			let cached = tables.get(content);
+			const table = cached?.table ?? (JSON.parse(content) as unknown);
 			// A table is several measures' artifact, so each of them
 			// exports the whole table under an id of its own.
 			if (isMeasureTable(table)) {
-				if (table !== lastTable?.table) lastTable = { content, table };
-				const entry = tableExport(
-					measure,
-					source,
-					table,
-					Buffer.byteLength(content),
-				);
+				if (cached) {
+					tables.delete(content);
+				} else {
+					const cells =
+						table.records.length * (table.measures.length + 1);
+					for (const [previous, entry] of tables) {
+						if (cachedCells + cells <= maxCells) break;
+						tables.delete(previous);
+						cachedCells -= entry.cells;
+					}
+					cached = {
+						table,
+						bytes: Buffer.byteLength(content),
+						cells,
+					};
+					cachedCells += cells;
+				}
+				tables.set(content, cached);
+				const entry = tableExport(measure, source, table, cached.bytes);
 				entry.formats = download(content, entry, table, measure.unit);
 				return entry;
 			}

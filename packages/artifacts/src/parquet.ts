@@ -491,11 +491,48 @@ export const writeParquetAsync = async (
 	);
 };
 
+type EncodedColumn = {
+	uncompressed: { length: number };
+	compressed: Buffer;
+	stats: Field[] | undefined;
+};
+
+const encodeColumn = (column: ParquetColumn): EncodedColumn => {
+	const body = pageBody(column);
+	return {
+		uncompressed: { length: body.length },
+		compressed: gzipPage(body),
+		stats: statistics(column),
+	};
+};
+
+/** Reuse encoded pages when callers share immutable column objects. */
+export function createParquetEncoder() {
+	const pages = new WeakMap<ParquetColumn, EncodedColumn>();
+	return (table: ParquetTable): Buffer => {
+		const encoded = pageColumns(table).map((column) => {
+			let page = pages.get(column);
+			if (page === undefined) {
+				page = encodeColumn(column);
+				pages.set(column, page);
+			}
+			return page;
+		});
+		return assemble(
+			table,
+			encoded.map((page) => page.uncompressed),
+			encoded.map((page) => page.compressed),
+			encoded.map((page) => page.stats),
+		);
+	};
+}
+
 const encodeRowGroup = (
 	table: ParquetTable,
 	bodies: readonly { length: number }[],
 	compressedPages: Buffer[],
 	startOffset: number,
+	columnStatistics?: (Field[] | undefined)[],
 ) => {
 	const rowCount = table.columns[0]!.values.length;
 	const columns = leafOrder(table.columns);
@@ -524,7 +561,9 @@ const encodeRowGroup = (
 		]);
 		const uncompressedSize = header.length + body.length;
 		const compressedSize = header.length + compressed.length;
-		const stats = statistics(column);
+		const stats = columnStatistics
+			? columnStatistics[index]
+			: statistics(column);
 		columnChunks.push([
 			{ id: 2, kind: "i64", value: offset },
 			{
@@ -621,10 +660,17 @@ const parquetFooter = (
 
 const assemble = (
 	table: ParquetTable,
-	bodies: Buffer[],
+	bodies: readonly { length: number }[],
 	compressedPages: Buffer[],
+	columnStatistics?: (Field[] | undefined)[],
 ): Buffer => {
-	const group = encodeRowGroup(table, bodies, compressedPages, MAGIC.length);
+	const group = encodeRowGroup(
+		table,
+		bodies,
+		compressedPages,
+		MAGIC.length,
+		columnStatistics,
+	);
 	return Buffer.concat([
 		MAGIC,
 		...group.chunks,

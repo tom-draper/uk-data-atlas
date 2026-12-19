@@ -20,7 +20,11 @@ import { sha256FileHexSync } from "../lib/hash.ts";
 import { readJsonSync } from "../lib/json.ts";
 import type { CachedDownload } from "../statistics/exportDownloadReuse.ts";
 import { assembleExportManifest } from "./exportManifest.ts";
-import { compileMeasureExports, type ExportWork } from "./measureExports.ts";
+import {
+	compileMeasureExports,
+	groupMeasureExports,
+	type ExportWork,
+} from "./measureExports.ts";
 
 type WorkResult = Awaited<ReturnType<typeof compileMeasureExports>>;
 type Cache = { writerKey: string; downloads: Record<string, CachedDownload> };
@@ -119,6 +123,7 @@ export const buildExportManifest = async (repositoryRoot: string) => {
 	mkdirSync(exportsDirectory, { recursive: true });
 	const scratch = mkdtempSync(join(exportsDirectory, ".measure-exports-"));
 	const work: ExportWork = {
+		groups: groupMeasureExports(catalog, readPath),
 		catalog,
 		readPath,
 		databasePath: atlasBaseDatabasePath(repositoryRoot),
@@ -126,7 +131,9 @@ export const buildExportManifest = async (repositoryRoot: string) => {
 		scratch,
 		previous,
 		writerKey,
-		cursor: new Int32Array(new SharedArrayBuffer(4)),
+		cursor: new Int32Array(
+			new SharedArrayBuffer(2 * Int32Array.BYTES_PER_ELEMENT),
+		),
 	};
 	const background = [];
 	try {
@@ -145,7 +152,7 @@ export const buildExportManifest = async (repositoryRoot: string) => {
 			.sort((left, right) => left.index - right.index);
 		const manifest = assembleExportManifest(
 			catalog,
-			ordered.flatMap((result) => result.sources),
+			ordered.flatMap((result) => result.sources ?? []),
 		);
 		manifest.measureExports = ordered.flatMap(({ canonical }) =>
 			canonical ? [canonical] : [],
