@@ -281,23 +281,46 @@ export const crosswalkFindings = (
 
 	if (artifact.method === "population-overlap") {
 		// Recompute each source's kept share from its published pairs, and
-		// check every block's people are accounted for exactly once.
+		// check every block's people are accounted for exactly once. Pairs
+		// under a minimum share are not published, so then the published
+		// shares must match each source's coverage, and the minimum is judged
+		// on what the compiler measured before dropping them.
 		const { population } = artifact.validation;
-		const below = artifact.records
-			.map(
-				(record) =>
-					[
-						record.source.code,
-						record.targets.reduce(
-							(total, target) => total + target.sourceShare,
-							0,
+		const { minimumShare } = artifact.weighting;
+		const shares = artifact.records.map(
+			(record) =>
+				[
+					record.source.code,
+					record.targets.reduce(
+						(total, target) => total + target.sourceShare,
+						0,
+					),
+					record.source.coverage,
+				] as const,
+		);
+		const below = (
+			minimumShare === undefined
+				? shares.filter(
+						([, coverage]) =>
+							coverage + 5e-6 < population.minimumCoverage,
+					)
+				: [
+						...shares.filter(
+							([, published, coverage]) =>
+								Math.abs(published - coverage) > 1e-5,
 						),
-					] as const,
-			)
-			.filter(
-				([, coverage]) => coverage + 5e-6 < population.minimumCoverage,
-			)
-			.map(([code, coverage]) => `${code} (${coverage.toFixed(4)})`);
+						...(population.minimumSourceCoverage + 5e-6 <
+						population.minimumCoverage
+							? [
+									[
+										"measured",
+										population.minimumSourceCoverage,
+										0,
+									] as const,
+								]
+							: []),
+					]
+		).map(([code, coverage]) => `${code} (${coverage.toFixed(4)})`);
 		const accounted =
 			population.assignedPopulation +
 			population.sliverPopulation +
