@@ -110,6 +110,8 @@ export const readOutputAreaCounts = (root: string): OutputAreaCounts => {
 	const lookup = readJsonSync(source(OUTPUT_AREA_LSOA_LOOKUP)) as {
 		features: Array<{ properties: { OA21CD: string; LSOA21CD: string } }>;
 	};
+	// Dwellings are counted by LSOA in England and Wales and by data zone in
+	// Scotland: each output area lies wholly in one of either.
 	const lsoaOf = new Map(
 		lookup.features.map(({ properties }) => [
 			properties.OA21CD,
@@ -118,20 +120,42 @@ export const readOutputAreaCounts = (root: string): OutputAreaCounts => {
 	);
 	if (lsoaOf.size === 0)
 		throw new Error("No output area to LSOA lookup to split dwellings by");
+	const dataZones = csvRecords(
+		readFileSync(source(`${scotland}/OA22_DZ22_IZ22.csv`), "utf8").replace(
+			/^\uFEFF/,
+			"",
+		),
+	);
+	if (dataZones[0]?.[0] !== "OA22" || dataZones[0]?.[1] !== "DZ22")
+		throw new Error(
+			"The output area to data zone lookup has unexpected columns",
+		);
+	for (const [outputArea, dataZone] of dataZones.slice(1))
+		if (outputArea && dataZone) lsoaOf.set(outputArea, dataZone);
+	const dwellings = readColumn(
+		source(sourceDir("council-tax-stock", "2026/CTSOP1_1_2026_03_31.csv")),
+		"ecode",
+		"all_properties",
+		{
+			skipUnusable: true,
+			only: { column: "geography", value: "LSOA" },
+		},
+	);
+	for (const [code, count] of readColumn(
+		source(
+			sourceDir(
+				"dwelling-estimates-scotland",
+				"2025/dwellings-data-zone-2022.csv",
+			),
+		),
+		"DataZone2022",
+		"dwellings",
+	))
+		dwellings.set(code, count);
 	return {
 		population,
 		households,
-		dwellings: readColumn(
-			source(
-				sourceDir("council-tax-stock", "2026/CTSOP1_1_2026_03_31.csv"),
-			),
-			"ecode",
-			"all_properties",
-			{
-				skipUnusable: true,
-				only: { column: "geography", value: "LSOA" },
-			},
-		),
+		dwellings,
 		lsoaOf,
 		centroids,
 	};

@@ -45,6 +45,11 @@ export function weightInputPaths(root: string): string[] {
 			"output-area-to-lsoa/2021-12-ew/OA_LSOA_MSOA_EW_DEC_2021_LU_v3.geojson",
 		),
 		sourceDir("council-tax-stock", "2026/CTSOP1_1_2026_03_31.csv"),
+		sourceDir("census-2022-scotland-output-area", "OA22_DZ22_IZ22.csv"),
+		sourceDir(
+			"dwelling-estimates-scotland",
+			"2025/dwellings-data-zone-2022.csv",
+		),
 		sourceDir("os-open-uprn", "2026-12/uprn-cells-50m.csv.gz"),
 	];
 }
