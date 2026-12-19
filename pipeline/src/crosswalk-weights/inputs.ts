@@ -82,6 +82,30 @@ export const readOutputAreaCounts = (root: string): OutputAreaCounts => {
 		source(`${scotland}/census_2022_UV406_Household_size_OA.csv`),
 	))
 		households.set(code, count);
+	// Northern Ireland publishes no open postcode or output area counts to
+	// place, so each 2021 data zone stands as one area.
+	for (const [code, count] of readColumn(
+		source(
+			sourceDir(
+				"census-2021-ni-data-zone",
+				"census2021-ct0102-data-zone.csv",
+			),
+		),
+		"Data Zone code",
+		"Usual resident population",
+	))
+		population.set(code, count);
+	for (const [code, count] of readColumn(
+		source(
+			sourceDir(
+				"census-2021-ni-data-zone-households",
+				"census2021-ms-e01-data-zone.csv",
+			),
+		),
+		"DataZone2021",
+		"households",
+	))
+		households.set(code, count);
 	const centroids = new Map<string, readonly [number, number]>();
 	for (const [path, column] of [
 		[
@@ -98,6 +122,13 @@ export const readOutputAreaCounts = (root: string): OutputAreaCounts => {
 			),
 			"OA22CD",
 		],
+		[
+			sourceDir(
+				"population-weighted-centroids",
+				"dz-2021-ni/dz-2021-ni-pwc.csv",
+			),
+			"DZ2021CD",
+		],
 	] as const) {
 		const lines = readFileSync(source(path), "utf8").trim().split("\n");
 		if (lines[0] !== `${column},longitude,latitude`)
@@ -111,7 +142,8 @@ export const readOutputAreaCounts = (root: string): OutputAreaCounts => {
 		features: Array<{ properties: { OA21CD: string; LSOA21CD: string } }>;
 	};
 	// Dwellings are counted by LSOA in England and Wales and by data zone in
-	// Scotland: each output area lies wholly in one of either.
+	// Scotland: each output area lies wholly in one of either. Northern
+	// Ireland's are its data zones' household spaces, each its own group.
 	const lsoaOf = new Map(
 		lookup.features.map(({ properties }) => [
 			properties.OA21CD,
@@ -152,6 +184,19 @@ export const readOutputAreaCounts = (root: string): OutputAreaCounts => {
 		"dwellings",
 	))
 		dwellings.set(code, count);
+	for (const [code, count] of readColumn(
+		source(
+			sourceDir(
+				"census-2021-ni-data-zone-households",
+				"census2021-ms-e04-data-zone.csv",
+			),
+		),
+		"DataZone2021",
+		"householdSpaces",
+	)) {
+		dwellings.set(code, count);
+		lsoaOf.set(code, code);
+	}
 	return {
 		population,
 		households,
