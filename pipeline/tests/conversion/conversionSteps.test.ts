@@ -74,6 +74,14 @@ test("a single measured edge is whole only at the whole share", () => {
 		blocked: "no-weight",
 		targets: [10],
 	});
+	// A population overlap's coverage is a share of residents on any basis,
+	// so a basis it did not weight still carries a whole area.
+	assert.deepEqual(
+		carrySource({ id: 7, method: "population-overlap" }, [
+			row(10, { coverage: 0.9998 }),
+		]),
+		whole(10),
+	);
 });
 
 test("a split needs every weight, and weights that sum to 1", () => {
