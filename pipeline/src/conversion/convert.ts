@@ -299,6 +299,74 @@ export const advanceGroup = (
 export const landGroup = (tally: Tally, group: Group) =>
 	carryOverEdge(tally, group.carried, WHOLE, -1);
 
+// Steps are shared across routes. Index which ones can use a plain sum
+// without inspecting weights again for every area, period and series.
+const wholeSteps = new WeakMap<Step["edges"], boolean>();
+const carriesWholeAreas = (step: Step) => {
+	if (step.blocked.size > 0) return false;
+	const cached = wholeSteps.get(step.edges);
+	if (cached !== undefined) return cached;
+	let whole = true;
+	for (const edges of step.edges.values()) {
+		const edge = edges[0];
+		if (
+			edges.length !== 1 ||
+			!edge ||
+			edge.weight !== 1 ||
+			edge.risk !== 0 ||
+			edge.pruned !== 0
+		) {
+			whole = false;
+			break;
+		}
+	}
+	wholeSteps.set(step.edges, whole);
+	return whole;
+};
+
+const sumWholeAreas = (
+	step: Step,
+	previous: Step | undefined,
+	held: AreaValues<number | CarriedValue>,
+	gaps: Map<number, GapReason>,
+) => {
+	const next = new Map<number, number>();
+	const nextGaps = new Map<number, GapReason>();
+	const uncarried: number[] = [];
+	for (const [area, reason] of gaps) {
+		const edge = step.edges.get(area)?.[0];
+		if (edge && !nextGaps.has(edge.to)) nextGaps.set(edge.to, reason);
+	}
+	for (const area of held.keys()) {
+		const edge = step.edges.get(area)?.[0];
+		if (edge) next.set(edge.to, 0);
+		else if (!step.partial && !step.outside?.has(area))
+			uncarried.push(area);
+	}
+	for (const target of next.keys()) {
+		if (nextGaps.has(target)) {
+			next.delete(target);
+			continue;
+		}
+		let sum = 0;
+		// Keep feeder order, including for floating point sums in later hops.
+		for (const source of step.feeders.get(target) ?? []) {
+			const carried = held.get(source);
+			if (carried === undefined) {
+				if (previous && !previous.feeders.has(source)) continue;
+				nextGaps.set(target, "missing-input");
+				next.delete(target);
+				break;
+			}
+			if (typeof carried !== "number" || !Number.isFinite(carried))
+				return;
+			sum += carried;
+		}
+		if (next.has(target)) next.set(target, sum);
+	}
+	return { next, nextGaps, uncarried };
+};
+
 const throughStep = (
 	step: Step,
 	previous: Step | undefined,
@@ -308,6 +376,20 @@ const throughStep = (
 	owed: Map<number, ReadonlySet<Group>>,
 	numeric: boolean,
 ) => {
+	if (
+		numeric &&
+		groups.length === 0 &&
+		owed.size === 0 &&
+		carriesWholeAreas(step)
+	) {
+		const result = sumWholeAreas(step, previous, held, gaps);
+		if (result)
+			return {
+				...result,
+				nextGroups: [],
+				nextOwed: new Map<number, Set<Group>>(),
+			};
+	}
 	const next = new Map<number, number | CarriedValue>();
 	const nextGaps = new Map<number, GapReason>();
 	const nextGroups: Group[] = [];
@@ -538,6 +620,28 @@ export type ConvertedMeans = {
 	uncarried: number[][];
 };
 
+const convertMeanParts = (
+	steps: readonly Step[],
+	means: AreaValues,
+	weights: AreaValues,
+	positiveWeightsOnly = false,
+) => {
+	const products = new Map<number, number>();
+	const pairedWeights = new Map<number, number>();
+	for (const [area, mean] of means) {
+		const weight = weights.get(area);
+		if (weight === undefined || (positiveWeightsOnly && !(weight > 0)))
+			continue;
+		products.set(area, mean * weight);
+		pairedWeights.set(area, weight);
+	}
+	return {
+		tops: convertObservations(steps, products),
+		bottoms: convertObservations(steps, pairedWeights),
+		pairedWeights,
+	};
+};
+
 /**
  * Rebuild a weighted mean on the last step's areas: the sum of each source
  * area's mean times its weight, over the sum of the weights.
@@ -551,16 +655,11 @@ export const convertWeightedMeans = (
 	means: AreaValues,
 	weights: AreaValues,
 ): ConvertedMeans => {
-	const products = new Map<number, number>();
-	const pairedWeights = new Map<number, number>();
-	for (const [area, mean] of means) {
-		const weight = weights.get(area);
-		if (weight === undefined) continue;
-		products.set(area, mean * weight);
-		pairedWeights.set(area, weight);
-	}
-	const tops = convertObservations(steps, products);
-	const bottoms = convertObservations(steps, pairedWeights);
+	const { tops, bottoms, pairedWeights } = convertMeanParts(
+		steps,
+		means,
+		weights,
+	);
 	const values = new Map<number, number>();
 	const gaps = new Map<number, MeanGapReason>(tops.gaps);
 	const dropped = new Set<number>();
@@ -582,7 +681,9 @@ export const convertWeightedMeans = (
 		else values.set(area, top.value / bottom.value);
 	}
 	// Whatever an area holding one half alone reaches is left without a value.
+	// A fully paired half has the same routes and gaps as the products.
 	for (const half of [means, weights]) {
+		if (half.size === pairedWeights.size) continue;
 		const reached = convertObservations(steps, half);
 		drop(reached.uncarried);
 		for (const [area, reason] of reached.gaps)
@@ -609,18 +710,19 @@ export const convertProxyWeightedMeans = (
 	means: AreaValues,
 	weights: AreaValues,
 ): Map<number, BoundedMean> => {
-	const held = new Map(
-		[...weights].filter(([area, weight]) => means.has(area) && weight > 0),
+	const { tops, bottoms, pairedWeights } = convertMeanParts(
+		steps,
+		means,
+		weights,
+		true,
 	);
-	const rebuilt = convertWeightedMeans(steps, means, held);
-	const bottoms = convertObservations(steps, held);
 	// The one target each source area lands on, where it lands on one.
 	const parts = new Map<
 		number,
 		{ lower: number; upper: number; weight: number }
 	>();
 	for (const [source, mean] of means) {
-		const weight = held.get(source);
+		const weight = pairedWeights.get(source);
 		if (weight === undefined) continue;
 		let at = new Set([source]);
 		for (const step of steps) {
@@ -640,17 +742,20 @@ export const convertProxyWeightedMeans = (
 		} else parts.set(target!, { lower: mean, upper: mean, weight });
 	}
 	const values = new Map<number, BoundedMean>();
-	for (const [area, value] of rebuilt.values) {
+	for (const [area, top] of tops.values) {
 		const part = parts.get(area);
-		const bottom = bottoms.values.get(area);
+		const bottom = bottoms.values.get(area)!;
 		// Every weight that reached the target is from a part traced to it,
 		// so no part is missing from the bounds.
 		if (
 			!part ||
-			!bottom ||
+			!isRegrouped(top) ||
+			!isRegrouped(bottom) ||
+			bottom.value <= 0 ||
 			Math.abs(part.weight - bottom.value) > 1e-6 * bottom.value
 		)
 			continue;
+		const value = top.value / bottom.value;
 		values.set(area, {
 			value: Math.min(part.upper, Math.max(part.lower, value)),
 			lower: part.lower,
