@@ -406,50 +406,55 @@ const fetchDwellings = async (root: string, retrieved: string) => {
  * Total dwellings of every 2022 data zone from the NRS workbook's 2025 sheet,
  * as `DataZone2022,dwellings`. Four rows of notes precede the header.
  */
-export const readScottishDwellingsSheet = (workbook: Buffer) => {
-	const directory = mkdtempSync(join(tmpdir(), "atlas-nrs-dwellings-"));
+/** The rows of one sheet of an xlsx workbook, as text. */
+const readWorkbookSheet = (workbook: Buffer, sheet: string) => {
+	const directory = mkdtempSync(join(tmpdir(), "atlas-weight-workbook-"));
 	try {
-		const path = join(directory, "dwellings.xlsx");
+		const path = join(directory, "workbook.xlsx");
 		writeFileSync(path, workbook);
 		const entry = (name: string) =>
 			execFileSync("unzip", ["-p", path, name], {
 				maxBuffer: 256 * 1024 * 1024,
 			}).toString("utf8");
-		const rows = sheetRows(
+		return sheetRows(
 			entry(
 				findSheetPath(
 					entry("xl/workbook.xml"),
 					entry("xl/_rels/workbook.xml.rels"),
-					NRS_DWELLINGS_SHEET,
+					sheet,
 				),
 			),
 			parseSharedStrings(entry("xl/sharedStrings.xml")),
 		);
-		const header = rows.findIndex((row) => row[0] === "Data Zone code");
-		if (header < 0)
-			throw new Error(`Sheet ${NRS_DWELLINGS_SHEET} has no header row`);
-		const total = rows[header]!.indexOf("Total number of dwellings");
-		if (total < 0)
-			throw new Error(
-				`Sheet ${NRS_DWELLINGS_SHEET} has no total dwellings column`,
-			);
-		const out = [["DataZone2022", "dwellings"]];
-		const seen = new Set<string>();
-		for (const row of rows.slice(header + 1)) {
-			const code = row[0]?.trim();
-			if (!code || !/^S01\d{6}$/.test(code)) continue;
-			const count = Number(row[total]);
-			if (!Number.isInteger(count) || count < 0)
-				throw new Error(`No usable dwelling count for ${code}`);
-			if (seen.has(code)) throw new Error(`${code} appears twice`);
-			seen.add(code);
-			out.push([code, String(count)]);
-		}
-		if (seen.size === 0) throw new Error("No data zone dwellings read");
-		return { csv: rowsToCsv(out), count: seen.size };
 	} finally {
 		rmSync(directory, { recursive: true, force: true });
 	}
+};
+
+export const readScottishDwellingsSheet = (workbook: Buffer) => {
+	const rows = readWorkbookSheet(workbook, NRS_DWELLINGS_SHEET);
+	const header = rows.findIndex((row) => row[0] === "Data Zone code");
+	if (header < 0)
+		throw new Error(`Sheet ${NRS_DWELLINGS_SHEET} has no header row`);
+	const total = rows[header]!.indexOf("Total number of dwellings");
+	if (total < 0)
+		throw new Error(
+			`Sheet ${NRS_DWELLINGS_SHEET} has no total dwellings column`,
+		);
+	const out = [["DataZone2022", "dwellings"]];
+	const seen = new Set<string>();
+	for (const row of rows.slice(header + 1)) {
+		const code = row[0]?.trim();
+		if (!code || !/^S01\d{6}$/.test(code)) continue;
+		const count = Number(row[total]);
+		if (!Number.isInteger(count) || count < 0)
+			throw new Error(`No usable dwelling count for ${code}`);
+		if (seen.has(code)) throw new Error(`${code} appears twice`);
+		seen.add(code);
+		out.push([code, String(count)]);
+	}
+	if (seen.size === 0) throw new Error("No data zone dwellings read");
+	return { csv: rowsToCsv(out), count: seen.size };
 };
 
 export const fetchScottishDwellings = async (
