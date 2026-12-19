@@ -1652,6 +1652,126 @@
 			}
 		},
 		{
+			"id": "constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-area-overlap",
+			"method": "area-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "area",
+				"normalisation": "per-source"
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2024-07-uk-bgc"
+			},
+			"sliverWidthM": 100,
+			"minimumCoverage": 0.99,
+			"indeterminatePairs": {
+				"decision": "overlap",
+				"reason": "The 2023 boundary reviews moved small wards and parts of wards between seats, so real transfers run from about 50 m wide upwards and no width separates them from border noise. Every intersection at least half the sliver width is published as a relationship, and the population overlaps built on these pairs give strips where nobody lives no weight."
+			}
+		},
+		{
+			"id": "constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-population-overlap",
+			"method": "population-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "population",
+				"normalisation": "per-source",
+				"population": "Census 2021 usual residents",
+				"date": "2021-03-21",
+				"blocks": {
+					"geography": "lsoa",
+					"boundaryRelease": "2021-12-ew-bgc-v5"
+				}
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2024-07-uk-bgc"
+			},
+			"pairs": "constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-area-overlap",
+			"sourceCodePattern": "^(E14|W07)",
+			"population": {
+				"input": "census-2021-lsoa/census2021-ts001-lsoa.csv",
+				"codeColumn": "geography code",
+				"valueColumn": "Residence type: Total; measures: Value"
+			},
+			"minimumCoverage": 0.99
+		},
+		{
+			"id": "constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-population-overlap-scotland",
+			"method": "population-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "population",
+				"normalisation": "per-source",
+				"population": "Small-area population estimates 2017 (SIMD 2020v2)",
+				"date": "2017-06-30",
+				"blocks": {
+					"geography": "dataZone",
+					"boundaryRelease": "2011-12-sc-bfc"
+				}
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2024-07-uk-bgc"
+			},
+			"pairs": "constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-area-overlap",
+			"sourceCodePattern": "^S14",
+			"population": {
+				"input": "simd/SIMD+2020v2+-+indicators.csv",
+				"codeColumn": "Data_Zone",
+				"valueColumn": "Total_population"
+			},
+			"minimumCoverage": 0.99
+		},
+		{
+			"id": "constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-population-overlap-northern-ireland",
+			"method": "population-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "population",
+				"normalisation": "per-source",
+				"population": "Census 2021 usual residents",
+				"date": "2021-03-21",
+				"blocks": {
+					"geography": "dataZone",
+					"boundaryRelease": "2021-ni"
+				}
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2024-07-uk-bgc"
+			},
+			"pairs": "constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-area-overlap",
+			"sourceCodePattern": "^N06",
+			"population": {
+				"input": "census-2021-ni-data-zone/census2021-ct0102-data-zone.csv",
+				"codeColumn": "Data Zone code",
+				"valueColumn": "Usual resident population"
+			},
+			"minimumCoverage": 0.99
+		},
+		{
 			"id": "constituency-2024-07-uk-bgc-to-local-authority-2024-05-uk-bgc-population-overlap",
 			"method": "population-overlap",
 			"quality": "derived",
