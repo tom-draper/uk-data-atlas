@@ -27,7 +27,7 @@ export function bindCatalogueSeries(
 		FROM dataset d JOIN series s ON s.method = 'published' AND s.dataset_id = d.id
 		JOIN measure m ON m.id = s.measure_id
 		JOIN area_release r ON r.id = s.release_id
-			${observationPeriodsJoin}
+			${observationPeriodsJoin(database)}
 			WHERE d.slug = ? AND m.slug = ? AND r.geography = ?
 		AND (SELECT count(*) FROM series_member sm WHERE sm.series_id = s.id) = ?
 		AND NOT EXISTS (SELECT 1 FROM json_each(?) expected WHERE NOT EXISTS (

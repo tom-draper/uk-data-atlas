@@ -36,19 +36,19 @@ export type StatisticsSelection = StatisticsSourceSelection &
 		| { measure: string; members: Record<string, string>; exact?: true }
 	);
 
+// Resolve a selection to its physical series before expanding the periods.
 const selectedRows = `WITH selections AS (SELECT value FROM json_each(?))
-	SELECT DISTINCT selected_series.id AS series_id, selected_label.id AS period_id FROM series selected_series
-	JOIN dataset selected_dataset ON selected_dataset.id = selected_series.dataset_id
-	JOIN measure selected_measure ON selected_measure.id = selected_series.measure_id
-	JOIN area_release selected_release ON selected_release.id = selected_series.release_id
-	JOIN selections selection
-	JOIN json_each(selection.value, '$.periods') selected_period
+	SELECT DISTINCT selected_series.id AS series_id, selected_label.id AS period_id
+	FROM selections selection
+	JOIN dataset selected_dataset ON selected_dataset.slug = json_extract(selection.value, '$.dataset')
+	JOIN measure selected_measure ON selected_measure.slug = json_extract(selection.value, '$.measure')
+	JOIN area_release selected_release ON selected_release.geography = json_extract(selection.value, '$.geography')
+		AND selected_release.release = json_extract(selection.value, '$.release')
+	JOIN series selected_series ON selected_series.dataset_id = selected_dataset.id
+		AND selected_series.measure_id = selected_measure.id AND selected_series.release_id = selected_release.id
+	CROSS JOIN json_each(selection.value, '$.periods') selected_period
 	JOIN period selected_label ON selected_label.label = selected_period.value
 	WHERE selected_series.method = 'published'
-	AND selected_dataset.slug = json_extract(selection.value, '$.dataset')
-	AND selected_measure.slug = json_extract(selection.value, '$.measure')
-	AND selected_release.geography = json_extract(selection.value, '$.geography')
-	AND selected_release.release = json_extract(selection.value, '$.release')
 	AND (json_type(selection.value, '$.members') = 'object' OR json_type(selection.value, '$.dimension') = 'text')
 	AND (json_extract(selection.value, '$.exact') IS NOT 1 OR
 		(SELECT count(*) FROM series_member sm WHERE sm.series_id = selected_series.id) =
@@ -64,12 +64,34 @@ const selectedRows = `WITH selections AS (SELECT value FROM json_each(?))
 	)
 `;
 
-// Reduce a series' observation range to period IDs before joining its labels.
-export const observationPeriodsJoin = `JOIN json_each((
-	SELECT json_group_array(DISTINCT o.period_id)
-	FROM observation o WHERE o.series_id = s.id
-)) observed_period
-JOIN period p ON p.id = observed_period.value`;
+const periodSubquery = `SELECT json_group_array(DISTINCT o.period_id) AS periods
+	FROM observation o WHERE o.series_id = s.id`;
+
+const indexedPeriods = new WeakSet<DatabaseSync>();
+
+/** Share period discovery between catalogue binding and selection expansion. */
+export function indexStatisticsPeriods(database: DatabaseSync) {
+	const statement = database.prepare(periodSubquery.replace("s.id", "?"));
+	const periods = new Map<number, string>();
+	database.function(
+		"statistics_periods",
+		{ deterministic: true },
+		(seriesId) => {
+			const id = seriesId as number;
+			let result = periods.get(id);
+			if (result === undefined) {
+				result = String(statement.get(id)!.periods);
+				periods.set(id, result);
+			}
+			return result;
+		},
+	);
+	indexedPeriods.add(database);
+}
+
+export const observationPeriodsJoin = (database: DatabaseSync) =>
+	`JOIN json_each(${indexedPeriods.has(database) ? "statistics_periods(s.id)" : `(${periodSubquery})`})
+		AS seen_period JOIN period p ON p.id = seen_period.value`;
 
 /** Include every canonical period and release for the same series dimensions. */
 export function expandStatisticsSelection(
@@ -89,7 +111,7 @@ export function expandStatisticsSelection(
 	const related =
 		database.prepare(`SELECT r.geography, r.release AS release, p.label AS period
 		FROM series s JOIN area_release r ON r.id = s.release_id
-		${observationPeriodsJoin}
+		${observationPeriodsJoin(database)}
 		WHERE s.dataset_id = ? AND s.measure_id = ? AND s.method = 'published'
 		AND (SELECT count(*) FROM series_member sm WHERE sm.series_id = s.id) = ?
 		AND NOT EXISTS (SELECT 1 FROM json_each(?) expected WHERE NOT EXISTS (

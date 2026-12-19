@@ -53,7 +53,7 @@ export function bindReviewedStatistics(
 			.prepare(
 				`SELECT s.id, r.release AS release, p.label AS period
 			FROM series s JOIN dataset d ON d.id=s.dataset_id JOIN measure m ON m.id=s.measure_id
-			JOIN area_release r ON r.id=s.release_id ${observationPeriodsJoin}
+			JOIN area_release r ON r.id=s.release_id ${observationPeriodsJoin(database)}
 			WHERE d.slug=? AND m.slug=? AND r.geography=? AND s.method='published'
 			ORDER BY s.id, p.id`,
 			)
@@ -62,33 +62,44 @@ export function bindReviewedStatistics(
 			`SELECT d.slug, dm.code FROM series_member sm JOIN dimension d ON d.id=sm.dimension_id JOIN dimension_member dm ON dm.id=sm.member_id WHERE sm.series_id=?`,
 		);
 		const periods = new Set<string>();
+		const selections = new Map<number, StatisticsSelection | undefined>();
 		for (const row of series) {
-			const dimensions = Object.fromEntries(
-				members
-					.all(row.id!)
-					.map((item) => [String(item.slug), String(item.code)]),
-			);
-			if (
-				Object.entries(selector.dimensions).some(
-					([key, value]) => dimensions[key] !== value,
-				) ||
-				Object.keys(dimensions).some(
-					(key) =>
-						!(key in selector.dimensions) &&
-						!selector.sum?.includes(key),
-				)
-			)
-				continue;
-			periods.add(String(row.period));
-			selected.push({
-				dataset: selector.datasetId,
-				measure: selector.measure,
-				members: dimensions,
-				exact: true,
-				geography: selector.geography,
-				release: String(row.release),
-				periods: [String(row.period)],
-			});
+			const id = row.id as number;
+			let selection = selections.get(id);
+			if (!selections.has(id)) {
+				const dimensions = Object.fromEntries(
+					members
+						.all(id)
+						.map((item) => [String(item.slug), String(item.code)]),
+				);
+				if (
+					Object.entries(selector.dimensions).every(
+						([key, value]) => dimensions[key] === value,
+					) &&
+					Object.keys(dimensions).every(
+						(key) =>
+							key in selector.dimensions ||
+							selector.sum?.includes(key),
+					)
+				) {
+					selection = {
+						dataset: selector.datasetId,
+						measure: selector.measure,
+						members: dimensions,
+						exact: true,
+						geography: selector.geography,
+						release: String(row.release),
+						periods: [],
+					};
+					selected.push(selection);
+				}
+				selections.set(id, selection);
+			}
+			if (selection) {
+				const period = String(row.period);
+				periods.add(period);
+				selection.periods.push(period);
+			}
 		}
 		if (
 			source.periods.some(
