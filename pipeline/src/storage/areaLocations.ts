@@ -178,8 +178,9 @@ export function writeAreaLocations(
 	centroids = readPublishedCentroids(root),
 	// Geometry is read and its interior point found on worker threads, and
 	// the rows are written here in the order they would be on one thread.
-	// A supplied cache is that caller's own, so it is used in this thread.
-	workers = cache ? 1 : workerCount("ATLAS_SQLITE_WORKERS", 4),
+	// Limit concurrent geometry caches during assembly. A supplied cache
+	// is the caller's own and is used in this thread.
+	workers = cache ? 1 : workerCount("ATLAS_SQLITE_WORKERS", 2),
 	/** Replaces the workers this would start, for a test. */
 	pool?: AreaLocationPool,
 ) {
