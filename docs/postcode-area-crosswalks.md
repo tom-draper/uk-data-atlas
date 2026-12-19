@@ -45,39 +45,52 @@ postcode have no district or sector.
 
 Each unit is assigned through the existing atom placement for the target
 release. Ambiguous and missing placements are left out of the overlap.
-Each basis has its own crosswalk. Every positive overlap is included, and
-`weight` is the overlap divided by the sum of placed overlaps for that code
-and basis. It sums to 1 for every returned source record. A code with no
-positive placed overlap has no record on that basis. `source.coverage` is
-the share of its entire qualifying cohort placed on the release. Use
-`sourceShare` to allocate only the fraction represented by the published
-target, especially with subnational releases. `targetShare` uses the target's
-whole placed atom measure as the denominator, including any output-area
-centroid atoms for the population basis.
+One crosswalk per source geography and target release holds both bases.
+Its `weighting.bases` lists them, each source record carries the code's
+estimated residents as `source.population`, and each target carries its
+`weight`, `overlap`, `sourceShare` and `targetShare` per basis under
+`bases`. A target appears if it has a positive overlap on either basis, and
+holds only the bases it overlaps on. `weight` is the overlap divided by the
+sum of placed overlaps for that code and basis, so it sums to 1 over the
+targets that carry the basis. A code with no positive placed overlap on a
+basis has no target carrying it. `sourceShare` is the overlap's share of the
+code's entire qualifying cohort, so its sum is the share placed on the
+release. Use `sourceShare` to allocate only the fraction represented by the
+published target, especially with subnational releases. `targetShare` uses
+the target's whole placed atom measure as the denominator, including any
+output-area centroid atoms for the population basis.
 
 The relationships have method `postcode-area-overlap` in `crosswalk`.
 The standard `area`, `area_release`, `area_version` and `crosswalk`
-registries assign their ids. `crosswalk_source` stores coverage and
-`crosswalk_weight` stores basis, weight, overlap and shares, joined through
-`crosswalk_edge`. The target placement input is recorded in the crosswalk
+registries assign their ids. `crosswalk.weighting` lists the bases and
+`crosswalk_weight` stores one row per edge and basis, with weight, overlap
+and shares, joined through `crosswalk_edge`. The target placement input is recorded in the crosswalk
 provenance. The ONSPD files and, for the population basis, the census counts
 are recorded in `crosswalk_count_source`. The standard crosswalk listing,
-detail and records routes expose both bases. Supplied-count conversion and
+detail and records routes expose both bases. The detail and records routes
+also take `basis=postcodes` or `basis=population`, which serves one basis in
+the shape of the per-basis crosswalks earlier releases published: each source
+with its `coverage` (the sum of its `sourceShare`), and each target with its
+`weight`, its overlap as `postcodes` or `population`, and its shares. Sources
+with no target on that basis are left out. Those crosswalks' ids, the merged
+id followed by `-by-postcodes` or `-by-population`, still resolve to the
+same view. Supplied-count conversion and
 relationship path discovery are follow-ups.
 
 Example records request for a sector on a named ward release:
 
 ```text
-/v1/crosswalks/postcode-sector-2026-08-gb-onspd-to-ward-2026-05-uk-bgc-by-postcodes/records?source=SW1A%201
+/v1/crosswalks/postcode-sector-2026-08-gb-onspd-to-ward-2026-05-uk-bgc/records?source=SW1A%201
 ```
 
 ## Measured August 2026 snapshot
 
 The build used 1,677,199 postcode atoms, with 127 additional output-area
 centroid atoms left out of postcode membership. The area inventories contain
-2,738 districts and 9,602 sectors. The build produced 180 crosswalks across
+2,738 districts and 9,602 sectors. The build produced 90 crosswalks across
 17 ward, 9 Westminster constituency and 19 local-authority releases, with
-four crosswalks per target release (two source geographies and two bases).
+two crosswalks per target release (one per source geography), each holding
+both bases.
 
 For the postcode basis, the three releases below each had at least one
 placement for every source code. The split counts were the same on the

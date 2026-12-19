@@ -1160,7 +1160,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 				"identity (same areas across releases), membership (small areas inside larger ones), or null for general mappings.",
 			weighting: "JSON description of how weights were computed, if any.",
 			basis_id:
-				"The crosswalk's main weight basis (weight_basis.id), or null.",
+				"The crosswalk's main weight basis (weight_basis.id), or null. Null for a crosswalk weighted on several bases, such as postcode-area-overlap: weighting.bases lists them, and crosswalk_weight holds a row for each.",
 			provenance:
 				"JSON: sources and inputs the crosswalk was built from.",
 			validation: "JSON: checks run on the crosswalk and their results.",
