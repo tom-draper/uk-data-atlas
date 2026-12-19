@@ -54,6 +54,7 @@ export const SOURCES = {
 		"census-2022-scotland-output-area",
 	),
 	"council-tax-stock": entry("core", "council-tax-stock"),
+	"dwelling-estimates-scotland": entry("core", "dwelling-estimates-scotland"),
 	"os-open-uprn": entry("core", "os-open-uprn"),
 	"population-weighted-centroids": entry(
 		"core",
