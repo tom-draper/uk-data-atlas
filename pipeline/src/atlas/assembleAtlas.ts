@@ -381,13 +381,15 @@ export function assembleAtlas(
 		}
 		// Assembly already writes a private file beside the destination.
 		// Publish it directly after collecting statistics and validating it.
+		const publicationMmapBytes = 1024 ** 3;
 		publishPreparedDatabase(temporary, path, {
 			check: "integrity_check",
-			// Planner statistics ship with the file, so ad-hoc queries choose
-			// indexes without the reader running ANALYZE.
+			checkMmapBytes: publicationMmapBytes,
+			// Ship planner statistics for ad-hoc queries and bound mapped
+			// pages while scanning the database for statistics and integrity.
 			finish: (database) =>
 				database.exec(
-					"PRAGMA mmap_size = 2147483648; ANALYZE; PRAGMA optimize",
+					`PRAGMA mmap_size = ${publicationMmapBytes}; ANALYZE; PRAGMA optimize`,
 				),
 			beforeReplace: () => {
 				// The metadata goes first so readers always find it beside the
