@@ -837,7 +837,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	area_hierarchy: {
 		audience: "core",
 		description:
-			"Direct child to parent assignments from membership and best-fit crosswalks. Join area_version and area_release for geography and release, and crosswalk for provenance. Several sources or vintages can give different parents.",
+			"Direct child to parent assignments from membership and best-fit crosswalks, a view over crosswalk_edge. Filter child_release_id and parent_release_id to read one pair of releases; join area_version for codes and names, and crosswalk for provenance. Several sources or vintages can give different parents.",
 		columns: {
 			child_version_id: "The child area version (area_version.id).",
 			parent_version_id:
@@ -846,6 +846,10 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 				"The crosswalk providing the assignment (crosswalk.id).",
 			accuracy:
 				"exact for published clean containment; approximate for best fit, geometry-derived containment with sliver tolerance, and official membership lookups whose containment has not been verified.",
+			child_release_id:
+				"The child's release, the crosswalk's source (area_release.id).",
+			parent_release_id:
+				"The parent's release, the crosswalk's target (area_release.id).",
 		},
 	},
 	area_relationship: {
