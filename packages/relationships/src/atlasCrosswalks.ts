@@ -1,10 +1,12 @@
 import {
+	BASIS_WEIGHT_FIELDS,
 	CHECK_COLUMNS,
 	EDGE_CODES,
 	EDGE_COLUMNS,
 	SOURCE_FIELDS,
 	targetColumn,
 	WEIGHT_COLUMNS,
+	weightingBases,
 } from "./crosswalkColumns.ts";
 import { type SQLOutputValue } from "@uk-data-atlas/atlas-db";
 import type { CrosswalkArtifact } from "./crosswalkTypes.ts";
@@ -163,10 +165,18 @@ export const readSqliteCrosswalk = (
 			throw new Error(`Invalid crosswalk artifact ${expected.id}`);
 		const id = row.id as number;
 		const basis = row.basis_id as string | null;
+		// A crosswalk weighted on several bases keeps each basis's weights
+		// under its target's `bases`, and leaves coverage to be summed.
+		const bases = weightingBases(JSON.parse(row.weighting as string));
 		const sourceOrder = [
 			"code",
 			"labels",
-			...(basis === "area"
+			...(bases
+				? [
+						...(bases.includes("area") ? ["areaM2"] : []),
+						...(bases.includes("population") ? ["population"] : []),
+					]
+				: basis === "area"
 				? ["areaM2", "coverage"]
 				: basis === "population"
 					? ["population", "coverage"]
@@ -191,10 +201,35 @@ export const readSqliteCrosswalk = (
 			"widestDifferenceM",
 			"claimedDifferenceM",
 		];
+		const weightsByBasis = new Map<string, Record<string, unknown>>();
+		if (bases)
+			for (const weight of database
+				.prepare(
+					`SELECT from_version_id, to_version_id, basis_id, ${Object.values(BASIS_WEIGHT_FIELDS).join(", ")} FROM crosswalk_weight WHERE crosswalk_id = ?`,
+				)
+				.iterate(id)) {
+				const key = `${weight.from_version_id}:${weight.to_version_id}`;
+				let entry = weightsByBasis.get(key);
+				if (!entry) weightsByBasis.set(key, (entry = {}));
+				const fields: Record<string, unknown> = {};
+				for (const [field, column] of Object.entries(BASIS_WEIGHT_FIELDS))
+					if (weight[column] !== null) fields[field] = weight[column];
+				entry[weight.basis_id as string] = fields;
+			}
+		const withBases = (
+			target: Record<string, unknown>,
+			byBasis: Record<string, unknown> | undefined,
+		) => {
+			const { code, labels, ...rest } = target;
+			const ordered: Record<string, unknown> = {};
+			for (const name of bases!)
+				if (byBasis?.[name]) ordered[name] = byBasis[name];
+			return { code, labels, bases: ordered, ...rest };
+		};
 		const targets = new Map<number, object[]>();
 		for (const target of database
 			.prepare(
-				`SELECT e.from_version_id, a.code, v.name, v.aliases, ${[
+				`SELECT e.from_version_id, e.to_version_id, a.code, v.name, v.aliases, ${[
 					...EDGE_COLUMNS.map(
 						(column) =>
 							`${decodeSql(EDGE_CODES[column], `e.${column}`)} AS ${column}`,
@@ -214,10 +249,16 @@ export const readSqliteCrosswalk = (
 			const from = target.from_version_id as number;
 			let list = targets.get(from);
 			if (!list) targets.set(from, (list = []));
+			const endpoint = endpointOf(targetOrder, target, (key) =>
+				targetColumn(key, basis),
+			);
 			list.push(
-				endpointOf(targetOrder, target, (key) =>
-					targetColumn(key, basis),
-				),
+				bases
+					? withBases(
+							endpoint,
+							weightsByBasis.get(`${from}:${target.to_version_id}`),
+						)
+					: endpoint,
 			);
 		}
 		const records = database

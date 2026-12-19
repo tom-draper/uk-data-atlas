@@ -11,6 +11,10 @@ import {
 	writeSqliteIndex,
 } from "../../src/storage/index";
 import { closeAllReadOnlyDatabases } from "@uk-data-atlas/atlas-db";
+import {
+	readSqliteCrosswalk,
+	readSqliteCrosswalkInventory,
+} from "@uk-data-atlas/relationships";
 
 const ward = { geography: "ward", boundaryRelease: "2024" };
 const constituency = { geography: "constituency", boundaryRelease: "2024" };
@@ -214,5 +218,91 @@ test("a fact an earlier crosswalk recorded still conflicts with a different one"
 				]),
 			]),
 		/Conflicting crosswalk area fact constituency\/.*|Conflicting crosswalk area fact \d+\/A\/population/,
+	);
+});
+
+test("a crosswalk weighted on several bases stores a weight row per basis and reads back unchanged", (context) => {
+	const weights = (weight: number, overlap: number) => ({
+		weight,
+		overlap,
+		sourceShare: weight,
+		targetShare: 0.5,
+	});
+	const several = {
+		...crosswalk("several", [
+			{
+				source: { code: "A", labels: ["Area"], population: 90 },
+				targets: [
+					{
+						code: "X",
+						labels: ["Area"],
+						bases: {
+							postcodes: weights(0.75, 3),
+							population: weights(1, 90),
+						},
+					},
+					// No one lives in Y's share of A, so only postcodes weight it.
+					{ code: "Y", labels: ["Area"], bases: { postcodes: weights(0.25, 1) } },
+				],
+			},
+		]),
+		method: "postcode-area-overlap",
+		weighting: {
+			status: "provided",
+			bases: ["postcodes", "population"],
+			normalisation: "per-source",
+			postcodeVintage: "2025-02",
+		},
+	};
+	const path = build(context, [several]);
+	const database = new DatabaseSync(path, { readOnly: true });
+	context.onTestFinished(() => database.close());
+	const rows = (sql: string) =>
+		database
+			.prepare(sql)
+			.all()
+			.map((row) => ({ ...row }));
+	assert.deepEqual(rows("SELECT basis_id FROM crosswalk"), [{ basis_id: null }]);
+	assert.deepEqual(
+		rows(
+			"SELECT a.code, w.basis_id AS basis, w.weight, w.overlap FROM crosswalk_weight w JOIN area_version v ON v.id = w.to_version_id JOIN area a ON a.id = v.area_id ORDER BY a.code, w.basis_id",
+		),
+		[
+			{ code: "X", basis: "population", weight: 1, overlap: 90 },
+			{ code: "X", basis: "postcodes", weight: 0.75, overlap: 3 },
+			{ code: "Y", basis: "postcodes", weight: 0.25, overlap: 1 },
+		],
+	);
+	assert.deepEqual(rows("SELECT * FROM crosswalk_source"), []);
+	const root = join(path, "..");
+	const [entry] = readSqliteCrosswalkInventory(root, path).crosswalks;
+	assert.deepEqual(readSqliteCrosswalk(root, entry!, path).artifact, several);
+});
+
+test("a crosswalk weighted on several bases refuses a weight on a basis it does not list", (context) => {
+	assert.throws(
+		() =>
+			build(context, [
+				{
+					...crosswalk("several", [
+						{
+							source: { code: "A", labels: ["A"] },
+							targets: [
+								{
+									code: "X",
+									labels: ["X"],
+									bases: { area: { weight: 1 } },
+								},
+							],
+						},
+					]),
+					weighting: {
+						status: "provided",
+						bases: ["postcodes"],
+						normalisation: "per-source",
+					},
+				} as never,
+			]),
+		/weight on area, which it does not list/,
 	);
 });

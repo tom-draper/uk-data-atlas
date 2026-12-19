@@ -41,6 +41,24 @@ export const targetColumn = (key: string, basis: string | null) => {
 	return undefined;
 };
 
+/**
+ * A crosswalk weighted on several bases lists them in `weighting.bases`, and
+ * each target holds one entry per basis under `bases`. These are the fields of
+ * an entry and the crosswalk_weight column of each, in field order.
+ */
+export const BASIS_WEIGHT_FIELDS: Record<string, string> = {
+	weight: "weight",
+	overlap: "overlap",
+	sourceShare: "source_share",
+	targetShare: "target_share",
+};
+
+/** The bases a crosswalk is weighted on when it lists several. */
+export const weightingBases = (weighting: unknown): string[] | undefined => {
+	const bases = (weighting as { bases?: unknown } | null)?.bases;
+	return Array.isArray(bases) ? (bases as string[]) : undefined;
+};
+
 /** Edge columns stored as codes, each with the names it stands for. */
 export const EDGE_CODES = {
 	relation: CROSSWALK_EDGE_RELATIONS,
