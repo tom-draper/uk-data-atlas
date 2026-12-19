@@ -11931,6 +11931,15 @@ paths:
         - $ref: "#/components/parameters/OptionalSourcePeriod"
         - $ref: "#/components/parameters/OptionalSourceGeography"
         - $ref: "#/components/parameters/OptionalSourceCodeYear"
+        - name: datasetId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: >
+            Chooses between datasets that publish the measure on the same geography and boundary year,
+            such as the UK and Northern Ireland local authority population. The 400 that names the
+            partitions asks for it.
         - name: release
           in: query
           required: false
@@ -14277,14 +14286,13 @@ paths:
                           containment: interior
                           nearBoundary: false
                     - geography: combinedAuthority
+                      boundaryRelease: 2025-05-en-bgc
                       selection:
                         policy: latest-release-dated-on-or-before
                         date: 2025-06-01
-                      status: no-release-for-date
-                      detail: The earliest combinedAuthority boundary release is dated 2025-12, after 2025-06.
-                      earliest:
-                        id: 2025-12-en-bgc
-                        month: 2025-12
+                      status: outside-coverage
+                      reason: country-not-covered
+                      detail: combinedAuthority/2025-05-en-bgc covers GB-ENG, and the point lies in GB-WLS.
                       matches: []
         "400":
           description: >
@@ -15207,7 +15215,21 @@ paths:
                   boundaryRelease: 2023-05-uk-bgc-v2
                   code: E08000025
                   name: Birmingham
-                  relationships: []
+                  relationships:
+                    - relation: within
+                      counterpart:
+                        id: combinedAuthority/2023-12-en-bgc/E47000007
+                        geography: combinedAuthority
+                        boundaryRelease: 2023-12-en-bgc
+                        code: E47000007
+                        labels:
+                          - West Midlands
+                      crosswalk:
+                        id: local-authority-2023-05-uk-bgc-v2-to-combined-authority-2023-12-en-bgc-official-lookup
+                        method: official-lookup
+                        quality: publisher-supplied
+                        weighting:
+                          status: not-provided
                 meta:
                   nextCursor: null
         "404":
@@ -16122,6 +16144,7 @@ paths:
         x-example-request: /v1/crosswalks/ward-to-local-authority
       parameters:
         - $ref: "#/components/parameters/CrosswalkId"
+        - $ref: "#/components/parameters/CrosswalkBasis"
       responses:
         "200":
           description: The matching crosswalk's metadata.
@@ -16223,6 +16246,8 @@ paths:
                       contentHash: sha256:e989fe1713b8239eb60455db37c25a72915e16950591c46256b815b4fbc3aca7
                     meta:
                       nextCursor: null
+        "400":
+          $ref: "#/components/responses/InvalidQuery"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -16351,6 +16376,7 @@ paths:
         x-example-request: /v1/crosswalks/ward-to-local-authority/records
       parameters:
         - $ref: "#/components/parameters/CrosswalkId"
+        - $ref: "#/components/parameters/CrosswalkBasis"
         - name: source
           in: query
           required: false
@@ -16381,8 +16407,10 @@ paths:
             consumers should prefer downloading the static crosswalk artifact until an export endpoint
             exists. Records of an \`area-overlap\` crosswalk also carry each source's area and coverage
             and each target's weight, overlap area and shares. Records of a \`postcode-area-overlap\`
-            crosswalk include source coverage and each target's weight, overlap and shares on the
-            selected basis.
+            crosswalk carry each source's estimated residents and each target's weight, overlap and
+            shares on every basis under \`bases\`; with \`basis\`, or an id ending \`-by-<basis>\`, each
+            source carries its coverage and each target its weight, overlap and shares on that basis
+            alone.
           content:
             application/json:
               schema:
@@ -16449,6 +16477,8 @@ paths:
                             targetShare: 0.413031
                     meta:
                       nextCursor: null
+        "400":
+          $ref: "#/components/responses/InvalidQuery"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -18026,7 +18056,21 @@ components:
       required: true
       schema:
         type: string
-      description: A crosswalk id, e.g. \`constituency-2010-to-2024-official-lookup-v2\`.
+      description: >
+        A crosswalk id, e.g. \`constituency-2010-to-2024-official-lookup-v2\`.
+        A postcode area crosswalk id followed by \`-by-postcodes\` or
+        \`-by-population\` serves that crosswalk on one basis, as \`basis\` does.
+    CrosswalkBasis:
+      name: basis
+      in: query
+      required: false
+      schema:
+        enum: [postcodes, population]
+      description: >
+        Serve a \`postcode-area-overlap\` crosswalk on one basis: each target
+        carries its weight, overlap and shares on that basis, each source its
+        coverage, and sources with no overlap on it are left out. Refused for
+        other methods.
     MeasureId:
       name: measure-id
       in: path
@@ -22277,7 +22321,30 @@ components:
         - type: object
           description: >
             Weights apportion a district or sector across the targets where its
-            qualifying postcodes could be placed, using their count or estimated
+            qualifying postcodes could be placed, on each listed basis: their
+            count or estimated residents. Each target holds its weight on each
+            basis under \`bases\`, and a source's weights on one basis sum to 1
+            within rounding.
+          required: [status, bases, normalisation, postcodeVintage]
+          properties:
+            status:
+              const: provided
+            bases:
+              type: array
+              minItems: 1
+              items:
+                enum: [postcodes, population]
+            normalisation:
+              const: per-source
+            postcodeVintage:
+              type: string
+              description: Month of the source directory snapshot.
+        - type: object
+          description: >
+            One basis of a postcode area crosswalk, served for \`?basis=\` or an
+            id ending \`-by-postcodes\` or \`-by-population\`. Weights apportion a
+            district or sector across the targets where its qualifying
+            postcodes could be placed, using their count or estimated
             residents. Each source's weights sum to 1 within rounding.
           required: [status, basis, normalisation, postcodeVintage]
           properties:
@@ -22522,7 +22589,7 @@ components:
               description: Total districts or sectors in the source snapshot for \`postcode-area-overlap\`.
             splitSourceCount:
               type: integer
-              description: Districts or sectors with more than one target on this basis for \`postcode-area-overlap\`.
+              description: Districts or sectors with more than one target for \`postcode-area-overlap\`, on any basis, or on the served basis when one is selected.
             sourceNameConflicts:
               type: array
               items:
@@ -22722,10 +22789,59 @@ components:
                   - $ref: "#/components/schemas/CrosswalkRecord"
                   - $ref: "#/components/schemas/AreaOverlapRecord"
                   - $ref: "#/components/schemas/PostcodeAreaOverlapRecord"
+                  - $ref: "#/components/schemas/PostcodeAreaBasisRecord"
 
     PostcodeAreaOverlapRecord:
       type: object
-      description: A postcode district or sector with positive overlap on the crosswalk's basis.
+      description: A postcode district or sector with a positive overlap on some basis.
+      required: [source, targets]
+      properties:
+        source:
+          allOf:
+            - $ref: "#/components/schemas/CrosswalkArea"
+            - type: object
+              required: [population]
+              properties:
+                population:
+                  type: number
+                  description: Estimated residents of the full qualifying source cohort.
+        targets:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/CrosswalkArea"
+              - type: object
+                required: [bases]
+                properties:
+                  bases:
+                    type: object
+                    description: The target's weight on each basis where its overlap is positive.
+                    properties:
+                      postcodes:
+                        $ref: "#/components/schemas/PostcodeAreaBasisWeight"
+                      population:
+                        $ref: "#/components/schemas/PostcodeAreaBasisWeight"
+
+    PostcodeAreaBasisWeight:
+      type: object
+      required: [weight, overlap, sourceShare, targetShare]
+      properties:
+        weight:
+          type: number
+          description: Share of the source's placed cohort on this basis. Weights sum to 1 per source.
+        overlap:
+          type: number
+          description: Qualifying postcodes, or estimated residents, in the overlap.
+        sourceShare:
+          type: number
+          description: Overlap as a share of the source's entire qualifying cohort on this basis. A source's coverage on the basis is the sum of its targets' source shares.
+        targetShare:
+          type: number
+          description: Overlap as a share of the target's placed atom measure on this basis.
+
+    PostcodeAreaBasisRecord:
+      type: object
+      description: A postcode district or sector with positive overlap on the served basis, for \`?basis=\` or an id ending \`-by-<basis>\`.
       required: [source, targets]
       properties:
         source:
@@ -23340,12 +23456,12 @@ components:
             data:
               $ref: "#/components/schemas/AtlasRelease"
 ",
-    "bytes": 669464,
+    "bytes": 674573,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/yaml",
-      "etag: "sha256-EoyeBSxuUcMDIwE5MJDHFCafgsC84XXpwnebL8QHjyE"",
+      "etag: "sha256-rxsUJ-g8DoM6Kxgr5O0i_qFPx177V7GEsEhM7FW6ogU"",
       "vary: accept-encoding",
     ],
     "status": 200,

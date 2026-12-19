@@ -1,7 +1,8 @@
 import { requireGeography } from "../runtime/index.ts";
 import { cursorScope, mismatchedCursor, paginate } from "../http/pagination";
-import { envelope, problem, type ApiResponse } from "../runtime/index.ts";
+import { envelope, type ApiResponse } from "../runtime/index.ts";
 import type { RouteRequestFor } from "../runtime/index.ts";
+import { servedCrosswalk } from "./servedCrosswalk.ts";
 
 /** Published crosswalk metadata and stable record pagination. */
 export const handleCrosswalkRoutes = ({
@@ -29,14 +30,13 @@ export const handleCrosswalkRoutes = ({
 		segments[0] === "v1" &&
 		segments[1] === "crosswalks"
 	) {
-		const crosswalk = resolver.crosswalk(segments[2]!);
-		if (!crosswalk)
-			return problem(
-				404,
-				"Not Found",
-				"No crosswalk matches that identity.",
-			);
-		const { records, ...metadata } = crosswalk;
+		const served = servedCrosswalk(
+			resolver,
+			segments[2]!,
+			parsedUrl.searchParams.get("basis"),
+		);
+		if ("problem" in served) return served.problem;
+		const { records, ...metadata } = served.crosswalk;
 		return { status: 200, body: envelope(releaseId, metadata) };
 	}
 	if (
@@ -45,13 +45,10 @@ export const handleCrosswalkRoutes = ({
 		segments[1] === "crosswalks" &&
 		segments[3] === "records"
 	) {
-		const crosswalk = resolver.crosswalk(segments[2]!);
-		if (!crosswalk)
-			return problem(
-				404,
-				"Not Found",
-				"No crosswalk matches that identity.",
-			);
+		const basis = parsedUrl.searchParams.get("basis");
+		const served = servedCrosswalk(resolver, segments[2]!, basis);
+		if ("problem" in served) return served.problem;
+		const { crosswalk } = served;
 		const source = parsedUrl.searchParams.get("source");
 		if (source !== null && parsedUrl.searchParams.get("cursor"))
 			return mismatchedCursor();
@@ -60,16 +57,24 @@ export const handleCrosswalkRoutes = ({
 				status: 200,
 				body: envelope(
 					releaseId,
-					crosswalk.records.filter(
-						(record) => record.source.code === source,
-					),
+					(
+						crosswalk.records as Array<{ source: { code: string } }>
+					).filter((record) => record.source.code === source),
 				),
 			};
-		const page = paginate(parsedUrl, crosswalk.records, {
-			keyOf: (record) => record.source.code,
-			subject: "crosswalk",
-			scope: cursorScope(releaseId, segments),
-		});
+		const page = paginate(
+			parsedUrl,
+			crosswalk.records as Array<{ source: { code: string } }>,
+			{
+				keyOf: (record) => record.source.code,
+				subject: "crosswalk",
+				scope: cursorScope(
+					releaseId,
+					segments,
+					...(basis === null ? [] : [basis]),
+				),
+			},
+		);
 		if ("problem" in page) return page.problem;
 		return {
 			status: 200,
