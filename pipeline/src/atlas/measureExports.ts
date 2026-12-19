@@ -15,6 +15,7 @@ import {
 	type CachedDownload,
 } from "../statistics/exportDownloadReuse.ts";
 import { measureStatisticsSelections } from "../statistics/measureStatisticsSelections.ts";
+import { indexStatisticsPeriods } from "../statistics/statisticsExport.ts";
 import { statisticsArtifactReader } from "../statistics/statisticsArtifacts.ts";
 import { createMeasureSourceExporter } from "./exportManifest.ts";
 
@@ -42,6 +43,7 @@ export async function compileMeasureExports(work: ExportWork) {
 	let reused = 0;
 	let downloadCount = 0;
 	try {
+		indexStatisticsPeriods(database);
 		const readArtifact = statisticsArtifactReader(
 			database,
 			catalog,
