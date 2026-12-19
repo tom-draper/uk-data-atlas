@@ -9,7 +9,10 @@ import {
 	type MeasureTableArtifact,
 	type BulkExport,
 } from "@uk-data-atlas/catalogue/node";
-import { writeParquet, type ParquetColumn } from "@uk-data-atlas/artifacts";
+import {
+	createParquetEncoder,
+	type ParquetColumn,
+} from "@uk-data-atlas/artifacts";
 import { sha256 } from "@uk-data-atlas/artifacts";
 
 type DownloadArtifact =
@@ -36,12 +39,141 @@ const columns = [
 const csvCell = (value: string | number | null) =>
 	value === null ? "" : `"${String(value).replaceAll('"', '""')}"`;
 
-export const compileObservationDownloads = (
-	publicDirectory: string,
+const csvHeader = `${columns.map(([name]) => csvCell(name)).join(",")}\r\n`;
+
+// A long source partition can hold hundreds of thousands of rows. Encode
+// their text in batches so the whole partition does not live as JS strings.
+class ObservationCsv {
+	private rows = [csvHeader];
+	private chunks: Buffer[] = [];
+	recordCount = 0;
+
+	append(row: string) {
+		this.rows.push(row);
+		if (++this.recordCount % 2048 === 0) this.flush();
+	}
+
+	private flush() {
+		if (this.rows.length === 0) return;
+		this.chunks.push(Buffer.from(this.rows.join("")));
+		this.rows.length = 0;
+	}
+
+	body() {
+		this.flush();
+		const body =
+			this.chunks.length === 1
+				? this.chunks[0]!
+				: Buffer.concat(this.chunks);
+		this.chunks.length = 0;
+		return body;
+	}
+}
+
+function optionalColumn(
+	index: number,
+	values: ParquetColumn["values"],
+): ParquetColumn {
+	const [name, type] = columns[index]!;
+	return { name, type, optional: true, values };
+}
+
+type TableDownloadColumns = {
+	columns: ParquetColumn[];
+	csvKeys: string[];
+	csvObserved: string;
+};
+
+const tableDownloadColumns = new WeakMap<
+	MeasureTableArtifact,
+	Map<string, TableDownloadColumns>
+>();
+const writeParquet = createParquetEncoder();
+
+function tableProjection(
+	table: MeasureTableArtifact,
 	entry: BulkExport,
-	artifact: DownloadArtifact,
 	unit: string,
-): ObservationDownload[] => {
+) {
+	const measureIndex = table.measures.indexOf(entry.measureId);
+	if (measureIndex === -1)
+		throw new Error(`${table.id} does not serve ${entry.measureId}`);
+	const count = table.records.length;
+	const metadata = [
+		entry.datasetId,
+		entry.sourceGeography.type,
+		entry.sourceGeography.boundaryYear,
+	] as const;
+	const key = JSON.stringify(metadata);
+	let layouts = tableDownloadColumns.get(table);
+	if (!layouts) {
+		layouts = new Map();
+		tableDownloadColumns.set(table, layouts);
+	}
+	let common = layouts.get(key);
+	if (!common) {
+		const codes = table.records.map(([code]) => code);
+		const period = csvCell(table.period);
+		const empty = Array<null>(count).fill(null);
+		const shared = [
+			optionalColumn(2, Array<string>(count).fill(entry.datasetId)),
+			optionalColumn(
+				3,
+				Array<string>(count).fill(entry.sourceGeography.type),
+			),
+			optionalColumn(
+				4,
+				Array<number>(count).fill(entry.sourceGeography.boundaryYear),
+			),
+			optionalColumn(5, Array<string>(count).fill(table.period)),
+			optionalColumn(6, codes),
+			optionalColumn(7, empty),
+			optionalColumn(9, empty),
+			optionalColumn(10, Array<string>(count).fill("observed")),
+			optionalColumn(11, empty),
+			optionalColumn(12, empty),
+		];
+		common = {
+			columns: shared,
+			csvKeys: codes.map((code) => `${period},${csvCell(code)},,`),
+			csvObserved: `,,${csvCell("observed")},,\r\n`,
+		};
+		layouts.set(key, common);
+	}
+	const prefix = [entry.measureId, unit, ...metadata].map(csvCell).join(",");
+	const values = table.records.map(
+		(row) => (row[measureIndex + 1] as number | null | undefined) ?? null,
+	);
+	const csv = new ObservationCsv();
+	let previous: number | null | undefined;
+	let cell = "";
+	for (let index = 0; index < count; index++) {
+		const value = values[index]!;
+		if (value !== previous) {
+			cell = csvCell(value);
+			previous = value;
+		}
+		csv.append(
+			`${prefix},${common.csvKeys[index]}${cell}${common.csvObserved}`,
+		);
+	}
+	return {
+		csv,
+		parquetColumns: [
+			optionalColumn(0, Array<string>(count).fill(entry.measureId)),
+			optionalColumn(1, Array<string>(count).fill(unit)),
+			...common.columns.slice(0, 6),
+			optionalColumn(8, values),
+			...common.columns.slice(6),
+		],
+	};
+}
+
+function periodProjection(
+	entry: BulkExport,
+	artifact: Exclude<DownloadArtifact, MeasureTableArtifact>,
+	unit: string,
+) {
 	const constants = [
 		entry.measureId,
 		unit,
@@ -53,15 +185,10 @@ export const compileObservationDownloads = (
 	const values: Array<Array<string | number | null>> = columns
 		.slice(constants.length)
 		.map(() => []);
-	const csvRows = [`${columns.map(([name]) => csvCell(name)).join(",")}\r\n`];
+	const csv = new ObservationCsv();
 	const previous: Array<string | number | null> = [];
 	const cells: string[] = [];
-	const add = (
-		period: string,
-		record:
-			| MeasureObservation
-			| { areaCode: string; value: number | null; status: "observed" },
-	) => {
+	const add = (period: string, record: MeasureObservation) => {
 		const numeric = "value" in record;
 		const interval =
 			"confidenceInterval" in record
@@ -85,24 +212,11 @@ export const compileObservationDownloads = (
 				previous[index] = value;
 			}
 		}
-		csvRows.push(`${prefix},${cells.join(",")}\r\n`);
+		csv.append(`${prefix},${cells.join(",")}\r\n`);
 	};
-	if (isMeasureTable(artifact)) {
-		const index = artifact.measures.indexOf(entry.measureId);
-		if (index === -1)
-			throw new Error(`${artifact.id} does not serve ${entry.measureId}`);
-		const column = index + 1;
-		for (const row of artifact.records)
-			add(artifact.period, {
-				areaCode: row[0],
-				value: (row[column] as number | null | undefined) ?? null,
-				status: "observed",
-			});
-	} else {
-		for (const { period, records } of artifact.periods)
-			for (const record of records) add(period, record);
-	}
-	const recordCount = csvRows.length - 1;
+	for (const { period, records } of artifact.periods)
+		for (const record of records) add(period, record);
+	const { recordCount } = csv;
 	const parquetColumns: ParquetColumn[] = columns.map(
 		([name, type], index) => ({
 			name,
@@ -116,6 +230,18 @@ export const compileObservationDownloads = (
 					: values[index - constants.length]!,
 		}),
 	);
+	return { csv, parquetColumns };
+}
+
+export const compileObservationDownloads = (
+	publicDirectory: string,
+	entry: BulkExport,
+	artifact: DownloadArtifact,
+	unit: string,
+): ObservationDownload[] => {
+	const { csv, parquetColumns } = isMeasureTable(artifact)
+		? tableProjection(artifact, entry, unit)
+		: periodProjection(entry, artifact, unit);
 	const parquet = writeParquet({
 		columns: parquetColumns,
 		metadata: {
@@ -127,7 +253,7 @@ export const compileObservationDownloads = (
 		},
 	});
 	mkdirSync(join(publicDirectory, "exports"), { recursive: true });
-	const csvBody = Buffer.from(csvRows.join(""));
+	const csvBody = csv.body();
 	// CSV is stored gzipped: it shrinks about twentyfold, and is sent as stored
 	// to a client that accepts gzip and decoded for one that does not.
 	const csvGzipped = gzipSync(csvBody, { level: 9 });
