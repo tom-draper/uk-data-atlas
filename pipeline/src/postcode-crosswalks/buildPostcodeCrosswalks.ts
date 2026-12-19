@@ -4,6 +4,7 @@ import { releaseKey } from "@uk-data-atlas/geography";
 import { compareCodeUnits } from "@uk-data-atlas/atlas-db/search";
 import type { GeometrySourceLookup } from "@uk-data-atlas/geometry";
 import {
+	POSTCODE_AREA_BASES,
 	validateEndpoint,
 	type PostcodeAreaCrosswalkArtifact,
 } from "@uk-data-atlas/relationships";
@@ -20,12 +21,11 @@ import {
 import { pairTotals, type Placement } from "../crosswalk-weights/weigh.ts";
 import { postcodeDirectoryReleases, postcodeMembership } from "./membership.ts";
 
-type Basis = PostcodeAreaCrosswalkArtifact["weighting"]["basis"];
 type Endpoint = PostcodeAreaCrosswalkArtifact["from"];
 type Record = PostcodeAreaCrosswalkArtifact["records"][number];
 
 const TARGETS = new Set(["ward", "constituency", "localAuthority"]);
-const BASES = ["postcodes", "population"] as const;
+const BASES = POSTCODE_AREA_BASES;
 
 export const postcodeTargetReleases = (
 	geometrySources: GeometrySourceLookup,
@@ -59,49 +59,52 @@ export const postcodeOverlapRecords = (
 			compareCodeUnits(to.codes[left]!, to.codes[right]!),
 		);
 
-	return (basis: Basis): Record[] => {
-		const measure = MEASURES.indexOf(basis);
-		const totalAt = (totals: Float64Array, index: number) =>
-			totals[index * MEASURES.length + measure]!;
-		return sourceCodes.flatMap(([index, code]) => {
-			const matched = (overlaps.get(index) ?? []).filter(
-				([, pair]) => pair[measure]! > 0,
-			);
-			if (matched.length === 0) return [];
-			const placed = matched.reduce(
-				(sum, [, overlap]) => sum + overlap[measure]!,
-				0,
-			);
-			const total = totalAt(sources, index);
-			return [
-				{
-					source: {
-						code,
-						labels: [code],
-						...(basis === "population"
-							? { population: total }
-							: {}),
-						coverage: Math.min(1, placed / total),
-					},
-					targets: matched.map(([target, pair]) => {
-						const code = to.codes[target]!;
+	const basisMeasures = BASES.map((basis) => MEASURES.indexOf(basis));
+	const population = MEASURES.indexOf("population");
+	const sourceTotal = (index: number, measure: number) =>
+		sources[index * MEASURES.length + measure]!;
+	const targetTotal = (index: number, measure: number) =>
+		targets[index * MEASURES.length + measure]!;
+	return sourceCodes.flatMap(([index, code]): Record[] => {
+		const row = (overlaps.get(index) ?? []).filter(([, pair]) =>
+			basisMeasures.some((measure) => pair[measure]! > 0),
+		);
+		if (row.length === 0) return [];
+		const placed = basisMeasures.map((measure) =>
+			row.reduce((sum, [, pair]) => sum + pair[measure]!, 0),
+		);
+		return [
+			{
+				source: {
+					code,
+					labels: [code],
+					population: sourceTotal(index, population),
+				},
+				targets: row.map(([target, pair]) => {
+					const code = to.codes[target]!;
+					const bases: Record["targets"][number]["bases"] = {};
+					BASES.forEach((basis, at) => {
+						const measure = basisMeasures[at]!;
 						const overlap = pair[measure]!;
-						return {
-							code,
-							labels: labelsForTarget(code),
-							weight: overlap / placed,
-							[basis]: overlap,
-							sourceShare: Math.min(1, overlap / total),
+						if (overlap <= 0) return;
+						bases[basis] = {
+							weight: overlap / placed[at]!,
+							overlap,
+							sourceShare: Math.min(
+								1,
+								overlap / sourceTotal(index, measure),
+							),
 							targetShare: Math.min(
 								1,
-								overlap / totalAt(targets, target),
+								overlap / targetTotal(target, measure),
 							),
 						};
-					}),
-				},
-			];
-		});
-	};
+					});
+					return { code, labels: labelsForTarget(code), bases };
+				}),
+			},
+		];
+	});
 };
 
 export async function* buildPostcodeCrosswalks(
@@ -156,15 +159,13 @@ export async function* buildPostcodeCrosswalks(
 			const source = memberships.find(
 				(member) => member.geography === geography,
 			)!.placement!;
-			const recordsFor = postcodeOverlapRecords(
+			const records = postcodeOverlapRecords(
 				atoms.measures,
 				source,
 				target,
 				labels,
 			);
-			for (const basis of BASES) {
-				const records = recordsFor(basis);
-				if (!records.length) continue;
+			if (records.length) {
 				const districtOrSector =
 					geography === "postcodeDistrict"
 						? "postcode-district"
@@ -173,7 +174,7 @@ export async function* buildPostcodeCrosswalks(
 					to.geography === "localAuthority"
 						? "local-authority"
 						: to.geography;
-				const id = `${districtOrSector}-${boundaryRelease}-to-${targetGeography}-${to.boundaryRelease}-by-${basis}`;
+				const id = `${districtOrSector}-${boundaryRelease}-to-${targetGeography}-${to.boundaryRelease}`;
 				const artifact: Omit<
 					PostcodeAreaCrosswalkArtifact,
 					"contentHash"
@@ -184,7 +185,7 @@ export async function* buildPostcodeCrosswalks(
 					quality: "derived",
 					weighting: {
 						status: "provided",
-						basis,
+						bases: [...BASES],
 						normalisation: "per-source",
 						postcodeVintage: temporalCoverage!,
 					},

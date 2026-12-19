@@ -163,17 +163,31 @@ export const crosswalkFindings = (
 		artifact.method === "postcode-area-overlap"
 	) {
 		// A postcode overlap's source with no people has no targets.
-		const deviations = (
-			artifact.method === "postcode-overlap"
-				? artifact.records.filter((record) => record.targets.length > 0)
-				: artifact.records
-		).map((record) => ({
-			code: record.source.code,
+		const sums =
+			artifact.method === "postcode-area-overlap"
+				? artifact.records.flatMap(({ source, targets }) =>
+						artifact.weighting.bases.flatMap((basis) => {
+							const weights = targets.flatMap(({ bases }) =>
+								bases[basis] ? [bases[basis].weight] : [],
+							);
+							return weights.length
+								? [{ code: source.code, weights }]
+								: [];
+						}),
+					)
+				: (artifact.method === "postcode-overlap"
+						? artifact.records.filter(
+								(record) => record.targets.length > 0,
+							)
+						: artifact.records
+					).map((record) => ({
+						code: record.source.code,
+						weights: record.targets.map(({ weight }) => weight),
+					}));
+		const deviations = sums.map(({ code, weights }) => ({
+			code,
 			deviation: Math.abs(
-				record.targets.reduce(
-					(total, target) => total + target.weight,
-					0,
-				) - 1,
+				weights.reduce((total, weight) => total + weight, 0) - 1,
 			),
 		}));
 		const maxDeviation = Math.max(

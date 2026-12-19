@@ -35,18 +35,28 @@ test("records the actual population and postcode atom inputs with source links",
    CREATE TABLE source (id INTEGER PRIMARY KEY, publisher TEXT, url TEXT, licence TEXT, licence_url TEXT, citation TEXT);
    CREATE TABLE licence (id TEXT PRIMARY KEY); INSERT INTO licence VALUES ('ogl-3.0');
    CREATE TABLE source_licence (source_id INTEGER REFERENCES source(id), licence_id TEXT REFERENCES licence(id), PRIMARY KEY(source_id, licence_id));
-   CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, method TEXT, provenance TEXT, basis_id TEXT);`);
+   CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, method TEXT, provenance TEXT, weighting TEXT);`);
 		const add = db.prepare("INSERT INTO crosswalk VALUES (?, ?, ?, ?)");
 		add.run(
 			1,
 			"population-overlap",
 			JSON.stringify({ population: { input: population } }),
-			"population",
+			JSON.stringify({ basis: "population" }),
 		);
 		add.run(2, "postcode-overlap", JSON.stringify({}), null);
 		add.run(3, "official-lookup", JSON.stringify({}), null);
-		add.run(4, "postcode-area-overlap", JSON.stringify({}), "postcodes");
-		add.run(5, "postcode-area-overlap", JSON.stringify({}), "population");
+		add.run(
+			4,
+			"postcode-area-overlap",
+			JSON.stringify({}),
+			JSON.stringify({ bases: ["postcodes"] }),
+		);
+		add.run(
+			5,
+			"postcode-area-overlap",
+			JSON.stringify({}),
+			JSON.stringify({ bases: ["postcodes", "population"] }),
+		);
 		writeSqliteTables(
 			db,
 			crosswalkInputSourceTables(root, IdRegistries.memory()),
@@ -112,7 +122,7 @@ test("finds metadata for a logical population input under its themed source fold
    CREATE TABLE source (id INTEGER PRIMARY KEY, publisher TEXT, url TEXT, licence TEXT, licence_url TEXT, citation TEXT);
    CREATE TABLE licence (id TEXT PRIMARY KEY); INSERT INTO licence VALUES ('ogl-3.0');
    CREATE TABLE source_licence (source_id INTEGER REFERENCES source(id), licence_id TEXT REFERENCES licence(id), PRIMARY KEY(source_id, licence_id));
-	CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, method TEXT, provenance TEXT, basis_id TEXT);`);
+	CREATE TABLE crosswalk (id INTEGER PRIMARY KEY, method TEXT, provenance TEXT, weighting TEXT);`);
 		const input = "census-2021-lsoa/census2021-ts001-lsoa.csv";
 		db.prepare("INSERT INTO crosswalk VALUES (?, ?, ?, ?)").run(
 			1,

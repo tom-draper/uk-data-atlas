@@ -35,3 +35,4 @@ export * from "./areaAbsence.ts";
 export * from "./relationshipRepairs.ts";
 export * from "./capabilityResolver.ts";
 export * from "./areaValidation.ts";
+export * from "./postcodeAreaBases.ts";
