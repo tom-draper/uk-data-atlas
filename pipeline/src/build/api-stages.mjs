@@ -251,16 +251,14 @@ export const apiStages = [
 			"pipeline/src/stages/build-geometry-store.ts",
 		],
 		{
-			memoryMb: 4096,
+			memoryMb: 2048,
 			compact: {
-				// Two workers peak at 2.8 GB, which leaves room for other
-				// stages beside it within a 3.5 GB build.
-				memoryMb: 3072,
+				memoryMb: 2048,
 				variable: "ATLAS_GEOMETRY_STORE_JOBS",
 				workers: 2,
 				normalWorkers: 2,
 				memoryVariable: "ATLAS_GEOMETRY_STORE_MEMORY_MB",
-				normalBudgetMb: 4096,
+				normalBudgetMb: 2048,
 			},
 			rawInputs: geometryStoreInputs,
 			codeInputs: ["pipeline/src/maps/geometryStoreWorker.ts"],
