@@ -457,6 +457,17 @@ export const createConversionObservationReader = (database: DatabaseSync) => {
 		},
 		periods: (series: number): readonly PeriodRow[] =>
 			periodsOf(series).chronological,
+		publishedAreas(dataset: string, measure: string, release: number) {
+			const areas = new Map<number, number>();
+			for (const series of publishedSeries(database, {
+				dataset,
+				measure,
+				release,
+			}))
+				for (const { id, rows } of periodsOf(series.id).chronological)
+					if (rows > (areas.get(id) ?? 0)) areas.set(id, rows);
+			return areas;
+		},
 		measurePeriods(measure: string, release: number) {
 			const key = `${measure}|${release}`;
 			let periods = publishedMeasurePeriods.get(key);
