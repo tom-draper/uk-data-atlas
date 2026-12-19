@@ -2,9 +2,11 @@ import {
 	CHECK_COLUMNS,
 	EDGE_CODES,
 	EDGE_COLUMNS,
+	BASIS_WEIGHT_FIELDS,
 	SOURCE_FIELDS,
 	targetColumn,
 	WEIGHT_COLUMNS,
+	weightingBases,
 } from "@uk-data-atlas/relationships/crosswalk-columns";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -193,18 +195,35 @@ export const crosswalkTables = (
 	};
 	/** The stored size of each artifact, noted as `read` checks it. */
 	const sizes = new Map<string, number>();
+	const knownBasis = (basis: unknown) =>
+		typeof basis === "string" &&
+		(basis in WEIGHT_BASES || basis === "postcodes");
+	/**
+	 * The crosswalk's own basis, or null when it has none or lists several,
+	 * and the bases it is weighted on.
+	 */
 	const basisOf = (entry: CrosswalkInventory["crosswalks"][number]) => {
 		const weighting = entry.weighting as { status: string; basis?: string };
-		if (weighting.status !== "provided") return null;
-		if (
-			!weighting.basis ||
-			(!(weighting.basis in WEIGHT_BASES) &&
-				weighting.basis !== "postcodes")
-		)
+		if (weighting.status !== "provided")
+			return { basis: null, bases: [] as string[] };
+		const bases = weightingBases(weighting);
+		if (bases) {
+			if (
+				weighting.basis !== undefined ||
+				bases.length === 0 ||
+				new Set(bases).size !== bases.length ||
+				!bases.every(knownBasis)
+			)
+				throw new Error(
+					`Crosswalk ${entry.id} has invalid weight bases ${JSON.stringify(bases)}`,
+				);
+			return { basis: null, bases };
+		}
+		if (!knownBasis(weighting.basis))
 			throw new Error(
 				`Crosswalk ${entry.id} has unknown weight basis ${weighting.basis}`,
 			);
-		return weighting.basis;
+		return { basis: weighting.basis!, bases: [weighting.basis!] };
 	};
 	/**
 	 * Insert each header and its rows from the same artifact. The edge
@@ -262,7 +281,8 @@ export const crosswalkTables = (
 			const crosswalk = ids.crosswalk.assign(entry.id);
 			const source = position(entry.from);
 			const target = position(entry.to);
-			const basis = basisOf(entry);
+			const { basis, bases } = basisOf(entry);
+			const several = basis === null && bases.length > 0;
 			addCrosswalk.run(
 				crosswalk,
 				entry.id,
@@ -305,10 +325,12 @@ export const crosswalkTables = (
 							`Unknown crosswalk endpoint field ${key}`,
 						);
 				const from = endpoint(value, source, sourceVersions, true);
+				// Coverage is per basis, so a crosswalk weighted on several
+				// leaves it to be summed from the source shares.
 				if (
-					(value.areaM2 !== undefined && basis !== "area") ||
+					(value.areaM2 !== undefined && !bases.includes("area")) ||
 					(value.population !== undefined &&
-						basis !== "population") ||
+						!bases.includes("population")) ||
 					(value.coverage !== undefined && basis === null)
 				)
 					throw new Error(
@@ -336,6 +358,7 @@ export const crosswalkTables = (
 					let sourceShare: SQLInputValue = null;
 					let targetShare: SQLInputValue = null;
 					let checks: Record<string, SQLInputValue> | undefined;
+					let byBasis: Record<string, unknown> | undefined;
 					for (const key in value) {
 						if (
 							key === "code" ||
@@ -343,6 +366,10 @@ export const crosswalkTables = (
 							!Object.hasOwn(value, key)
 						)
 							continue;
+						if (several && key === "bases") {
+							byBasis = value.bases as Record<string, unknown>;
+							continue;
+						}
 						let column = targetColumns.get(key);
 						if (column === undefined) {
 							column = targetColumn(key, basis);
@@ -388,7 +415,39 @@ export const crosswalkTables = (
 						}
 					}
 					addEdge.run(crosswalk, from, to, relation, change);
-					if (basis !== null) {
+					if (several) {
+						const entries = Object.entries(byBasis ?? {});
+						if (entries.length === 0)
+							throw new Error(
+								`Crosswalk ${entry.id} has a target without a weight`,
+							);
+						for (const [name, raw] of entries) {
+							if (!bases.includes(name))
+								throw new Error(
+									`Crosswalk ${entry.id} has a weight on ${name}, which it does not list`,
+								);
+							const fields = raw as Record<string, unknown>;
+							for (const key of Object.keys(fields))
+								if (!(key in BASIS_WEIGHT_FIELDS))
+									throw new Error(
+										`Unknown crosswalk weight field ${key}`,
+									);
+							if (typeof fields.weight !== "number")
+								throw new Error(
+									`Crosswalk ${entry.id} has a target without a weight`,
+								);
+							addWeight.run(
+								crosswalk,
+								from,
+								to,
+								name,
+								...Object.keys(BASIS_WEIGHT_FIELDS).map(
+									(key) =>
+										(fields[key] as SQLInputValue) ?? null,
+								),
+							);
+						}
+					} else if (basis !== null) {
 						if (weight === undefined)
 							throw new Error(
 								`Crosswalk ${entry.id} has a target without a weight`,
