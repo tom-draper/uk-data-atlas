@@ -114,13 +114,15 @@ export const SUPPORT_SOURCES: Readonly<Record<string, string>> = {
 	"core/census-2022-scotland-output-area": CROSSWALK_INPUT,
 	"core/population-weighted-centroids/oa-2021-ew-v4": CROSSWALK_INPUT,
 	"core/population-weighted-centroids/oa-2022-sc": CROSSWALK_INPUT,
+	"core/population-weighted-centroids/dz-2021-ni": CROSSWALK_INPUT,
+	"core/census-2021-ni-data-zone-households": CROSSWALK_INPUT,
 	"core/council-tax-stock/2026": CROSSWALK_INPUT,
 	"core/dwelling-estimates-scotland/2025": CROSSWALK_INPUT,
 	"core/os-open-uprn/2026-12": CROSSWALK_INPUT,
 	"core/census-2021-lsoa":
 		"Input to a crosswalk adapter in services/api/config.",
 	"core/census-2021-ni-data-zone":
-		"Input to a crosswalk adapter in services/api/config.",
+		"Input to a crosswalk adapter in services/api/config, and read as a crosswalk weight input.",
 	"core/historic-counties":
 		"Read by the named-locations build, not a dataset.",
 };
