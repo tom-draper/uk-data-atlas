@@ -50,6 +50,22 @@ export function weightInputPaths(root: string): string[] {
 			"dwelling-estimates-scotland",
 			"2025/dwellings-data-zone-2022.csv",
 		),
+		sourceDir(
+			"census-2021-ni-data-zone",
+			"census2021-ct0102-data-zone.csv",
+		),
+		sourceDir(
+			"census-2021-ni-data-zone-households",
+			"census2021-ms-e01-data-zone.csv",
+		),
+		sourceDir(
+			"census-2021-ni-data-zone-households",
+			"census2021-ms-e04-data-zone.csv",
+		),
+		sourceDir(
+			"population-weighted-centroids",
+			"dz-2021-ni/dz-2021-ni-pwc.csv",
+		),
 		sourceDir("os-open-uprn", "2026-12/uprn-cells-50m.csv.gz"),
 	];
 }

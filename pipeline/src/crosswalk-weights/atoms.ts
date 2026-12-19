@@ -16,18 +16,20 @@ import { toWgs84Point } from "@uk-data-atlas/geography";
  * postcode. Each atom is a point with a measure on every basis.
  *
  * A basis's count is held for each 2021 output area (England and Wales:
- * Census 2021 residents and households) or 2022 output area (Scotland: Census
- * 2022 residents). It is shared equally between the output area's atoms, so
+ * Census 2021 residents and households), 2022 output area (Scotland: Census
+ * 2022 residents and households) or 2021 data zone (Northern Ireland: Census
+ * 2021 residents and households, with no postcodes to share them). It is shared equally between the output area's atoms, so
  * where an output area lies wholly inside both areas of a pair its whole count
  * lands in the pair, and where it straddles a border its count is split by its
  * postcodes. An output area with no atom becomes one atom at its population
- * weighted centroid. Dwellings are held for each LSOA only: an LSOA's count is
+ * weighted centroid. Dwellings are held for each LSOA (or data zone) only: its count is
  * split between its output areas in proportion to their households, then
  * between their atoms.
  *
  * Addresses (OS Open UPRN, Great Britain) are held for each 50 metre square:
  * a square's count goes to the postcode atom nearest its centre, within
- * `ADDRESS_REACH_METRES`. Output areas without a postcode get none.
+ * `ADDRESS_REACH_METRES`. Output areas without a postcode get none, so
+ * Northern Ireland has no postcodes or addresses.
  */
 export const MEASURES = [
 	"postcodes",
