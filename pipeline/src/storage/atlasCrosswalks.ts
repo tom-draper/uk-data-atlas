@@ -417,9 +417,10 @@ export const crosswalkTables = (
 			}
 		}
 		// An area's edges across every crosswalk need a separate index
-		// because the primary key starts with the crosswalk.
+		// because the primary key starts with the crosswalk. Target first, so
+		// area_hierarchy finds an area's children without naming a crosswalk.
 		database.exec(
-			"CREATE INDEX crosswalk_edge_to ON crosswalk_edge (crosswalk_id, to_version_id)",
+			"CREATE INDEX crosswalk_edge_to ON crosswalk_edge (to_version_id, crosswalk_id)",
 		);
 		database.exec(
 			"CREATE INDEX crosswalk_edge_from ON crosswalk_edge (from_version_id)",
