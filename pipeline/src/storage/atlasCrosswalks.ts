@@ -69,8 +69,9 @@ const areaEndpoints = (database: DatabaseSync, ids: IdRegistries) => {
 		"SELECT v.id, v.area_m2 AS areaM2, v.population FROM area a JOIN area_version v ON v.area_id = a.id WHERE a.code = ? AND a.geography_id = (SELECT g.id FROM area_release r JOIN geography g ON g.slug = r.geography WHERE r.id = ?) AND v.release_id = ?",
 	);
 	const readRelease = database.prepare(
-		"SELECT a.code AS code, v.id AS id, v.area_m2 AS areaM2, v.population AS population FROM area_version v CROSS JOIN area a ON a.id = v.area_id WHERE v.release_id = ? AND a.geography_id = (SELECT g.id FROM area_release r JOIN geography g ON g.slug = r.geography WHERE r.id = ?)",
+		"SELECT a.code, v.id, v.area_m2, v.population FROM area_version v CROSS JOIN area a ON a.id = v.area_id WHERE v.release_id = ? AND a.geography_id = (SELECT g.id FROM area_release r JOIN geography g ON g.slug = r.geography WHERE r.id = ?)",
 	);
+	readRelease.setReturnArrays(true);
 	const add = addAreaVersion(database, ids);
 	const updateFacts = database.prepare(
 		"UPDATE area_version SET area_m2 = coalesce(area_m2, ?), population = coalesce(population, ?) WHERE id = ?",
@@ -80,12 +81,15 @@ const areaEndpoints = (database: DatabaseSync, ids: IdRegistries) => {
 		let versions = known.get(release);
 		if (!versions) {
 			versions = new Map();
-			for (const row of readRelease.iterate(release, release))
-				versions.set(row.code as string, {
-					id: Number(row.id),
-					areaM2: row.areaM2 as number | null,
-					population: row.population as number | null,
-				});
+			for (const raw of readRelease.iterate(release, release)) {
+				const [code, id, areaM2, population] = raw as unknown as [
+					string,
+					number,
+					number | null,
+					number | null,
+				];
+				versions.set(code, { id, areaM2, population });
+			}
 			known.set(release, versions);
 		}
 		return versions;
@@ -150,7 +154,11 @@ const areaEndpoints = (database: DatabaseSync, ids: IdRegistries) => {
 		}
 		return area.id;
 	};
-	return { versionsOf, endpoint };
+	return {
+		versionsOf,
+		endpoint,
+		releaseFinished: (release: number) => known.delete(release),
+	};
 };
 
 /**
@@ -230,7 +238,10 @@ export const crosswalkTables = (
 	 * indexes are built once the load is complete.
 	 */
 	function* sources(database: DatabaseSync) {
-		const { versionsOf, endpoint } = areaEndpoints(database, ids);
+		const { versionsOf, endpoint, releaseFinished } = areaEndpoints(
+			database,
+			ids,
+		);
 		const insert = (table: string, count: number) =>
 			database.prepare(
 				`INSERT INTO ${table} VALUES (${Array.from({ length: count }, () => "?").join(", ")})`,
@@ -270,6 +281,14 @@ export const crosswalkTables = (
 			"records",
 			"contentHash",
 		]);
+		const lastUse = new Map<number, number>();
+		const releases = inventory.crosswalks.map((entry, index) => {
+			const source = position(entry.from);
+			const target = position(entry.to);
+			lastUse.set(source, index);
+			lastUse.set(target, index);
+			return { source, target };
+		});
 		for (const [
 			inventoryPosition,
 			entry,
@@ -279,8 +298,7 @@ export const crosswalkTables = (
 				if (!allowed.has(key))
 					throw new Error(`Unknown crosswalk metadata field ${key}`);
 			const crosswalk = ids.crosswalk.assign(entry.id);
-			const source = position(entry.from);
-			const target = position(entry.to);
+			const { source, target } = releases[inventoryPosition]!;
 			const { basis, bases } = basisOf(entry);
 			const several = basis === null && bases.length > 0;
 			addCrosswalk.run(
@@ -474,6 +492,11 @@ export const crosswalkTables = (
 						);
 				}
 			}
+			// Once the last crosswalk has used a release, drop its area lookup.
+			if (lastUse.get(source) === inventoryPosition)
+				releaseFinished(source);
+			if (lastUse.get(target) === inventoryPosition)
+				releaseFinished(target);
 		}
 		// An area's edges across every crosswalk need a separate index
 		// because the primary key starts with the crosswalk. Target first, so
