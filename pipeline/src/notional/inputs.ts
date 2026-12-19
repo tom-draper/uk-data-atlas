@@ -139,6 +139,22 @@ const generalResult = (
 	return { general, generalKeys: [...keys].sort() };
 };
 
+const inGreatBritain = (code: string) => /^[EWS]/.test(code);
+
+/**
+ * The estimate covers Great Britain: its local results and wards are GB only,
+ * so atoms in Northern Ireland seats carry no population here.
+ */
+const greatBritainOnly = (population: Float64Array, ...seats: Placement[]) => {
+	const kept = Float64Array.from(population);
+	for (let i = 0; i < kept.length; i++)
+		for (const placement of seats) {
+			const at = placement.area[i]!;
+			if (at >= 0 && !inGreatBritain(placement.codes[at]!)) kept[i] = 0;
+		}
+	return kept;
+};
+
 export const readNotionalInputs = (root: string) => {
 	const directories = [
 		join(weightAtomsDirectory(root), "placements"),
@@ -216,11 +232,17 @@ export const readNotionalInputs = (root: string) => {
 			).map((row) => [row.code, row.name]),
 		);
 		const local = [...sources.values()];
+		const oldSeats = place("constituency", OLD_SEATS);
+		const newSeats = place("constituency", NEW_SEATS);
 		return {
-			population: atoms.measures.population,
+			population: greatBritainOnly(
+				atoms.measures.population,
+				oldSeats,
+				newSeats,
+			),
 			atoms: atoms.count,
-			oldSeats: place("constituency", OLD_SEATS),
-			newSeats: place("constituency", NEW_SEATS),
+			oldSeats,
+			newSeats,
 			lsoa: place("lsoa", LSOA),
 			wards: new Map(
 				[...new Set(local.map((s) => s.release))].map((release) => [
