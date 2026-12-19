@@ -554,3 +554,7 @@ sub-integrated-care-board-location-2022-07-en-bgc-to-2026-04-en-bgc-extent-conti
 itl1-2018-01-uk-bgc-to-2021-01-uk-bgc-extent-continuity
 itl2-2018-01-uk-bgc-to-2021-01-uk-bgc-v2-extent-continuity
 itl3-2018-01-uk-bgc-to-2021-01-uk-bgc-v3-extent-continuity
+constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-area-overlap
+constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-population-overlap
+constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-population-overlap-scotland
+constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-population-overlap-northern-ireland
