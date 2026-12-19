@@ -1688,7 +1688,8 @@
 				"blocks": {
 					"geography": "lsoa",
 					"boundaryRelease": "2021-12-ew-bgc-v5"
-				}
+				},
+				"minimumShare": 0.01
 			},
 			"from": {
 				"geography": "constituency",
@@ -1720,7 +1721,8 @@
 				"blocks": {
 					"geography": "dataZone",
 					"boundaryRelease": "2011-12-sc-bfc"
-				}
+				},
+				"minimumShare": 0.01
 			},
 			"from": {
 				"geography": "constituency",
@@ -1752,7 +1754,8 @@
 				"blocks": {
 					"geography": "dataZone",
 					"boundaryRelease": "2021-ni"
-				}
+				},
+				"minimumShare": 0.01
 			},
 			"from": {
 				"geography": "constituency",
