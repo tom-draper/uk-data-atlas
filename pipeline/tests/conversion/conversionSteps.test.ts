@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {
+	convertObservationSums,
 	convertProxyWeightedMeans,
 	convertThroughSteps,
 	convertWeightedMeans,
@@ -150,6 +151,38 @@ const step = (
 		feeders,
 	};
 };
+
+test("whole-area sums preserve feeder order and carry gaps into later steps", () => {
+	const converted = convertObservationSums(
+		[
+			step({
+				1: [{ to: 11 }],
+				2: [{ to: 11 }],
+				3: [{ to: 11 }],
+				4: [{ to: 12 }],
+				5: [{ to: 12 }],
+				6: [{ to: 13 }],
+			}),
+			step({
+				11: [{ to: 21 }],
+				12: [{ to: 22 }],
+				13: [{ to: 22 }],
+				14: [{ to: 21 }],
+			}),
+		],
+		new Map([
+			[2, 1e16],
+			[1, -1e16],
+			[3, 1],
+			[4, 5],
+			[6, 1],
+			[90, 1],
+		]),
+	);
+	assert.deepEqual([...converted.values], [[21, 1]]);
+	assert.deepEqual([...converted.gaps], [[22, "missing-input"]]);
+	assert.deepEqual(converted.uncarried, [[90], []]);
+});
 
 test("whole areas regroup exactly and a count is conserved through a split", () => {
 	const converted = convertThroughSteps(
