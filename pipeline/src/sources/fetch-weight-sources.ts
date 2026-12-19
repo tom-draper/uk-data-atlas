@@ -15,7 +15,13 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJsonSync } from "../lib/json.ts";
-import { sourceDir } from "@uk-data-atlas/datasets";
+import {
+	findSheetPath,
+	parseSharedStrings,
+	rowsToCsv,
+	sheetRows,
+	sourceDir,
+} from "@uk-data-atlas/datasets";
 
 /**
  * Download the small-area counts that crosswalk weights share between
@@ -29,7 +35,9 @@ import { sourceDir } from "@uk-data-atlas/datasets";
  *   output areas' population weighted centroids (National Records of
  *   Scotland), converted from the British National Grid;
  * - Council Tax: stock of properties 2026 (HM Revenue and Customs, Valuation
- *   Office Agency), table CTSOP1.1: dwellings by LSOA.
+ *   Office Agency), table CTSOP1.1: dwellings by LSOA;
+ * - the 2022 output area to 2022 data zone lookup and the dwelling estimates
+ *   of every 2022 data zone in 2025 (National Records of Scotland).
  *
  * Each source folder gets the `meta.json` every source under data/ carries.
  * Northern Ireland has no source here.
@@ -47,6 +55,9 @@ const NRS_POPULATION = `${NRS}/media/owpknvgk/outputarea2022_usualresidentpopula
 const NRS_HOUSEHOLDS =
 	"https://ukds-ckan.s3.eu-west-1.amazonaws.com/2022/NRS/UV406/census_2022_UV406_Household_size_OA.csv";
 const NRS_CENTROIDS = `${NRS}/media/gm4dvdsv/output-area-2022-pwc.zip`;
+const NRS_OUTPUT_AREA_LOOKUP = `${NRS}/media/iz3evrqt/oa22_dz22_iz22.zip`;
+const NRS_DWELLINGS = `${NRS}/media/43tfx3zo/dwelling-estimates-by-2022-data-zones-24-25.xlsx`;
+const NRS_DWELLINGS_SHEET = "2025";
 const CTSOP =
 	"https://assets.publishing.service.gov.uk/media/6ab25147a9c3d267bcccecc1/CTSOP_1_1.zip";
 
@@ -65,11 +76,19 @@ export const WEIGHT_SOURCE_FILES = {
 		"census-2022-scotland-output-area",
 		"census_2022_UV406_Household_size_OA.csv",
 	),
+	outputAreaDataZoneSc: sourceDir(
+		"census-2022-scotland-output-area",
+		"OA22_DZ22_IZ22.csv",
+	),
 	centroidsSc: sourceDir(
 		"population-weighted-centroids",
 		"oa-2022-sc/oa-2022-sc-pwc.csv",
 	),
 	dwellingsEw: sourceDir("council-tax-stock", "2026/CTSOP1_1_2026_03_31.csv"),
+	dwellingsSc: sourceDir(
+		"dwelling-estimates-scotland",
+		"2025/dwellings-data-zone-2022.csv",
+	),
 	postcodeOutputAreas: "postcodes/onspd/<edition>/onspd-output-areas.csv.gz",
 } as const;
 
@@ -227,7 +246,7 @@ const fetchEnglandWalesCentroids = async (root: string, retrieved: string) => {
 	return rows.length - 1;
 };
 
-const fetchScotland = async (root: string, retrieved: string) => {
+export const fetchScotland = async (root: string, retrieved: string) => {
 	const population = await download(NRS_POPULATION);
 	const populationPath = WEIGHT_SOURCE_FILES.residentsSc;
 	const populationHash = write(root, populationPath, population);
@@ -236,12 +255,20 @@ const fetchScotland = async (root: string, retrieved: string) => {
 		WEIGHT_SOURCE_FILES.householdsSc,
 		await download(NRS_HOUSEHOLDS),
 	);
+	const lookupHash = write(
+		root,
+		WEIGHT_SOURCE_FILES.outputAreaDataZoneSc,
+		unzipMember(
+			await download(NRS_OUTPUT_AREA_LOOKUP),
+			"OA22_DZ22_IZ22.csv",
+		),
+	);
 	writeMeta(root, dirname(populationPath), {
 		id: "census-2022-scotland-output-area",
 		kind: "support",
-		title: "Scotland's Census 2022 output area usual residents and households",
+		title: "Scotland's Census 2022 output area usual residents, households and data zones",
 		description:
-			"The usual resident population and the number of occupied household spaces (households, UV406 household size) of every 2022 output area in Scotland.",
+			"The usual resident population and the number of occupied household spaces (households, UV406 household size) of every 2022 output area in Scotland, with the data zone and intermediate zone each 2022 output area lies in.",
 		publisher: "National Records of Scotland",
 		sourceUrl:
 			"https://www.nrscotland.gov.uk/publications/2022-census-geography-products",
@@ -268,6 +295,12 @@ const fetchScotland = async (root: string, retrieved: string) => {
 				role: "source",
 				sha256: householdsHash,
 				note: `Table UV406, household size, for 2022 output areas, as published by National Records of Scotland and mirrored by the UK Data Service: ${NRS_HOUSEHOLDS}, unchanged. The first column after the code is all occupied household spaces, the households; "-" is zero.`,
+			},
+			{
+				path: "OA22_DZ22_IZ22.csv",
+				role: "source",
+				sha256: lookupHash,
+				note: `OA22_DZ22_IZ22.csv from ${NRS_OUTPUT_AREA_LOOKUP}, unchanged: every 2022 output area lies wholly in one 2022 data zone.`,
 			},
 		],
 	});
@@ -369,6 +402,97 @@ const fetchDwellings = async (root: string, retrieved: string) => {
 	});
 };
 
+/**
+ * Total dwellings of every 2022 data zone from the NRS workbook's 2025 sheet,
+ * as `DataZone2022,dwellings`. Four rows of notes precede the header.
+ */
+export const readScottishDwellingsSheet = (workbook: Buffer) => {
+	const directory = mkdtempSync(join(tmpdir(), "atlas-nrs-dwellings-"));
+	try {
+		const path = join(directory, "dwellings.xlsx");
+		writeFileSync(path, workbook);
+		const entry = (name: string) =>
+			execFileSync("unzip", ["-p", path, name], {
+				maxBuffer: 256 * 1024 * 1024,
+			}).toString("utf8");
+		const rows = sheetRows(
+			entry(
+				findSheetPath(
+					entry("xl/workbook.xml"),
+					entry("xl/_rels/workbook.xml.rels"),
+					NRS_DWELLINGS_SHEET,
+				),
+			),
+			parseSharedStrings(entry("xl/sharedStrings.xml")),
+		);
+		const header = rows.findIndex((row) => row[0] === "Data Zone code");
+		if (header < 0)
+			throw new Error(`Sheet ${NRS_DWELLINGS_SHEET} has no header row`);
+		const total = rows[header]!.indexOf("Total number of dwellings");
+		if (total < 0)
+			throw new Error(
+				`Sheet ${NRS_DWELLINGS_SHEET} has no total dwellings column`,
+			);
+		const out = [["DataZone2022", "dwellings"]];
+		const seen = new Set<string>();
+		for (const row of rows.slice(header + 1)) {
+			const code = row[0]?.trim();
+			if (!code || !/^S01\d{6}$/.test(code)) continue;
+			const count = Number(row[total]);
+			if (!Number.isInteger(count) || count < 0)
+				throw new Error(`No usable dwelling count for ${code}`);
+			if (seen.has(code)) throw new Error(`${code} appears twice`);
+			seen.add(code);
+			out.push([code, String(count)]);
+		}
+		if (seen.size === 0) throw new Error("No data zone dwellings read");
+		return { csv: rowsToCsv(out), count: seen.size };
+	} finally {
+		rmSync(directory, { recursive: true, force: true });
+	}
+};
+
+export const fetchScottishDwellings = async (
+	root: string,
+	retrieved: string,
+) => {
+	const { csv, count } = readScottishDwellingsSheet(
+		await download(NRS_DWELLINGS),
+	);
+	const path = WEIGHT_SOURCE_FILES.dwellingsSc;
+	const hash = write(root, path, csv);
+	writeMeta(root, dirname(path), {
+		id: "2025",
+		kind: "support",
+		title: "Dwelling estimates by 2022 data zone, 2025 (Scotland)",
+		description:
+			"The estimated total number of dwellings in every 2022 data zone in Scotland in 2025, from Council Tax records, published by National Records of Scotland in Small Area Statistics on Households and Dwellings 2025.",
+		publisher: "National Records of Scotland",
+		sourceUrl:
+			"https://www.nrscotland.gov.uk/publications/small-area-statistics-on-households-and-dwellings-2025/",
+		retrieved,
+		temporalCoverage: "2025",
+		spatialCoverage: {
+			geography: "dataZone",
+			vintage: 2022,
+			countries: ["GB-SCT"],
+		},
+		licence: OGL,
+		attribution: [
+			"Source: National Records of Scotland. © Crown copyright",
+		],
+		files: [
+			{
+				path: "dwellings-data-zone-2022.csv",
+				role: "source",
+				sha256: hash,
+				note: `The data zone code and "Total number of dwellings" of the ${count} data zones on sheet ${NRS_DWELLINGS_SHEET} of ${NRS_DWELLINGS}.`,
+			},
+		],
+	});
+	return count;
+};
+
 export const fetchWeightSources = async (
 	root: string,
 	retrieved = new Date().toISOString().slice(0, 10),
@@ -377,6 +501,7 @@ export const fetchWeightSources = async (
 	const centroids = await fetchEnglandWalesCentroids(root, retrieved);
 	const scottish = await fetchScotland(root, retrieved);
 	await fetchDwellings(root, retrieved);
+	await fetchScottishDwellings(root, retrieved);
 	return { centroids, scottish };
 };
 
