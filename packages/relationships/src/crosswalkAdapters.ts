@@ -364,6 +364,10 @@ const validPopulationOverlapAdapter = (
 	typeof adapter.weighting.population === "string" &&
 	typeof adapter.weighting.date === "string" &&
 	hasEndpoint(adapter.weighting.blocks) &&
+	(adapter.weighting.minimumShare === undefined ||
+		(typeof adapter.weighting.minimumShare === "number" &&
+			adapter.weighting.minimumShare > 0 &&
+			adapter.weighting.minimumShare < 1)) &&
 	hasEndpoint(adapter.from) &&
 	hasEndpoint(adapter.to) &&
 	typeof adapter.pairs === "string" &&
