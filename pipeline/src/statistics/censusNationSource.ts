@@ -80,6 +80,10 @@ export const scotlandRecords = (
 	const wanted = new Map(
 		table.categories.map(([, key], index) => [key, index]),
 	);
+	const labels = new Map<
+		string,
+		{ category: string; index: number | undefined }
+	>();
 	const byArea = new Map<string, number[]>();
 	let start = csv.charCodeAt(0) === 0xfeff ? 1 : 0;
 	while (start < csv.length) {
@@ -97,17 +101,47 @@ export const scotlandRecords = (
 		)
 			continue;
 		const lineEnd = newline !== -1 && csv[end - 1] === "\r" ? end - 1 : end;
-		const fields = csvFields(csv.slice(offset, lineEnd));
-		const code = fields[0] ?? "";
-		if (!pattern.test(code)) continue;
-		const category = fields.slice(1, -1).join("|");
-		const index = wanted.get(category);
+		let code = csv.slice(offset + 1, offset + 10);
+		let countText: string | undefined;
+		let rawLabels: string | undefined;
+		if (csv.startsWith('",', offset + 10) && pattern.test(code)) {
+			const separator = csv.lastIndexOf(",", lineEnd - 1);
+			if (separator >= offset + 12) {
+				const tail = csv.slice(separator + 1, lineEnd);
+				const unquoted =
+					tail.startsWith('"') && tail.endsWith('"')
+						? tail.slice(1, -1)
+						: tail;
+				if (!unquoted.includes('"') && tail !== '"') {
+					rawLabels = csv.slice(offset + 12, separator);
+					countText = unquoted;
+				}
+			}
+		}
+		let match = rawLabels === undefined ? undefined : labels.get(rawLabels);
+		if (!match) {
+			const fields = csvFields(csv.slice(offset, lineEnd));
+			code = fields[0] ?? "";
+			if (!pattern.test(code)) continue;
+			const category = fields.slice(1, -1).join("|");
+			match = { category, index: wanted.get(category) };
+			// Learn only rows whose final field was split at the same place
+			// as the general parser. The same label bytes recur at each area.
+			if (
+				rawLabels !== undefined &&
+				countText === fields.at(-1) &&
+				labels.size < 4_096
+			)
+				labels.set(rawLabels, match);
+			countText = fields.at(-1);
+		}
+		const { category, index } = match;
 		if (index === undefined) continue;
 		let row = byArea.get(code);
 		if (!row) byArea.set(code, (row = []));
 		const where = `${table.dataset} ${code} ${category}`;
 		if (row[index] !== undefined) throw new Error(`${where} repeats`);
-		row[index] = count(fields.at(-1), where);
+		row[index] = count(countText, where);
 	}
 	return checked(table, byArea, expected);
 };
