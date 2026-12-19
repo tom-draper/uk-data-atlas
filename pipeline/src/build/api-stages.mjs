@@ -750,7 +750,8 @@ export const apiStages = [
 		["boundary-registry", "area-inventory", "geometry-store"],
 		["pipeline/src/stages/build-map-resource.ts"],
 		{
-			memoryMb: 8192,
+			// The complete uncached four-worker build peaked at 2765 MiB RSS.
+			memoryMb: 3072,
 			// A cached build plans in 420 MB and reuses every release.
 			trial: { memoryMb: 800 },
 			compact: {

@@ -559,7 +559,11 @@ test("map workers use the build's job slots and memory reservation", () => {
 	});
 	const normal = configureStageMemory(maps, 8192, {}, 8);
 	assert.equal(normal.cpuSlots, 4);
-	assert.equal(stageMemoryMb(normal), 8192);
+	assert.equal(stageMemoryMb(normal), 3072);
+	assert.deepEqual(normal.workerEnvironment, {
+		ATLAS_MAP_RESOURCE_JOBS: "4",
+		ATLAS_MAP_RESOURCE_MEMORY_MB: "3072",
+	});
 	const serial = configureStageMemory(maps, 8192, {}, 1);
 	assert.equal(serial.cpuSlots, 1);
 	assert.equal(stageMemoryMb(serial), 2816);
