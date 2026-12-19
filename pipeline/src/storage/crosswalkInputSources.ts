@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import type { SqliteTable } from "@uk-data-atlas/artifacts";
 import { IdRegistries } from "../ids/idRegistries.ts";
+import { weightingBases } from "@uk-data-atlas/relationships/crosswalk-columns";
 import { SOURCES, sourceDir, sourceInput } from "@uk-data-atlas/datasets";
 import { onspdEdition } from "../crosswalk-weights/atoms.ts";
 import { postcodeLookupInput } from "../crosswalk-weights/postcodeLookupPlacement.ts";
@@ -207,7 +208,7 @@ export function crosswalkInputSourceTables(
 				let postcodeInputs: string[] | undefined;
 				for (const row of db
 					.prepare(
-						"SELECT id, method, basis_id, provenance FROM crosswalk",
+						"SELECT id, method, weighting, provenance FROM crosswalk",
 					)
 					.iterate()) {
 					const provenance =
@@ -224,7 +225,13 @@ export function crosswalkInputSourceTables(
 								? [
 										...(postcodeInputs ??=
 											postcodeAtomInputs(root)),
-										...(row.basis_id === "population"
+										...(weightingBases(
+											row.weighting === null
+												? null
+												: JSON.parse(
+														String(row.weighting),
+													),
+										)?.includes("population")
 											? populationAtomInputs
 											: []),
 									]

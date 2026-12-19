@@ -57,11 +57,17 @@ export type PostcodeOverlapWeighting = {
 	/** A pair holding less than this share of its source's measure on every basis is dropped. */
 	minimumShare: number;
 };
+export type PostcodeAreaBasis = "postcodes" | "population";
+/** Weights on every basis, each target holding its own under `bases`. */
 export type PostcodeAreaWeighting = {
 	status: "provided";
-	basis: "postcodes" | "population";
+	bases: PostcodeAreaBasis[];
 	normalisation: "per-source";
 	postcodeVintage: string;
+};
+/** One basis of a postcode area crosswalk, as its old `-by-<basis>` id serves it. */
+export type PostcodeAreaBasisWeighting = Omit<PostcodeAreaWeighting, "bases"> & {
+	basis: PostcodeAreaBasis;
 };
 
 export type CrosswalkWeighting =

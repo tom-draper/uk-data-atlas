@@ -1,4 +1,8 @@
-import type { PostcodeAreaWeighting } from "./crosswalkInventory.ts";
+import type {
+	PostcodeAreaBasis,
+	PostcodeAreaBasisWeighting,
+	PostcodeAreaWeighting,
+} from "./crosswalkInventory.ts";
 import type {
 	AreaOverlapWeighting,
 	BestFitCrosswalkAdapter,
@@ -514,6 +518,33 @@ export type PostcodeAreaCrosswalkArtifact = CrosswalkArtifactBase & {
 		sourceCount: number;
 		splitSourceCount: number;
 	};
+	records: Array<{
+		/** Coverage on a basis is the sum of its targets' source shares. */
+		source: CrosswalkArea & { population: number };
+		targets: Array<
+			CrosswalkArea & {
+				/** Present for each basis with a positive overlap. */
+				bases: Partial<Record<PostcodeAreaBasis, PostcodeAreaBasisWeight>>;
+			}
+		>;
+	}>;
+};
+
+export type PostcodeAreaBasisWeight = {
+	/** Share of the source's placed measure. Weights sum to 1 per source. */
+	weight: number;
+	/** Postcodes or estimated residents in the overlap. */
+	overlap: number;
+	sourceShare: number;
+	targetShare: number;
+};
+
+/** One basis of a postcode area crosswalk, in the shape its old `-by-<basis>` id served. */
+export type PostcodeAreaBasisCrosswalkArtifact = Omit<
+	PostcodeAreaCrosswalkArtifact,
+	"weighting" | "records"
+> & {
+	weighting: PostcodeAreaBasisWeighting;
 	records: Array<{
 		source: CrosswalkArea & { population?: number; coverage: number };
 		targets: Array<

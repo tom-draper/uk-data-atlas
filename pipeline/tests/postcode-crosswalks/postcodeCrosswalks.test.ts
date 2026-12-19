@@ -5,6 +5,10 @@ import { gzipSync } from "node:zlib";
 import { expect, test } from "vitest";
 import { NONE, SEVERAL } from "@uk-data-atlas/geography";
 import { postcodeMembership } from "../../src/postcode-crosswalks/membership.ts";
+import {
+	postcodeAreaCrosswalkOnBasis,
+	type PostcodeAreaCrosswalkArtifact,
+} from "@uk-data-atlas/relationships";
 import { postcodeOverlapRecords } from "../../src/postcode-crosswalks/buildPostcodeCrosswalks.ts";
 
 test("snapshot membership follows qualifying postcode atoms and leaves centroid atoms unnamed", async () => {
@@ -47,7 +51,7 @@ test("snapshot membership follows qualifying postcode atoms and leaves centroid 
 });
 
 test.each(["SW1A", "SW1A 1"])(
-	"%s normalises both bases over placed overlap and records incomplete coverage",
+	"%s weighs each basis over its placed overlap and serves each basis in its old shape",
 	(code) => {
 		const records = postcodeOverlapRecords(
 			{
@@ -67,26 +71,64 @@ test.each(["SW1A", "SW1A 1"])(
 			},
 			(target) => [target],
 		);
-		const [count, zeroPopulation] = records("postcodes");
-		const [population] = records("population");
+		expect(
+			records.map(({ source, targets }) => [
+				source,
+				targets.map(({ code, bases }) => [code, Object.keys(bases)]),
+			]),
+		).toEqual([
+			[
+				{ code, labels: [code], population: 140 },
+				[
+					["target-a", ["postcodes", "population"]],
+					["target-b", ["postcodes", "population"]],
+					["target-c", ["postcodes"]],
+				],
+			],
+			[
+				{ code: "SW1A 2", labels: ["SW1A 2"], population: 0 },
+				[["target-a", ["postcodes"]]],
+			],
+		]);
+		const crosswalk = {
+			id: "postcode-test",
+			weighting: {
+				status: "provided",
+				bases: ["postcodes", "population"],
+				normalisation: "per-source",
+				postcodeVintage: "2026-08",
+			},
+			validation: { splitSourceCount: 1 },
+			records,
+		} as unknown as PostcodeAreaCrosswalkArtifact;
+		const onBasis = (basis: "postcodes" | "population") =>
+			postcodeAreaCrosswalkOnBasis(crosswalk, basis).records;
+		const [count, zeroPopulation] = onBasis("postcodes");
+		const [population] = onBasis("population");
 		expect(count!.targets.map(({ weight }) => weight)).toEqual([
 			1 / 3,
 			1 / 3,
 			1 / 3,
 		]);
-		expect(count!.source.coverage).toBe(3 / 5);
+		expect(count!.source.coverage).toBeCloseTo(3 / 5, 15);
+		expect(count!.source.population).toBeUndefined();
 		expect(zeroPopulation!.targets[0]!.weight).toBe(1);
 		expect(population!.targets.map(({ weight }) => weight)).toEqual([
 			1 / 4,
 			3 / 4,
 		]);
-		expect(population!.source.coverage).toBe(40 / 140);
+		expect(population!.targets[1]!.population).toBe(30);
+		expect(population!.source.coverage).toBeCloseTo(40 / 140, 15);
 		expect(population!.targets[0]!.targetShare).toBe(1 / 2);
-		expect(records("population")).toHaveLength(1);
-		for (const basis of ["postcodes", "population"] as const)
-			for (const { targets } of records(basis))
+		expect(onBasis("population")).toHaveLength(1);
+		expect(postcodeAreaCrosswalkOnBasis(crosswalk, "population").id).toBe(
+			"postcode-test-by-population",
+		);
+		for (const basis of ["postcodes", "population"] as const) {
+			for (const { targets } of onBasis(basis))
 				expect(
 					targets.reduce((sum, target) => sum + target.weight, 0),
 				).toBeCloseTo(1, 12);
+		}
 	},
 );
