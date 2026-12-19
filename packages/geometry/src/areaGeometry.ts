@@ -490,13 +490,9 @@ export class AreaGeometryCache {
 			close: stored.close,
 		};
 	}
-	/** A release read from its publisher's file, as it was registered. */
-	private readSource(
-		identity: string,
-		geography: string,
-		boundaryRelease: string,
-	): CachedRelease {
-		const source = this.source(geography, boundaryRelease);
+	private *sourceFeatures(
+		source: GeometrySource,
+	): Generator<readonly [string, GeoJsonGeometry]> {
 		const inputPath = join(
 			this.repositoryRoot,
 			"data/source",
@@ -512,7 +508,6 @@ export class AreaGeometryCache {
 			throw new Error(
 				"Geometry source is not a GeoJSON FeatureCollection.",
 			);
-		const geometries = new Map<string, GeoJsonGeometry>();
 		for (const feature of data.features) {
 			if (
 				typeof feature !== "object" ||
@@ -530,7 +525,62 @@ export class AreaGeometryCache {
 					: undefined;
 			if (typeof value !== "string" || !isGeometry(feature.geometry))
 				continue;
-			const geometry = restoreEnclosedHoles(feature.geometry);
+			yield [value, restoreEnclosedHoles(feature.geometry)];
+		}
+	}
+
+	/** A release read from its publisher's file, as it was registered. */
+	private readSource(
+		identity: string,
+		geography: string,
+		boundaryRelease: string,
+		round = true,
+	): CachedRelease & { geometries: Map<string, PackedGeometry> } {
+		const source = this.source(geography, boundaryRelease);
+		const wgs84 = isWgs84(source.crs);
+		const packed = new Map<string, PackedGeometry>();
+		if (source.substitutions?.length || source.reversedOffsets?.length) {
+			// The corrections operate on GeoJSON and need the target release's codes.
+			const geometries = this.correctedSourceGeometries(identity, source);
+			for (const [code, geometry] of geometries)
+				packed.set(code, packGeometry(geometry));
+		} else {
+			// Release each decoded feature after packing, while keeping source order
+			// and collecting repeated codes before rounding or reprojection.
+			for (const [code, geometry] of this.sourceFeatures(source)) {
+				const entry = packGeometry(geometry);
+				const previous = packed.get(code);
+				if (previous?.kind === "collection")
+					previous.geometries.push(entry);
+				else
+					packed.set(
+						code,
+						previous
+							? {
+									kind: "collection",
+									geometries: [previous, entry],
+								}
+							: entry,
+					);
+			}
+		}
+		if (wgs84 && round)
+			for (const [code, geometry] of packed)
+				packed.set(code, this.roundSource(geometry));
+		return {
+			identity,
+			crs: source.crs,
+			geometries: packed,
+			wgs84: new Map(),
+			bounds: new Map(),
+		};
+	}
+	private correctedSourceGeometries(
+		identity: string,
+		source: GeometrySource,
+	) {
+		const geometries = new Map<string, GeoJsonGeometry>();
+		for (const [value, geometry] of this.sourceFeatures(source)) {
 			const existing = geometries.get(value);
 			geometries.set(
 				value,
@@ -580,35 +630,26 @@ export class AreaGeometryCache {
 					),
 				);
 		}
-		// Reprojection rounds the others to the same precision.
-		const wgs84 = isWgs84(source.crs);
-		const packed = new Map<string, PackedGeometry>();
-		for (const [code, geometry] of geometries)
-			packed.set(
-				code,
-				wgs84
-					? this.roundSource(packGeometry(geometry))
-					: packGeometry(geometry),
-			);
-		return {
-			identity,
-			crs: source.crs,
-			geometries: packed,
-			wgs84: new Map(),
-			bounds: new Map(),
-		};
+		return geometries;
 	}
+
 	/**
 	 * Every area of a release in WGS84, packed, in source order, for
-	 * compiling it. Reprojections are not kept, so a whole release passes
-	 * through without being held twice.
+	 * compiling it. Release entries are consumed as the reader rounds or
+	 * reprojects them.
 	 */
 	*compile(
 		geography: string,
 		boundaryRelease: string,
 	): Generator<readonly [string, PackedGeometry]> {
 		const identity = [geography, boundaryRelease].join("/");
-		const release = this.readSource(identity, geography, boundaryRelease);
+		const release = this.readSource(
+			identity,
+			geography,
+			boundaryRelease,
+			false,
+		);
+		const wgs84 = isWgs84(release.crs);
 		for (const code of release.geometries.keys()) {
 			const packed = this.wgs84Packed(
 				release,
@@ -617,7 +658,8 @@ export class AreaGeometryCache {
 				code,
 				false,
 			);
-			if (packed) yield [code, packed];
+			release.geometries.delete(code);
+			if (packed) yield [code, wgs84 ? this.roundSource(packed) : packed];
 		}
 	}
 	/** A release, loaded on first use and kept among the most recent. */
