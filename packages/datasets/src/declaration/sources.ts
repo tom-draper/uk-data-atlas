@@ -49,6 +49,10 @@ export const SOURCES = {
 	lookups: entry("core", "lookups"),
 	"census-2021-lsoa": entry("core", "census-2021-lsoa"),
 	"census-2021-ni-data-zone": entry("core", "census-2021-ni-data-zone"),
+	"census-2021-ni-data-zone-households": entry(
+		"core",
+		"census-2021-ni-data-zone-households",
+	),
 	"census-2022-scotland-output-area": entry(
 		"core",
 		"census-2022-scotland-output-area",

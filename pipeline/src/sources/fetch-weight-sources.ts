@@ -37,10 +37,13 @@ import {
  * - Council Tax: stock of properties 2026 (HM Revenue and Customs, Valuation
  *   Office Agency), table CTSOP1.1: dwellings by LSOA;
  * - the 2022 output area to 2022 data zone lookup and the dwelling estimates
- *   of every 2022 data zone in 2025 (National Records of Scotland).
+ *   of every 2022 data zone in 2025 (National Records of Scotland);
+ * - Northern Ireland's Census 2021 households (MS-E01) and household spaces
+ *   (MS-E04) of every 2021 data zone, with the data zones' population weighted
+ *   centroids, converted from the Irish Grid (NISRA). Their residents are the
+ *   CT0102 counts in census-2021-ni-data-zone.
  *
  * Each source folder gets the `meta.json` every source under data/ carries.
- * Northern Ireland has no source here.
  */
 
 const OGL = {
@@ -58,6 +61,13 @@ const NRS_CENTROIDS = `${NRS}/media/gm4dvdsv/output-area-2022-pwc.zip`;
 const NRS_OUTPUT_AREA_LOOKUP = `${NRS}/media/iz3evrqt/oa22_dz22_iz22.zip`;
 const NRS_DWELLINGS = `${NRS}/media/43tfx3zo/dwelling-estimates-by-2022-data-zones-24-25.xlsx`;
 const NRS_DWELLINGS_SHEET = "2025";
+const NISRA = "https://www.nisra.gov.uk/system/files/statistics";
+const NISRA_CENTROIDS = `${NISRA}/geography-census-2021-population-weighted-centroids-csv.zip`;
+const NISRA_CENTROIDS_MEMBER =
+	"census-2021-population-weighted-centroids-data-zone.csv";
+const NISRA_HOUSEHOLDS = `${NISRA}/census-2021-ms-e01.xlsx`;
+const NISRA_HOUSEHOLD_SPACES = `${NISRA}/census-2021-ms-e04.xlsx`;
+const NISRA_SHEET = "DZ";
 const CTSOP =
 	"https://assets.publishing.service.gov.uk/media/6ab25147a9c3d267bcccecc1/CTSOP_1_1.zip";
 
@@ -88,6 +98,22 @@ export const WEIGHT_SOURCE_FILES = {
 	dwellingsSc: sourceDir(
 		"dwelling-estimates-scotland",
 		"2025/dwellings-data-zone-2022.csv",
+	),
+	residentsNi: sourceDir(
+		"census-2021-ni-data-zone",
+		"census2021-ct0102-data-zone.csv",
+	),
+	householdsNi: sourceDir(
+		"census-2021-ni-data-zone-households",
+		"census2021-ms-e01-data-zone.csv",
+	),
+	householdSpacesNi: sourceDir(
+		"census-2021-ni-data-zone-households",
+		"census2021-ms-e04-data-zone.csv",
+	),
+	centroidsNi: sourceDir(
+		"population-weighted-centroids",
+		"dz-2021-ni/dz-2021-ni-pwc.csv",
 	),
 	postcodeOutputAreas: "postcodes/onspd/<edition>/onspd-output-areas.csv.gz",
 } as const;
@@ -498,6 +524,162 @@ export const fetchScottishDwellings = async (
 	return count;
 };
 
+/**
+ * One count of every Northern Ireland 2021 data zone from the "DZ" sheet of a
+ * NISRA Census 2021 main statistics workbook: the first table's `column`. A
+ * sheet may hold a second table of percentages below the first, after a blank
+ * row; it is not read.
+ */
+export const readNiDataZoneSheet = (
+	workbook: Buffer,
+	column: string,
+	name: string,
+) => {
+	const rows = readWorkbookSheet(workbook, NISRA_SHEET);
+	const header = rows.findIndex(
+		(row) => row[0] === "Geography" && row[1] === "Geography code",
+	);
+	if (header < 0) throw new Error(`Sheet ${NISRA_SHEET} has no header row`);
+	const value = rows[header]!.indexOf(column);
+	if (value < 0)
+		throw new Error(`Sheet ${NISRA_SHEET} has no "${column}" column`);
+	const out = [["DataZone2021", name]];
+	const seen = new Set<string>();
+	for (const row of rows.slice(header + 1)) {
+		const code = row[1]?.trim();
+		if (!code || !/^N20\d{6}$/.test(code)) break;
+		const count = Number(row[value]);
+		if (!Number.isInteger(count) || count < 0)
+			throw new Error(`No usable ${name} count for ${code}`);
+		if (seen.has(code)) throw new Error(`${code} appears twice`);
+		seen.add(code);
+		out.push([code, String(count)]);
+	}
+	if (seen.size === 0) throw new Error(`No data zone ${name} read`);
+	return { csv: rowsToCsv(out), count: seen.size };
+};
+
+/** NISRA's data zone population weighted centroids, from the Irish Grid to WGS 84. */
+export const readNiDataZoneCentroids = (csv: string) => {
+	const [header, ...lines] = csv
+		.replace(/^\uFEFF/, "")
+		.trim()
+		.split(/\r?\n/);
+	if (header !== "DZ2021_code,DZ2021_name,X,Y")
+		throw new Error("The data zone centroids have unexpected columns");
+	const rows = ["DZ2021CD,longitude,latitude"];
+	for (const line of lines) {
+		const [code, , x, y] = line.split(",");
+		const easting = Number(x);
+		const northing = Number(y);
+		if (
+			!code ||
+			!/^N20\d{6}$/.test(code) ||
+			!Number.isFinite(easting) ||
+			!Number.isFinite(northing)
+		)
+			throw new Error(`No usable data zone centroid in "${line}"`);
+		const [longitude, latitude] = toWgs84Point(
+			[easting, northing],
+			"EPSG:29902",
+		).position;
+		rows.push(`${code},${longitude},${latitude}`);
+	}
+	return { csv: `${rows.join("\n")}\n`, count: rows.length - 1 };
+};
+
+export const fetchNorthernIreland = async (root: string, retrieved: string) => {
+	const nisraAttribution = [
+		"Source: Northern Ireland Statistics and Research Agency. © Crown copyright",
+	];
+	const spatialCoverage = {
+		geography: "dataZone",
+		vintage: 2021,
+		countries: ["GB-NIR"],
+	};
+	const households = readNiDataZoneSheet(
+		await download(NISRA_HOUSEHOLDS),
+		"All households",
+		"households",
+	);
+	const spaces = readNiDataZoneSheet(
+		await download(NISRA_HOUSEHOLD_SPACES),
+		"All household spaces",
+		"householdSpaces",
+	);
+	const householdsHash = write(
+		root,
+		WEIGHT_SOURCE_FILES.householdsNi,
+		households.csv,
+	);
+	const spacesHash = write(
+		root,
+		WEIGHT_SOURCE_FILES.householdSpacesNi,
+		spaces.csv,
+	);
+	writeMeta(root, dirname(WEIGHT_SOURCE_FILES.householdsNi), {
+		id: "census-2021-ni-data-zone-households",
+		kind: "support",
+		title: "Census 2021 households and household spaces by Northern Ireland Data Zone",
+		description:
+			"The number of households (MS-E01) and of household spaces (MS-E04) in every Northern Ireland 2021 Data Zone, as at Census Day, 21 March 2021. A household space is the accommodation a household occupies or could occupy, so all household spaces stand in for dwellings.",
+		publisher: "Northern Ireland Statistics and Research Agency",
+		sourceUrl:
+			"https://www.nisra.gov.uk/publications/census-2021-main-statistics-housing-and-accommodation-tables",
+		retrieved,
+		temporalCoverage: "2021",
+		spatialCoverage,
+		licence: OGL,
+		attribution: nisraAttribution,
+		files: [
+			{
+				path: "census2021-ms-e01-data-zone.csv",
+				role: "source",
+				sha256: householdsHash,
+				note: `The data zone code and "All households" of the ${households.count} data zones on sheet ${NISRA_SHEET} of ${NISRA_HOUSEHOLDS}.`,
+			},
+			{
+				path: "census2021-ms-e04-data-zone.csv",
+				role: "source",
+				sha256: spacesHash,
+				note: `The data zone code and "All household spaces" of the ${spaces.count} data zones in table MS-E04a on sheet ${NISRA_SHEET} of ${NISRA_HOUSEHOLD_SPACES}.`,
+			},
+		],
+	});
+	const centroids = readNiDataZoneCentroids(
+		unzipMember(
+			await download(NISRA_CENTROIDS),
+			NISRA_CENTROIDS_MEMBER,
+		).toString("utf8"),
+	);
+	const path = WEIGHT_SOURCE_FILES.centroidsNi;
+	const hash = write(root, path, centroids.csv);
+	writeMeta(root, dirname(path), {
+		id: "dz-2021-ni",
+		kind: "support",
+		title: "Data Zone 2021 Population Weighted Centroids (Northern Ireland)",
+		description:
+			"The population weighted centroid of every 2021 data zone in Northern Ireland, as WGS 84 longitude and latitude.",
+		publisher: "Northern Ireland Statistics and Research Agency",
+		sourceUrl:
+			"https://www.nisra.gov.uk/publications/census-2021-population-weighted-centroids-data-zones-and-super-data-zones",
+		retrieved,
+		temporalCoverage: "2021",
+		spatialCoverage,
+		licence: OGL,
+		attribution: nisraAttribution,
+		files: [
+			{
+				path: "dz-2021-ni-pwc.csv",
+				role: "source",
+				sha256: hash,
+				note: `The ${centroids.count} centroids of ${NISRA_CENTROIDS_MEMBER} in ${NISRA_CENTROIDS}, converted from the Irish Grid (EPSG:29902) to WGS 84 through TM65 to WGS 84 (2), EPSG:1641.`,
+			},
+		],
+	});
+	return centroids.count;
+};
+
 export const fetchWeightSources = async (
 	root: string,
 	retrieved = new Date().toISOString().slice(0, 10),
@@ -507,6 +689,7 @@ export const fetchWeightSources = async (
 	const scottish = await fetchScotland(root, retrieved);
 	await fetchDwellings(root, retrieved);
 	await fetchScottishDwellings(root, retrieved);
+	await fetchNorthernIreland(root, retrieved);
 	return { centroids, scottish };
 };
 
