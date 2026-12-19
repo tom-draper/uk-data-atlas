@@ -16,6 +16,8 @@ export type PublishVacuumedOptions = {
 	atlasIdentity?: boolean;
 	/** Validate the final copy before replacing the published file. */
 	check?: "integrity_check" | "quick_check";
+	/** Maximum bytes mapped while validating the database. */
+	checkMmapBytes?: number;
 	/** Runs just before the rename, to release readers holding the old file. */
 	beforeReplace?: () => void;
 };
@@ -88,6 +90,7 @@ export function publishPreparedDatabase(
 	{
 		finish,
 		check,
+		checkMmapBytes,
 		beforeReplace,
 		atlasIdentity = true,
 	}: PublishVacuumedOptions = {},
@@ -121,7 +124,7 @@ export function publishPreparedDatabase(
 				);
 			}
 			finish?.(copy);
-			if (check) checkDatabase(copy, check);
+			if (check) checkDatabase(copy, check, checkMmapBytes);
 		} finally {
 			copy.close();
 		}

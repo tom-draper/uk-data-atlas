@@ -76,8 +76,10 @@ export type Chain = {
 	gaps: ChainGap[];
 };
 
+const NO_CHAIN_SPLITS: ReadonlySet<number> = new Set();
+
 /** Which areas, and which of their branches, a step cannot carry on. */
-const throughOne = (steps: readonly Step[], start: number) => {
+const throughOne = (steps: readonly Step[], start: number, first: number) => {
 	const held = startValues([[start, 1]]);
 	const tallies = new Map<number, ReturnType<typeof newTally>>();
 	const tallyOf = (area: number) => {
@@ -87,7 +89,8 @@ const throughOne = (steps: readonly Step[], start: number) => {
 	};
 	let groups: Group[] = [];
 	const lost: ChainGapReason[] = [];
-	for (const step of steps) {
+	for (let at = first; at < steps.length; at++) {
+		const step = steps[at]!;
 		const nextGroups: Group[] = [];
 		for (const group of groups) {
 			const { image, lost: reason } = advanceGroup(step, group.members);
@@ -137,7 +140,32 @@ export const composeChain = (
 	const edges: ChainEdge[] = [];
 	const gaps: ChainGap[] = [];
 	for (const from of starts) {
-		const { reached, lost } = throughOne(steps, from);
+		// A single whole edge only changes the area id. Wait until a
+		// branch or an incomplete step to allocate the carrying state.
+		let area = from;
+		let first = 0;
+		for (; first < steps.length; first++) {
+			const outgoing = steps[first]!.edges.get(area);
+			if (outgoing?.length !== 1) break;
+			const edge = outgoing[0]!;
+			if (edge.weight !== 1 || edge.risk !== 0 || edge.pruned !== 0)
+				break;
+			area = edge.to;
+		}
+		if (first === steps.length) {
+			edges.push({
+				from,
+				to: area,
+				weight: 1,
+				atRisk: 0,
+				pruned: 0,
+				estimated: 0,
+				splits: NO_CHAIN_SPLITS,
+				complete: converted.values.has(area),
+			});
+			continue;
+		}
+		const { reached, lost } = throughOne(steps, area, first);
 		for (const [to, carried] of reached)
 			edges.push({
 				from,

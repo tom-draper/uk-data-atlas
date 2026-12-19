@@ -55,6 +55,7 @@ import type { PostcodeAreasArtifact } from "@uk-data-atlas/geography";
 import {
 	postcodeAreasDirectory,
 	readPostcodeAreaComponent,
+	readPostcodeAreaDistanceFallbacks,
 } from "../postcodes/storePostcodeAreas.ts";
 import { loadIdRegistries } from "../ids/idRegistries.ts";
 import { geographyCatalogues } from "@uk-data-atlas/areas";
@@ -168,6 +169,7 @@ export function assembleAtlas(
 				postcodeAreas,
 				(name) => readPostcodeAreaComponent(root, name),
 				ids,
+				readPostcodeAreaDistanceFallbacks(root, postcodeAreas),
 			);
 			insertPayload("postcode-areas", JSON.stringify(postcodeAreas));
 			if (crosswalkWeights) {
@@ -303,7 +305,9 @@ export function assembleAtlas(
 				const rateStart = performance.now();
 				const rates = writeCountRates(database, ids);
 				dropDefaultObservation(database);
-				writeDefaultObservation(database);
+				writeDefaultObservation(database, undefined, {
+					checkUniqueRows: crosswalkWeights ? "canonical" : true,
+				});
 				for (const rate of rates)
 					buildLog.info(
 						`Rebuilt ${rate.rate}: ${formatCount(rate.values)} values in ${formatCount(rate.series)} series, ${formatCount(rate.earlier)} on an earlier year's denominator, ${formatCount(rate.unmatched)} counts with none`,
@@ -377,13 +381,15 @@ export function assembleAtlas(
 		}
 		// Assembly already writes a private file beside the destination.
 		// Publish it directly after collecting statistics and validating it.
+		const publicationMmapBytes = 1024 ** 3;
 		publishPreparedDatabase(temporary, path, {
 			check: "integrity_check",
-			// Planner statistics ship with the file, so ad-hoc queries choose
-			// indexes without the reader running ANALYZE.
+			checkMmapBytes: publicationMmapBytes,
+			// Ship planner statistics for ad-hoc queries and bound mapped
+			// pages while scanning the database for statistics and integrity.
 			finish: (database) =>
 				database.exec(
-					"PRAGMA mmap_size = 2147483648; ANALYZE; PRAGMA optimize",
+					`PRAGMA mmap_size = ${publicationMmapBytes}; ANALYZE; PRAGMA optimize`,
 				),
 			beforeReplace: () => {
 				// The metadata goes first so readers always find it beside the

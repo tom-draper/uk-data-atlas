@@ -43,6 +43,7 @@ import {
 	type PostcodeAreasArtifact,
 	type PostcodeAreasShard,
 } from "@uk-data-atlas/geography";
+import { distanceFallbacksFromColumns } from "../storage/postcodeDistanceFallbacks.ts";
 import { readJsonSync } from "../lib/json.ts";
 
 /**
@@ -299,11 +300,20 @@ export const buildPostcodeAreas = async (
 		releases,
 	);
 	const texts = new Map(files.map((file) => [file.path, file.text]));
-	const outputPath = storePostcodeAreas(repositoryRoot, artifact, (path) => {
-		const text = texts.get(path);
-		if (text === undefined)
-			throw new Error(`Missing postcode area shard ${path}`);
-		return text;
-	});
+	const distances = artifact.releases.map(
+		({ geography, boundaryRelease }) =>
+			placed.get(releaseKey(geography, boundaryRelease))!.distanceCm,
+	);
+	const outputPath = storePostcodeAreas(
+		repositoryRoot,
+		artifact,
+		(path) => {
+			const text = texts.get(path);
+			if (text === undefined)
+				throw new Error(`Missing postcode area shard ${path}`);
+			return text;
+		},
+		distanceFallbacksFromColumns(distances.length, [distances]),
+	);
 	return { outputPath, artifact };
 };

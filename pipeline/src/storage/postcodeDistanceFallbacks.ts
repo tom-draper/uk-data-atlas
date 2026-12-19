@@ -4,6 +4,8 @@ import type {
 	PostcodeAreasShard,
 } from "@uk-data-atlas/geography";
 
+type DistanceColumns = ReadonlyArray<ArrayLike<number> | undefined>;
+
 /**
  * For each release, the earlier release whose distance most often equals its
  * own, or null when none ever does. Releases that share an area's geometry
@@ -11,19 +13,12 @@ import type {
  * and read the earlier value. Ties go to the earlier release, so the choice
  * is reproducible. Zero is not counted: it already stores in no bytes.
  */
-export function chooseDistanceFallbacks(
-	keys: string[],
-	artifact: PostcodeAreasArtifact,
-	readShard: (path: string) => string,
+export function distanceFallbacksFromColumns(
+	count: number,
+	batches: Iterable<DistanceColumns>,
 ): Array<number | null> {
-	const count = keys.length;
 	const equal = new Float64Array(count * count);
-	for (const entry of artifact.shards) {
-		const text = readShard(entry.path);
-		if (sha256(text) !== entry.contentHash)
-			throw new Error(`Invalid postcode area shard ${entry.path}`);
-		const shard: PostcodeAreasShard = JSON.parse(text);
-		const columns = keys.map((key) => shard.releases[key]?.distanceCm);
+	for (const columns of batches) {
 		for (let later = 1; later < count; later++) {
 			const distances = columns[later];
 			if (!distances) continue;
@@ -38,7 +33,7 @@ export function chooseDistanceFallbacks(
 			}
 		}
 	}
-	return keys.map((_, later) => {
+	return Array.from({ length: count }, (_, later) => {
 		let best: number | null = null;
 		let most = 0;
 		for (let earlier = 0; earlier < later; earlier++) {
@@ -50,4 +45,22 @@ export function chooseDistanceFallbacks(
 		}
 		return best;
 	});
+}
+
+/** Older components do not carry distances' fallback choices. */
+export function chooseDistanceFallbacks(
+	keys: string[],
+	artifact: PostcodeAreasArtifact,
+	readShard: (path: string) => string,
+): Array<number | null> {
+	function* distanceBatches() {
+		for (const entry of artifact.shards) {
+			const text = readShard(entry.path);
+			if (sha256(text) !== entry.contentHash)
+				throw new Error(`Invalid postcode area shard ${entry.path}`);
+			const shard: PostcodeAreasShard = JSON.parse(text);
+			yield keys.map((key) => shard.releases[key]?.distanceCm);
+		}
+	}
+	return distanceFallbacksFromColumns(keys.length, distanceBatches());
 }

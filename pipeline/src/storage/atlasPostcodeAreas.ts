@@ -13,9 +13,11 @@ import {
 	postcodeFields,
 } from "@uk-data-atlas/places/postcodes";
 import {
+	isProjectedLookupPointInBounds,
 	NONE,
 	parseLookupCoordinate,
 	SEVERAL,
+	toWgs84Point,
 	type PostcodeAreasArtifact,
 	type PostcodeAreasShard,
 } from "@uk-data-atlas/geography";
@@ -54,6 +56,7 @@ export function writePostcodeAreas(
 	artifact: PostcodeAreasArtifact,
 	readShard: (path: string) => string,
 	registries: IdRegistries,
+	distanceFallbacks?: Array<number | null>,
 ) {
 	const columns = postcodeAreaColumns(artifact);
 	const index: PostcodeIndexArtifact = JSON.parse(
@@ -75,11 +78,13 @@ export function writePostcodeAreas(
 		);
 	if (index.contentHash !== artifact.postcodeIndex)
 		throw new Error("Postcode area index does not match postcodes");
-	const fallbacks = chooseDistanceFallbacks(
-		columns.map((column) => column.key),
-		artifact,
-		readShard,
-	);
+	const fallbacks =
+		distanceFallbacks ??
+		chooseDistanceFallbacks(
+			columns.map((column) => column.key),
+			artifact,
+			readShard,
+		);
 	database.exec(`DROP VIEW IF EXISTS postcode_decoded;
 		DROP VIEW IF EXISTS postcode_area_match_decoded;
 		DROP TABLE IF EXISTS postcode_area_columns;
@@ -138,12 +143,18 @@ export function writePostcodeAreas(
 	const addSet = database.prepare(
 		`INSERT INTO postcode_area_set VALUES (${marks(columns.length + 1)})`,
 	);
+	const fieldCount = postcodeFields.length + 3 + columns.length;
+	const rowMarks = `(${marks(fieldCount)})`;
 	const addPostcode = database.prepare(
-		`INSERT INTO postcode VALUES (${marks(postcodeFields.length + 3 + columns.length)})`,
+		`INSERT INTO postcode VALUES ${rowMarks}`,
+	);
+	const batchRows = Math.min(64, Math.floor(32_766 / fieldCount));
+	const addPostcodes = database.prepare(
+		`INSERT INTO postcode VALUES ${Array<string>(batchRows).fill(rowMarks).join(",")}`,
 	);
 	const setParameter = postcodeFields.length + 2;
 	const postcodeParameters = new Array<SQLOutputValue>(
-		setParameter + 1 + columns.length,
+		batchRows * fieldCount,
 	);
 	// Each distinct combination of areas is stored once, numbered in
 	// first-seen postcode order. A map is cheaper than a unique index
@@ -218,10 +229,11 @@ export function writePostcodeAreas(
 		let canonical = true;
 		const areas = new Array<number | null>(columns.length);
 		let lastSetId: number | undefined;
+		let parameter = 0;
 		for (let position = 0; position < rows.length; position++) {
 			const row = rows[position]!;
-			const easting = row[1]!;
-			const northing = row[2]!;
+			const easting = row[1] as number | null;
+			const northing = row[2] as number | null;
 			let sameSet = lastSetId !== undefined;
 			for (
 				let releasePosition = 0;
@@ -249,7 +261,9 @@ export function writePostcodeAreas(
 					Number.isInteger(area) && Number.isSafeInteger(distance);
 				const fallback = fallbackDistances[releasePosition]!;
 				// Null where an earlier release holds the same distance.
-				postcodeParameters[setParameter + 1 + releasePosition] =
+				postcodeParameters[
+					parameter + setParameter + 1 + releasePosition
+				] =
 					distance !== 0 &&
 					fallback !== null &&
 					distance === fallback[position]
@@ -291,30 +305,47 @@ export function writePostcodeAreas(
 					addSet.run(lastSetId, ...areas);
 				}
 			}
-			const point =
-				easting !== null && northing !== null
-					? parseLookupCoordinate("EPSG:27700", {
-							easting: String(easting),
-							northing: String(northing),
-						})
-					: null;
-			if (point === undefined)
-				throw new Error(
-					`Invalid postcode grid reference in ${entry.path}`,
-				);
-			const latitude = point ? Math.round(point.lat * 1e6) : null;
-			const longitude = point ? Math.round(point.lng * 1e6) : null;
+			let latitude: number | null = null;
+			let longitude: number | null = null;
+			if (easting !== null && northing !== null) {
+				let position: number[] | undefined;
+				// The postcode index stores whole metres. Keep the lookup
+				// parser's validation for older or noncanonical inputs.
+				if (Number.isInteger(easting) && Number.isInteger(northing)) {
+					const grid: [number, number] = [easting, northing];
+					if (isProjectedLookupPointInBounds("EPSG:27700", grid))
+						position = toWgs84Point(grid, "EPSG:27700").position;
+				} else {
+					const point = parseLookupCoordinate("EPSG:27700", {
+						easting: String(easting),
+						northing: String(northing),
+					});
+					if (point) position = [point.lng, point.lat];
+				}
+				if (!position)
+					throw new Error(
+						`Invalid postcode grid reference in ${entry.path}`,
+					);
+				latitude = Math.round(position[1]! * 1e6);
+				longitude = Math.round(position[0]! * 1e6);
+			}
 			coordinateValues.push(latitude, longitude);
-			postcodeParameters[0] = row[0]!;
-			postcodeParameters[1] = easting;
-			postcodeParameters[2] = northing;
-			postcodeParameters[3] = latitude;
-			postcodeParameters[4] = longitude;
+			postcodeParameters[parameter] = row[0]!;
+			postcodeParameters[parameter + 1] = easting;
+			postcodeParameters[parameter + 2] = northing;
+			postcodeParameters[parameter + 3] = latitude;
+			postcodeParameters[parameter + 4] = longitude;
 			for (let field = 3; field < postcodeFields.length; field++)
-				postcodeParameters[field + 2] = row[field]!;
-			postcodeParameters[setParameter] = lastSetId!;
-			addPostcode.run(...postcodeParameters);
+				postcodeParameters[parameter + field + 2] = row[field]!;
+			postcodeParameters[parameter + setParameter] = lastSetId!;
+			parameter += fieldCount;
+			if (parameter === postcodeParameters.length) {
+				addPostcodes.run(...postcodeParameters);
+				parameter = 0;
+			}
 		}
+		for (let at = 0; at < parameter; at += fieldCount)
+			addPostcode.run(...postcodeParameters.slice(at, at + fieldCount));
 		let derived: string;
 		if (
 			canonical &&
