@@ -65,6 +65,33 @@ type ReleaseSource = {
 type DryRun = { path: MeasureConversionPath; targets: Set<string> } | null;
 const dryRuns = new WeakMap<MeasureCapabilityContext, Map<string, DryRun>>();
 
+type CrosswalkSummaries = ReturnType<
+	MeasureCapabilityContext["geographyResolver"]["crosswalkSummaries"]
+>;
+
+const crosswalksByEndpoint = new WeakMap<
+	CrosswalkSummaries,
+	Map<string, CrosswalkSummaries>
+>();
+
+const conversionCandidates = (summaries: CrosswalkSummaries) => {
+	let index = crosswalksByEndpoint.get(summaries);
+	if (index) return index;
+	index = new Map();
+	for (const summary of summaries) {
+		const key = conversionEndpointKey(summary.from.geography, summary.to);
+		const group = index.get(key);
+		if (group) group.push(summary);
+		else index.set(key, [summary]);
+	}
+	crosswalksByEndpoint.set(summaries, index);
+	return index;
+};
+
+// Conversion can use a source from another vintage when its codes match.
+const conversionEndpointKey = (sourceGeography: string, target: Target) =>
+	`${sourceGeography}|${releaseKey(target.geography, target.boundaryRelease)}`;
+
 /**
  * The conversions the convert route would accept onto a target: an extensive
  * measure, a crosswalk from the source partition's geography to the target
@@ -76,8 +103,10 @@ export const conversionCoverageOnto = (
 	measure: Measure,
 	target: Target,
 ): Array<{ path: MeasureConversionPath; targets: Set<string> }> => {
-	const crosswalks = context.geographyResolver.crosswalkSummaries();
 	if (context.geographyResolver.missingRequirement("crosswalks")) return [];
+	const candidates = conversionCandidates(
+		context.geographyResolver.crosswalkSummaries(),
+	);
 	let cache = dryRuns.get(context);
 	if (!cache) {
 		cache = new Map();
@@ -88,94 +117,89 @@ export const conversionCoverageOnto = (
 		seriesKey: measure.series && measureSeriesKey(measure.series),
 	};
 	return measure.sources.flatMap((source) =>
-		crosswalks
-			.filter(
-				(crosswalk) =>
-					crosswalk.from.geography === source.sourceGeography.type &&
-					crosswalk.to.geography === target.geography &&
-					crosswalk.to.boundaryRelease === target.boundaryRelease,
-			)
-			.flatMap((summary) => {
-				const period = source.periods.at(-1);
-				if (!period) return [];
-				const key = [
-					measure.id,
-					source.datasetId,
-					source.sourceGeography.type,
-					source.sourceGeography.boundaryYear,
-					period,
+		(
+			candidates.get(
+				conversionEndpointKey(source.sourceGeography.type, target),
+			) ?? []
+		).flatMap((summary) => {
+			const period = source.periods.at(-1);
+			if (!period) return [];
+			const key = [
+				measure.id,
+				source.datasetId,
+				source.sourceGeography.type,
+				source.sourceGeography.boundaryYear,
+				period,
+				summary.id,
+			].join("/");
+			if (!cache.has(key)) {
+				const crosswalk = context.geographyResolver.crosswalk(
 					summary.id,
-				].join("/");
-				if (!cache.has(key)) {
-					const crosswalk = context.geographyResolver.crosswalk(
-						summary.id,
-					);
-					const observations = observationsFor(
-						measure.id,
-						source,
-						period,
-						artifacts,
-					);
-					const records = observations?.records;
-					const result =
-						crosswalk && records?.every(isNumericObservation)
-							? observationConversionCoverage(crosswalk, records)
-							: undefined;
-					cache.set(
-						key,
-						result !== undefined
-							? {
-									path: {
-										crosswalk: {
-											id: summary.id,
-											method: summary.method,
-											quality: summary.quality,
-										},
-										source: {
-											datasetId: source.datasetId,
+				);
+				const observations = observationsFor(
+					measure.id,
+					source,
+					period,
+					artifacts,
+				);
+				const records = observations?.records;
+				const result =
+					crosswalk && records?.every(isNumericObservation)
+						? observationConversionCoverage(crosswalk, records)
+						: undefined;
+				cache.set(
+					key,
+					result !== undefined
+						? {
+								path: {
+									crosswalk: {
+										id: summary.id,
+										method: summary.method,
+										quality: summary.quality,
+									},
+									source: {
+										datasetId: source.datasetId,
+										geography: source.sourceGeography.type,
+										boundaryYear:
+											source.sourceGeography.boundaryYear,
+										period,
+									},
+									method: result.method,
+									href: (() => {
+										const series = context.dataCatalog
+											? publicSeries(
+													context.dataCatalog,
+													context.measureDimensions,
+													measure.id,
+												)
+											: {
+													id: measure.id,
+													dimensions: {},
+												};
+										const query = new URLSearchParams({
+											period,
 											geography:
 												source.sourceGeography.type,
-											boundaryYear:
+											codeYear: String(
 												source.sourceGeography
 													.boundaryYear,
-											period,
-										},
-										method: result.method,
-										href: (() => {
-											const series = context.dataCatalog
-												? publicSeries(
-														context.dataCatalog,
-														context.measureDimensions,
-														measure.id,
-													)
-												: {
-														id: measure.id,
-														dimensions: {},
-													};
-											const query = new URLSearchParams({
-												period,
-												geography:
-													source.sourceGeography.type,
-												codeYear: String(
-													source.sourceGeography
-														.boundaryYear,
-												),
-												...series.dimensions,
-												crosswalk: summary.id,
-											});
-											return `/v1/data/${series.id}/convert?${query}`;
-										})(),
-									},
-									targets: result.targets,
-								}
-							: null,
-					);
-				}
-				const dryRun = cache.get(key);
-				if (!dryRun) return [];
-				if (target.code && !dryRun.targets.has(target.code)) return [];
-				return [dryRun];
-			}),
+											),
+											...series.dimensions,
+											crosswalk: summary.id,
+										});
+										return `/v1/data/${series.id}/convert?${query}`;
+									})(),
+								},
+								targets: result.targets,
+							}
+						: null,
+				);
+			}
+			const dryRun = cache.get(key);
+			if (!dryRun) return [];
+			if (target.code && !dryRun.targets.has(target.code)) return [];
+			return [dryRun];
+		}),
 	);
 };
 
