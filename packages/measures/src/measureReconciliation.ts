@@ -456,6 +456,36 @@ export const reconcileMeasure = (
 };
 
 /** The reconciliations a measure's published partitions and crosswalks allow. */
+const reconciliationPaths = new WeakMap<
+	MeasureContext["geographyResolver"],
+	Map<string, Map<string, RelationshipPath>>
+>();
+
+const reconciliationEndpoints = (
+	resolver: MeasureContext["geographyResolver"],
+) => {
+	let index = reconciliationPaths.get(resolver);
+	if (index) return index;
+	index = new Map();
+	for (const path of resolver.publishedRelationshipPaths()) {
+		if (path.steps.length < 2 || path.from.geography === path.to.geography)
+			continue;
+		const source = releaseKey(
+			path.from.geography,
+			path.from.boundaryRelease,
+		);
+		const target = releaseKey(path.to.geography, path.to.boundaryRelease);
+		let endpoints = index.get(source);
+		if (!endpoints) {
+			endpoints = new Map();
+			index.set(source, endpoints);
+		}
+		endpoints.set(`${source}|${target}|${path.purpose}`, path);
+	}
+	reconciliationPaths.set(resolver, index);
+	return index;
+};
+
 export const availableReconciliations = (
 	context: MeasureContext,
 	measure: Measure,
@@ -518,26 +548,23 @@ export const availableReconciliations = (
 	// changed areas, is refused by the conversion and so is never offered.
 	// A single-step path is its crosswalk, which is already listed.
 	const joins = joinableReleases(context, measure);
-	const endpoints = new Map<string, RelationshipPath>();
-	for (const path of context.geographyResolver.publishedRelationshipPaths()) {
-		if (
-			path.steps.length < 2 ||
-			path.from.geography === path.to.geography ||
-			!joins.get(path.from.geography)?.has(path.from.boundaryRelease) ||
-			!joins.get(path.to.geography)?.has(path.to.boundaryRelease) ||
-			sharedPeriods(path.from.geography, path.to.geography).length === 0
-		)
-			continue;
-		endpoints.set(
-			[
-				releaseKey(path.from.geography, path.from.boundaryRelease),
-				releaseKey(path.to.geography, path.to.boundaryRelease),
-				path.purpose,
-			].join("|"),
-			path,
-		);
+	const endpoints: [string, RelationshipPath][] = [];
+	const index = reconciliationEndpoints(context.geographyResolver);
+	for (const [geography, releases] of joins) {
+		for (const release of releases) {
+			const candidates = index.get(releaseKey(geography, release));
+			for (const [key, path] of candidates ?? []) {
+				if (
+					joins
+						.get(path.to.geography)
+						?.has(path.to.boundaryRelease) &&
+					sharedPeriods(geography, path.to.geography).length > 0
+				)
+					endpoints.push([key, path]);
+			}
+		}
 	}
-	const paths = [...endpoints.entries()]
+	const paths = endpoints
 		.sort(([left], [right]) => left.localeCompare(right))
 		.flatMap(([, { from, to, purpose }]) => {
 			const periods = [
