@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { encodeTile, TILE_EXTENT } from "@uk-data-atlas/geometry/tiles";
+import {
+	encodeTile,
+	tileEncoder,
+	TILE_EXTENT,
+	type TileFeature,
+} from "@uk-data-atlas/geometry/tiles";
 import { clipRing, signedArea, wind } from "@uk-data-atlas/geometry/tiles";
 import { decodeTile, packedVarints, readFields } from "./vectorTileFixtures";
 
@@ -77,6 +82,43 @@ test("round-trips a feature's rings, id and properties", () => {
 	// renderer fills the hole and knocks out the area.
 	assert.ok(signedArea(feature!.rings[0]!) > 0);
 	assert.ok(signedArea(feature!.rings[1]!) < 0);
+});
+
+test("uses each tile's insertion order for cached property fields", () => {
+	const rings: TileFeature["rings"] = [
+		[
+			[10, 10],
+			[40, 10],
+			[10, 40],
+		],
+	];
+	const encode = tileEncoder("boundaries");
+	const first = encode([
+		{ id: 1, rings, properties: { code: "A", name: "Ynys Môn" } },
+		{ id: 2, rings, properties: { code: "B", name: "B" } },
+	]);
+	const second = encode([
+		{ id: 2, rings, properties: { name: "B", code: "B" } },
+		{ id: 1, rings, properties: { name: "Ynys Môn", code: "A" } },
+	]);
+	const firstLayer = decodeTile(first)[0]!;
+	const secondLayer = decodeTile(second)[0]!;
+	assert.deepEqual(
+		firstLayer.features.map(({ id }) => id),
+		[1, 2],
+	);
+	assert.deepEqual(
+		secondLayer.features.map(({ id }) => id),
+		[2, 1],
+	);
+	assert.deepEqual(secondLayer.features[1]!.properties, {
+		name: "Ynys Môn",
+		code: "A",
+	});
+	assert.deepEqual(secondLayer.features[0]!.properties, {
+		name: "B",
+		code: "B",
+	});
 });
 
 test("leaves a feature out of a tile it does not reach", () => {
