@@ -13,7 +13,10 @@ import InteriorPointArea from "jsts/org/locationtech/jts/algorithm/InteriorPoint
 import {
 	geometryBounds,
 	pointContainment,
+	unpackGeometry,
 	type GeoJsonGeometry,
+	type GeometryBounds,
+	type PackedGeometry,
 } from "@uk-data-atlas/geography";
 import {
 	createAreaGeometryCache,
@@ -23,8 +26,10 @@ import { SyncWorkerPool, workerCount } from "../lib/syncWorkerPool.ts";
 
 const reader = new GeoJSONReader(new GeometryFactory());
 
-function interiorLocation(geometry: GeoJsonGeometry) {
-	const bounds = geometryBounds(geometry);
+function interiorLocation(
+	geometry: GeoJsonGeometry,
+	bounds = geometryBounds(geometry),
+) {
 	if (!bounds) return undefined;
 	try {
 		const point = InteriorPointArea.getInteriorPoint(reader.read(geometry));
@@ -73,8 +78,9 @@ export type StoredAreaLocation = {
  */
 export function storedAreaLocation(
 	geometry: GeoJsonGeometry,
+	bounds?: GeometryBounds,
 ): StoredAreaLocation | undefined {
-	const found = interiorLocation(geometry);
+	const found = interiorLocation(geometry, bounds);
 	if (!found) return undefined;
 	const { contains, location } = found;
 	const longitude = toMicrodegrees(location.longitude);
@@ -127,7 +133,28 @@ export function readPublishedCentroids(root: string) {
 export type AreaLocationResult =
 	"no-geometry" | "no-interior-point" | StoredAreaLocation;
 
-type GeometryLookup = Pick<ReturnType<typeof createAreaGeometryCache>, "get">;
+// Same bounds as the GeoJSON path, reading each XY pair without unpacking it.
+function locationBounds(geometry: PackedGeometry): GeometryBounds | undefined {
+	if (geometry.kind !== "packed" || geometry.stride < 2) return undefined;
+	const { positions, stride } = geometry;
+	let west = Infinity;
+	let south = Infinity;
+	let east = -Infinity;
+	let north = -Infinity;
+	for (let at = 0; at < positions.length; at += stride) {
+		const longitude = positions[at]!;
+		const latitude = positions[at + 1]!;
+		if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) continue;
+		west = Math.min(west, longitude);
+		south = Math.min(south, latitude);
+		east = Math.max(east, longitude);
+		north = Math.max(north, latitude);
+	}
+	return west === Infinity ? undefined : [west, south, east, north];
+}
+
+type GeometryLookup = Pick<ReturnType<typeof createAreaGeometryCache>, "get"> &
+	Partial<Pick<ReturnType<typeof createAreaGeometryCache>, "packed">>;
 
 /** The place of one area of a release, from its geometry. */
 export function locateArea(
@@ -137,9 +164,20 @@ export function locateArea(
 	release: string,
 	code: string,
 ): AreaLocationResult {
-	const geometry = sources.has(`${geography}/${release}`)
-		? cache.get(geography, release, code)
-		: undefined;
+	if (!sources.has(`${geography}/${release}`)) return "no-geometry";
+	if (cache.packed) {
+		// Read each area only once on this pass. JSTS still needs GeoJSON,
+		// but the location bounds can be read from contiguous coordinates.
+		const packed = cache.packed(geography, release, code);
+		if (!packed) return "no-geometry";
+		return (
+			storedAreaLocation(
+				unpackGeometry(packed),
+				locationBounds(packed),
+			) ?? "no-interior-point"
+		);
+	}
+	const geometry = cache.get(geography, release, code);
 	if (!geometry) return "no-geometry";
 	return storedAreaLocation(geometry) ?? "no-interior-point";
 }
