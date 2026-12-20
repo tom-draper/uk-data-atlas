@@ -52,4 +52,16 @@ export type AreaInventory = {
 	releases: Array<AvailableAreaRelease | UnavailableAreaRelease>;
 };
 
-export type AreaLookup = Map<string, Map<string, AreaRecord>>;
+export type ReleaseAreaCodes = Pick<
+	ReadonlySet<string>,
+	"keys" | "has" | "size"
+>;
+
+export type AreaLookup = Map<string, Map<string, AreaRecord>> & {
+	codesForRelease?: (key: string) => ReleaseAreaCodes | undefined;
+};
+
+export const releaseAreaCodes = (
+	lookup: AreaLookup | undefined,
+	key: string,
+) => (lookup?.codesForRelease ? lookup.codesForRelease(key) : lookup?.get(key));

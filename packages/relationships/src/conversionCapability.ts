@@ -1,4 +1,8 @@
-import type { AreaInventory, AreaLookup } from "@uk-data-atlas/areas";
+import {
+	releaseAreaCodes,
+	type AreaInventory,
+	type AreaLookup,
+} from "@uk-data-atlas/areas/inventory";
 import type { CapabilityStatus } from "@uk-data-atlas/areas";
 import type {
 	RelationshipPath,
@@ -371,7 +375,8 @@ export class ConversionCapabilities {
 
 	/** Compiled area count, falling back to the inventory when not loaded. */
 	private areaCount(endpoint: GeographyEndpoint): number | undefined {
-		const lookupCount = this.inputs.areaLookup?.get(
+		const lookupCount = releaseAreaCodes(
+			this.inputs.areaLookup,
 			releaseKey(endpoint.geography, endpoint.boundaryRelease),
 		)?.size;
 		if (lookupCount !== undefined) return lookupCount;
@@ -408,7 +413,8 @@ export class ConversionCapabilities {
 			direction === "forward" ? artifact.from : artifact.to;
 		// Count only codes the source release holds, as `pathReach` does, so a
 		// stray crosswalk code can never lift a step's share above 1.
-		const sourceCodes = this.inputs.areaLookup?.get(
+		const sourceCodes = releaseAreaCodes(
+			this.inputs.areaLookup,
 			releaseKey(stepSource.geography, stepSource.boundaryRelease),
 		);
 		const mapped = this.translator.stepTargets(artifact, direction);
@@ -416,7 +422,7 @@ export class ConversionCapabilities {
 		if (sourceCodes)
 			for (const code of mapped.keys())
 				if (!sourceCodes.has(code)) mappedSourceAreaCount -= 1;
-		const sourceAreaCount = this.areaCount(stepSource);
+		const sourceAreaCount = sourceCodes?.size ?? this.areaCount(stepSource);
 		if (sourceAreaCount === undefined) {
 			const reason = missing.add({
 				id: "path-step-areas",

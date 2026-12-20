@@ -1,5 +1,5 @@
 import { resolve as resolveRepositoryRoot } from "node:path";
-import { readSqliteAreas } from "@uk-data-atlas/areas";
+import { readSqliteAreaCodes, readSqliteAreas } from "@uk-data-atlas/areas";
 import { IdRegistries, areaTables } from "./pipelineFixtures";
 import { emptyCrosswalkAreas } from "./helpers/sqliteAreas";
 import assert from "node:assert/strict";
@@ -215,6 +215,18 @@ test("crosswalk edges rebuild artifacts with zero weights, labels and empty targ
 	assert.deepEqual(readSqliteAreas(root, areaInventory.releases[0]), [
 		{ code: "B", name: "B", aliases: ["Bee"] },
 	]);
+	assert.deepEqual(
+		[...readSqliteAreaCodes(root, areaInventory.releases[0])],
+		["B"],
+	);
+	assert.throws(
+		() =>
+			readSqliteAreaCodes(root, {
+				...areaInventory.releases[0],
+				recordCount: 2,
+			}),
+		/Invalid area release/,
+	);
 	const database = new DatabaseSync(path);
 	try {
 		const crosswalkColumns = database
