@@ -89,24 +89,23 @@ export const buildEvidenceMeasure = <
 			detail: "measure and to=geography/release are required.",
 		},
 	};
-	const coveragePlans = context.areaInventory.releases.flatMap((release) =>
-		release.status === "available"
-			? [
-					{
-						geography: release.geography,
-						release: release.id,
-						capability: measureCapability(context, measure, {
-							geography: release.geography,
-							boundaryRelease: release.id,
-						}),
-						...coveragePlan(context, measure, {
-							geography: release.geography,
-							boundaryRelease: release.id,
-						}),
-					},
-				]
-			: [],
-	);
+	const coveragePlans = context.areaInventory.releases.flatMap((release) => {
+		if (release.status !== "available") return [];
+		const target = {
+			geography: release.geography,
+			boundaryRelease: release.id,
+		};
+		// Share the dry run between the two reports for this release.
+		const releaseContext = { ...context };
+		return [
+			{
+				geography: release.geography,
+				release: release.id,
+				capability: measureCapability(releaseContext, measure, target),
+				...coveragePlan(releaseContext, measure, target),
+			},
+		];
+	});
 	const pending = new Map<string, MeasureReconciliation>();
 	const available = availableReconciliations(
 		context,
