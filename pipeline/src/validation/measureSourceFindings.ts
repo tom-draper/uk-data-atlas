@@ -1,4 +1,3 @@
-import type { AreaReleaseArtifact } from "@uk-data-atlas/areas";
 import type { MeasureSource } from "@uk-data-atlas/measures";
 import { countryForCode, type BulkExport } from "@uk-data-atlas/catalogue/node";
 
@@ -6,22 +5,12 @@ import { type Finding, sha256, listed, check } from "./findings.ts";
 import type { MeasureTotal, ValidationInputs } from "./inputs.ts";
 import { measureSeriesKey, observationTableOf } from "@uk-data-atlas/measures";
 import {
+	areaCodesOf,
 	sameGeography,
 	describeGeography,
 	exportFor,
 	periodsOf,
 } from "./sourceGeography.ts";
-
-const areaCodeSets = new WeakMap<AreaReleaseArtifact, Set<string>>();
-
-const areaCodesOf = (artifact: AreaReleaseArtifact) => {
-	let codes = areaCodeSets.get(artifact);
-	if (!codes) {
-		codes = new Set(artifact.areas.map((area) => area.code));
-		areaCodeSets.set(artifact, codes);
-	}
-	return codes;
-};
 
 // Counts are whole numbers, so any real difference is at least 1; this only
 // absorbs floating-point error in a quantity.

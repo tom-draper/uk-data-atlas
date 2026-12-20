@@ -47,6 +47,7 @@ export const createCrosswalkArtifacts = (
 			const text = readStoredText(join(directory, entry.artifact));
 			const artifact = JSON.parse(text) as CrosswalkArtifact;
 			if (artifact.id !== id) return undefined;
+			if (maxBytes === 0) return artifact;
 			const bytes = Buffer.byteLength(text);
 			if (bytes <= maxBytes) {
 				while (held + bytes > maxBytes) {
