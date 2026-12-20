@@ -23,6 +23,11 @@ import { readMeasureTotals, readValidationWaivers } from "./inputs.ts";
 import { readStoredText, storedTextExists } from "@uk-data-atlas/artifacts";
 import { artifactDirectory, configDirectory } from "@uk-data-atlas/atlas-db";
 import { createCrosswalkArtifacts } from "../storage/crosswalkArtifacts.ts";
+import {
+	observationSnapshotIdentity,
+	observationSnapshotPath,
+	readObservationSnapshot,
+} from "../statistics/observationSnapshot.ts";
 import { openStatisticsArtifactReader } from "../statistics/statisticsArtifacts.ts";
 
 export const buildValidationReport = (repositoryRoot: string) => {
@@ -43,6 +48,10 @@ export const buildValidationReport = (repositoryRoot: string) => {
 	const { database, readArtifact } = openStatisticsArtifactReader(
 		repositoryRoot,
 		dataCatalog,
+		readObservationSnapshot(
+			observationSnapshotPath(repositoryRoot),
+			observationSnapshotIdentity(repositoryRoot),
+		),
 	);
 	// Keep parsed shared tables. Release individual artifacts and projected
 	// columns once their findings have been compiled.

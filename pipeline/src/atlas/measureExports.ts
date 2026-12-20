@@ -21,6 +21,7 @@ import {
 import { measureStatisticsSelections } from "../statistics/measureStatisticsSelections.ts";
 import { indexStatisticsPeriods } from "../statistics/statisticsExport.ts";
 import { statisticsArtifactReader } from "../statistics/statisticsArtifacts.ts";
+import { writeObservationSnapshot } from "../statistics/observationSnapshot.ts";
 import { createMeasureSourceExporter } from "./exportManifest.ts";
 
 /**
@@ -83,6 +84,7 @@ export type ExportWork = {
 	databasePath: string;
 	publicDirectory: string;
 	scratch: string;
+	snapshotDirectory: string | undefined;
 	writerKey: string | undefined;
 	previous: Record<string, CachedDownload>;
 	cursor: Int32Array<SharedArrayBuffer>;
@@ -98,6 +100,10 @@ export async function compileMeasureExports(work: ExportWork) {
 		),
 	);
 	const cache: Array<[string, CachedDownload]> = [];
+	const snapshot =
+		work.snapshotDirectory === undefined
+			? undefined
+			: writeObservationSnapshot(work.snapshotDirectory);
 	const results = [];
 	let reused = 0;
 	let downloadCount = 0;
@@ -109,6 +115,7 @@ export async function compileMeasureExports(work: ExportWork) {
 			catalog,
 			work.readPath,
 			tables,
+			snapshot,
 		);
 		const download: Parameters<typeof createMeasureSourceExporter>[1] = (
 			content,
@@ -214,7 +221,13 @@ export async function compileMeasureExports(work: ExportWork) {
 			}
 			if (canonical) results.push({ index, canonical });
 		}
-		return { results, cache, reused, downloadCount };
+		return {
+			results,
+			cache,
+			reused,
+			downloadCount,
+			snapshotEntries: snapshot?.entries,
+		};
 	} catch (error) {
 		Atomics.store(cursor, 0, groups.length);
 		Atomics.store(cursor, 1, catalog.measures.length);

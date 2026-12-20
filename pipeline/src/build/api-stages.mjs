@@ -535,6 +535,7 @@ export const apiStages = [
 				memoryMb: 1792,
 			},
 			outputs: [`${artifacts}/exports`],
+			writes: ["data/build/observation-snapshot"],
 			requiredOutputs: [`${artifacts}/export-manifest.json`],
 			rawInputs: [],
 		},
