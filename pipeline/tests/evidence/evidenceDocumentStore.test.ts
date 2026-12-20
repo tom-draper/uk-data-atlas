@@ -19,6 +19,7 @@ import {
 } from "../../src/evidence/evidenceDocumentStore";
 import { buildEvidenceMeasure } from "../../src/evidence/buildEvidenceMeasure";
 import { sha256 } from "@uk-data-atlas/artifacts";
+import type { MeasureReconciliation } from "@uk-data-atlas/measures";
 
 test("writes published evidence and reuses only matching cached inputs", () => {
 	const directory = mkdtempSync(join(tmpdir(), "evidence-store-"));
@@ -96,22 +97,34 @@ test("assembles measure evidence for available releases and reconciliation perio
 		},
 	} as unknown as Parameters<typeof buildEvidenceMeasure>[0];
 	let output: unknown;
+	const latest = { period: "2022" } as MeasureReconciliation;
 	const result = buildEvidenceMeasure(context, "population", {
 		measureQuality: (_context, id) => `quality:${id}`,
 		measureCoverage: (_context, id) => `coverage:${id}`,
 		measureCompatibility: (_context, id) => `compatibility:${id}`,
-		reconciliation: (_context, _measure, selection, period) => ({
+		reconciliation: (
+			_context,
+			_measure,
+			selection,
+			period,
+			precomputed,
+		) => ({
 			status: 200,
-			data: { selection, period },
+			data: precomputed ?? { selection, period },
 		}),
 		coveragePlan: (_context, _measure, target) => ({
 			status: 200,
 			data: target,
 		}),
 		measureCapability: () => "supported",
-		availableReconciliations: () => [
-			{ crosswalk: { id: "ward/lad" }, periods: ["2021"] },
-		],
+		availableReconciliations: (_context, _measure, onReconciled) => {
+			onReconciled("ward/lad", latest);
+			return [
+				{ crosswalk: { id: "ward/lad" }, periods: ["2021"] },
+				{ path: { id: "ward/lad" }, periods: ["2021", "2022"] },
+				{ path: { id: "ward/lad" }, periods: ["2022"] },
+			];
+		},
 		write: (id, data) => {
 			output = data;
 			return {
@@ -161,6 +174,24 @@ test("assembles measure evidence for available releases and reconciliation perio
 				period: "2021",
 				status: 200,
 				data: { selection: { crosswalk: "ward/lad" }, period: "2021" },
+			},
+			{
+				selector: "path=ward%2Flad",
+				period: "2021",
+				status: 200,
+				data: { selection: { path: "ward/lad" }, period: "2021" },
+			},
+			{
+				selector: "path=ward%2Flad",
+				period: "2022",
+				status: 200,
+				data: latest,
+			},
+			{
+				selector: "path=ward%2Flad",
+				period: "2022",
+				status: 200,
+				data: { selection: { path: "ward/lad" }, period: "2022" },
 			},
 		],
 	});

@@ -22,6 +22,7 @@ import type { RouteContext } from "../src/runtime/index.ts";
 import type {
 	DataCatalog,
 	MeasureObservationArtifact,
+	MeasureReconciliation,
 } from "@uk-data-atlas/measures";
 import {
 	containmentCrosswalk,
@@ -459,13 +460,24 @@ test("lists only a composed path that reconciles, between releases the partition
 					[vintage, "forward"],
 					[agreeing, "forward"],
 				]),
+				path("d-reconciles-tie", [
+					[vintage, "forward"],
+					[agreeing, "forward"],
+				]),
 			],
 		},
 	});
 
-	const listed = availableReconciliations(context, measure).filter(
-		(entry) => "path" in entry,
+	const results: [string, MeasureReconciliation][] = [];
+	const available = availableReconciliations(
+		context,
+		measure,
+		(id, result) => {
+			results.push([id, result]);
+		},
 	);
+	assert.deepEqual(available, availableReconciliations(context, measure));
+	const listed = available.filter((entry) => "path" in entry);
 	assert.deepEqual(
 		listed.map((entry) => ("path" in entry ? entry.path.id : undefined)),
 		["c-reconciles"],
@@ -482,6 +494,17 @@ test("lists only a composed path that reconciles, between releases the partition
 	if ("refusal" in followed) return;
 	assert.equal(followed.pairing, "verified");
 	assert.equal(followed.summary.agreeingAreaCount, 1);
+	assert.deepEqual(results, [["c-reconciles", followed]]);
+	assert.deepEqual(
+		reconciliationEvidence(
+			context,
+			measure,
+			{ path: "c-reconciles" },
+			"2022",
+			results[0]![1],
+		),
+		{ status: 200, data: followed },
+	);
 });
 
 test("links each listed comparison to the latest period both partitions publish", () => {

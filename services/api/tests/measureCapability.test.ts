@@ -6,6 +6,7 @@ import type {
 	PropertyCrosswalkArtifact,
 } from "@uk-data-atlas/relationships";
 import {
+	conversionCoverageOnto,
 	identityDimensions,
 	measureCapability,
 	measureSeriesSourceKey,
@@ -134,6 +135,43 @@ test("offers only a conversion the convert route would accept", () => {
 		boundaryRelease: "2023-b",
 	});
 	assert.equal(refused.status, "unsupported");
+});
+
+test("includes numeric nulls in conversion coverage and refuses a route that drops one", () => {
+	const withNull = structuredClone(populationObservations);
+	const record = withNull.periods[0]!.records.find(
+		(row) => row.areaCode === "W05000001",
+	)!;
+	Object.assign(record, { value: null });
+	const artifacts = [withNull];
+	registerSeriesObservations(
+		artifacts,
+		new Map([
+			[
+				measureSeriesSourceKey(
+					population.series!,
+					population.sources[0]!,
+				),
+				withNull,
+			],
+		]),
+	);
+	const scoped = { ...context, measureObservations: artifacts };
+	const targets = conversionCoverageOnto(scoped, population, {
+		geography: "localAuthority",
+		boundaryRelease: "2023-a",
+	});
+	assert.deepEqual(
+		targets.map((result) => [...result.targets]),
+		[["LAD-E05000001", "LAD-W05000001"]],
+	);
+	assert.deepEqual(
+		conversionCoverageOnto(scoped, population, {
+			geography: "localAuthority",
+			boundaryRelease: "2023-b",
+		}),
+		[],
+	);
 });
 
 test("offers a conversion for an area only when it reaches that area", () => {
