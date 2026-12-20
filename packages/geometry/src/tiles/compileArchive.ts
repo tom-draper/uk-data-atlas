@@ -42,20 +42,21 @@ export function compileArchive(
 	for (const band of ZOOM_TIERS) {
 		const areas = areasForTier(band.tier);
 
-		const features: MapFeature[] = [...areas].map(([code, geometry]) => {
+		const features: MapFeature[] = [];
+		for (const [code, geometry] of areas) {
 			const box = boundsOf(geometry);
 			bounds[0] = Math.min(bounds[0], box[0]);
 			bounds[1] = Math.min(bounds[1], box[1]);
 			bounds[2] = Math.max(bounds[2], box[2]);
 			bounds[3] = Math.max(bounds[3], box[3]);
-			return {
+			features.push({
 				id: ids.get(code)!,
 				code,
 				name: options.names.get(code) ?? code,
 				geometry,
 				bounds: box,
-			};
-		});
+			});
+		}
 		for (let zoom = band.minZoom; zoom <= band.maxZoom; zoom += 1) {
 			const reaching = featuresByTile(features, zoom);
 			const ordered: {
