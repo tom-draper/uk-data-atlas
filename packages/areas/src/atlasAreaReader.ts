@@ -84,14 +84,16 @@ export const readSqliteAreaInventory = (
 	}
 };
 
-export const readSqliteAreas = (
-	repositoryRoot: string,
-	release: Extract<
-		AreaInventory["releases"][number],
-		{ status: "available" }
-	>,
-	databasePath = atlasDatabasePath(repositoryRoot),
-): AreaRecord[] => {
+type AvailableAreaRelease = Extract<
+	AreaInventory["releases"][number],
+	{ status: "available" }
+>;
+
+const readInventoryRows = (
+	databasePath: string,
+	release: AvailableAreaRelease,
+	columns: "a.code" | "a.code, v.name, v.aliases",
+) => {
 	const database = openReadOnlyDatabase(databasePath);
 	try {
 		const header = database
@@ -116,21 +118,41 @@ export const readSqliteAreas = (
 			);
 		const rows = database
 			.prepare(
-				"SELECT a.code AS code, v.name AS name, v.aliases AS aliases FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.release_id = ? AND v.in_inventory = 1 ORDER BY v.inventory_position",
+				`SELECT ${columns} FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.release_id = ? AND v.in_inventory = 1 ORDER BY v.inventory_position`,
 			)
 			.all(header.id);
 		if (rows.length !== release.recordCount)
 			throw new Error(
 				`Invalid area release ${release.geography}/${release.id}`,
 			);
-		return rows.map((row) => ({
+		return rows;
+	} finally {
+		database.release();
+	}
+};
+
+export const readSqliteAreas = (
+	repositoryRoot: string,
+	release: AvailableAreaRelease,
+	databasePath = atlasDatabasePath(repositoryRoot),
+): AreaRecord[] =>
+	readInventoryRows(databasePath, release, "a.code, v.name, v.aliases").map(
+		(row) => ({
 			code: row.code as string,
 			name: row.name as string,
 			...(row.aliases === null
 				? {}
 				: { aliases: JSON.parse(row.aliases as string) }),
-		}));
-	} finally {
-		database.release();
-	}
-};
+		}),
+	);
+
+export const readSqliteAreaCodes = (
+	repositoryRoot: string,
+	release: AvailableAreaRelease,
+	databasePath = atlasDatabasePath(repositoryRoot),
+): Set<string> =>
+	new Set(
+		readInventoryRows(databasePath, release, "a.code").map(
+			(row) => row.code as string,
+		),
+	);

@@ -4,6 +4,7 @@ export class LazyAreaLookup extends Map<string, Map<string, AreaRecord>> {
 	private readonly loaded = new Map<string, Map<string, AreaRecord>>();
 	private readonly releases: Map<string, AreaInventory["releases"][number]>;
 	private loadedRecords = 0;
+	readonly codesForRelease?: (key: string) => ReadonlySet<string> | undefined;
 
 	private readonly readAreas: (
 		release: Extract<
@@ -21,6 +22,12 @@ export class LazyAreaLookup extends Map<string, Map<string, AreaRecord>> {
 		) => AreaRecord[],
 		inventory: AreaInventory,
 		maxRecords: number,
+		readCodes?: (
+			release: Extract<
+				AreaInventory["releases"][number],
+				{ status: "available" }
+			>,
+		) => Set<string>,
 	) {
 		super();
 		this.readAreas = readAreas;
@@ -34,6 +41,18 @@ export class LazyAreaLookup extends Map<string, Map<string, AreaRecord>> {
 				return [[key, release]];
 			}),
 		);
+		if (readCodes) {
+			const cache = new Map<string, Set<string>>();
+			this.codesForRelease = (key) => {
+				const existing = cache.get(key);
+				if (existing) return existing;
+				const release = this.releases.get(key);
+				if (release?.status !== "available") return undefined;
+				const codes = readCodes(release);
+				cache.set(key, codes);
+				return codes;
+			};
+		}
 	}
 
 	override get(key: string) {

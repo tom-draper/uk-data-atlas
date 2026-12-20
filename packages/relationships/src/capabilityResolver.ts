@@ -22,6 +22,7 @@ import {
 import type { CrosswalkTranslator } from "./translation.ts";
 import { releaseKey } from "@uk-data-atlas/geography";
 import { areaId } from "@uk-data-atlas/areas";
+import { releaseAreaCodes } from "@uk-data-atlas/areas/inventory";
 
 export type ResolvedRelationshipCoverage = {
 	areaCount: number;
@@ -216,7 +217,8 @@ export class CapabilityResolver {
 	):
 		| Pick<CachedRelationshipCoverage, "areaCount" | "relatedAreaCount">
 		| undefined {
-		const areas = this.inputs.areaLookup?.get(
+		const areas = releaseAreaCodes(
+			this.inputs.areaLookup,
 			releaseKey(geography, boundaryRelease),
 		);
 		if (!areas || !this.hasRelationships()) return undefined;
@@ -240,7 +242,7 @@ export class CapabilityResolver {
 			);
 		const related = this.relatedCodes(geography, boundaryRelease);
 		let relatedAreaCount = 0;
-		for (const [code] of areas)
+		for (const code of areas.keys())
 			if (related.has(code)) relatedAreaCount += 1;
 		return { areaCount: areas.size, relatedAreaCount };
 	}
@@ -281,7 +283,8 @@ export class CapabilityResolver {
 					boundaryRelease,
 				);
 				const areaCount =
-					this.inputs.areaLookup?.get(identity)?.size ?? 0;
+					releaseAreaCodes(this.inputs.areaLookup, identity)?.size ??
+					0;
 				const countries =
 					this.boundaryRelease(geography, boundaryRelease)?.coverage
 						.countries ?? [];

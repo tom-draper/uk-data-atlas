@@ -1,4 +1,7 @@
-import type { AreaLookup } from "@uk-data-atlas/areas/inventory";
+import {
+	releaseAreaCodes,
+	type AreaLookup,
+} from "@uk-data-atlas/areas/inventory";
 import type { CrosswalkArtifact } from "./crosswalkTypes.ts";
 import type { CrosswalkInventory } from "./crosswalkInventory.ts";
 import type { AreaIdentity, GeographyEndpoint } from "@uk-data-atlas/geography";
@@ -646,7 +649,10 @@ export class CrosswalkTranslator {
 					kept.add(code);
 			carried = kept;
 		}
-		const sources = this.inputs.areaLookup?.get(endpointKey(from));
+		const sources = releaseAreaCodes(
+			this.inputs.areaLookup,
+			endpointKey(from),
+		);
 		const reach = sources
 			? [...(carried ?? [])].filter((code) => sources.has(code)).length
 			: (carried?.size ?? 0);

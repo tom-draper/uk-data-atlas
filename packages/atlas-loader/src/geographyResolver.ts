@@ -1,3 +1,4 @@
+import { releaseAreaCodes } from "@uk-data-atlas/areas/inventory";
 import type { AreaRelation } from "@uk-data-atlas/relationships";
 import type {
 	AreaInventory,
@@ -25,6 +26,7 @@ import type { RelationshipCandidateInventory } from "@uk-data-atlas/relationship
 import { AreasResolver } from "./resolver/areas.ts";
 import {
 	type AreaIdentity,
+	releaseKey,
 	type GeographyEndpoint,
 } from "@uk-data-atlas/geography";
 import { CatalogueResolver } from "./resolver/catalogue.ts";
@@ -239,6 +241,12 @@ export class GeographyResolver {
 	}
 	hasAreaRelease(geography: string, boundaryRelease: string): boolean {
 		return this.areas.hasAreaRelease(geography, boundaryRelease);
+	}
+	releaseAreaCodes(geography: string, boundaryRelease: string) {
+		return releaseAreaCodes(
+			this.inputs.areaLookup,
+			releaseKey(geography, boundaryRelease),
+		);
 	}
 	areaCodes(geography: string, boundaryRelease: string) {
 		return this.areas.areaCodes(geography, boundaryRelease);

@@ -161,6 +161,8 @@ export type CatalogueOptions = {
 	/** Geometry releases held in memory at once; see `AreaGeometryCache`. */
 	geometryCacheReleases?: number;
 	areaCacheRecords?: number;
+	/** Cache code-only release lookups separately from names and aliases. */
+	cacheReleaseCodes?: boolean;
 	crosswalkCacheBytes?: number;
 	observationCacheBytes?: number;
 	/**
@@ -205,7 +207,13 @@ const readCatalogues = (
 		readAreaInventory(repositoryRoot),
 	);
 	const areaLookup = stage("area-lookup", () =>
-		readAreaLookup(repositoryRoot, areaInventory, options.areaCacheRecords),
+		readAreaLookup(
+			repositoryRoot,
+			areaInventory,
+			options.areaCacheRecords,
+			undefined,
+			options.cacheReleaseCodes,
+		),
 	);
 	const namedLocationInventory = stage("named-location-inventory", () =>
 		readNamedLocationInventory(repositoryRoot),

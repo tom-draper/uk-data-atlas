@@ -1,6 +1,10 @@
 import { LazyAreaLookup } from "./lazyAreaLookup.ts";
 import type { AreaInventory, AreaLookup } from "./areaInventory.ts";
-import { readSqliteAreaInventory, readSqliteAreas } from "./atlasAreaReader.ts";
+import {
+	readSqliteAreaCodes,
+	readSqliteAreaInventory,
+	readSqliteAreas,
+} from "./atlasAreaReader.ts";
 
 /**
  * Area records kept parsed at once, about 125 bytes each. Every release
@@ -15,9 +19,14 @@ export const readAreaLookup = (
 	inventory?: AreaInventory,
 	maxRecords = DEFAULT_AREA_CACHE_RECORDS,
 	databasePath?: string,
+	cacheReleaseCodes = false,
 ): AreaLookup =>
 	new LazyAreaLookup(
 		(release) => readSqliteAreas(repositoryRoot, release, databasePath),
 		inventory ?? readSqliteAreaInventory(repositoryRoot, databasePath),
 		maxRecords,
+		cacheReleaseCodes
+			? (release) =>
+					readSqliteAreaCodes(repositoryRoot, release, databasePath)
+			: undefined,
 	);

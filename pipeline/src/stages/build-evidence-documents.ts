@@ -7,7 +7,6 @@ import {
 	measureQuality,
 } from "@uk-data-atlas/catalogue/node";
 import { measureCapability } from "@uk-data-atlas/measures";
-import { releaseKey } from "@uk-data-atlas/geography";
 import { relationshipRepairsReport } from "@uk-data-atlas/relationships";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -73,29 +72,17 @@ const main = () => {
 		loadAtlasRelease: false,
 		// Coverage plans share a code-only lookup across measures.
 		areaCacheRecords: 0,
+		cacheReleaseCodes: true,
 		crosswalkCacheBytes: CROSSWALK_CACHE_BYTES,
 	});
-	const releaseAreaCodes = new Map<string, Set<string>>();
 	const readAreaCodes = ({
 		geography,
 		boundaryRelease,
 	}: {
 		geography: string;
 		boundaryRelease: string;
-	}) => {
-		const key = releaseKey(geography, boundaryRelease);
-		let codes = releaseAreaCodes.get(key);
-		if (!codes) {
-			const areas = context.geographyResolver.releaseAreas(
-				geography,
-				boundaryRelease,
-			);
-			if (!areas) return undefined;
-			codes = new Set(areas.keys());
-			releaseAreaCodes.set(key, codes);
-		}
-		return codes;
-	};
+	}) =>
+		context.geographyResolver.releaseAreaCodes(geography, boundaryRelease);
 	const documents = [
 		write("corrections", { status: 200, data: correctionsReport(null) }),
 		write("geography-health", {
