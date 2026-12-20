@@ -19,6 +19,11 @@ import { Worker } from "node:worker_threads";
 import { sha256FileHexSync } from "../lib/hash.ts";
 import { readJsonSync } from "../lib/json.ts";
 import type { CachedDownload } from "../statistics/exportDownloadReuse.ts";
+import {
+	observationSnapshotIdentity,
+	observationSnapshotPath,
+	publishObservationSnapshot,
+} from "../statistics/observationSnapshot.ts";
 import { assembleExportManifest } from "./exportManifest.ts";
 import {
 	compileMeasureExports,
@@ -97,6 +102,7 @@ export const buildExportManifest = async (repositoryRoot: string) => {
 	const catalog = readJsonSync<DataCatalog>(
 		join(publicDirectory, "data-catalog.json"),
 	);
+	const snapshotIdentity = observationSnapshotIdentity(repositoryRoot);
 	const readPath = readJsonSync<StatisticsReadPath>(
 		statisticsReadPathPath(repositoryRoot),
 	);
@@ -122,6 +128,10 @@ export const buildExportManifest = async (repositoryRoot: string) => {
 	const exportsDirectory = join(publicDirectory, "exports");
 	mkdirSync(exportsDirectory, { recursive: true });
 	const scratch = mkdtempSync(join(exportsDirectory, ".measure-exports-"));
+	const snapshotDirectory =
+		snapshotIdentity === undefined
+			? undefined
+			: join(scratch, "observations");
 	const work: ExportWork = {
 		groups: groupMeasureExports(catalog, readPath),
 		catalog,
@@ -129,6 +139,7 @@ export const buildExportManifest = async (repositoryRoot: string) => {
 		databasePath: atlasBaseDatabasePath(repositoryRoot),
 		publicDirectory,
 		scratch,
+		snapshotDirectory,
 		previous,
 		writerKey,
 		cursor: new Int32Array(
@@ -137,6 +148,7 @@ export const buildExportManifest = async (repositoryRoot: string) => {
 	};
 	const background = [];
 	try {
+		if (snapshotDirectory !== undefined) mkdirSync(snapshotDirectory);
 		for (let worker = 1; worker < workerCount; worker++)
 			background.push(startWorker(work));
 		const completed = await Promise.allSettled([
@@ -183,6 +195,23 @@ export const buildExportManifest = async (repositoryRoot: string) => {
 			} finally {
 				rmSync(tempCache, { recursive: true, force: true });
 			}
+		}
+		if (
+			snapshotDirectory !== undefined &&
+			snapshotIdentity !== undefined &&
+			snapshotIdentity === observationSnapshotIdentity(repositoryRoot)
+		) {
+			publishObservationSnapshot(
+				snapshotDirectory,
+				observationSnapshotPath(repositoryRoot),
+				{
+					identity: snapshotIdentity,
+					entries: Object.assign(
+						{},
+						...batches.map((batch) => batch.snapshotEntries),
+					),
+				},
+			);
 		}
 		return {
 			outputPath,

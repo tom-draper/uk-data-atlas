@@ -1,16 +1,20 @@
 import { DatabaseSync } from "node:sqlite";
-import { join } from "node:path";
 import {
 	observationArtifactName,
 	measureSeriesSourceKey,
 	type DataCatalog,
 	type MeasureSource,
 } from "@uk-data-atlas/measures";
-import { statisticsReadPathPath } from "@uk-data-atlas/atlas-db";
+import {
+	atlasBaseDatabasePath,
+	statisticsReadPathPath,
+} from "@uk-data-atlas/atlas-db";
 import {
 	rebuildStatisticsObservationText,
 	type StatisticsReadPath,
 } from "@uk-data-atlas/measures";
+import { sha256Hex } from "../lib/hash.ts";
+import type { ObservationSnapshot } from "./observationSnapshot.ts";
 import { readJsonSync } from "../lib/json.ts";
 
 export const statisticsArtifactReader = (
@@ -18,6 +22,7 @@ export const statisticsArtifactReader = (
 	catalog: DataCatalog,
 	readPath: StatisticsReadPath,
 	tables = new Map<string, string>(),
+	snapshot?: ObservationSnapshot,
 ) => {
 	if (readPath.dataCatalogHash !== catalog.contentHash)
 		throw new Error(
@@ -67,17 +72,41 @@ export const statisticsArtifactReader = (
 	// about 17 MB of text, which would otherwise be rebuilt for each.
 	return (measureId: string, source: MeasureSource) => {
 		const selector = selectorFor(measureId, source);
-		const identity = byId.get(measureId)!.series!;
-		const rebuild = () =>
-			rebuildStatisticsObservationText(database, selector, {
-				measureId,
-				sourceGeography: source.sourceGeography,
-				periods: source.periods,
-			});
-		if (!("kind" in selector)) return rebuild();
-		const key = JSON.stringify(selector);
-		let text = tables.get(key);
-		if (text === undefined) tables.set(key, (text = rebuild()));
+		const tableKey =
+			"kind" in selector ? JSON.stringify(selector) : undefined;
+		const cachedTable =
+			tableKey === undefined ? undefined : tables.get(tableKey);
+		if (cachedTable !== undefined) return cachedTable;
+		const artifact = {
+			measureId,
+			sourceGeography: source.sourceGeography,
+			periods: source.periods,
+		};
+		// For tables, the selector includes the artifact ID and all columns.
+		// Other artifacts also depend on the caller's measure and period metadata.
+		const snapshotKey =
+			snapshot &&
+			sha256Hex(
+				tableKey ??
+					JSON.stringify([
+						observationArtifactName(measureId, source),
+						selector,
+						artifact,
+					]),
+			);
+		let text =
+			snapshotKey === undefined
+				? undefined
+				: snapshot?.read?.(snapshotKey);
+		if (text === undefined) {
+			text = rebuildStatisticsObservationText(
+				database,
+				selector,
+				artifact,
+			);
+			if (snapshotKey !== undefined) snapshot?.write?.(snapshotKey, text);
+		}
+		if (tableKey !== undefined) tables.set(tableKey, text);
 		return text;
 	};
 };
@@ -85,20 +114,26 @@ export const statisticsArtifactReader = (
 export const openStatisticsArtifactReader = (
 	repositoryRoot: string,
 	catalog: DataCatalog,
+	snapshot?: ObservationSnapshot,
 ) => {
 	const readPath = readJsonSync(
 		statisticsReadPathPath(repositoryRoot),
 	) as StatisticsReadPath;
-	const database = new DatabaseSync(
-		join(repositoryRoot, "data/build/atlas-base.sqlite"),
-		{ readOnly: true },
-	);
+	const database = new DatabaseSync(atlasBaseDatabasePath(repositoryRoot), {
+		readOnly: true,
+	});
 	try {
 		// These build readers repeatedly visit observations in series order.
 		database.exec("PRAGMA mmap_size = 2147483648");
 		return {
 			database,
-			readArtifact: statisticsArtifactReader(database, catalog, readPath),
+			readArtifact: statisticsArtifactReader(
+				database,
+				catalog,
+				readPath,
+				undefined,
+				snapshot,
+			),
 		};
 	} catch (error) {
 		database.close();
