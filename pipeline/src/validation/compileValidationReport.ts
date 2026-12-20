@@ -9,7 +9,10 @@ import { atlasFindings } from "./atlasFindings.ts";
 import { boundaryReleaseFindings } from "./boundaryReleaseFindings.ts";
 import { crosswalkFindings } from "./crosswalkFindings.ts";
 import { measureFindings } from "./measureFindings.ts";
-import { measureSourceFindings } from "./measureSourceFindings.ts";
+import {
+	measureSourceFindings,
+	type TableCoverages,
+} from "./measureSourceFindings.ts";
 
 /**
  * Check every published resource and apply the recorded waivers. The build is
@@ -20,6 +23,7 @@ export const compileValidationReport = (
 	inputs: ValidationInputs,
 ): ValidationReport => {
 	const observationHashes = new WeakMap<object, string>();
+	const tableCoverages: TableCoverages = new WeakMap();
 	const assessed: Array<{
 		id: string;
 		kind: ValidationResource["kind"];
@@ -60,6 +64,7 @@ export const compileValidationReport = (
 					inputs,
 					entry,
 					observationHashes,
+					tableCoverages,
 				),
 			})),
 	];

@@ -1,4 +1,7 @@
-import type { MeasureSource } from "@uk-data-atlas/measures";
+import type {
+	MeasureSource,
+	MeasureTableArtifact,
+} from "@uk-data-atlas/measures";
 import { countryForCode, type BulkExport } from "@uk-data-atlas/catalogue/node";
 
 import { type Finding, sha256, listed, check } from "./findings.ts";
@@ -123,10 +126,103 @@ const totalFinding = (
 	);
 };
 
+function observationCoverage(
+	inputs: ValidationInputs,
+	source: MeasureSource,
+	periods: ReturnType<typeof periodsOf>,
+) {
+	const repeated: string[] = [];
+	const allCodes = new Set<string>();
+	for (const { period, records } of periods) {
+		const seen = new Set<string>();
+		for (const { areaCode } of records) {
+			if (seen.has(areaCode)) repeated.push(`${period} ${areaCode}`);
+			seen.add(areaCode);
+			allCodes.add(areaCode);
+		}
+	}
+	const codes = [...allCodes].sort();
+	const { type, boundaryYear } = source.sourceGeography;
+	const resolution = inputs.boundaryRegistry.releases
+		.filter(
+			(release) =>
+				release.geography === type &&
+				release.temporalCoverage === String(boundaryYear),
+		)
+		.sort((left, right) => left.id.localeCompare(right.id))
+		.flatMap((release) => {
+			const areas = inputs.areaArtifacts.find(
+				(candidate) =>
+					candidate.geography === type &&
+					candidate.boundaryRelease === release.id,
+			);
+			if (!areas) return [];
+			const known = areaCodesOf(areas);
+			return [
+				{
+					id: release.id,
+					unresolved: codes.filter((code) => !known.has(code)),
+				},
+			];
+		});
+	const resolvedBy = resolution.find(
+		(release) => release.unresolved.length === 0,
+	);
+
+	const unsupported: string[] = [];
+	const countries = new Set<string>();
+	for (const code of codes) {
+		try {
+			countries.add(countryForCode(code));
+		} catch {
+			unsupported.push(code);
+		}
+	}
+	const foundCountries = [...countries].sort();
+	return {
+		repeated,
+		codes,
+		resolution,
+		resolvedBy,
+		unsupported,
+		foundCountries,
+	};
+}
+
+export type TableCoverages = WeakMap<
+	MeasureTableArtifact,
+	Map<string, ReturnType<typeof observationCoverage>>
+>;
+
+function coverageFor(
+	inputs: ValidationInputs,
+	source: MeasureSource,
+	periods: ReturnType<typeof periodsOf>,
+	table: MeasureTableArtifact | undefined,
+	tableCoverages: TableCoverages,
+) {
+	if (!table) return observationCoverage(inputs, source, periods);
+	// Only complete columns cover exactly the same rows. Missing cells
+	// can change the countries and release that resolve a column.
+	let coverages = tableCoverages.get(table);
+	if (!coverages) {
+		coverages = new Map();
+		tableCoverages.set(table, coverages);
+	}
+	const key = JSON.stringify(source.sourceGeography);
+	let coverage = coverages.get(key);
+	if (!coverage) {
+		coverage = observationCoverage(inputs, source, periods);
+		coverages.set(key, coverage);
+	}
+	return coverage;
+}
+
 export const measureSourceFindings = (
 	inputs: ValidationInputs,
 	entry: BulkExport,
 	observationHashes: WeakMap<object, string>,
+	tableCoverages: TableCoverages,
 ): Finding[] => {
 	const artifact = inputs.readObservationArtifact(entry);
 	const measure = inputs.dataCatalog.measures.find(
@@ -166,16 +262,14 @@ export const measureSourceFindings = (
 		observationHashes.set(storedArtifact, computedHash);
 	}
 	const contentHash = artifact.contentHash;
-	const repeated: string[] = [];
-	const allCodes = new Set<string>();
-	for (const { period, records } of periods) {
-		const seen = new Set<string>();
-		for (const { areaCode } of records) {
-			if (seen.has(areaCode)) repeated.push(`${period} ${areaCode}`);
-			seen.add(areaCode);
-			allCodes.add(areaCode);
-		}
-	}
+	const coverage = coverageFor(
+		inputs,
+		source,
+		periods,
+		table?.records.length === recordCount ? table : undefined,
+		tableCoverages,
+	);
+	const { repeated } = coverage;
 	// The catalogue counts the latest period, since coverage can vary by period.
 	const latestCount = periods.at(-1)?.records.length ?? 0;
 	const periodIds = periods.map((period) => period.period);
@@ -211,44 +305,9 @@ export const measureSourceFindings = (
 			: `area codes repeat within a period: ${listed(repeated)}`,
 	].filter((problem) => problem !== undefined);
 
-	const codes = [...allCodes].sort();
+	const { codes, resolution, resolvedBy, unsupported, foundCountries } =
+		coverage;
 	const { type, boundaryYear } = source.sourceGeography;
-	const resolution = inputs.boundaryRegistry.releases
-		.filter(
-			(release) =>
-				release.geography === type &&
-				release.temporalCoverage === String(boundaryYear),
-		)
-		.sort((left, right) => left.id.localeCompare(right.id))
-		.flatMap((release) => {
-			const areas = inputs.areaArtifacts.find(
-				(candidate) =>
-					candidate.geography === type &&
-					candidate.boundaryRelease === release.id,
-			);
-			if (!areas) return [];
-			const known = areaCodesOf(areas);
-			return [
-				{
-					id: release.id,
-					unresolved: codes.filter((code) => !known.has(code)),
-				},
-			];
-		});
-	const resolvedBy = resolution.find(
-		(release) => release.unresolved.length === 0,
-	);
-
-	const unsupported: string[] = [];
-	const countries = new Set<string>();
-	for (const code of codes) {
-		try {
-			countries.add(countryForCode(code));
-		} catch {
-			unsupported.push(code);
-		}
-	}
-	const foundCountries = [...countries].sort();
 	const declaredCountries = [...source.coverage.countries].sort();
 
 	const invalid: string[] = [];

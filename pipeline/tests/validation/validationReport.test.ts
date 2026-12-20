@@ -4,6 +4,10 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "vitest";
+import {
+	tableMeasureObservations,
+	type MeasureTableArtifact,
+} from "@uk-data-atlas/measures";
 import type { AreaReleaseArtifact } from "@uk-data-atlas/areas";
 import type {
 	AreaOverlapCrosswalkArtifact,
@@ -849,6 +853,47 @@ test("checks each measure source against its artifact, boundaries and components
 	);
 	assert.equal(report.inputs.dataCatalog, "sha256:catalogue");
 	assert.equal(report.inputs.measureTotals, "sha256:totals");
+});
+
+test("checks the area coverage of partial columns independently", () => {
+	const complete = measure("cars-none");
+	const partial = measure("cars-some");
+	partial.sources[0]!.coverage.recordCount = 1;
+	const table = hashed<Omit<MeasureTableArtifact, "contentHash">>({
+		schemaVersion: 1,
+		kind: "measure-table",
+		id: "cars",
+		datasetId: "census",
+		sourceGeography: censusGeography,
+		period: "2021",
+		measures: [complete.id, partial.id],
+		records: [
+			[lsoaCodes[0]!, 2, null],
+			[lsoaCodes[1]!, 3, 4],
+		],
+	});
+	const report = compileValidationReport(
+		inputs({
+			measures: [complete, partial],
+			observations: [
+				tableMeasureObservations(table, complete.id),
+				tableMeasureObservations(table, partial.id),
+			],
+			measureTotals: [],
+		}),
+	);
+	for (const [id, codeCount] of [
+		[complete.id, 2],
+		[partial.id, 1],
+	] as const) {
+		const resource = report.resources.find(
+			(resource) => resource.id === `exports/${id}-observations`,
+		);
+		const check = resource?.checks.find(
+			(check) => check.id === "records-resolve",
+		);
+		assert.equal(check?.measured?.areaCodeCount, codeCount);
+	}
 });
 
 test("fails an edited observation artifact and components that no longer add up", () => {
