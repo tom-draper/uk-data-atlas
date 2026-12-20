@@ -69,6 +69,12 @@ const crosswalk: PropertyCrosswalkArtifact = {
 	})),
 };
 
+const tiedCrosswalk = {
+	...crosswalk,
+	id: "alphabetically-first",
+	contentHash: "sha256:alphabetically-first",
+};
+
 const population = dataCatalog.measures.find(
 	(measure) => measure.id === "population",
 )!;
@@ -97,23 +103,24 @@ const context = testContext({
 	dataCatalog,
 	measureCompatibilityInventory,
 	measureObservations: observations,
-	crosswalkLookup: new Map([[crosswalk.id, crosswalk]]),
+	crosswalkLookup: new Map([
+		[crosswalk.id, crosswalk],
+		[tiedCrosswalk.id, tiedCrosswalk],
+	]),
 	crosswalkInventory: {
 		schemaVersion: 1,
 		contentHash: "sha256:crosswalks",
-		crosswalks: [
-			{
-				id: crosswalk.id,
-				from: crosswalk.from,
-				to: crosswalk.to,
-				method: crosswalk.method,
-				quality: crosswalk.quality,
-				weighting: crosswalk.weighting,
-				recordCount: crosswalk.records.length,
-				artifact: `crosswalks/${crosswalk.id}.json`,
-				contentHash: crosswalk.contentHash,
-			},
-		],
+		crosswalks: [crosswalk, tiedCrosswalk].map((artifact) => ({
+			id: artifact.id,
+			from: artifact.from,
+			to: artifact.to,
+			method: artifact.method,
+			quality: artifact.quality,
+			weighting: artifact.weighting,
+			recordCount: artifact.records.length,
+			artifact: `crosswalks/${artifact.id}.json`,
+			contentHash: artifact.contentHash,
+		})),
 	} satisfies CrosswalkInventory,
 });
 
@@ -185,6 +192,29 @@ test("credits a country to the conversion that reaches it", () => {
 	);
 	assert.equal(plan.countries[0]!.conversion?.crosswalk.id, "wards-to-lad-a");
 	assert.equal(plan.countries[0]!.conversion?.method, "exact");
+});
+
+test("counts partial coverage from code-only lookup and preserves conversion ties", () => {
+	const target = { geography: "localAuthority", boundaryRelease: "2023-a" };
+	const codes = new Set(["E07000001", "E07000002", "W06000001"]);
+	const plan = coveragePlan(context, population, target, () => codes)!;
+	assert.equal(plan.summary.areaCount, 3);
+	assert.equal(plan.summary.coveredAreaCount, 2);
+	assert.deepEqual(
+		plan.countries.map(
+			({ country, status, areaCount, coveredAreaCount, conversion }) => [
+				country,
+				status,
+				areaCount,
+				coveredAreaCount,
+				conversion?.crosswalk.id,
+			],
+		),
+		[
+			["GB-ENG", "partial", 2, 1, crosswalk.id],
+			["GB-WLS", "converted", 1, 1, crosswalk.id],
+		],
+	);
 });
 
 test("has no plan for a release it holds no areas for", () => {
