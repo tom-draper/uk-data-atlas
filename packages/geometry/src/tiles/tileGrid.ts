@@ -48,8 +48,11 @@ export const worldTile = ([longitude, latitude]: Coordinate, z: number) => {
  * the tile's own zoom: a caller can project a coordinate once and place it in
  * every tile from that.
  */
+const tileUnits = (world: number, scale: number, tile: number) =>
+	Math.round((world * scale - tile) * TILE_EXTENT);
+
 export const toTileUnits = (world: number, z: number, tile: number) =>
-	Math.round((world * 2 ** z - tile) * TILE_EXTENT);
+	tileUnits(world, 2 ** z, tile);
 
 /** The same coordinate as integers inside one tile, y downwards from the top. */
 export const toTileGrid = (
@@ -140,11 +143,12 @@ const at = (from: Point, to: Point, ratio: number): Point => [
 	Math.round(from[1] + (to[1] - from[1]) * ratio),
 ];
 
-const clipToTile = (ring: Point[], buffer: number): Point[] => {
+const clipToTile = (ring: Point[], buffer: number, edges = 0b1111): Point[] => {
 	const low = -buffer;
 	const high = TILE_EXTENT + buffer;
 	let clipped = ring;
 	for (let edge = 0; edge < 4; edge += 1) {
+		if ((edges & (1 << edge)) === 0) continue;
 		if (clipped.length === 0) return clipped;
 		const axis = edge < 2 ? 0 : 1;
 		const keepAbove = edge % 2 === 0;
@@ -196,27 +200,57 @@ export type WorldRing = {
 	leafCount: number;
 };
 
-export const toWorldRing = (ring: Coordinate[]): WorldRing => {
-	const world = new Float64Array(ring.length * 2);
-	const leafCount =
-		2 ** Math.ceil(Math.log2(Math.max(1, Math.ceil(ring.length / BLOCK))));
-	// Heap order: root at 1, leaf blocks at leafCount.
-	const boundsTree = new Float64Array(leafCount * 8);
-	boundsTree.fill(Infinity);
-	for (let block = 0; block < boundsTree.length; block += 4) {
-		boundsTree[block + 2] = -Infinity;
-		boundsTree[block + 3] = -Infinity;
-	}
-	ring.forEach((coordinate, index) => {
-		const [x, y] = worldTile(coordinate, 0);
+const projectBlock = (
+	ring: Coordinate[],
+	world: Float64Array,
+	start: number,
+	end: number,
+	bounds: WorldRing["box"] | Float64Array,
+	offset: number,
+) => {
+	let west = Infinity;
+	let north = Infinity;
+	let east = -Infinity;
+	let south = -Infinity;
+	for (let index = start; index < end; index += 1) {
+		const [x, y] = worldTile(ring[index]!, 0);
 		world[index * 2] = x;
 		world[index * 2 + 1] = y;
-		const block = (leafCount + Math.floor(index / BLOCK)) * 4;
-		boundsTree[block] = Math.min(boundsTree[block]!, x);
-		boundsTree[block + 1] = Math.min(boundsTree[block + 1]!, y);
-		boundsTree[block + 2] = Math.max(boundsTree[block + 2]!, x);
-		boundsTree[block + 3] = Math.max(boundsTree[block + 3]!, y);
-	});
+		west = Math.min(west, x);
+		north = Math.min(north, y);
+		east = Math.max(east, x);
+		south = Math.max(south, y);
+	}
+	bounds[offset] = west;
+	bounds[offset + 1] = north;
+	bounds[offset + 2] = east;
+	bounds[offset + 3] = south;
+};
+
+const EMPTY_TREE = new Float64Array(0);
+
+export const toWorldRing = (ring: Coordinate[]): WorldRing => {
+	const world = new Float64Array(ring.length * 2);
+	if (ring.length <= BLOCK) {
+		// For one block the ring's box is the entire hierarchy.
+		const box: WorldRing["box"] = [0, 0, 0, 0];
+		projectBlock(ring, world, 0, ring.length, box, 0);
+		return { world, box, boundsTree: EMPTY_TREE, leafCount: 1 };
+	}
+	const leafCount = 2 ** Math.ceil(Math.log2(Math.ceil(ring.length / BLOCK)));
+	// Heap order: root at 1, leaf blocks at leafCount.
+	const boundsTree = new Float64Array(leafCount * 8);
+	for (let leaf = 0; leaf < leafCount; leaf += 1) {
+		const start = leaf * BLOCK;
+		projectBlock(
+			ring,
+			world,
+			start,
+			Math.min(start + BLOCK, ring.length),
+			boundsTree,
+			(leafCount + leaf) * 4,
+		);
+	}
 	for (let node = leafCount - 1; node > 0; node -= 1) {
 		const parent = node * 4;
 		const left = node * 8;
@@ -303,14 +337,12 @@ export const clipWorldRing = (
 	buffer = TILE_BUFFER,
 ): Point[] => {
 	const scale = 2 ** z;
-	const units = (value: number, tile: number) =>
-		Math.round((value * scale - tile) * TILE_EXTENT);
 	const low = -buffer;
 	const high = TILE_EXTENT + buffer;
-	const left = units(minX, x);
-	const right = units(maxX, x);
-	const top = units(minY, y);
-	const bottom = units(maxY, y);
+	const left = tileUnits(minX, scale, x);
+	const right = tileUnits(maxX, scale, x);
+	const top = tileUnits(minY, scale, y);
+	const bottom = tileUnits(maxY, scale, y);
 	if (
 		right < low ||
 		left > high ||
@@ -324,18 +356,33 @@ export const clipWorldRing = (
 	// As clipRing does, a closing vertex that repeats the first is dropped.
 	const count =
 		vertices > 1 &&
-		units(world[0]!, x) === units(world[vertices * 2 - 2]!, x) &&
-		units(world[1]!, y) === units(world[vertices * 2 - 1]!, y)
+		tileUnits(world[0]!, scale, x) ===
+			tileUnits(world[vertices * 2 - 2]!, scale, x) &&
+		tileUnits(world[1]!, scale, y) ===
+			tileUnits(world[vertices * 2 - 1]!, scale, y)
 			? vertices - 1
 			: vertices;
-	if (left >= low && right <= high && top >= low && bottom <= high) {
+	// Clipping a segment cannot create a point outside the original extent on
+	// either axis. Skip the passes whose edge never meets that extent.
+	const edges =
+		Number(!(left >= low)) |
+		(Number(!(right <= high)) << 1) |
+		(Number(!(top >= low)) << 2) |
+		(Number(!(bottom <= high)) << 3);
+	if (edges === 0 || boundsTree.length === 0) {
 		const points: Point[] = [];
-		for (let index = 0; index < count; index += 1)
-			points.push([
-				units(world[index * 2]!, x),
-				units(world[index * 2 + 1]!, y),
-			]);
-		return tidyTileRing(points);
+		let previousX = NaN;
+		let previousY = NaN;
+		for (let index = 0; index < count; index += 1) {
+			const pointX = tileUnits(world[index * 2]!, scale, x);
+			const pointY = tileUnits(world[index * 2 + 1]!, scale, y);
+			if (edges !== 0 || pointX !== previousX || pointY !== previousY)
+				points.push([pointX, pointY]);
+			previousX = pointX;
+			previousY = pointY;
+		}
+		if (edges !== 0) return clipToTile(points, buffer, edges);
+		return points.length >= 3 ? points : [];
 	}
 	const runs: Array<{ first: number; last: number; edge: number }> = [];
 	const append = (first: number, last: number, edge: number) => {
@@ -347,10 +394,10 @@ export const clipWorldRing = (
 		if (first >= count) return;
 		const offset = node * 4;
 		const edge = blockEdge(
-			units(boundsTree[offset]!, x),
-			units(boundsTree[offset + 1]!, y),
-			units(boundsTree[offset + 2]!, x),
-			units(boundsTree[offset + 3]!, y),
+			tileUnits(boundsTree[offset]!, scale, x),
+			tileUnits(boundsTree[offset + 1]!, scale, y),
+			tileUnits(boundsTree[offset + 2]!, scale, x),
+			tileUnits(boundsTree[offset + 3]!, scale, y),
 			low,
 			high,
 		);
@@ -366,8 +413,8 @@ export const clipWorldRing = (
 					index,
 					index,
 					edgeOf(
-						units(world[index * 2]!, x),
-						units(world[index * 2 + 1]!, y),
+						tileUnits(world[index * 2]!, scale, x),
+						tileUnits(world[index * 2 + 1]!, scale, y),
 						low,
 						high,
 					),
@@ -378,8 +425,8 @@ export const clipWorldRing = (
 	const kept: Point[] = [];
 	const keep = (index: number) =>
 		kept.push([
-			units(world[index * 2]!, x),
-			units(world[index * 2 + 1]!, y),
+			tileUnits(world[index * 2]!, scale, x),
+			tileUnits(world[index * 2 + 1]!, scale, y),
 		]);
 	for (let index = 0; index < runs.length; index += 1) {
 		const run = runs[index]!;
@@ -398,7 +445,7 @@ export const clipWorldRing = (
 			keep(run.first);
 		if (run.last !== run.first && next.edge !== run.edge) keep(run.last);
 	}
-	return clipToTile(kept, buffer);
+	return clipToTile(kept, buffer, edges);
 };
 
 /** Twice the signed area, positive when the ring runs clockwise on the screen. */
