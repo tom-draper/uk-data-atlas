@@ -115,8 +115,7 @@ const main = () => {
 					)
 				: undefined) ??
 				context.observationCache.withOversizedReads(() =>
-					// Capability and coverage share their dry runs for this measure.
-					buildEvidenceMeasure({ ...context }, measure.id, {
+					buildEvidenceMeasure(context, measure.id, {
 						measureQuality: (context, id) => {
 							if (!context.measureCompatibilityInventory)
 								throw new Error(

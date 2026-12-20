@@ -198,14 +198,17 @@ export const coveragePlan = (
 					candidate.boundaryRelease === target.boundaryRelease,
 			);
 		if (!joinable?.eligibleForCodeJoin) continue;
-		const codes = new Set(
-			source.periods.flatMap(
-				(period) =>
-					observationsFor(measure.id, source, period, artifacts)
-						?.records.map((record) => record.areaCode)
-						.filter((code) => areas.has(code)) ?? [],
-			),
-		);
+		const codes = new Set<string>();
+		for (const period of source.periods) {
+			const observations = observationsFor(
+				measure.id,
+				source,
+				period,
+				artifacts,
+			);
+			for (const { areaCode } of observations?.records ?? [])
+				if (areas.has(areaCode)) codes.add(areaCode);
+		}
 		for (const [country, count] of countriesOf(codes).counts) {
 			const held = served.get(country);
 			if (held && held.count >= count) continue;
