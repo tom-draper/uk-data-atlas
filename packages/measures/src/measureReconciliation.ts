@@ -459,6 +459,7 @@ export const reconcileMeasure = (
 export const availableReconciliations = (
 	context: MeasureContext,
 	measure: Measure,
+	onReconciled?: (pathId: string, result: MeasureReconciliation) => void,
 ) => {
 	const geographies = new Map<string, MeasureSource[]>();
 	for (const source of measure.sources) {
@@ -552,18 +553,17 @@ export const availableReconciliations = (
 				// Each attempt converts the whole partition, so only the best
 				// few are tried; the ranking puts complete coverage first.
 				.slice(0, MAX_LISTED_PATH_ATTEMPTS)
-				.find(
-					(candidate) =>
-						!(
-							"refusal" in
-							reconcileMeasure(
-								context,
-								measure,
-								{ path: candidate.id },
-								latest,
-							)
-						),
-				);
+				.find((candidate) => {
+					const result = reconcileMeasure(
+						context,
+						measure,
+						{ path: candidate.id },
+						latest,
+					);
+					if ("refusal" in result) return false;
+					onReconciled?.(candidate.id, result);
+					return true;
+				});
 			if (!path) return [];
 			return [
 				{
