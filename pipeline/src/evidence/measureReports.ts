@@ -2,6 +2,7 @@ import type { GeographyResolver } from "@uk-data-atlas/atlas-loader";
 import {
 	reconcileMeasure,
 	type Measure,
+	type MeasureReconciliation,
 	type ReconciliationRouteRequest,
 } from "@uk-data-atlas/catalogue/node";
 import { coveragePlan } from "@uk-data-atlas/catalogue/node";
@@ -12,11 +13,13 @@ export const reconciliationEvidence = (
 	measure: Measure,
 	selection: ReconciliationRouteRequest,
 	period: string,
+	precomputed?: MeasureReconciliation,
 ) => {
 	const unavailable =
 		context.geographyResolver.missingRequirement("crosswalks");
 	if (unavailable) throw new Error(`Crosswalks unavailable: ${unavailable}`);
-	const result = reconcileMeasure(context, measure, selection, period);
+	const result =
+		precomputed ?? reconcileMeasure(context, measure, selection, period);
 	return "refusal" in result
 		? {
 				status: 422 as const,

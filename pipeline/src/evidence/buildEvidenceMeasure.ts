@@ -1,4 +1,8 @@
-import type { DataCatalog, Measure } from "@uk-data-atlas/catalogue/node";
+import type {
+	DataCatalog,
+	Measure,
+	MeasureReconciliation,
+} from "@uk-data-atlas/catalogue/node";
 import type { AreaInventory } from "@uk-data-atlas/areas";
 import type { EvidenceDocument } from "@uk-data-atlas/catalogue/node";
 
@@ -12,6 +16,7 @@ type EvidenceMeasureDependencies<Context> = {
 		measure: Measure,
 		selection: { crosswalk: string } | { path: string },
 		period: string,
+		precomputed?: MeasureReconciliation,
 	) => { status: number; data: unknown };
 	coveragePlan: (
 		context: Context,
@@ -26,6 +31,7 @@ type EvidenceMeasureDependencies<Context> = {
 	availableReconciliations: (
 		context: Context,
 		measure: Measure,
+		onReconciled: (pathId: string, result: MeasureReconciliation) => void,
 	) => Array<
 		{ periods: string[] } & (
 			{ crosswalk: { id: string } } | { path: { id: string } }
@@ -101,27 +107,43 @@ export const buildEvidenceMeasure = <
 				]
 			: [],
 	);
-	const available = availableReconciliations(context, measure);
-	const reconciliations = available.flatMap((candidate) =>
-		candidate.periods.map((period) => {
-			const selector =
-				"crosswalk" in candidate
-					? `crosswalk=${encodeURIComponent(candidate.crosswalk.id)}`
-					: `path=${encodeURIComponent(candidate.path.id)}`;
+	const pending = new Map<string, MeasureReconciliation>();
+	const available = availableReconciliations(
+		context,
+		measure,
+		(pathId, result) => {
+			pending.set(
+				`path=${encodeURIComponent(pathId)}&period=${encodeURIComponent(result.period)}`,
+				result,
+			);
+		},
+	);
+	const reconciliations = available.flatMap((candidate) => {
+		const selection =
+			"crosswalk" in candidate
+				? { crosswalk: candidate.crosswalk.id }
+				: { path: candidate.path.id };
+		const selector =
+			"crosswalk" in candidate
+				? `crosswalk=${encodeURIComponent(candidate.crosswalk.id)}`
+				: `path=${encodeURIComponent(candidate.path.id)}`;
+		return candidate.periods.map((period) => {
+			const key = `${selector}&period=${encodeURIComponent(period)}`;
+			const precomputed = pending.get(key);
+			pending.delete(key);
 			return {
 				selector,
 				period,
 				...reconciliation(
 					context,
 					measure,
-					"crosswalk" in candidate
-						? { crosswalk: candidate.crosswalk.id }
-						: { path: candidate.path.id },
+					selection,
 					period,
+					precomputed,
 				),
 			};
-		}),
-	);
+		});
+	});
 	return write(`measure-${id}`, {
 		measure: id,
 		dataCatalogHash: context.dataCatalog.contentHash,
