@@ -63,9 +63,11 @@ export const buildValidationReport = (repositoryRoot: string) => {
 				"geometry-sources.json",
 			),
 			crosswalkInventory,
+			// The report visits each crosswalk once.
 			crosswalkArtifacts: createCrosswalkArtifacts(
 				outputDirectory,
 				crosswalkInventory,
+				0,
 			),
 			relationshipCandidates: read<RelationshipCandidateInventory>(
 				"relationship-candidates.json",

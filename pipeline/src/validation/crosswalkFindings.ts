@@ -3,6 +3,7 @@ import type { CrosswalkInventory } from "@uk-data-atlas/relationships";
 import { reissuedSuccessor } from "@uk-data-atlas/relationships";
 import { type Finding, sha256, listed, check } from "./findings.ts";
 import type { ValidationInputs } from "./inputs.ts";
+import { areaCodesOf } from "./sourceGeography.ts";
 
 // Weights are published to six decimal places, so a record of n targets can
 // miss 1 by up to n * 5e-7 through rounding alone.
@@ -55,18 +56,20 @@ export const crosswalkFindings = (
 				`${side}: ${endpoint.geography}/${endpoint.boundaryRelease} is marked verified but has no compiled areas`,
 			];
 		}
-		const known = new Set(areas.areas.map((area) => area.code));
-		const codes =
-			side === "from"
-				? sourceCodes
-				: artifact.records.flatMap((record) =>
-						record.targets.map((target) => target.code),
-					);
-		const missing = [...new Set(codes)].filter((code) => !known.has(code));
-		return missing.length === 0
+		const known = areaCodesOf(areas);
+		const missing = new Set<string>();
+		if (side === "from") {
+			for (const code of sourceCodes)
+				if (!known.has(code)) missing.add(code);
+		} else {
+			for (const record of artifact.records)
+				for (const target of record.targets)
+					if (!known.has(target.code)) missing.add(target.code);
+		}
+		return missing.size === 0
 			? []
 			: [
-					`${side}: ${missing.length} codes do not resolve (${listed(missing, 5)})`,
+					`${side}: ${missing.size} codes do not resolve (${listed([...missing], 5)})`,
 				];
 	});
 
@@ -162,48 +165,45 @@ export const crosswalkFindings = (
 		artifact.method === "postcode-overlap" ||
 		artifact.method === "postcode-area-overlap"
 	) {
-		// A postcode overlap's source with no people has no targets.
-		const sums =
-			artifact.method === "postcode-area-overlap"
-				? artifact.records.flatMap(({ source, targets }) =>
-						artifact.weighting.bases.flatMap((basis) => {
-							const weights = targets.flatMap(({ bases }) =>
-								bases[basis] ? [bases[basis].weight] : [],
-							);
-							return weights.length
-								? [{ code: source.code, weights }]
-								: [];
-						}),
-					)
-				: (artifact.method === "postcode-overlap"
-						? artifact.records.filter(
-								(record) => record.targets.length > 0,
-							)
-						: artifact.records
-					).map((record) => ({
-						code: record.source.code,
-						weights: record.targets.map(({ weight }) => weight),
-					}));
-		const deviations = sums.map(({ code, weights }) => ({
-			code,
-			deviation: Math.abs(
-				weights.reduce((total, weight) => total + weight, 0) - 1,
-			),
-		}));
-		const maxDeviation = Math.max(
-			...deviations.map((entry) => entry.deviation),
-		);
+		const off: string[] = [];
+		let maxDeviation = Number.NEGATIVE_INFINITY;
+		const assess = (code: string, sum: number) => {
+			const deviation = Math.abs(sum - 1);
+			maxDeviation = Math.max(maxDeviation, deviation);
+			if (deviation > WEIGHT_SUM_TOLERANCE) off.push(code);
+		};
+		if (artifact.method === "postcode-area-overlap") {
+			for (const { source, targets } of artifact.records) {
+				for (const basis of artifact.weighting.bases) {
+					let sum = 0;
+					let present = false;
+					for (const { bases } of targets) {
+						const weight = bases[basis];
+						if (!weight) continue;
+						sum += weight.weight;
+						present = true;
+					}
+					if (present) assess(source.code, sum);
+				}
+			}
+		} else {
+			for (const { source, targets } of artifact.records) {
+				// A postcode overlap's source with no people has no targets.
+				if (
+					artifact.method === "postcode-overlap" &&
+					targets.length === 0
+				)
+					continue;
+				let sum = 0;
+				for (const { weight } of targets) sum += weight;
+				assess(source.code, sum);
+			}
+		}
 		findings.push(
 			check(
 				"weights-sum-to-one",
 				maxDeviation <= WEIGHT_SUM_TOLERANCE,
-				`Weights miss 1 by more than ${WEIGHT_SUM_TOLERANCE} for ${listed(
-					deviations
-						.filter(
-							(entry) => entry.deviation > WEIGHT_SUM_TOLERANCE,
-						)
-						.map((entry) => entry.code),
-				)}.`,
+				`Weights miss 1 by more than ${WEIGHT_SUM_TOLERANCE} for ${listed(off)}.`,
 				{
 					maxDeviation: Number(maxDeviation.toPrecision(3)),
 					tolerance: WEIGHT_SUM_TOLERANCE,
