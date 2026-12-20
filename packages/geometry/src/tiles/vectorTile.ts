@@ -1,3 +1,5 @@
+import { varint } from "./varint.ts";
+
 /**
  * A Mapbox Vector Tile writer, enough of it to publish a boundary release.
  *
@@ -14,6 +16,8 @@
 export const TILE_EXTENT = 4096;
 
 const encoder = new TextEncoder();
+const MAX_CACHED_STRINGS = 4096;
+const MAX_CACHED_STRING_LENGTH = 128;
 
 /** Reused for each feature and tile. Length-delimited fields copy byte ranges. */
 class TileBytes {
@@ -40,6 +44,18 @@ class TileBytes {
 		this.buffer[this.length++] = value;
 	}
 
+	delta(x: number, y: number) {
+		// Most steps along a boundary fit in one byte per axis.
+		if (x >= 0 && x <= 0x7f && y >= 0 && y <= 0x7f) {
+			this.reserve(2);
+			this.buffer[this.length++] = x;
+			this.buffer[this.length++] = y;
+		} else {
+			this.varint(x);
+			this.varint(y);
+		}
+	}
+
 	uint32(field: number, value: number) {
 		this.varint(field * 8);
 		this.varint(value);
@@ -59,6 +75,15 @@ class TileBytes {
 
 	view() {
 		return this.buffer.subarray(0, this.length);
+	}
+
+	wrap(field: number) {
+		const prefix = [field * 8 + 2];
+		varint(this.length, prefix);
+		const bytes = new Uint8Array(prefix.length + this.length);
+		bytes.set(prefix);
+		bytes.set(this.view(), prefix.length);
+		return bytes;
 	}
 }
 
@@ -98,31 +123,27 @@ const polygonGeometry = (rings: TileFeature["rings"], geometry: TileBytes) => {
 		const count = closed && ring.length > 1 ? ring.length - 1 : ring.length;
 		if (count < 3) continue;
 		geometry.varint(command(MOVE_TO, 1));
-		geometry.varint(zigzag(first![0] - x));
-		geometry.varint(zigzag(first![1] - y));
+		geometry.delta(zigzag(first![0] - x), zigzag(first![1] - y));
 		x = first![0];
 		y = first![1];
 		geometry.varint(command(LINE_TO, count - 1));
 		for (let index = 1; index < count; index += 1) {
-			const [pointX, pointY] = ring[index]!;
-			geometry.varint(zigzag(pointX - x));
-			geometry.varint(zigzag(pointY - y));
-			x = pointX;
-			y = pointY;
+			const point = ring[index]!;
+			geometry.delta(zigzag(point[0] - x), zigzag(point[1] - y));
+			x = point[0];
+			y = point[1];
 		}
 		geometry.varint(command(CLOSE_PATH, 1));
 	}
 };
 
 const writeValue = (
-	entry: string | number,
+	entry: number,
 	into: TileBytes,
 	double: DataView,
 	doubleBytes: Uint8Array,
 ) => {
-	if (typeof entry === "string") {
-		into.bytes(1, encoder.encode(entry));
-	} else if (!Number.isInteger(entry)) {
+	if (!Number.isInteger(entry)) {
 		// double_value, field 3, wire type 1: eight little-endian bytes.
 		into.varint(3 * 8 + 1);
 		double.setFloat64(0, entry, true);
@@ -136,6 +157,25 @@ const writeValue = (
 	}
 };
 
+const cachedStringField = (
+	cache: Map<string, Uint8Array>,
+	text: string,
+	field: 3 | 4,
+	scratch: TileBytes,
+) => {
+	const cached = cache.get(text);
+	if (cached) return cached;
+	scratch.length = 0;
+	if (field === 3) scratch.bytes(3, encoder.encode(text));
+	else scratch.bytes(1, encoder.encode(text));
+	const bytes = field === 3 ? scratch.view().slice() : scratch.wrap(4);
+	if (text.length <= MAX_CACHED_STRING_LENGTH) {
+		if (cache.size === MAX_CACHED_STRINGS) cache.clear();
+		cache.set(text, bytes);
+	}
+	return bytes;
+};
+
 /**
  * One layer of polygon features as a complete tile.
  *
@@ -144,8 +184,17 @@ const writeValue = (
  * feature refers to them by position.
  */
 export const tileEncoder = (layerName: string) => {
-	const name = encoder.encode(layerName);
 	const layer = new TileBytes();
+	layer.bytes(1, encoder.encode(layerName));
+	const header = layer.view().slice();
+	layer.length = 0;
+	layer.uint32(5, TILE_EXTENT);
+	layer.uint32(15, 2); // version
+	const footer = layer.view().slice();
+
+	// The encoded fields are independent of their indexes in each tile.
+	const keys = new Map<string, Uint8Array>();
+	const strings = new Map<string, Uint8Array>();
 	const featureBlock = new TileBytes();
 	const tags = new TileBytes();
 	const geometry = new TileBytes();
@@ -156,7 +205,7 @@ export const tileEncoder = (layerName: string) => {
 		const keyIndex = new Map<string, number>();
 		const valueIndex = new Map<string | number, number>();
 		layer.length = 0;
-		layer.bytes(1, name);
+		layer.append(header);
 
 		for (const feature of features) {
 			polygonGeometry(feature.rings, geometry);
@@ -187,18 +236,21 @@ export const tileEncoder = (layerName: string) => {
 			layer.bytes(2, featureBlock.view());
 		}
 
-		for (const key of keyIndex.keys()) layer.bytes(3, encoder.encode(key));
+		for (const key of keyIndex.keys())
+			layer.append(cachedStringField(keys, key, 3, featureBlock));
 		for (const entry of valueIndex.keys()) {
-			featureBlock.length = 0;
-			writeValue(entry, featureBlock, double, doubleBytes);
-			layer.bytes(4, featureBlock.view());
+			if (typeof entry === "string") {
+				layer.append(
+					cachedStringField(strings, entry, 4, featureBlock),
+				);
+			} else {
+				featureBlock.length = 0;
+				writeValue(entry, featureBlock, double, doubleBytes);
+				layer.bytes(4, featureBlock.view());
+			}
 		}
-		layer.uint32(5, TILE_EXTENT);
-		layer.uint32(15, 2); // version
-
-		const tile = new TileBytes();
-		tile.bytes(3, layer.view());
-		return tile.view();
+		layer.append(footer);
+		return layer.wrap(3);
 	};
 };
 
