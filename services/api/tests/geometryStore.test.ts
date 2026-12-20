@@ -14,6 +14,7 @@ import {
 import {
 	encodeGeometryStore,
 	readGeometryStore,
+	readGeometryStoreCodes,
 } from "@uk-data-atlas/geometry";
 import { createAreaGeometryCache } from "@uk-data-atlas/geometry";
 import { packGeometry, unpackGeometry } from "@uk-data-atlas/geography";
@@ -146,6 +147,7 @@ test("reads back every kind of packed area exactly as it was written", (t) => {
 	const stored = readGeometryStore(path, source)!;
 	t.onTestFinished(() => stored.close());
 	assert.deepEqual(stored.codes, ["A", "B", "C", "D", "E", "F", "G", "H"]);
+	assert.deepEqual(readGeometryStoreCodes(path, source), stored.codes);
 	for (const [code, geometry] of areas)
 		assert.deepEqual(unpackGeometry(stored.get(code)!), geometry, code);
 	assert.equal(stored.get("Z"), undefined);
@@ -161,6 +163,13 @@ test("reads back every kind of packed area exactly as it was written", (t) => {
 	// A file compiled from another source is never read in its place.
 	assert.equal(
 		readGeometryStore(path, { ...source, inputHash: "sha256:changed" }),
+		undefined,
+	);
+	assert.equal(
+		readGeometryStoreCodes(path, {
+			...source,
+			inputHash: "sha256:changed",
+		}),
 		undefined,
 	);
 });

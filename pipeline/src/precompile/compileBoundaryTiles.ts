@@ -24,7 +24,7 @@ import {
 import {
 	compiledGeometryFile,
 	readGeometrySourceLookup,
-	readGeometryStore,
+	readGeometryStoreCodes,
 } from "@uk-data-atlas/geometry";
 import type { MapResourceDescriptor } from "@uk-data-atlas/geometry/tiles";
 import { readJson } from "../lib/json.ts";
@@ -80,25 +80,23 @@ async function mapResourceArchives() {
  * as `compileMapResource` selects them. Feature IDs number these codes in
  * sorted order, so the same set means the same IDs as the properties sidecar.
  */
-async function mapResourceCodes(label: string) {
+async function mapResourceCodes(
+	label: string,
+	out: string,
+	inventory: ReadonlyMap<string, string>,
+	sources: ReturnType<typeof readGeometrySourceLookup>,
+) {
 	const [geography, boundaryRelease] = label.split("/") as [string, string];
-	const out = artifactDirectory(ROOT);
-	const inventory: {
-		releases: Array<{ geography: string; id: string; artifact: string }>;
-	} = await readJson(join(out, "area-inventory.json"));
-	const identity = inventory.releases.find(
-		(release) =>
-			release.geography === geography && release.id === boundaryRelease,
-	);
-	if (!identity) throw new Error(`${label}: not in the area inventory.`);
+	const artifact = inventory.get(label);
+	if (!artifact) throw new Error(`${label}: not in the area inventory.`);
 	const { areas }: { areas: Array<{ code: string }> } = await readJson(
-		join(out, identity.artifact),
+		join(out, artifact),
 	);
 	const names = new Set(areas.map(({ code }) => code));
-	const source = readGeometrySourceLookup(ROOT).get(label);
-	const stored =
+	const source = sources.get(label);
+	const codes =
 		source &&
-		readGeometryStore(
+		readGeometryStoreCodes(
 			join(
 				out,
 				"geometry-store",
@@ -106,16 +104,10 @@ async function mapResourceCodes(label: string) {
 			),
 			source,
 		);
-	if (!stored)
+	if (!codes)
 		throw new Error(`${label}: compiled geometry is missing or stale.`);
-	try {
-		// Every stored code has a shape, so only the names narrow the set.
-		return stored.codes.filter(
-			(code) => names.size === 0 || names.has(code),
-		);
-	} finally {
-		stored.close();
-	}
+	// Every stored code has a shape, so only the names narrow the set.
+	return codes.filter((code) => names.size === 0 || names.has(code));
 }
 
 export async function compileBoundaryTiles(): Promise<BoundaryResources> {
@@ -160,6 +152,18 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 	}
 	assertCompleteBoundaryResources(manifest);
 	// Check every archive before publishing any of them.
+	const out = artifactDirectory(ROOT);
+	const {
+		releases: inventoryReleases,
+	}: {
+		releases: Array<{ geography: string; id: string; artifact: string }>;
+	} = await readJson(join(out, "area-inventory.json"));
+	const inventory = new Map<string, string>();
+	for (const release of inventoryReleases) {
+		const label = `${release.geography}/${release.id}`;
+		if (!inventory.has(label)) inventory.set(label, release.artifact);
+	}
+	const sources = readGeometrySourceLookup(ROOT);
 	for (const { key: label, asset } of releases) {
 		const codeKey = codeKeys.get(label);
 		if (!codeKey)
@@ -175,7 +179,9 @@ export async function compileBoundaryTiles(): Promise<BoundaryResources> {
 		const propertyCodes = properties.features
 			.map((feature) => feature[codeKey])
 			.sort();
-		const tileCodes = (await mapResourceCodes(label)).sort();
+		const tileCodes = (
+			await mapResourceCodes(label, out, inventory, sources)
+		).sort();
 		if (JSON.stringify(propertyCodes) !== JSON.stringify(tileCodes))
 			throw new Error(
 				`${label}: the map resource at ${shared.get(label)} draws different areas from the properties sidecar.`,

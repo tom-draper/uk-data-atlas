@@ -424,10 +424,20 @@ const validSpatialIndex = (index: SpatialIndexHeader) =>
  * different source. Only its metadata is read now; each geometry is read by
  * the byte range recorded for it.
  */
-export const readGeometryStore = (
+function openGeometryStore(
 	path: string,
 	expected: GeometrySource,
-): StoredRelease | undefined => {
+): StoredRelease | undefined;
+function openGeometryStore(
+	path: string,
+	expected: GeometrySource,
+	codesOnly: true,
+): string[] | undefined;
+function openGeometryStore(
+	path: string,
+	expected: GeometrySource,
+	codesOnly?: true,
+): StoredRelease | string[] | undefined {
 	const descriptor = openSync(path, "r");
 	let closed = false;
 	const close = () => {
@@ -499,7 +509,6 @@ export const readGeometryStore = (
 			tables.byteOffset + offset,
 			header.spatialIndex.indexedCodeCount,
 		);
-		const index = new Map(header.codes.map((code, at) => [code, at]));
 		for (let at = 0; at <= count; at++)
 			if (
 				!Number.isSafeInteger(offsets[at]!) ||
@@ -516,11 +525,14 @@ export const readGeometryStore = (
 			cellOffsets[cellOffsets.length - 1] !== candidates.length
 		)
 			throw new Error(`${path} has invalid compiled geometry indexes.`);
-		for (const at of [...candidates, ...indexedCodes])
-			if (at >= count)
-				throw new Error(
-					`${path} has invalid compiled geometry indexes.`,
-				);
+		const invalidCode = (at: number) => at >= count;
+		if (candidates.some(invalidCode) || indexedCodes.some(invalidCode))
+			throw new Error(`${path} has invalid compiled geometry indexes.`);
+		if (codesOnly) {
+			close();
+			return header.codes;
+		}
+		const index = new Map(header.codes.map((code, at) => [code, at]));
 		const codeAt = (at: number) => header.codes[at];
 		const findCell = ([longitude, latitude]: SpatialCell) => {
 			let low = 0;
@@ -615,4 +627,14 @@ export const readGeometryStore = (
 		close();
 		throw error;
 	}
-};
+}
+
+/** Opens a release for geometry and spatial queries. */
+export const readGeometryStore = (path: string, expected: GeometrySource) =>
+	openGeometryStore(path, expected);
+
+/** Checks release metadata and reads its codes without constructing query indexes. */
+export const readGeometryStoreCodes = (
+	path: string,
+	expected: GeometrySource,
+) => openGeometryStore(path, expected, true);
