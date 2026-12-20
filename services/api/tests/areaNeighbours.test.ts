@@ -5,6 +5,7 @@ import {
 	sharedBorder,
 	sharedBorderWith,
 } from "@uk-data-atlas/areas";
+import { packGeometry } from "@uk-data-atlas/geography";
 import { edgeLengthM } from "@uk-data-atlas/geometry/tiles";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geometry";
 
@@ -221,10 +222,33 @@ test("measures a neighbour from its geometry as it does from its whole index", (
 				coordinates: [ring(-3, 53, 2, 57), ring(-1, 54, 0, 55)],
 			},
 		],
+		[
+			"a collection with mixed coordinate widths",
+			{
+				type: "GeometryCollection",
+				geometries: [
+					cell(5, 60, 6, 61),
+					{
+						type: "Polygon",
+						coordinates: [
+							[
+								[0, 54, 10],
+								[1, 54],
+								[1, 55],
+								[0, 55],
+								[0, 54, 10],
+							],
+						],
+					},
+				],
+			},
+		],
 	];
 	for (const [name, other] of cases) {
 		const whole = sharedBorder(borderIndex(target), borderIndex(other));
-		const direct = sharedBorderWith(borderIndex(target), other);
+		const index = borderIndex(target);
+		const direct = sharedBorderWith(index, other);
+		assert.deepEqual(sharedBorderWith(index, packGeometry(other)), direct);
 		assert.equal(direct?.touch, whole?.touch, name);
 		assert.equal(direct?.sharedEdges, whole?.sharedEdges, name);
 		assert.equal(direct?.sharedVertices, whole?.sharedVertices, name);
@@ -342,7 +366,9 @@ test("measures a border against a whole geometry as against its full index", () 
 		const target = area();
 		const other = area();
 		const whole = sharedBorder(borderIndex(target), borderIndex(other));
-		const direct = sharedBorderWith(borderIndex(target), other);
+		const index = borderIndex(target);
+		const direct = sharedBorderWith(index, other);
+		assert.deepEqual(sharedBorderWith(index, packGeometry(other)), direct);
 		assert.equal(direct?.touch, whole?.touch, `round ${round}`);
 		assert.equal(direct?.sharedEdges, whole?.sharedEdges, `round ${round}`);
 		assert.equal(

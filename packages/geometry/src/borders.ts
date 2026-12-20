@@ -1,7 +1,7 @@
 import type { Pair } from "polygon-clipping";
 import { edgeLengthM } from "./tiles/index.ts";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geography";
-import type { Coordinate } from "@uk-data-atlas/geography";
+import type { Coordinate, PackedGeometry } from "@uk-data-atlas/geography";
 
 /**
  * How two areas meet. `edge` is a shared boundary with length; `point` is a
@@ -143,11 +143,11 @@ export const sharedBorder = (
  */
 export const sharedBorderWith = (
 	target: BorderIndex,
-	geometry: GeoJsonGeometry,
+	geometry: GeoJsonGeometry | PackedGeometry,
 ): Omit<Neighbour, "code"> | undefined => {
 	if (!target.bounds) return undefined;
 	const [west, south, east, north] = target.bounds;
-	const inside = ([longitude, latitude]: Coordinate) =>
+	const inside = (longitude: number, latitude: number) =>
 		longitude >= west &&
 		longitude <= east &&
 		latitude >= south &&
@@ -155,32 +155,74 @@ export const sharedBorderWith = (
 	const sharedVertexKeys = new Set<string>();
 	const sharedEdgeKeys = new Set<string>();
 	let sharedBorderM = 0;
-	for (const ring of ringsOf(geometry)) {
-		// The key of the vertex an edge ends at, kept for the edge that starts
-		// there, when it was needed.
-		let carried: string | undefined;
-		for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-			const start = ring[j]!;
-			const end = ring[i]!;
-			const known = carried;
-			carried = undefined;
-			if (!Array.isArray(start) || !Array.isArray(end)) continue;
-			if (!inside(start)) continue;
-			const from = known ?? vertexKey(start);
-			if (!target.vertices.has(from)) continue;
-			sharedVertexKeys.add(from);
-			if (!inside(end)) continue;
-			const to = vertexKey(end);
-			carried = to;
-			// The wrap-around pair of a closed ring repeats one vertex.
-			if (from === to) continue;
+
+	const match = (from: string, longitude: number, latitude: number) => {
+		if (!target.vertices.has(from)) return undefined;
+		sharedVertexKeys.add(from);
+		if (!inside(longitude, latitude)) return undefined;
+		const to = `${longitude},${latitude}`;
+		if (from !== to) {
 			const key = from < to ? `${from}|${to}` : `${to}|${from}`;
 			const length = target.edges.get(key);
-			if (length === undefined || sharedEdgeKeys.has(key)) continue;
-			sharedEdgeKeys.add(key);
-			sharedBorderM += length;
+			if (length !== undefined && !sharedEdgeKeys.has(key)) {
+				sharedEdgeKeys.add(key);
+				sharedBorderM += length;
+			}
 		}
-	}
+		return to;
+	};
+
+	const scan = (part: GeoJsonGeometry | PackedGeometry): void => {
+		if ("kind" in part) {
+			if (part.kind === "raw") return scan(part.geometry);
+			if (part.kind === "collection") {
+				for (const member of part.geometries) scan(member);
+				return;
+			}
+			if (part.type !== "Polygon" && part.type !== "MultiPolygon") return;
+			const { positions, stride, counts } = part;
+			if (stride < 2) return;
+			let first = 0;
+			for (const count of counts[counts.length - 1]!) {
+				const limit = first + count * stride;
+				let carried: string | undefined;
+				for (
+					let end = first, start = limit - stride;
+					end < limit;
+					start = end, end += stride
+				) {
+					const known = carried;
+					carried = undefined;
+					const longitude = positions[start]!;
+					const latitude = positions[start + 1]!;
+					if (!inside(longitude, latitude)) continue;
+					carried = match(
+						known ?? `${longitude},${latitude}`,
+						positions[end]!,
+						positions[end + 1]!,
+					);
+				}
+				first = limit;
+			}
+			return;
+		}
+		for (const ring of ringsOf(part)) {
+			let carried: string | undefined;
+			for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+				const start = ring[j]!;
+				const end = ring[i]!;
+				const known = carried;
+				carried = undefined;
+				if (!Array.isArray(start) || !Array.isArray(end)) continue;
+				if (!inside(start[0], start[1])) continue;
+				carried = match(known ?? vertexKey(start), end[0], end[1]);
+			}
+		}
+	};
+
+	// Visit rings and their wrap-around edges in the original order so that
+	// the sum uses the same target edge lengths and floating-point additions.
+	scan(geometry);
 	if (sharedVertexKeys.size === 0) return undefined;
 	return {
 		touch: sharedEdgeKeys.size > 0 ? "edge" : "point",

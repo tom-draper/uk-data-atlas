@@ -102,15 +102,14 @@ type SpatialIndex = {
 	candidates(bounds: GeometryBounds): Iterable<string>;
 };
 
-/**
- * Areas held as GeoJSON after a request read them. Every other area stays
- * packed; this only saves rebuilding the ones a burst of requests shares.
- */
-const MATERIALISED_AREAS = 256;
+/** An area holds one cache slot whether it is packed or materialised. */
+type RecentGeometry =
+	{ geometry: GeoJsonGeometry } | { packed: PackedGeometry };
+const RECENT_AREAS = 256;
 
 /**
  * Geometry cache activity. Compiled releases retain metadata and indexes,
- * while individual area reads populate the materialised geometry cache.
+ * while individual area reads populate the recent geometry cache.
  * The release limit is a count, not a heap or RSS ceiling.
  */
 export type AreaGeometryCacheStats = {
@@ -171,8 +170,8 @@ const requireCompiledGeometry = (
 export class AreaGeometryCache {
 	private readonly releases = new Map<string, CachedRelease>();
 	private readonly offsets = new Map<string, GridOffset>();
-	/** Recently read areas as GeoJSON, least recently used first. */
-	private readonly materialised = new Map<string, GeoJsonGeometry>();
+	/** Recently read areas, least recently used first. */
+	private readonly recent = new Map<string, RecentGeometry>();
 	private readonly counts = {
 		reads: 0,
 		loads: 0,
@@ -307,6 +306,21 @@ export class AreaGeometryCache {
 		return reprojected;
 	}
 
+	private recentGeometry(key: string): RecentGeometry | undefined {
+		const held = this.recent.get(key);
+		if (held) {
+			this.recent.delete(key);
+			this.recent.set(key, held);
+		}
+		return held;
+	}
+
+	private rememberGeometry(key: string, entry: RecentGeometry): void {
+		this.recent.set(key, entry);
+		if (this.recent.size > RECENT_AREAS)
+			this.recent.delete(this.recent.keys().next().value!);
+	}
+
 	/**
 	 * One area as WGS84 GeoJSON. Reads through `get` keep it for the next
 	 * request; internal whole-release passes build it and let it go.
@@ -319,28 +333,34 @@ export class AreaGeometryCache {
 		cache: boolean,
 	): GeoJsonGeometry | undefined {
 		const key = `${release.identity}\u0000${code}`;
-		const held = this.materialised.get(key);
-		if (held) {
-			this.materialised.delete(key);
-			this.materialised.set(key, held);
-			return held;
-		}
+		const held = this.recentGeometry(key);
+		if (held && "geometry" in held) return held.geometry;
+		const packed =
+			held?.packed ??
+			this.wgs84Packed(release, geography, boundaryRelease, code);
+		if (!packed) return undefined;
+		const geometry = unpackGeometry(packed);
+		if (cache) this.rememberGeometry(key, { geometry });
+		return geometry;
+	}
+
+	private borderGeometry(
+		release: CachedRelease,
+		geography: string,
+		boundaryRelease: string,
+		code: string,
+	): PackedGeometry | GeoJsonGeometry | undefined {
+		const key = `${release.identity}\u0000${code}`;
+		const held = this.recentGeometry(key);
+		if (held) return "packed" in held ? held.packed : held.geometry;
 		const packed = this.wgs84Packed(
 			release,
 			geography,
 			boundaryRelease,
 			code,
 		);
-		if (!packed) return undefined;
-		const geometry = unpackGeometry(packed);
-		if (cache) {
-			this.materialised.set(key, geometry);
-			if (this.materialised.size > MATERIALISED_AREAS)
-				this.materialised.delete(
-					this.materialised.keys().next().value as string,
-				);
-		}
-		return geometry;
+		if (packed) this.rememberGeometry(key, { packed });
+		return packed;
 	}
 
 	/** One area's WGS84 envelope, read from its packed coordinates. */
@@ -684,9 +704,9 @@ export class AreaGeometryCache {
 				const release = this.releases.get(evicted);
 				this.releases.delete(evicted);
 				release?.close?.();
-				for (const key of this.materialised.keys())
+				for (const key of this.recent.keys())
 					if (key.startsWith(`${evicted}\u0000`))
-						this.materialised.delete(key);
+						this.recent.delete(key);
 				this.counts.evictions += 1;
 			}
 		} else {
@@ -755,6 +775,8 @@ export class AreaGeometryCache {
 		const { release, index } = indexed;
 		return new SpatialQueries({
 			candidates: (bounds) => this.spatialCandidates(index, bounds),
+			borderGeometry: (code) =>
+				this.borderGeometry(release, geography, boundaryRelease, code),
 			bounds: (code) =>
 				this.boundsFor(release, geography, boundaryRelease, code),
 			geometry: (code) =>

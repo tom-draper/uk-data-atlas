@@ -12,13 +12,14 @@ import {
 	type GeometryBounds,
 	type PointContainment,
 } from "@uk-data-atlas/geography";
-import type { GeoJsonGeometry } from "@uk-data-atlas/geography";
+import type { GeoJsonGeometry, PackedGeometry } from "@uk-data-atlas/geography";
 import { borderIndex, sharedBorderWith, type Neighbour } from "./borders.ts";
 
 export type GeometryRelease = {
 	candidates(bounds: GeometryBounds): Iterable<string>;
 	bounds(code: string): GeometryBounds | undefined;
 	geometry(code: string): GeoJsonGeometry | undefined;
+	borderGeometry?(code: string): PackedGeometry | GeoJsonGeometry | undefined;
 };
 
 export type ContainingArea = {
@@ -121,7 +122,9 @@ export class SpatialQueries {
 			const otherBounds = this.release.bounds(otherCode);
 			if (!otherBounds || !boundsIntersect(targetBounds, otherBounds))
 				continue;
-			const other = this.release.geometry(otherCode);
+			const other = this.release.borderGeometry
+				? this.release.borderGeometry(otherCode)
+				: this.release.geometry(otherCode);
 			if (!other) continue;
 			const shared = sharedBorderWith(target, other);
 			if (shared) neighbours.push({ code: otherCode, ...shared });
