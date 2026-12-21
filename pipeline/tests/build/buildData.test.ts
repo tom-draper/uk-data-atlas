@@ -411,7 +411,7 @@ test("documents rebuild is followed by the release that lists its documents", (c
 	assert.deepEqual(build.commands(), [
 		[
 			"--max-old-space-size=3072",
-			"--max-semi-space-size=128",
+			"--max-semi-space-size=64",
 			"pipeline/src/stages/build-evidence-documents.ts",
 		],
 		["pipeline/src/stages/build-atlas-release.ts"],
