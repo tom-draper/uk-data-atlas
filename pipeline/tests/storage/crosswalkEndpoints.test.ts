@@ -69,7 +69,10 @@ const crosswalk = (
 
 const build = (
 	context: { onTestFinished: (run: () => void) => void },
-	crosswalks: ReturnType<typeof crosswalk>[],
+	// Weighting varies by crosswalk (one basis or several), so take any shape.
+	crosswalks: (Omit<ReturnType<typeof crosswalk>, "weighting"> & {
+		weighting: Record<string, unknown>;
+	})[],
 ) => {
 	const root = mkdtempSync(join(tmpdir(), "crosswalk-endpoints-"));
 	context.onTestFinished(() => {
@@ -242,7 +245,11 @@ test("a crosswalk weighted on several bases stores a weight row per basis and re
 						},
 					},
 					// No one lives in Y's share of A, so only postcodes weight it.
-					{ code: "Y", labels: ["Area"], bases: { postcodes: weights(0.25, 1) } },
+					{
+						code: "Y",
+						labels: ["Area"],
+						bases: { postcodes: weights(0.25, 1) },
+					},
 				],
 			},
 		]),
@@ -262,7 +269,9 @@ test("a crosswalk weighted on several bases stores a weight row per basis and re
 			.prepare(sql)
 			.all()
 			.map((row) => ({ ...row }));
-	assert.deepEqual(rows("SELECT basis_id FROM crosswalk"), [{ basis_id: null }]);
+	assert.deepEqual(rows("SELECT basis_id FROM crosswalk"), [
+		{ basis_id: null },
+	]);
 	assert.deepEqual(
 		rows(
 			"SELECT a.code, w.basis_id AS basis, w.weight, w.overlap FROM crosswalk_weight w JOIN area_version v ON v.id = w.to_version_id JOIN area a ON a.id = v.area_id ORDER BY a.code, w.basis_id",
