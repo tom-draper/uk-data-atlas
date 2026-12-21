@@ -93,6 +93,8 @@ export const shareAlikeLocal = (period: string) =>
 
 type ValueRow = { key: string; code: string; period: string; value: number };
 
+// Select matching series first, then read observations by their primary key.
+// Keep the observation order for callers that accumulate rows.
 export const values = (
 	database: DatabaseSync,
 	keyLike: string,
@@ -101,12 +103,13 @@ export const values = (
 	database
 		.prepare(
 			`SELECT s.key AS key, a.code AS code, p.label AS period, o.value AS value
-			FROM observation o JOIN series s ON s.id = o.series_id
+			FROM series s CROSS JOIN observation o ON s.id = o.series_id
 			JOIN area_version v ON v.id = o.area_version_id JOIN area a ON a.id = v.area_id
 			JOIN period p ON p.id = o.period_id
-			WHERE s.method = 'published' AND s.key LIKE ? AND p.label LIKE ? AND o.value IS NOT NULL`,
+			WHERE s.method = 'published' AND s.key LIKE ? AND p.label LIKE ? AND o.value IS NOT NULL
+				ORDER BY s.id, o.area_version_id, o.period_id`,
 		)
-		.all(keyLike, periodLike) as ValueRow[];
+		.iterate(keyLike, periodLike) as Iterable<ValueRow>;
 
 export const party = (key: string) => key.slice(key.lastIndexOf("=") + 1);
 

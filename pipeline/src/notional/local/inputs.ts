@@ -51,7 +51,10 @@ export type LocalInputs = {
 const dominant = (sources: Election[]) =>
 	sources.sort((a, b) => b.wards.size - a.wards.size)[0]!;
 
-export const readLocalInputs = (root: string): LocalInputs => {
+export const readLocalInputs = (
+	root: string,
+	wardPlacements: ReadonlyMap<string, Placement> = new Map(),
+): LocalInputs => {
 	const directories = [
 		join(weightAtomsDirectory(root), "placements"),
 		join(crosswalkWeightsDirectory(root), "placements"),
@@ -152,7 +155,7 @@ export const readLocalInputs = (root: string): LocalInputs => {
 				return found ? [[release, found] as const] : [];
 			}),
 		);
-		const wards = new Map<string, Placement>();
+		const wards = new Map(wardPlacements);
 		const names = new Map<string, Map<string, string>>();
 		const nameRows = database.prepare(
 			`SELECT a.code AS code, v.name AS name FROM area_version v

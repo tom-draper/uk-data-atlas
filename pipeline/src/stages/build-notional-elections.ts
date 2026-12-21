@@ -119,7 +119,7 @@ if (isMainModule(import.meta.url)) {
 		"modelled",
 	);
 	const output = writeNotional(root, inputs, parts, methods, main, markdown);
-	const local = readLocalInputs(source);
+	const local = readLocalInputs(source, inputs.wards);
 	const releases = [
 		...new Set([...local.elections.map((e) => e.release), local.latest]),
 	].sort();
