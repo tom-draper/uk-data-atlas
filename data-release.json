@@ -1,36 +1,36 @@
 {
 	"version": 2,
-	"tag": "data-2026-12-15",
-	"commit": "264c75b0bc4ba34152b15df1e517a6157c3e8ebf",
+	"tag": "data-2026-12-21",
+	"commit": "a22c1c2328a90f947c4491be462dd4622cbf034a",
 	"repository": "tom-draper/uk-data-atlas",
 	"assets": [
 		{
-			"name": "data-2026-12-15.1.tar.gz",
+			"name": "data-2026-12-21.1.tar.gz",
 			"bytes": 1776310594,
 			"sha256": "ac800052ffaa57a3423065b0747451efe72f5c602cc58beec4703eb61a5ed313"
 		},
 		{
-			"name": "data-2026-12-15.2.tar.gz",
+			"name": "data-2026-12-21.2.tar.gz",
 			"bytes": 667759423,
 			"sha256": "55244722ad7ee75cf7a2a360fe6eb299613544750941b16554cf76b07dc81de9"
 		},
 		{
-			"name": "data-2026-12-15.3.tar.gz",
+			"name": "data-2026-12-21.3.tar.gz",
 			"bytes": 694447601,
 			"sha256": "b279ebaad07586a363663a9cf7ce0b36d0160f2d16fc229931782402a0f5e036"
 		},
 		{
-			"name": "data-2026-12-15.4.tar.gz",
+			"name": "data-2026-12-21.4.tar.gz",
 			"bytes": 571253328,
 			"sha256": "5e3055de51758e231e4a055c0322679cc8f7e13b86c9bb585da3adbfeba99b7e"
 		},
 		{
-			"name": "data-2026-12-15.5.tar.gz",
-			"bytes": 777051295,
-			"sha256": "49e217932d5534942e719320cd92a314627481f37435c3b97baeacbc0a2bed25"
+			"name": "data-2026-12-21.5.tar.gz",
+			"bytes": 777057571,
+			"sha256": "4bb0c9701393379ab6c8ea92c5e86621b99bb8b28d0fbaf5da806f2d007617c6"
 		},
 		{
-			"name": "data-2026-12-15.6.tar.gz",
+			"name": "data-2026-12-21.6.tar.gz",
 			"bytes": 1154508959,
 			"sha256": "594a287ea4c5495114c08bbba9d2c79fa6b3e35fa44ecc13ff6ae4d42c34d742"
 		}
