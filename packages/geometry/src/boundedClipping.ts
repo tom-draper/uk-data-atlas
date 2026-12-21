@@ -15,6 +15,70 @@ export const BOUNDED_CLIPPING_VERSION = 3;
 
 const TRIM_MARGIN_DEGREES = 0.01;
 
+type GeometryMessage = Float64Array<ArrayBuffer> | { geometry: MultiPolygon };
+
+// Preserve polygon and ring boundaries and transfer the buffer by ownership.
+// Unexpected inputs still go to the clipper for its usual validation.
+function packGeometry(geometry: MultiPolygon): GeometryMessage {
+	if (!Array.isArray(geometry)) return { geometry };
+	let length = 1;
+	for (const polygon of geometry) {
+		if (!Array.isArray(polygon)) return { geometry };
+		length++;
+		for (const ring of polygon) {
+			if (!Array.isArray(ring)) return { geometry };
+			length += 1 + ring.length * 2;
+		}
+	}
+	const coordinates = new Float64Array(length);
+	let cursor = 0;
+	coordinates[cursor++] = geometry.length;
+	for (const polygon of geometry) {
+		coordinates[cursor++] = polygon.length;
+		for (const ring of polygon) {
+			coordinates[cursor++] = ring.length;
+			for (const point of ring) {
+				if (
+					!Array.isArray(point) ||
+					point.length !== 2 ||
+					typeof point[0] !== "number" ||
+					typeof point[1] !== "number"
+				)
+					return { geometry };
+				coordinates[cursor++] = point[0];
+				coordinates[cursor++] = point[1];
+			}
+		}
+	}
+	return coordinates;
+}
+
+function unpackGeometry(coordinates: GeometryMessage): MultiPolygon {
+	if (!(coordinates instanceof Float64Array)) return coordinates.geometry;
+	let cursor = 0;
+	const polygons = coordinates[cursor++]!;
+	const geometry = new Array<MultiPolygon[number]>(polygons);
+	for (let polygonIndex = 0; polygonIndex < polygons; polygonIndex++) {
+		const rings = coordinates[cursor++]!;
+		const polygon = new Array<MultiPolygon[number][number]>(rings);
+		for (let ringIndex = 0; ringIndex < rings; ringIndex++) {
+			const points = coordinates[cursor++]!;
+			const ring = new Array<MultiPolygon[number][number][number]>(
+				points,
+			);
+			for (let pointIndex = 0; pointIndex < points; pointIndex++) {
+				ring[pointIndex] = [
+					coordinates[cursor++]!,
+					coordinates[cursor++]!,
+				];
+			}
+			polygon[ringIndex] = ring;
+		}
+		geometry[polygonIndex] = polygon;
+	}
+	return geometry;
+}
+
 // polygon-clipping can loop forever on near-coincident edges, and a loop in
 // the calling thread cannot be interrupted. The clip runs in a worker instead;
 // the caller blocks on a shared flag with a deadline, so the API stays
@@ -27,6 +91,8 @@ const { workerData } = require("node:worker_threads");
 const polygonClipping = require(workerData.clipping);
 const signal = new Int32Array(workerData.signal);
 const registered = new Map();
+const packGeometry = ${packGeometry.toString()};
+const unpackGeometry = ${unpackGeometry.toString()};
 const boundsOf = (polygon) => {
 	const bounds = [Infinity, Infinity, -Infinity, -Infinity];
 	for (const ring of polygon)
@@ -170,13 +236,15 @@ const clip = (operation, first, second, bounds) => {
 workerData.port.on("message", ({ register, requestId, operation, first, second, bounds }) => {
 	if (register) {
 		const { id, geometry } = register;
-		registered.set(id, { geometry });
+		registered.set(id, { geometry: unpackGeometry(geometry) });
 		return;
 	}
 	let result;
 	try {
+		const left = typeof first === "string" ? first : unpackGeometry(first);
+		const right = typeof second === "string" ? second : unpackGeometry(second);
 		result = {
-			geometry: clip(operation, first, second, bounds),
+			geometry: packGeometry(clip(operation, left, right, bounds)),
 		};
 	} catch (error) {
 		// polygon-clipping numbers segments from a counter shared by every
@@ -186,7 +254,10 @@ workerData.port.on("message", ({ register, requestId, operation, first, second, 
 			? { stalled: true }
 			: { error: message.replace(/segment #[0-9]+ /g, "segment ") };
 	}
-	workerData.port.postMessage({ requestId, ...result });
+	workerData.port.postMessage(
+		{ requestId, ...result },
+		result.geometry instanceof Float64Array ? [result.geometry.buffer] : [],
+	);
 	Atomics.add(signal, 0, 1);
 	Atomics.notify(signal, 0);
 });
@@ -319,25 +390,36 @@ export class BoundedClipper {
 		// request uses it, including after a worker restart.
 		for (const operand of operands) {
 			if (typeof operand !== "string" || slot.sent.has(operand)) continue;
-			slot.port!.postMessage({
-				register: {
-					id: operand,
-					geometry: this.registered.get(operand)!,
-				},
-			});
+			const geometry = packGeometry(this.registered.get(operand)!);
+			slot.port!.postMessage(
+				{ register: { id: operand, geometry } },
+				geometry instanceof Float64Array ? [geometry.buffer] : [],
+			);
 			slot.sent.add(operand);
 		}
 		const requestId = ++this.nextRequestId;
-		slot.port!.postMessage({
-			requestId,
-			operation,
-			first,
-			second,
-			bounds:
-				operation === "intersection" || operation === "difference"
-					? firstBounds
-					: undefined,
-		});
+		const packedFirst =
+			typeof first === "string" ? first : packGeometry(first);
+		const packedSecond =
+			typeof second === "string" ? second : packGeometry(second);
+		const transfer: ArrayBuffer[] = [];
+		if (packedFirst instanceof Float64Array)
+			transfer.push(packedFirst.buffer);
+		if (packedSecond instanceof Float64Array)
+			transfer.push(packedSecond.buffer);
+		slot.port!.postMessage(
+			{
+				requestId,
+				operation,
+				first: packedFirst,
+				second: packedSecond,
+				bounds:
+					operation === "intersection" || operation === "difference"
+						? firstBounds
+						: undefined,
+			},
+			transfer,
+		);
 		return requestId;
 	}
 
@@ -425,7 +507,7 @@ export class BoundedClipper {
 						(received = receiveMessageOnPort(slot.port!)?.message)
 					) {
 						const response = received as { requestId: number } & (
-							| { geometry: MultiPolygon }
+							| { geometry: GeometryMessage }
 							| { error: string }
 							| { stalled: true }
 						);
@@ -439,7 +521,9 @@ export class BoundedClipper {
 								? { status: "failed", reason: response.error }
 								: {
 										status: "clipped",
-										geometry: response.geometry,
+										geometry: unpackGeometry(
+											response.geometry,
+										),
 									};
 					}
 					if (
