@@ -1,4 +1,5 @@
 import { sha256 } from "@uk-data-atlas/artifacts";
+import { createAreaGeometryCache } from "@uk-data-atlas/geometry";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -129,6 +130,7 @@ export const ensurePlacements = async (
 	);
 	latitudes.set(atoms.latitude);
 	mkdirSync(directories[0]!, { recursive: true });
+	let geometryValidated = false;
 	const placeRelease = async (release: (typeof releases)[number]) => {
 		const byLookup =
 			postcodeLookupInput(release.geography, release.boundaryRelease) !==
@@ -149,6 +151,11 @@ export const ensurePlacements = async (
 			)
 		) {
 			return undefined;
+		}
+		if (!byLookup && !geometryValidated) {
+			// Validate all compiled releases once. Each worker opens only the one it places.
+			createAreaGeometryCache(root, 1);
+			geometryValidated = true;
 		}
 		const result = byLookup
 			? await placeByPostcodeLookup(
