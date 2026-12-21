@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import {
 	isMainThread,
 	parentPort,
@@ -5,7 +6,7 @@ import {
 	workerData,
 } from "node:worker_threads";
 import {
-	createAreaGeometryCache,
+	AreaGeometryCache,
 	readGeometrySourceLookup,
 } from "@uk-data-atlas/geometry";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geometry";
@@ -15,6 +16,7 @@ import {
 	pointInBounds,
 	type Coordinate,
 } from "@uk-data-atlas/geography";
+import { artifactDirectory } from "@uk-data-atlas/atlas-db";
 import { compareCodeUnits } from "@uk-data-atlas/atlas-db/search";
 import { NONE, SEVERAL } from "@uk-data-atlas/geography";
 import type { Placement } from "./weigh.ts";
@@ -146,8 +148,15 @@ export const placeAtoms = (
 
 const place = (job: Job): Result => {
 	const started = performance.now();
-	const cache = createAreaGeometryCache(job.root, 1);
-	const { geography, boundaryRelease } = job;
+	const { root, geography, boundaryRelease } = job;
+	const identity = `${geography}/${boundaryRelease}`;
+	const source = readGeometrySourceLookup(root).get(identity);
+	const cache = new AreaGeometryCache(
+		root,
+		new Map(source ? [[identity, source]] : []),
+		1,
+		join(artifactDirectory(root), "geometry-store"),
+	);
 	const placements = placeAtoms(
 		new Float64Array(job.longitudes),
 		new Float64Array(job.latitudes),
