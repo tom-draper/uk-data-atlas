@@ -17,6 +17,10 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const READS_EVERY_SERIES: Readonly<
 	Record<string, { queries: number; reason: string }>
 > = {
+	"pipeline/src/checks/coverageBaseline.ts": {
+		queries: 2,
+		reason: "Coverage is counted for every series, with the method as part of each line.",
+	},
 	"pipeline/src/ids/databaseKeys.ts": {
 		queries: 1,
 		reason: "Every series has a stable id, whatever its method.",

@@ -493,6 +493,20 @@ export const apiStages = [
 			requiredOutputs: ["data/build/modules/build.json"],
 		},
 	),
+	// Compares how many areas each dataset reaches with the committed baseline,
+	// which is read by path rather than imported, so it is listed here.
+	checkStage(
+		"verify-coverage",
+		["assemble-atlas"],
+		["pipeline/src/stages/verify-coverage.ts"],
+		{
+			codeInputs: [
+				"pipeline/package.json",
+				"pipeline/tsconfig.json",
+				"pipeline/src/checks/coverageBaseline.tsv",
+			],
+		},
+	),
 	stage(
 		"measure-compatibility",
 		[

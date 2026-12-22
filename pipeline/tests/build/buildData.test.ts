@@ -217,7 +217,11 @@ test("the parity checks join the real graph when CI, DATA_BUILD_VERIFY or --veri
 	const build = fixture(context);
 	const local = stages(build.run(["--plan"]));
 	assert.ok(!local.some((name) => name.startsWith("verify-")));
-	const checks = ["verify-dataset-payloads", "verify-postcode-areas"];
+	const checks = [
+		"verify-coverage",
+		"verify-dataset-payloads",
+		"verify-postcode-areas",
+	];
 	for (const [argv, env] of [
 		[["--plan"], { CI: "true" }],
 		[["--plan"], { DATA_BUILD_VERIFY: "1" }],
@@ -240,7 +244,11 @@ test("the parity checks join the real graph when CI, DATA_BUILD_VERIFY or --veri
 			"dataset-cache",
 		);
 		after("verify-postcode-areas", "postcode-areas", "geometry-store");
-		assert.equal(planned.filter((name) => checks.includes(name)).length, 2);
+		after("verify-coverage", "assemble-atlas");
+		assert.equal(
+			planned.filter((name) => checks.includes(name)).length,
+			checks.length,
+		);
 	}
 	// A check named on its own runs, with what it reads, whatever the mode.
 	assert.ok(
