@@ -1652,6 +1652,27 @@
 			}
 		},
 		{
+			"id": "constituency-2021-12-uk-bgc-to-2022-12-uk-bgc-postcode-overlap",
+			"method": "postcode-overlap",
+			"quality": "derived",
+			"weighting": {
+				"status": "provided",
+				"basis": "population",
+				"normalisation": "per-source",
+				"population": "Census 2021 usual residents (England and Wales) and Census 2022 usual residents (Scotland), shared between postcodes",
+				"date": "2021-03-21",
+				"minimumShare": 0.01
+			},
+			"from": {
+				"geography": "constituency",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"to": {
+				"geography": "constituency",
+				"boundaryRelease": "2022-12-uk-bgc"
+			}
+		},
+		{
 			"id": "constituency-2022-12-uk-bgc-to-2024-07-uk-bgc-area-overlap",
 			"method": "area-overlap",
 			"quality": "derived",
