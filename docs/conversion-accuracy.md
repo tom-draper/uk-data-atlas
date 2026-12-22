@@ -494,6 +494,22 @@ value. The finest source is tried first (`population` on wards, then
 one is skipped as `better-route` where the finer ones already reach every year
 it holds. A period the target publishes itself is never converted onto it.
 
+The exception is the 2022 ward estimates (`population` on the 2023-12 wards).
+A ward made of whole published wards keeps their sum on every ward release,
+ahead of the small areas, because an LSOA is placed whole in the ward that
+fits it best and the sum can miss the published count by a wide margin: before
+this, 3,340 of 6,501 unchanged wards on 2026-05 were more than 5% away and 889
+more than 20%. The small areas still fill the wards that need a split. On the
+2026-05 wards the ward estimates are held for whole wards only.
+
+The other years still come from small areas, so a ward's series can jump into
+and out of 2022. On the 2026-05 wards 6,667 wards change source at 2021 to
+2022 and again at 2022 to 2023. About half of those changes are over 5% and
+936 over 20%, against 143 to 330 and 1 to 4 in a year with one source.
+`v_area_period_change` marks each with `source_changed = 1`. The
+`population-lsoa` series on those wards holds every year 2011 to 2024 from one
+source, for a trend without the jump.
+
 | Target                                         | Series | Years        | Values |
 | ---------------------------------------------- | ------ | ------------ | ------ |
 | Authorities 2023-05 to 2025-12 (5 releases)    | 10     | 2011 to 2024 | 26,850 |

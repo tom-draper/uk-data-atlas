@@ -270,8 +270,8 @@ What is still out of reach:
   no best-fit LSOA, so no value. The default view (`v_observation_default`)
   takes the best-ranked value for each area and period, so on the 2024
   constituencies and the 2026-05 wards the LSOA years show beside the
-  published constituency estimates and the IMD 2025 denominator, and the
-  Scottish data-zone values show on the 2026-05 wards. A period of a quantity
+  published constituency estimates, the 2022 ward estimates and the IMD 2025
+  denominator, and the Scottish data-zone values show on the 2026-05 wards. A period of a quantity
   can therefore draw on several series, area by area. `v_coverage.is_default`
   is 1 for every series the default view takes at least one area from in that
   period, whatever its rank, and `default_areas` and `default_share` say how
@@ -279,8 +279,11 @@ What is still out of reach:
 - Every population source is converted onto every release it reaches,
   finest first, and a coarser source keeps a value only for an area and
   period no finer source reached (`better-route` gaps for the rest). The ONS
-  ward estimates for 2022 therefore fill the wards LSOAs miss: 2,235 of the
-  8,588 wards on 2011-12 have a 2022 value, and 23 to 32 more authorities and
+  ward estimates for 2022 are the exception: a ward made of whole published
+  wards takes them ahead of the LSOAs, which fill the wards that need a split.
+  A ward's 2022 value can therefore jump against the years around it, which
+  come from LSOAs (see [conversion accuracy](conversion-accuracy.md#population-on-every-release)).
+  2,235 of the 8,588 wards on 2011-12 have a 2022 value, and 23 to 32 more authorities and
   13 to 14 more constituencies per release before 2023.
 - Conversion takes a publisher's best-fit membership lookup (such as LSOA to
   ward) only where no route avoids it, so IMD 2025 reaches every 2026-05
