@@ -66,7 +66,7 @@ export const schemaGuide: readonly GuideTopic[] = [
 	},
 	{
 		topic: "published-and-converted",
-		body: "series.method is 'published' for figures as the publisher released them, or 'converted' for figures the atlas moved onto a newer boundary release through a crosswalk. A converted series names its inputs in series_input, its route in series_crosswalk, and its rule, weight basis and quality in series_conversion: exact_share is the share of its values that came from regrouping whole areas (1 = no estimation), and coverage is the share of target areas that received a value. Converted values have status 'derived' (exact regrouping) or 'estimated' (split by a weight, with lower and upper bounds). v_series_gap says why a converted area or period has no value (series_gap stores the reason as a code, and series_not_carried the source areas no crosswalk carried, as shared sets). A question about one area on one boundary release should usually use one method; when both exist, prefer published, and say when a figure is converted. A 'modelled' series is an estimate the atlas made from several sources, named by its model in series_model: model says what it is, the share-alike licence it carries (licence_id), and model_input what it read. The notional 2019 general election on the 2024 constituencies is modelled, with key suffix ~notional-open or ~notional-sharealike; a seat made of whole 2019 seats has 'derived' values, any other 'estimated' values with bounds. Each model also has notional valid-votes and majority on 2019's period, and party-vote-share-change (2024 share less notional 2019 share, in points, Reform against the Brexit Party) on 2024's; swing is half the difference of two parties' changes. Say when a figure is modelled, and do not mix the two notional models. A 'derived' series is a rate the atlas rebuilt from two counts on the same boundaries, as the sum of the numerator over the sum of the denominator, never an average of rates: series_input and derived_from_id name the numerator series, and rate_input holds both counts of every value, the denominator's year (an earlier year when the numerator's is not held, flagged by earlier_year) and the accuracy of each. A rate the publisher released on the same boundaries is preferred to a derived one, and a derived one to a converted one.",
+		body: "series.method is 'published' for figures as the publisher released them, or 'converted' for figures the atlas moved onto a newer boundary release through a crosswalk. A converted series names its inputs in series_input, its route in series_crosswalk, and its rule, weight basis and quality in series_conversion: exact_share is the share of its values that came from regrouping whole areas (1 = no estimation), and coverage is the share of target areas that received a value. Converted values have status 'derived' (exact regrouping) or 'estimated' (split by a weight, with lower and upper bounds). v_series_gap says why a converted area or period has no value (series_gap stores the reason as a code, and series_not_carried the source areas no crosswalk carried, as shared sets). A question about one area on one boundary release should usually use one method; when both exist, prefer published, and say when a figure is converted. A 'modelled' series is an estimate the atlas made from several sources, named by its model in series_model: model says what it is, the share-alike licence it carries (licence_id), and model_input what it read. The notional 2019 general election on the 2024 constituencies is modelled, with key suffix ~notional-open or ~notional-sharealike; a seat made of whole 2019 seats has 'derived' values, any other 'estimated' values with bounds. Each model also has notional valid-votes and majority on 2019's period, and party-vote-share-change (2024 share less notional 2019 share, in points, Reform against the Brexit Party) on 2024's; swing is half the difference of two parties' changes. Ward populations around 2022 are modelled too, with key suffix ~ward-scaled: ONS publishes ward estimates for 2022 only, so each other year is the ward's sum of small-area (LSOA) estimates multiplied by its published 2022 count over its 2022 sum. The 2025 value is the Indices of Deprivation population (dataset imd) scaled the same way, and was counted at mid-2022. The default view prefers the scaled series to the unscaled sums, which stay as converted series. Say when a figure is modelled, and do not mix the two notional models. A 'derived' series is a rate the atlas rebuilt from two counts on the same boundaries, as the sum of the numerator over the sum of the denominator, never an average of rates: series_input and derived_from_id name the numerator series, and rate_input holds both counts of every value, the denominator's year (an earlier year when the numerator's is not held, flagged by earlier_year) and the accuracy of each. A rate the publisher released on the same boundaries is preferred to a derived one, and a derived one to a converted one.",
 	},
 	{
 		topic: "periods-and-status",
@@ -880,9 +880,9 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	series_crosswalk: {
 		audience: "reference",
 		description:
-			"The crosswalks a converted series was moved through, in order.",
+			"The crosswalks a converted series was moved through, in order. A ward population scaled from a converted series (model ward-scaled) has the route of that series.",
 		columns: {
-			series_id: "The converted series (series.id).",
+			series_id: "The converted or scaled series (series.id).",
 			position: "Step number, from 0.",
 			crosswalk_id: "The crosswalk used (crosswalk.id).",
 			reversed:
@@ -987,14 +987,14 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	model: {
 		audience: "reference",
 		description:
-			"Each model the atlas estimates modelled series with, such as a notional election on new boundaries.",
+			"Each model the atlas estimates modelled series with, such as a notional election on new boundaries or ward populations scaled to a published year.",
 		columns: {
 			id: "Model slug, also the suffix of its series' keys.",
 			label: "What the model estimates.",
 			licence_id:
 				"The share-alike licence an input is under, which the model's values carry too, or null when none is.",
 			bound_factor:
-				"The factor the bounds of its estimated values are drawn with: a value's lower and upper are the value less and plus this times the votes it moved between areas by estimate.",
+				"The factor the bounds of its estimated values are drawn with: for an election model, a value's lower and upper are the value less and plus this times the votes it moved between areas by estimate. For ward-scaled it is the share of the value either side of it one year from 2022, and each further year adds 0.005.",
 			about: "How the model works, in brief.",
 		},
 	},
