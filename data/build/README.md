@@ -18,9 +18,9 @@ hashes. A missing or changed file needs a valid record before the consumer
 can be skipped.
 Every file here is written by one stage, and no stage writes a file another
 owns. The `.stamps/` folder holds one small file for each parity check stage
-(`verify-dataset-payloads`, `verify-postcode-areas`), as the record that it
-passed; delete one to run its check again. A local build skips the checks unless
-given `--verify`, and `pnpm data:verify` runs them.
+(`verify-dataset-payloads`, `verify-postcode-areas`, `verify-coverage`), as the
+record that it passed; delete one to run its check again. A local build skips
+the checks unless given `--verify`, and `pnpm data:verify` runs them.
 
 ```text
 data/source/          raw sources, restored from the pinned data release
