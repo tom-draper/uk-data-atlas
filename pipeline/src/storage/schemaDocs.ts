@@ -1734,7 +1734,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			authority_code: "The council the area is in, for local elections.",
 			authority_name: "The council's name.",
 			constituency_type: "Borough or County, for constituencies.",
-			result: "The publisher's result text, such as 'Lab gain from Con'.",
+			result: "The publisher's result text, such as 'Lab gain from Con', or 'Uncontested' for a local contest filled without a poll, whose party votes are all 0.",
 			region_text: "Region as published, where it is not a held area.",
 			country_text: "Country as published, where it is not a held area.",
 			region_area_version_id:
@@ -1778,7 +1778,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			region: "Region name.",
 			country: "Country name.",
 			constituency_type: "Borough or County.",
-			result: "Result text.",
+			result: "Result text, or 'Uncontested' for a local contest filled without a poll.",
 			first_party: "Leading party code.",
 			second_party: "Second party code.",
 			winner: "Winning party key.",
