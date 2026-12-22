@@ -392,6 +392,20 @@ const codesByName = (
 	return codes;
 };
 
+const electedCount = (rows: DemocracyClubRow[]) =>
+	rows.filter((row) => row.elected === "t").length;
+
+/** Whether a cancelled ballot elected somebody, and no more than its seats. */
+const filledUncontested = (rows: DemocracyClubRow[]) => {
+	const elected = electedCount(rows);
+	const seats = parseNullableNum(rows[0].seats_contested);
+	return (
+		rows[0].cancelled_poll === "t" &&
+		elected > 0 &&
+		(seats === null || elected <= seats)
+	);
+};
+
 /**
  * Builds one year from Democracy Club's candidate export for a polling day.
  * Each local ballot in England and Wales is one ward or county division, coded
@@ -401,7 +415,9 @@ const codesByName = (
  * kept. An uncontested ballot has no votes and is won by its elected
  * candidates; a contested one missing any candidate's votes is left out. A
  * cancelled ballot that elected nobody was postponed, so it has no result for
- * the polling day and is left out too.
+ * the polling day and is left out too. One marking more candidates elected than
+ * it had seats didn't fill them: the ward's later uncontested ballot, which did,
+ * stands in for it, and without one the ward is left out.
  */
 export const parseDemocracyClubLocalElection = (
 	text: string,
@@ -439,15 +455,30 @@ export const parseDemocracyClubLocalElection = (
 			: undefined;
 
 	const ballots = new Map<string, DemocracyClubRow[]>();
+	const laterBallots = new Map<string, DemocracyClubRow[]>();
 	for (const row of Papa.parse<DemocracyClubRow>(text, {
 		header: true,
 		skipEmptyLines: true,
 	}).data) {
 		if (!row.election_id?.startsWith("local.")) continue;
-		if (row.election_date !== config.date) continue;
+		const date = row.election_date ?? "";
+		if (date < config.date) continue;
+		const held = date === config.date ? ballots : laterBallots;
 		const ballot = row.ballot_paper_id ?? "";
-		ballots.set(ballot, [...(ballots.get(ballot) ?? []), row]);
+		held.set(ballot, [...(held.get(ballot) ?? []), row]);
 	}
+	/** The ward's first uncontested ballot after the polling day. */
+	const uncontestedRerun = (wardCode: string) =>
+		[...laterBallots.values()]
+			.filter(
+				(rows) =>
+					rows[0].gss?.trim() === wardCode && filledUncontested(rows),
+			)
+			.sort(([left], [right]) =>
+				(left.election_date ?? "") < (right.election_date ?? "")
+					? -1
+					: 1,
+			)[0];
 
 	const excludedWards: LocalElectionExcludedWard[] = [];
 	const chosen = new Map<
@@ -486,7 +517,13 @@ export const parseDemocracyClubLocalElection = (
 
 	const results: Record<string, string> = {};
 	const data: Record<string, LocalElectionWardData> = {};
-	for (const [wardCode, { rows }] of chosen) {
+	for (const [wardCode, { rows: polled }] of chosen) {
+		const rows =
+			polled[0].cancelled_poll === "t" &&
+			electedCount(polled) > 0 &&
+			!filledUncontested(polled)
+				? (uncontestedRerun(wardCode) ?? polled)
+				: polled;
 		const [first] = rows;
 		const wardName = first.post_label?.trim() ?? "";
 		const ladName = first.organisation_name?.trim() ?? "";
@@ -500,7 +537,7 @@ export const parseDemocracyClubLocalElection = (
 			});
 			continue;
 		}
-		if (cancelled && !rows.some((row) => row.elected === "t")) {
+		if (cancelled && !filledUncontested(rows)) {
 			excludedWards.push({
 				wardName,
 				ladName,

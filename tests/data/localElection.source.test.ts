@@ -259,7 +259,7 @@ Nowhere,Example Council,LAB,100`,
 	};
 	const dcCsv = (rows: string[][]) =>
 		[
-			"election_id,ballot_paper_id,election_date,gss,post_label,organisation_name,by_election,cancelled_poll,party_name,votes_cast,elected",
+			"election_id,ballot_paper_id,election_date,gss,post_label,organisation_name,by_election,cancelled_poll,party_name,votes_cast,elected,seats_contested",
 			...rows.map((row) => row.join(",")),
 		].join("\n");
 	const dcRow = (
@@ -274,6 +274,7 @@ Nowhere,Example Council,LAB,100`,
 			byElection?: boolean;
 			cancelled?: boolean;
 			date?: string;
+			seats?: string;
 		} = {},
 	) => [
 		`local.${ballot.split(".")[1]}.${options.date ?? "2017-05-04"}`,
@@ -287,6 +288,7 @@ Nowhere,Example Council,LAB,100`,
 		party,
 		votes,
 		elected,
+		options.seats ?? "",
 	];
 
 	it("counts Democracy Club candidates the same way and excludes Scottish STV records", () => {
@@ -512,6 +514,51 @@ Nowhere,Example Council,LAB,100`,
 		expect(dataset.data).toEqual({});
 		expect(dataset.excludedWards?.map((ward) => ward.reason)).toEqual([
 			"votes-missing",
+		]);
+	});
+
+	it("takes a cancelled poll electing more candidates than seats from its uncontested rerun", () => {
+		const row = (
+			gss: string,
+			seats: string,
+			party: string,
+			date = "2017-05-04",
+		) =>
+			dcRow(
+				`local.example.${gss}.${date}`,
+				gss,
+				"Central",
+				"Example Council",
+				party,
+				"0",
+				"t",
+				{ cancelled: true, seats, date },
+			);
+		const dataset = parseDemocracyClubLocalElection(
+			dcCsv([
+				row("W05000001", "1", "Labour Party"),
+				row("W05000001", "1", "Green Party"),
+				row("W05000002", "2", "Labour Party"),
+				row("W05000002", "2", "Green Party"),
+				row("W05000002", "2", "Conservative Party", "2017-06-08"),
+				row("W05000003", "1", "Labour Party"),
+				row("W05000003", "1", "Green Party"),
+				row("W05000003", "1", "Green Party", "2017-06-08"),
+			]),
+			dcConfig,
+			dcLists,
+		);
+		expect(
+			Object.values(dataset.data).map((ward) => [
+				ward.wardCode,
+				ward.partyVotes,
+			]),
+		).toEqual([
+			["W05000002", { LAB: 0, GREEN: 0 }],
+			["W05000003", { GREEN: 0 }],
+		]);
+		expect(dataset.excludedWards).toMatchObject([
+			{ wardCode: "W05000001", reason: "poll-postponed" },
 		]);
 	});
 
