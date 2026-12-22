@@ -83,7 +83,8 @@ export interface LocalElectionExcludedWard {
 		| "name-not-in-ward-list"
 		| "name-ambiguous"
 		| "no-candidates"
-		| "votes-missing";
+		| "votes-missing"
+		| "poll-postponed";
 }
 
 export interface LocalElectionDataset extends BaseElectionDataset<LocalElectionWardData> {
