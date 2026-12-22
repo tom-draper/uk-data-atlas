@@ -544,6 +544,43 @@ Nowhere,Example Council,LAB,100`,
 		]);
 	});
 
+	it("marks a ward filled without a poll as uncontested", () => {
+		const records = localElectionRecords(
+			parseDemocracyClubLocalElection(
+				dcCsv([
+					dcRow(
+						"local.example.central",
+						"E05000001",
+						"Central",
+						"Example Council",
+						"Labour Party",
+						"320",
+						"t",
+					),
+					dcRow(
+						"local.example.uncontested",
+						"E05000002",
+						"Uncontested",
+						"Example Council",
+						"Green Party",
+						"",
+						"t",
+						{ cancelled: true },
+					),
+				]),
+				dcConfig,
+				dcLists,
+			),
+			false,
+		);
+		expect(
+			records.map(({ code, contest }) => [code, contest?.result]),
+		).toEqual([
+			["E05000001", undefined],
+			["E05000002", "Uncontested"],
+		]);
+	});
+
 	it("throws when a council matches no single authority code", () => {
 		expect(() =>
 			parseDemocracyClubLocalElection(

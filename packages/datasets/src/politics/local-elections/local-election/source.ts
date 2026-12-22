@@ -554,7 +554,9 @@ export type LocalElectionReader = {
 /**
  * One year's wards as records: party votes for each party that stood, and the
  * electorate and turnout where the source publishes them. A ward published
- * under another code names that code as its parent.
+ * under another code names that code as its parent. A ward filled without a
+ * poll keeps its 0 votes, which are true of a council total, and is marked
+ * uncontested so they aren't read as votes nobody cast.
  */
 export const localElectionRecords = (
 	dataset: LocalElectionDataset,
@@ -570,6 +572,7 @@ export const localElectionRecords = (
 			authority_code: ward.ladCode,
 			authority_name: ward.ladName,
 			winner: dataset.results[ward.wardCode],
+			...(ward.totalVotes === 0 ? { result: "Uncontested" } : {}),
 		},
 		values: [
 			...Object.entries(ward.partyVotes).map(([party, value]) => ({
