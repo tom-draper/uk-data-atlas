@@ -65,6 +65,35 @@ describe("historicalGeneralElectionParts", () => {
 		]);
 	});
 
+	it("works out February 1974 shares from votes that add up to the total", () => {
+		const shares = (row: string) =>
+			valuesOf(
+				historicalGeneralElectionParts([HEADER, row].join("\n"))[0]
+					?.records[0],
+			).flatMap((value) =>
+				value.measure === "party-vote-share" && "value" in value
+					? [value.value]
+					: [],
+			);
+		expect(
+			shares(
+				"1,1,Example,Wales,1000,405,0.41,,,,,,,395,0.4,800,0.8,1974F,1974-1979,",
+			),
+		).toEqual([50.625, 49.375]);
+		// The votes leave some out, so the published share stands.
+		expect(
+			shares(
+				"1,1,Example,Wales,1000,,,,,,,,,700,1,800,0.8,1974F,1974-1979,",
+			),
+		).toEqual([100]);
+		// Any other election keeps its published shares.
+		expect(
+			shares(
+				"1,1,Example,Wales,1000,405,0.506,,,,,,,395,0.494,800,0.8,1974O,1974-1979,",
+			),
+		).toEqual([50.6, 49.4]);
+	});
+
 	it("falls back to the constituency name when constituency_id is blank", () => {
 		const [part] = historicalGeneralElectionParts(
 			[

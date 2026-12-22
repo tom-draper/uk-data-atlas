@@ -35,10 +35,16 @@ const parseFigure = (value: string | undefined): number | null => {
 	return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 };
 
+// The table rounds this election's shares to a whole percent, and every other
+// election's to a tenth of one.
+const WHOLE_PERCENT_ELECTION = "1974F";
+
 /**
  * The Library's table as the records of each election's contests, one part
  * per election. A figure the table leaves blank or marks -1 has no value. The
  * table gives vote and turnout shares as fractions, stored as percentages.
+ * February 1974's shares are worked out from the votes, where they add up to
+ * the total.
  */
 export const historicalGeneralElectionParts = (
 	csvText: string,
@@ -75,16 +81,26 @@ export const historicalGeneralElectionParts = (
 			});
 		add("seats", parseFigure(row.seats) ?? 1);
 		add("electorate", parseFigure(row.electorate));
+		const total = parseFigure(row.total_votes);
+		const summed = Object.values(PARTY_FIELDS).reduce(
+			(sum, fields) => sum + (parseFigure(row[fields.votes]) ?? 0),
+			0,
+		);
+		const fromVotes =
+			election === WHOLE_PERCENT_ELECTION && !!total && summed === total;
 		for (const [party, fields] of Object.entries(PARTY_FIELDS) as [
 			HistoricalPartyGroup,
 			(typeof PARTY_FIELDS)[HistoricalPartyGroup],
 		][]) {
 			const votes = parseFigure(row[fields.votes]);
-			const share = parseFigure(row[fields.share]);
+			const share =
+				fromVotes && votes !== null
+					? votes / total
+					: parseFigure(row[fields.share]);
 			if (votes !== null) add("party-votes", votes, party);
 			if (share !== null) add("party-vote-share", share * 100, party);
 		}
-		add("valid-votes", parseFigure(row.total_votes));
+		add("valid-votes", total);
 		const turnout = parseFigure(row["turnout "] ?? row.turnout);
 		add("turnout", turnout === null ? null : turnout * 100);
 
