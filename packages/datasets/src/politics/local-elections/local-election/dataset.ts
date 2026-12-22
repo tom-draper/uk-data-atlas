@@ -158,8 +158,8 @@ export const localElection = defineDataset<LocalElectionDataset>({
 		],
 		derived: {
 			totalVotes: "The sum of the party votes.",
-			electorate: "0 where the source publishes no electorate.",
-			turnoutPercent: "0 where the source publishes no turnout.",
+			electorate: "0 in the years the source publishes no electorate.",
+			turnoutPercent: "0 in the years the source publishes no turnout.",
 		},
 		computed: {
 			totalVotes: sumPartyVotes,

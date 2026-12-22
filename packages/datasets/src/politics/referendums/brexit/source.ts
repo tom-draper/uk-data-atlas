@@ -19,7 +19,7 @@ export async function brexitStatisticsParts(
 		(row) => {
 			const code = row["Area_Code"]?.trim() ?? "";
 			if (!code || code === "GI") return;
-			const number = (column: string) => parseNum(row[column] ?? "");
+			const number = (column: string) => parseNum(row[column]);
 			records.push({
 				code,
 				name: row["Area"]?.trim() ?? "",

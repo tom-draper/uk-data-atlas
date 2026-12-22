@@ -4,7 +4,7 @@ import type {
 } from "../../../declaration/statistics.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
 import { parseCsv } from "../../../helpers/parseCsv.ts";
-import { parseNumOrZero } from "../../../helpers/parseNumber.ts";
+import { parseNullableNum, parseNum } from "../../../helpers/parseNumber.ts";
 import { APRIL_2023_LAD_MERGERS } from "../../../data/localAuthority/reorganisations.ts";
 import { loadPopulationUk } from "../../../population/population-estimates/population/ukLoader.ts";
 
@@ -26,7 +26,8 @@ export const CLAIMANT_COUNT_LAD_PREDECESSORS = APRIL_2023_LAD_MERGERS;
 export type ClaimantFigures = {
 	name: string;
 	totalCount: number;
-	totalRate: number;
+	/** Null where the source leaves it blank, as for the pre-April-2023 districts. */
+	totalRate: number | null;
 	youthCount: number;
 };
 
@@ -91,9 +92,9 @@ export async function claimantCountStatisticsPart(
 		if (!code || !/^[EWSN][0-9]/.test(code)) continue;
 		figures[code] = {
 			name: (row["geography"] ?? "").trim(),
-			totalCount: parseNumOrZero(row[COL_TOTAL_COUNT]),
-			totalRate: parseNumOrZero(row[COL_TOTAL_RATE]),
-			youthCount: parseNumOrZero(row[COL_YOUTH_COUNT]),
+			totalCount: parseNum(row[COL_TOTAL_COUNT]),
+			totalRate: parseNullableNum(row[COL_TOTAL_RATE]),
+			youthCount: parseNum(row[COL_YOUTH_COUNT]),
 		};
 	}
 
@@ -123,7 +124,9 @@ export async function claimantCountStatisticsPart(
 					members: { "age-group": "youthCount" },
 					value: figure.youthCount,
 				},
-				{ measure: "claimant-rate", value: figure.totalRate },
+				...(figure.totalRate === null
+					? []
+					: [{ measure: "claimant-rate", value: figure.totalRate }]),
 			],
 		}),
 	);

@@ -1,9 +1,13 @@
 import { measure } from "../../../declaration/measures.ts";
 import { LAD_TO_ICB } from "./ladToIcb.ts";
-import { parseNumOrZero } from "../../../helpers/parseNumber.ts";
+import { parseNum } from "../../../helpers/parseNumber.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
 import type { DatasetReader } from "../../../data/catalog/types.ts";
 import type { DirectPart } from "../../../declaration/statistics.ts";
+
+/** A provider's count of pathways: the source leaves a cell blank for none. */
+const pathways = (cell: string | undefined) =>
+	cell?.trim() ? parseNum(cell) : 0;
 
 /** Reads the dataset's source files into payload parts, for the data build. */
 export const readNhsWaiting = async ({
@@ -30,9 +34,9 @@ export const readNhsWaiting = async ({
 			total: 0,
 			over18: 0,
 		};
-		current.total += parseNumOrZero(row["Total All"]);
+		current.total += pathways(row["Total All"]);
 		current.over18 += bands.reduce(
-			(sum, column) => sum + parseNumOrZero(row[column]),
+			(sum, column) => sum + pathways(row[column]),
 			0,
 		);
 		totals.set(code, current);

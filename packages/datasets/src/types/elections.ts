@@ -9,7 +9,8 @@ export interface LocalElectionWardData {
 	ladCode: string;
 	ladName: string;
 	totalVotes: number;
-	turnoutPercent: number;
+	/** Null where the source gives none for the ward; 0 in years it gives none at all. */
+	turnoutPercent: number | null;
 	wardName: string;
 	wardCode: string;
 	/**
@@ -17,7 +18,8 @@ export interface LocalElectionWardData {
 	 * election was held in; the source config says why each one differs.
 	 */
 	sourceWardCode?: string;
-	electorate: number;
+	/** Missing as `turnoutPercent` is. */
+	electorate: number | null;
 	partyVotes: PartyVotes;
 }
 

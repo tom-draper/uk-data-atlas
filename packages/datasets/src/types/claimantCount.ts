@@ -2,9 +2,10 @@ export interface ClaimantCountLADData {
 	ladCode: string;
 	ladName: string;
 	totalCount: number;
-	totalRate: number;
+	/** Null where the source publishes no rate. */
+	totalRate: number | null;
 	youthCount: number;
-	youthRate: number;
+	youthRate: number | null;
 }
 
 export interface ClaimantCountDataset {

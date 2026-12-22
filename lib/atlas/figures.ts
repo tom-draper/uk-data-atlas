@@ -60,7 +60,7 @@ export type FigureInputs = {
 	"electric-vehicle-chargers": Editions<{ value: number }>;
 	"council-tax": Editions<{ name: string; value: number }>;
 	"claimant-count": Editions<
-		{ totalCount: number; totalRate: number },
+		{ totalCount: number; totalRate: number | null },
 		{ month: string }
 	>;
 	homelessness: Editions<
@@ -450,7 +450,7 @@ const RULES: Readonly<Record<string, FigureRule>> = {
 				return {
 					kind: "count",
 					count: rows[0].totalCount,
-					rate: rows[0].totalRate,
+					rate: rows[0].totalRate ?? undefined,
 					period: month,
 				};
 			return {

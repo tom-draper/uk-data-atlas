@@ -1,6 +1,6 @@
 import { pick, pickBySubstring } from "../../../helpers/pick.ts";
 import { parseCsv } from "../../../helpers/parseCsv.ts";
-import { parseNumInt } from "../../../helpers/parseNumber.ts";
+import { parseNullableInt } from "../../../helpers/parseNumber.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
 import type {
 	DirectRecord,
@@ -41,10 +41,10 @@ export const readNimdm = async ({
 			"Council",
 		);
 		const parentCode = LGD_CODES[parentName] ?? "";
-		const rank = parseNumInt(
+		const rank = parseNullableInt(
 			pickBySubstring(row, "Multiple Deprivation Measure Rank"),
 		);
-		if (!rank) continue;
+		if (rank === null) continue;
 		records.set(code, {
 			code,
 			name: pick(row, "SOA2001_name", "SOA2011_name", "SOA Name"),
