@@ -6,7 +6,8 @@
  *
  * The source counts each party's highest-polling candidate in a ward, so a
  * ward electing several councillors gives one result rather than its seats.
- * A council's figures are wards won and vote share, never seats or control.
+ * A council's figures are wards won and vote share, never seats or control,
+ * and count only the wards that voted.
  */
 
 import { readDatasetJson } from "./datasetJson";
@@ -22,10 +23,18 @@ export type WardResult = {
 	votes: PartyVotes;
 };
 
+/**
+ * An election filled without a poll, as no more candidates stood than there
+ * were seats. It has no votes, only the parties elected.
+ */
+export type UncontestedResult = { year: number; unopposed: string[] };
+
 export type WardElections = {
-	latest: WardResult;
+	latest: WardResult | UncontestedResult;
 	/** Earlier winners under the same ward code, newest first. */
 	earlier: [year: number, winner: string][];
+	/** Earlier elections filled without a poll, newest first. */
+	earlierUncontested?: UncontestedResult[];
 };
 
 export type CouncilElection = {
@@ -67,6 +76,23 @@ const sortedVotes = (votes: Record<string, number>): PartyVotes =>
 		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
 /**
+ * The parties elected without a poll, the source's winner first, or undefined
+ * where the row isn't one: a ward filled without a poll counts 0 votes for
+ * each party elected.
+ */
+const unopposedParties = (
+	votes: Record<string, number> | undefined,
+	winner: string,
+) => {
+	const counts = Object.entries(votes ?? {});
+	if (counts.length === 0 || counts.some(([, count]) => count !== 0)) return;
+	return [
+		winner,
+		...counts.map(([party]) => party).filter((party) => party !== winner),
+	];
+};
+
+/**
  * Every ward's and council's results from the dataset's editions. A ward's
  * council is the one the source gives, else the ward lookup's, as some
  * years' sources give none.
@@ -91,9 +117,17 @@ export function compilePlaceElections(
 		for (const [code, row] of Object.entries(edition.data)) {
 			const votes = sortedVotes(row.partyVotes ?? {});
 			const winner = edition.results?.[code] ?? votes[0]?.[0];
-			if (!winner || votes.length === 0) continue;
+			if (!winner) continue;
 
 			const known = wards[code];
+			if (votes.length === 0) {
+				const unopposed = unopposedParties(row.partyVotes, winner);
+				if (!unopposed) continue;
+				const result = { year: edition.year, unopposed };
+				if (known) (known.earlierUncontested ??= []).push(result);
+				else wards[code] = { latest: result, earlier: [] };
+				continue;
+			}
 			if (known) known.earlier.push([edition.year, winner]);
 			else {
 				const latest: WardResult = {

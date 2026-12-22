@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/docs/Page";
 import { linkClass, Section } from "@/components/places/PlaceUi";
 import { PARTIES } from "@uk-data-atlas/datasets";
-import type { CouncilElection, WardElections } from "@/lib/places/elections";
+import type {
+	CouncilElection,
+	UncontestedResult,
+	WardElections,
+	WardResult,
+} from "@/lib/places/elections";
 
 const OTHER_COLOR = "#94a3b8";
 
@@ -119,8 +124,31 @@ const candidate = (key: string) =>
 const yearSpan = (from: number, to: number) =>
 	from === to ? String(from) : `${from} to ${to}`;
 
-/** Earlier winners, a run of the same party's wins as one span of years. */
-export function earlierWinners(earlier: WardElections["earlier"]) {
+/** "Conservative and Independent": the parties elected without a poll. */
+const unopposedNames = ({ unopposed }: UncontestedResult) =>
+	new Intl.ListFormat("en-GB").format(
+		unopposed.map((key) =>
+			key === "OTHER" ? "a smaller party" : party(key).name,
+		),
+	);
+
+/** Earlier elections filled without a poll, and who was elected. */
+export const earlierUncontested = (results: UncontestedResult[]) =>
+	`Uncontested, so elected without a vote: ${results
+		.map((result) => `${unopposedNames(result)} (${result.year})`)
+		.join(", ")}.`;
+
+/**
+ * Earlier winners, a run of the same party's wins as one span of years.
+ * `contestedOnly` where other elections were filled without a poll, so the
+ * wins aren't said to be every election in the data.
+ */
+export function earlierWinners(
+	earlier: WardElections["earlier"],
+	contestedOnly = false,
+) {
+	const election = contestedOnly ? "contested election" : "election";
+	const won = contestedOnly ? "won" : "also won";
 	const runs: { winner: string; from: number; to: number }[] = [];
 	for (const [year, winner] of earlier) {
 		const run = runs.at(-1);
@@ -129,7 +157,7 @@ export function earlierWinners(earlier: WardElections["earlier"]) {
 	}
 	if (runs.length === 1) {
 		const [run] = runs;
-		return `${party(run!.winner).name} also won ${earlier.length === 1 ? "the earlier election" : `every earlier election`} in the data (${yearSpan(run!.from, run!.to)}).`;
+		return `${party(run!.winner).name} ${won} ${earlier.length === 1 ? `the earlier ${election}` : `every earlier ${election}`} in the data (${yearSpan(run!.from, run!.to)}).`;
 	}
 	return `Earlier winners: ${runs
 		.map(
@@ -139,6 +167,32 @@ export function earlierWinners(earlier: WardElections["earlier"]) {
 		.join(", ")}.`;
 }
 
+/** A contested election's winner and its votes by party. */
+function WardVote({ name, result }: { name: string; result: WardResult }) {
+	const total = result.votes.reduce((sum, [, votes]) => sum + votes, 0);
+	return (
+		<>
+			<p>
+				{name}&apos;s {result.year} local election was won by{" "}
+				{candidate(result.winner)}
+				{result.turnout !== undefined
+					? `, on a turnout of ${percent(result.turnout)}`
+					: ""}
+				.
+			</p>
+			<Card className="mt-4 p-4">
+				<Chart
+					title={`Votes in ${result.year}`}
+					parts={result.votes}
+					format={(votes) =>
+						`${votes.toLocaleString("en-GB")} (${percent((votes / total) * 100)})`
+					}
+				/>
+			</Card>
+		</>
+	);
+}
+
 export function WardElectionsSection({
 	name,
 	elections,
@@ -146,34 +200,34 @@ export function WardElectionsSection({
 	name: string;
 	elections: WardElections;
 }) {
-	const { latest, earlier } = elections;
-	const total = latest.votes.reduce((sum, [, votes]) => sum + votes, 0);
+	const { latest, earlier, earlierUncontested: uncontested } = elections;
 	return (
 		<Section id="elections" title="Local elections">
-			<p>
-				{name}&apos;s {latest.year} local election was won by{" "}
-				{candidate(latest.winner)}
-				{latest.turnout !== undefined
-					? `, on a turnout of ${percent(latest.turnout)}`
-					: ""}
-				.
-			</p>
-			<Card className="mt-4 p-4">
-				<Chart
-					title={`Votes in ${latest.year}`}
-					parts={latest.votes}
-					format={(votes) =>
-						`${votes.toLocaleString("en-GB")} (${percent((votes / total) * 100)})`
-					}
-				/>
-			</Card>
+			{"unopposed" in latest ? (
+				<p>
+					{name}&apos;s {latest.year} local election was uncontested:
+					no more candidates stood than there were seats to fill, so
+					no vote was held. Elected unopposed:{" "}
+					{unopposedNames(latest)}.
+				</p>
+			) : (
+				<WardVote name={name} result={latest} />
+			)}
 			{earlier.length > 0 && (
-				<p className="mt-4">{earlierWinners(earlier)}</p>
+				<p className="mt-4">
+					{earlierWinners(
+						earlier,
+						"unopposed" in latest || uncontested !== undefined,
+					)}
+				</p>
+			)}
+			{uncontested && (
+				<p className="mt-4">{earlierUncontested(uncontested)}</p>
 			)}
 			<SourceNote>
-				Votes count each party&apos;s highest-polling candidate, so a
-				ward electing several councillors shows one result rather than
-				its seats.
+				{"unopposed" in latest
+					? "An uncontested election has no votes or turnout to show."
+					: "Votes count each party's highest-polling candidate, so a ward electing several councillors shows one result rather than its seats."}
 			</SourceNote>
 		</Section>
 	);

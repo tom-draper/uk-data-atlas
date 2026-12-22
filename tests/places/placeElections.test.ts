@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { earlierWinners } from "@/components/places/PlaceElections";
+import {
+	earlierUncontested,
+	earlierWinners,
+} from "@/components/places/PlaceElections";
 import {
 	compilePlaceElections,
 	type SourceEdition,
@@ -43,7 +46,40 @@ describe("compilePlaceElections", () => {
 			},
 			earlier: [[2022, "CON"]],
 		});
-		expect(compiled.wards.W2?.latest.turnout).toBeUndefined();
+		expect(compiled.wards.W2?.latest).not.toHaveProperty("turnout");
+	});
+
+	it("keeps elections filled without a poll, leaving councils to votes", () => {
+		const { wards, councils } = compilePlaceElections(
+			[
+				...editions,
+				{
+					year: 2019,
+					results: { W1: "CON", W3: "IND", W4: "LAB" },
+					data: {
+						W1: { partyVotes: { CON: 0 } },
+						W3: {
+							ladCode: "E07000001",
+							partyVotes: { CON: 0, IND: 0 },
+						},
+						// No votes published isn't the same as no poll.
+						W4: { partyVotes: {} },
+					},
+				},
+			],
+			{},
+		);
+		expect(wards.W1).toMatchObject({
+			latest: { year: 2024 },
+			earlier: [[2022, "CON"]],
+			earlierUncontested: [{ year: 2019, unopposed: ["CON"] }],
+		});
+		expect(wards.W3).toEqual({
+			latest: { year: 2019, unopposed: ["IND", "CON"] },
+			earlier: [],
+		});
+		expect(wards.W4).toBeUndefined();
+		expect(councils.E07000001?.map(({ year }) => year)).toEqual([2022]);
 	});
 
 	it("sums each council's wards, preferring the source's council", () => {
@@ -83,5 +119,21 @@ describe("earlierWinners", () => {
 				[2021, "CON"],
 			]),
 		).toBe("Earlier winners: Labour (2023), Conservative (2021 to 2022).");
+	});
+
+	it("says only contested elections were won when others had no poll", () => {
+		expect(earlierWinners([[2015, "CON"]], true)).toBe(
+			"Conservative won the earlier contested election in the data (2015).",
+		);
+	});
+});
+
+describe("earlierUncontested", () => {
+	it("names everyone elected without a vote", () => {
+		expect(
+			earlierUncontested([{ year: 2019, unopposed: ["IND", "CON"] }]),
+		).toBe(
+			"Uncontested, so elected without a vote: Independent and Conservative (2019).",
+		);
 	});
 });
