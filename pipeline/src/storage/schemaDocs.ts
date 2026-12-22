@@ -216,7 +216,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			replaced_by: "The release slug that replaces a deprecated one.",
 			deprecation_reason: "Why a release is deprecated.",
 			planned:
-				"1 for a planned release: boundaries a made order fixes that the publisher has not yet released. It is never the current or latest release and is left out of boundary_release_edition. See docs/planned-boundaries.md.",
+				"1 for a planned release: boundaries a made order fixes that the publisher has not yet released. It is never the current or latest release of a geography and is left out of boundary_release_edition. See docs/planned-boundaries.md.",
 		},
 	},
 	boundary_release_country: {
@@ -284,12 +284,12 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	v_area_current: {
 		audience: "core",
 		description:
-			"View: each area at its latest version, one row per area. An area that has ended shows its last version, with the release it ended in. The easiest way to find what an area is called now, or to list the areas of a geography today.",
+			"View: each area at its latest version, one row per area. A version in its release's boundary file is preferred to a later one that is not, and a planned release is used only for an area that is in no other. An area that has ended shows its last version, with the release it ended in. The easiest way to find what an area is called now, or to list the areas of a geography today.",
 		columns: {
 			area_version_id: "area_version.id of the latest version.",
 			area_id: "area.id, the same across releases.",
 			geography: "The geography slug.",
-			release: "The latest release the area is in.",
+			release: "The release of that version.",
 			code: "The area code.",
 			name: "The area's name on that release.",
 			aliases: "JSON array of other names, or null.",
