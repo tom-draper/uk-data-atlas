@@ -30302,3 +30302,8 @@ general-election/party-votes/constituency:2019-12-uk-bgc/party=uup~converted:itl
 general-election/party-votes/constituency:2019-12-uk-bgc/party=apni~converted:itl2:2025-01-uk-bgc
 general-election/party-votes/constituency:2019-12-uk-bgc/party=sf~converted:itl2:2025-01-uk-bgc
 general-election/party-votes/constituency:2019-12-uk-bgc/party=sdlp~converted:itl2:2025-01-uk-bgc
+local-election/party-votes/ward:2022-12-uk-bgc/party=ukip~converted:ceremonialCounty:2025-12-ew-bgc
+local-election/party-votes/ward:2022-12-uk-bgc/party=pc~converted:ceremonialCounty:2025-12-ew-bgc
+local-election/party-votes/ward:2021-12-uk-bgc/party=ukip~converted:ceremonialCounty:2025-12-ew-bgc
+house-price/house-price-mean/ward:2021-12-uk-bgc~converted:localAuthority:2027-04-en-planned
+house-price/house-price-sales/ward:2021-12-uk-bgc~converted:localAuthority:2027-04-en-planned
