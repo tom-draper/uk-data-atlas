@@ -2405,6 +2405,60 @@
 			"sliverWidthM": 400
 		},
 		{
+			"id": "ward-2021-12-uk-bgc-to-local-authority-2023-05-uk-bgc-v2-geometric-containment",
+			"method": "geometric-containment",
+			"quality": "derived",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2021-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2023-05-uk-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2022-12-uk-bgc-to-local-authority-2023-05-uk-bgc-v2-geometric-containment",
+			"method": "geometric-containment",
+			"quality": "derived",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2022-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2023-05-uk-bgc-v2"
+			},
+			"sliverWidthM": 100
+		},
+		{
+			"id": "ward-2023-12-uk-bgc-to-local-authority-2023-12-uk-bgc-geometric-containment",
+			"method": "geometric-containment",
+			"quality": "derived",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2023-12-uk-bgc"
+			},
+			"sliverWidthM": 100
+		},
+		{
 			"id": "county-electoral-division-2024-05-en-bgc-v3-to-2025-05-en-bgc-postcode-overlap",
 			"method": "postcode-overlap",
 			"quality": "derived",
