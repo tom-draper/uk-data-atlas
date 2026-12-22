@@ -47,7 +47,7 @@ test("compiles canonical area identities from an unambiguous GeoJSON source", ()
 				{
 					properties: {
 						CAUTH25CD: "E47000001",
-						CAUTH25NM: "Greater Manchester",
+						CAUTH25NM: "Greater  Manchester ",
 					},
 				},
 			],

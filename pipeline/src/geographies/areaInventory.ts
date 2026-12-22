@@ -50,6 +50,9 @@ const stringValue = (value: unknown): string | undefined =>
 		? value.trim()
 		: undefined;
 
+/** A name with each run of spaces as one: a few Scottish zones have two. */
+const nameValue = (value: unknown) => stringValue(value)?.replace(/\s+/g, " ");
+
 const propertyStem = (key: string, suffix: "code" | "name") => {
 	const pattern = suffix === "code" ? /(?:cd|code)$/i : /(?:nm|name)$/i;
 	return key.replace(pattern, "").toLowerCase();
@@ -126,14 +129,14 @@ const compileProperties = (
 	for (const [index, properties] of propertiesByFeature.entries()) {
 		const code = stringValue(properties[fields.codeProperty]);
 		const name =
-			stringValue(properties[fields.nameProperty]) ??
+			nameValue(properties[fields.nameProperty]) ??
 			(adapter?.unnamedByCode ? code : undefined);
 		if (!code || !name) {
 			throw new Error(
 				`${path}: feature ${index} has no usable code or name`,
 			);
 		}
-		const welshName = stringValue(properties[`${fields.nameProperty}W`]);
+		const welshName = nameValue(properties[`${fields.nameProperty}W`]);
 		const existing = areasByCode.get(code);
 		if (existing) {
 			if (existing.name !== name) {
