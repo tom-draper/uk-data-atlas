@@ -44,6 +44,7 @@ import { readLegalDates } from "../storage/legalDates.ts";
 import { crosswalkSetHash } from "../crosswalk-weights/crosswalkSetHash.ts";
 import { crosswalkWeightsPath } from "../crosswalk-weights/paths.ts";
 import { convertedSeriesPath } from "../conversion/paths.ts";
+import { writeScaledWards } from "../conversion/scaledWards.ts";
 import { copyConvertedSeries } from "../conversion/storeConverted.ts";
 import { copyNotionalSeries } from "../notional/copyNotional.ts";
 import { copyLocalNotionalSeries } from "../notional/local/copyLocalNotional.ts";
@@ -284,6 +285,14 @@ export function assembleAtlas(
 				copyLocalNotionalSeries(database, ids);
 				copyWardEstimates(database, ids);
 				copyWardVotes(database, ids);
+			}
+			// Reads the converted small areas and the published ward counts,
+			// and adds a model to the ones the elections made.
+			if (convertedSeries) {
+				const scaled = writeScaledWards(database, ids);
+				buildLog.info(
+					`Scaled ward populations: ${formatCount(scaled.values)} values in ${formatCount(scaled.series)} series`,
+				);
 			}
 			// After every series is in: the default view ranks them. An atlas
 			// built without statistics has no series to rank.
