@@ -121,7 +121,10 @@ test("ward population rebuilt on the 2026 wards adds up to the local authority t
 					JOIN dimension dd ON dd.id = sm.dimension_id
 					JOIN dimension_member dm ON dm.id = sm.member_id
 					WHERE s.method = 'converted' AND dd.slug = 'sex' AND dm.code = 'all'),
+				-- The ages alone: the release also holds their total.
 				wardpop AS (SELECT id FROM everyone WHERE slug = 'population'
+					AND id IN (SELECT sm.series_id FROM series_member sm
+						JOIN dimension dd ON dd.id = sm.dimension_id WHERE dd.slug = 'age')
 					AND id IN (SELECT id FROM series WHERE release_id = (SELECT id FROM wr))),
 				lapop AS (SELECT id FROM everyone WHERE slug = 'population-uk'
 					AND id IN (SELECT id FROM series WHERE release_id = (SELECT id FROM lr))),

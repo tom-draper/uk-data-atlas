@@ -6,6 +6,7 @@ import {
 	BETTER_ROUTE,
 	chooseRoutes,
 	keepUnclaimed,
+	wholeValues,
 	type ClaimedObservations,
 	type RouteCandidate,
 } from "./betterRoute.ts";
@@ -411,9 +412,26 @@ export const buildConvertedSeries = (
 		const targets = new Map<string, PlanEntry[]>();
 		// The population datasets are planned finest first and converted in
 		// that order, so on each target a coarser dataset keeps only the areas
-		// and periods the finer ones did not reach.
+		// and periods the finer ones did not reach, except where an entry keeps
+		// its whole values first.
 		const populationEntries = new Set(population.entries);
 		const populationClaims = new Map<string, ClaimedObservations>();
+		// An entry that keeps its whole values before finer sources is converted
+		// ahead of them, so they can leave those areas and periods to it.
+		const early = new Map<PlanEntry, ConvertedSeries[]>();
+		const reserved = new Map<string, ClaimedObservations>();
+		for (const entry of population.entries) {
+			if (!entry.wholeFirst) continue;
+			if (reserved.has(entry.target))
+				throw new Error(
+					`Two entries keep their whole values first on ${entry.target}`,
+				);
+			const series = [...convertEntry(context, entry)];
+			early.set(entry, series);
+			reserved.set(entry.target, wholeValues(series));
+		}
+		const convert = (entry: PlanEntry) =>
+			early.get(entry) ?? convertEntry(context, entry);
 		const unclaimed = (
 			entry: PlanEntry,
 			series: ConvertedSeries,
@@ -422,7 +440,11 @@ export const buildConvertedSeries = (
 			let claimed = populationClaims.get(entry.target);
 			if (!claimed)
 				populationClaims.set(entry.target, (claimed = new Map()));
-			const left = keepUnclaimed(series, claimed);
+			const left = keepUnclaimed(
+				series,
+				claimed,
+				entry.wholeFirst ? undefined : reserved.get(entry.target),
+			);
 			if (left === null) {
 				const input = series.inputs[0]!.series;
 				addSkip({
@@ -446,7 +468,7 @@ export const buildConvertedSeries = (
 				const entry = bucket[0]!;
 				const started = performance.now();
 				const summary = summaryOf(entry);
-				for (const converted of convertEntry(context, entry)) {
+				for (const converted of convert(entry)) {
 					const left = unclaimed(entry, converted);
 					if (left === null) continue;
 					writer.add(left);
@@ -460,7 +482,7 @@ export const buildConvertedSeries = (
 			const candidates: RouteCandidate[] = [];
 			const entryOf = new Map<string, PlanEntry>();
 			for (const entry of bucket)
-				for (const series of convertEntry(context, entry)) {
+				for (const series of convert(entry)) {
 					const source = resolver.router.release(
 						series.inputs[0]!.series.releaseId,
 					);

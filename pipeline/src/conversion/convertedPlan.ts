@@ -38,6 +38,11 @@ export type PlanEntry = {
 	 * step does not carry lies outside the target, so it is not a gap.
 	 */
 	partialTarget?: true;
+	/**
+	 * A value regrouped from whole areas is kept before any finer source's
+	 * value for the same area and period. Split values still wait their turn.
+	 */
+	wholeFirst?: true;
 	/** What a reader of the series must know about it. Stored beside it. */
 	note?: string;
 };

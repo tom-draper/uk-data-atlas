@@ -1,5 +1,6 @@
 import {
 	qualityOf,
+	STATUS_DERIVED,
 	type ConvertedObservation,
 	type ConvertedSeries,
 	type SeriesGap,
@@ -67,6 +68,21 @@ export type RouteChoice = {
 
 export type ClaimedObservations = Map<number, Set<number>>;
 
+/** The areas and periods a series holds a value for made of whole areas. */
+export const wholeValues = (
+	series: Iterable<ConvertedSeries>,
+): ClaimedObservations => {
+	const whole: ClaimedObservations = new Map();
+	for (const { observations } of series)
+		for (const { area, period, status } of observations) {
+			if (status !== STATUS_DERIVED) continue;
+			const areas = whole.get(period);
+			if (areas) areas.add(area);
+			else whole.set(period, new Set([area]));
+		}
+	return whole;
+};
+
 /**
  * What a series holds as the same series: dataset, measure, target and
  * members. The members come from the converted key, not from the first input,
@@ -79,17 +95,22 @@ const seriesGroup = (series: ConvertedSeries) =>
  * The series without the values whose area and period are already in
  * `claimed`, which then holds the values it keeps as well. Each value left
  * out becomes a `better-route` gap and the quality is counted again on what
- * is kept. Returns the series itself when nothing was claimed, and null when
- * everything was.
+ * is kept. A value in `reserved` is left out in the same way: it is held for
+ * a series that has not been converted yet. Returns the series itself when
+ * nothing was left out, and null when everything was.
  */
 export const keepUnclaimed = (
 	series: ConvertedSeries,
 	claimed: ClaimedObservations,
+	reserved?: ClaimedObservations,
 ): ConvertedSeries | null => {
 	const kept: ConvertedObservation[] = [];
 	const lost: SeriesGap[] = [];
 	for (const o of series.observations) {
-		if (claimed.get(o.period)?.has(o.area))
+		if (
+			claimed.get(o.period)?.has(o.area) ||
+			reserved?.get(o.period)?.has(o.area)
+		)
 			lost.push({ area: o.area, period: o.period, reason: BETTER_ROUTE });
 		else kept.push(o);
 	}
