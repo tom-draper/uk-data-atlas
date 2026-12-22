@@ -269,7 +269,8 @@ What is still out of reach:
   only the wards unchanged since May. About 43 small wards per release have
   no best-fit LSOA, so no value. The default view (`v_observation_default`)
   takes the best-ranked value for each area and period, so on the 2024
-  constituencies and the 2026-05 wards the LSOA years show beside the
+  constituencies and the 2026-05 wards the LSOA years (scaled to the 2022
+  count on most wards) show beside the
   published constituency estimates, the 2022 ward estimates and the IMD 2025
   denominator, and the Scottish data-zone values show on the 2026-05 wards. A period of a quantity
   can therefore draw on several series, area by area. `v_coverage.is_default`
@@ -281,8 +282,9 @@ What is still out of reach:
   period no finer source reached (`better-route` gaps for the rest). The ONS
   ward estimates for 2022 are the exception: a ward made of whole published
   wards takes them ahead of the LSOAs, which fill the wards that need a split.
-  A ward's 2022 value can therefore jump against the years around it, which
-  come from LSOAs (see [conversion accuracy](conversion-accuracy.md#population-on-every-release)).
+  Those wards' other years come from LSOAs scaled to the 2022 count, so they
+  are estimates, not sums of published figures (see
+  [conversion accuracy](conversion-accuracy.md#population-on-every-release)).
   2,235 of the 8,588 wards on 2011-12 have a 2022 value, and 23 to 32 more authorities and
   13 to 14 more constituencies per release before 2023.
 - Conversion takes a publisher's best-fit membership lookup (such as LSOA to
