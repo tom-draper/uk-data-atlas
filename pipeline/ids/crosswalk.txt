@@ -648,3 +648,6 @@ postcode-district-2026-08-gb-onspd-to-ward-2015-12-gb-bgc
 postcode-sector-2026-08-gb-onspd-to-ward-2015-12-gb-bgc
 postcode-district-2026-08-gb-onspd-to-ward-2011-12-ew-bgc
 postcode-sector-2026-08-gb-onspd-to-ward-2011-12-ew-bgc
+constituency-2021-12-uk-bgc-to-2022-12-uk-bgc-postcode-overlap
+county-electoral-division-2024-05-en-bgc-v3-to-2025-05-en-bgc-postcode-overlap
+county-electoral-division-2025-05-en-bgc-to-2026-05-en-bgc-postcode-overlap

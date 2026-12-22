@@ -547,3 +547,21 @@ households
 dwellings
 addresses
 postcodes
+@countyElectoralDivision	2025-05-en-bgc	2026-05-en-bgc
+population
+households
+dwellings
+addresses
+postcodes
+@countyElectoralDivision	2024-05-en-bgc-v3	2026-05-en-bgc
+population
+households
+dwellings
+addresses
+postcodes
+@countyElectoralDivision	2023-05-en-bgc	2026-05-en-bgc
+population
+households
+dwellings
+addresses
+postcodes
