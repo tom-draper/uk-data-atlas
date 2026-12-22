@@ -49,6 +49,7 @@ const resolver = {
 		)!.id,
 	router: {
 		release: (id: number) => releases.get(id)!,
+		splits: (made: Hop) => !made.exact,
 		crosswalk: (id: number) => ({ slug: `crosswalk-${id}` }),
 		routes: (from: number, to: number, hops: number): Route[] => {
 			hopsAsked.push(hops);
