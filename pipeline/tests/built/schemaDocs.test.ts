@@ -37,6 +37,15 @@ test("every worked example returns rows", () => {
 		assert.ok(all(sql).length > 0, `example ${id} returned no rows`);
 });
 
+test("every area in v_area_current has a name", () => {
+	assert.deepEqual(
+		all(
+			"SELECT geography, count(*) AS areas FROM v_area_current WHERE trim(name) = '' GROUP BY geography",
+		),
+		[],
+	);
+});
+
 test("schema_table covers every table and view", () => {
 	const missing = all(
 		`SELECT l.name FROM pragma_table_list l
