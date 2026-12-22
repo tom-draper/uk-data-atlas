@@ -502,13 +502,47 @@ this, 3,340 of 6,501 unchanged wards on 2026-05 were more than 5% away and 889
 more than 20%. The small areas still fill the wards that need a split. On the
 2026-05 wards the ward estimates are held for whole wards only.
 
-The other years still come from small areas, so a ward's series can jump into
-and out of 2022. On the 2026-05 wards 6,667 wards change source at 2021 to
-2022 and again at 2022 to 2023. About half of those changes are over 5% and
-936 over 20%, against 143 to 330 and 1 to 4 in a year with one source.
-`v_area_period_change` marks each with `source_changed = 1`. The
-`population-lsoa` series on those wards holds every year 2011 to 2024 from one
-source, for a trend without the jump.
+The other years still come from small areas, so taken as they are a ward's
+series would jump into and out of 2022. `writeScaledWards`
+(`pipeline/src/conversion/scaledWards.ts`) removes that. For each ward made of
+whole published wards it divides the 2022 ward count by the 2022 sum of the
+ward's small areas, and multiplies every other small-area year by the result.
+2022 itself stays the published count. The scaled years are model
+`ward-scaled`, status 2 (estimated), and rank ahead of the plain sums.
+
+- The factor runs from 0.31 to 2.65 on the 2026-05 wards. The model assumes the
+  part of a ward its small areas miss, or wrongly include, changed at the same
+  rate as the part they catch.
+- The bounds are 5% either side one year from 2022, and 0.5 points wider for
+  each further year.
+- The IMD 2025 population on the 2026-05 wards is scaled by the same factor. It
+  is the only 2025 value and comes from the same small areas, but counts people
+  in mid-2022, so 2024 to 2025 is not a real year of change.
+- Not scaled: wards that need a split, which take every year from small areas
+  (885 on 2026-05), Scottish wards, which come from data zones (355), and the
+  IMD 2015 population, which is on 2011 LSOAs.
+- The unscaled `population-lsoa` series are still held beside the scaled ones.
+
+Checked against ONS's own ward counts, which the atlas does not load:
+
+| Year     | Wards | Method         | Median error | Over 5%     | Over 20%    |
+| -------- | ----- | -------------- | ------------ | ----------- | ----------- |
+| Mid-2021 | 6,501 | Small-area sum | 5.28%        | 3,338       | 878         |
+| Mid-2021 | 6,501 | 2022 unchanged | 0.99%        | 308         | 9           |
+| Mid-2021 | 6,501 | Scaled         | 0.49%        | 55          | 2           |
+| Mid-2020 | 3,346 | Small-area sum | 6.47%        | 1,882       | 539         |
+| Mid-2020 | 3,346 | 2022 unchanged | 3.35%        | not counted | not counted |
+| Mid-2020 | 3,346 | Scaled         | 2.64%        | 838         | 74          |
+
+The mid-2020 ward counts were made before the 2021 census and never revised,
+so part of that row's error is theirs.
+
+On the 2026-05 wards, 6,667 change source going into 2022 and again coming out
+of it. Among them 283 and 285 now move by more than 5%, and 5 and 2 by more
+than 20%. Across all 7,907 wards the two changes are like any other year: 317
+and 331 over 5%, against 119 to 330 in the other years to 2024.
+`v_area_period_change` still marks them with `source_changed = 1`, because the
+values come from different datasets.
 
 | Target                                         | Series | Years        | Values |
 | ---------------------------------------------- | ------ | ------------ | ------ |
