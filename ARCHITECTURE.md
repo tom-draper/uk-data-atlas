@@ -339,17 +339,35 @@ leaves its digest unchanged, and what reads it stays cached.
 
 Some outputs are produced one way and then rebuilt another way to compare
 against it: the datasets served from statistics rows against the compiler's
-JSON, and a sample of the postcode areas against a live lookup. These parity
-checks are separate stages (`check: true` in the graph, built with `checkStage`
-in `pipeline/src/build/graph.mjs`), so the stage that produces an output writes
-it once and computes no second copy. Each check reads outputs, writes only a
-stamp in `data/build/.stamps/` (the record that it passed), and nothing depends
-on it.
+JSON, and a sample of the postcode areas against a live lookup. A third holds
+the areas each dataset reaches to a committed baseline. These parity checks are
+separate stages (`check: true` in the graph, built with `checkStage` in
+`pipeline/src/build/graph.mjs`), so the stage that produces an output writes it
+once and computes no second copy. Each check reads outputs, writes only a stamp
+in `data/build/.stamps/` (the record that it passed), and nothing depends on it.
 
 | Check stage               | Reads                                                | Compares                                                                        |
 | ------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `verify-dataset-payloads` | `datasets`, and `dataset_payload` in the atlas cache | The payload generated from statistics rows with the compiler's JSON, by value   |
 | `verify-postcode-areas`   | `postcode-areas`, the postcode index, the geometry   | Every 5,000th postcode, and every postcode in several areas, with a live lookup |
+| `verify-coverage`         | `series_coverage` in `atlas.sqlite`                  | How many areas each dataset reaches with `coverageBaseline.tsv`                 |
+
+`verify-coverage` catches what the atlas stopped holding, which no check of the
+values that remain can see: a conversion that loses its route leaves fewer
+areas, all of them correct. `pipeline/src/checks/coverageBaseline.tsv` has a
+line for each dataset, method, release the numbers came from and release they
+are for, with two counts. `areas` is the most areas any one series has a value
+for in a period. `values` adds up the areas with a value over every series and
+period, so it also falls when one measure or year is lost. A fall in either
+count, or a line that is gone, fails the check. A gain only logs a reminder. A
+loss is missed when a gain on the same line is at least as large.
+
+When a change is meant to alter coverage, rebuild, run this and commit the file,
+so that the diff shows what the change did:
+
+```bash
+node --import tsx scripts/update-coverage-baseline.mts
+```
 
 A local `pnpm data:build` leaves the checks out and lists them. They run when:
 
