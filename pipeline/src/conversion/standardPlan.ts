@@ -3,7 +3,7 @@ import { CENSUS_TABLES, type CaseHop } from "./backtestCases.ts";
 import { MAX_CHAIN_HOPS } from "./chains.ts";
 import { CONVERTED_PLAN, PERSONS, type PlanEntry } from "./convertedPlan.ts";
 import { stepsOf, type Resolver } from "./pinnedRoutes.ts";
-import { routeKey, type Route } from "./routes.ts";
+import { routeKey, type Hop, type Route } from "./routes.ts";
 import type { ConversionRule, MeasureRow } from "./rules.ts";
 import { chooseBasis } from "./weightBasis.ts";
 
@@ -156,20 +156,26 @@ const publishedAreas = (
 
 /**
  * The best route of those found: the fewest hops through a best-fit
- * membership lookup, then the fewest hops that can split a value, then the
+ * membership lookup, then the fewest hops that split a value, then the
  * fewest hops, then the order of their keys, so the choice never moves. A
  * best-fit lookup is taken only where no route avoids it: it places a
  * straddling area whole in one target, and LSOAs nest in authorities, so a
  * route through the LSOA to ward lookup reaches an authority no better and
  * drops those whose small wards no LSOA is fitted to.
+ *
+ * `splits` says whether a hop splits any area (`Router.splits`). Judging a hop
+ * by its methods alone would count a whole release change as a split for one
+ * redrawn area carried by an overlap, and send every other area another way.
  */
-export const bestRoute = (routes: readonly Route[]): Route | undefined =>
+export const bestRoute = (
+	routes: readonly Route[],
+	splits: (hop: Hop) => boolean,
+): Route | undefined =>
 	[...routes].sort(
 		(a, b) =>
 			a.filter((hop) => hop.bestFit).length -
 				b.filter((hop) => hop.bestFit).length ||
-			a.filter((hop) => !hop.exact).length -
-				b.filter((hop) => !hop.exact).length ||
+			a.filter(splits).length - b.filter(splits).length ||
 			a.length - b.length ||
 			routeKey(a).localeCompare(routeKey(b)),
 	)[0];
@@ -225,6 +231,7 @@ export const planStandardReleases = (
 								to,
 								extraHops + Math.max(MAX_ROUTE_HOPS, fewest),
 							),
+							resolver.router.splits,
 						),
 			);
 		}
@@ -467,6 +474,7 @@ export const planPopulationReleases = (
 					resolver.releaseId(target),
 					MAX_CHAIN_HOPS,
 				),
+				resolver.router.splits,
 			);
 			if (!route) {
 				skip("no-route");

@@ -45,6 +45,13 @@ export type Router = {
 	/** The hop through the crosswalks given, which must join the same releases. */
 	hop(crosswalks: readonly number[], reversed?: boolean): Hop;
 	step(hop: Hop, basis: ConversionBasis): Step;
+	/**
+	 * Whether the hop splits any area, loses part of one or leaves one it
+	 * cannot carry. A hop whose methods could split may still carry every area
+	 * whole, as the redrawn seats of 2022 are each inside one successor. A
+	 * best-fit lookup counts as splitting, since it hides its straddlers.
+	 */
+	splits(hop: Hop): boolean;
 	/** Every route of at most `maxHops` hops, shortest first. */
 	routes(fromRelease: number, toRelease: number, maxHops?: number): Route[];
 	/**
@@ -167,6 +174,26 @@ export const createRouter = (database: DatabaseSync): Router => {
 		return result;
 	};
 
+	const splitting = new Map<string, boolean>();
+	const splits = (made: Hop) => {
+		if (made.exact) return false;
+		if (made.bestFit) return true;
+		const key = routeKey([made]);
+		let held = splitting.get(key);
+		if (held === undefined) {
+			// Judged on residents for every measure, so a route does not move with
+			// the basis: an area is split on any basis if its residents are.
+			const { edges, blocked } = step(made, "population");
+			held =
+				blocked.size > 0 ||
+				[...edges.values()].some((from) =>
+					from.some((edge) => edge.risk > 0 || edge.pruned > 0),
+				);
+			splitting.set(key, held);
+		}
+		return held;
+	};
+
 	const routes = (fromRelease: number, toRelease: number, maxHops = 3) => {
 		const found: Route[] = [];
 		const target = release(toRelease).geography;
@@ -216,5 +243,5 @@ export const createRouter = (database: DatabaseSync): Router => {
 		return undefined;
 	};
 
-	return { crosswalk, release, hop, step, routes, fewestHops };
+	return { crosswalk, release, hop, step, splits, routes, fewestHops };
 };

@@ -22,13 +22,18 @@ const hop = (id: number, from: number, to: number, exact: boolean): Hop => ({
 	exact,
 });
 
+const byMethod = (made: Hop) => !made.exact;
+
 test("the best route splits least, then is shortest, then sorts by key", () => {
 	const splitting: Route = [hop(1, 1, 3, false)];
 	const exactLong: Route = [hop(2, 1, 2, true), hop(3, 2, 3, true)];
 	const exactLongTie: Route = [hop(2, 1, 2, true), hop(4, 2, 3, true)];
-	assert.equal(bestRoute([splitting, exactLongTie, exactLong]), exactLong);
-	assert.equal(bestRoute([exactLongTie, exactLong]), exactLong);
-	assert.equal(bestRoute([]), undefined);
+	assert.equal(
+		bestRoute([splitting, exactLongTie, exactLong], byMethod),
+		exactLong,
+	);
+	assert.equal(bestRoute([exactLongTie, exactLong], byMethod), exactLong);
+	assert.equal(bestRoute([], byMethod), undefined);
 });
 
 test("the best route avoids a best-fit lookup wherever it can", () => {
@@ -41,8 +46,21 @@ test("the best route avoids a best-fit lookup wherever it can", () => {
 		hop(4, 4, 5, true),
 		hop(5, 5, 3, false),
 	];
-	assert.equal(bestRoute([throughLookup, around]), around);
-	assert.equal(bestRoute([throughLookup]), throughLookup);
+	assert.equal(bestRoute([throughLookup, around], byMethod), around);
+	assert.equal(bestRoute([throughLookup], byMethod), throughLookup);
+});
+
+test("a hop that could split but carries every area whole costs the route nothing", () => {
+	const whole = hop(1, 1, 2, false);
+	const throughWhole: Route = [whole, hop(2, 2, 3, false)];
+	const shorter: Route = [hop(3, 1, 3, false)];
+	const throughSplits: Route = [hop(4, 1, 4, false), hop(5, 4, 3, false)];
+	const splits = (made: Hop) => byMethod(made) && made !== whole;
+	assert.equal(
+		bestRoute([throughSplits, throughWhole], splits),
+		throughWhole,
+	);
+	assert.equal(bestRoute([throughWhole, shorter], splits), shorter);
 });
 
 const releases = new Map([
@@ -79,6 +97,7 @@ const resolver = {
 		fewestHops: (from: number, to: number) =>
 			routesBetween.get(`${from}>${to}`)?.[0]?.length,
 		hop: () => hop(10, 1, 2, true),
+		splits: byMethod,
 		step: (_hop: Hop, basis: string) => {
 			basesAsked.push(basis);
 			return missing(basis === "households" ? 2 : 0);

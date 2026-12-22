@@ -227,7 +227,10 @@ export const chainsBetween = (
 	starts: readonly number[],
 	maxHops = MAX_CHAIN_HOPS,
 ): Chain[] | undefined => {
-	const route = bestRoute(router.routes(fromRelease, toRelease, maxHops));
+	const route = bestRoute(
+		router.routes(fromRelease, toRelease, maxHops),
+		router.splits,
+	);
 	if (!route) return undefined;
 	if (route.every((hop) => hop.exact))
 		return [
