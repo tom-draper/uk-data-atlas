@@ -4,6 +4,7 @@ import {
 	BETTER_ROUTE,
 	chooseRoutes,
 	keepUnclaimed,
+	wholeValues,
 	type RouteCandidate,
 } from "../../src/conversion/betterRoute.ts";
 import type {
@@ -306,4 +307,39 @@ test("a series claimed in order keeps only the cells finer ones left", () => {
 			[2022, new Set([1, 2])],
 		]),
 	);
+});
+
+test("a whole value is kept for its series before a finer one, a split value is not", () => {
+	const split = (area: number, period: number, v: number) => ({
+		...value(area, period, v),
+		status: 2 as const,
+	});
+	const ward = candidate({
+		key: "ward",
+		observations: [value(1, 2022, 9), split(2, 2022, 9), split(3, 2022, 9)],
+	}).series;
+	const small = candidate({
+		key: "lsoa",
+		observations: [value(1, 2021), value(1, 2022), value(2, 2022)],
+	}).series;
+	const reserved = wholeValues([ward]);
+	assert.deepEqual(reserved, new Map([[2022, new Set([1])]]));
+	const claimed = new Map<number, Set<number>>();
+	const cells = (series: ConvertedSeries | null) =>
+		series!.observations.map((o) => [o.area, o.period]);
+	// The finer series is converted first and leaves the whole ward's year.
+	const left = keepUnclaimed(small, claimed, reserved);
+	assert.deepEqual(cells(left), [
+		[1, 2021],
+		[2, 2022],
+	]);
+	assert.deepEqual(left!.gaps, [
+		{ area: 1, period: 2022, reason: BETTER_ROUTE },
+	]);
+	// The ward keeps its whole value, and its split value only where nothing
+	// finer reached.
+	assert.deepEqual(cells(keepUnclaimed(ward, claimed)), [
+		[1, 2022],
+		[3, 2022],
+	]);
 });

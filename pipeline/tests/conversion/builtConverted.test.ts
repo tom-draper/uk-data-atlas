@@ -8,6 +8,8 @@ import {
 	POPULATION_GEOGRAPHIES,
 	STANDARD_RELEASES,
 	STANDARD_TOTAL_DATASETS,
+	STANDARD_WARD_RELEASE,
+	WARD_POPULATION_DATASET,
 } from "../../src/conversion/standardPlan";
 import { nationOf, releaseNationsOf } from "../../src/storage/seriesCoverage";
 
@@ -158,13 +160,16 @@ test("conversion skips have valid reasons and published skips have a publisher o
 							AND t.geography IN (${placeholders(POPULATION_GEOGRAPHIES)})
 							AND k.source_release_id <> k.target_release_id
 							AND (t.geography || ':' || t.release NOT IN (${placeholders(STANDARD_RELEASES)})
-								OR d.slug IN (${placeholders(STANDARD_TOTAL_DATASETS)})))))`,
+								OR d.slug IN (${placeholders(STANDARD_TOTAL_DATASETS)})
+								OR (d.slug = ? AND t.geography || ':' || t.release = ?)))))`,
 		)
 		.all(
 			...POPULATION_DATASETS,
 			...POPULATION_GEOGRAPHIES,
 			...STANDARD_RELEASES,
 			...STANDARD_TOTAL_DATASETS,
+			WARD_POPULATION_DATASET,
+			STANDARD_WARD_RELEASE,
 		);
 	assert.deepEqual(unsupported, []);
 });
@@ -426,4 +431,59 @@ test("turnout is rebuilt as a mean weighted by electorate, so it stays between i
 			);
 		}
 	}
+});
+
+test("a ward unchanged since the ward estimates holds the published count, not small areas", (context) => {
+	const database = open();
+	if (!database) return context.skip();
+	context.onTestFinished(() => database.close());
+
+	// Wards that keep the code the estimates are published on, by release and
+	// by the dataset their converted 2022 total comes from.
+	const rows = database
+		.prepare(
+			`WITH published AS (
+				SELECT v.area_id, sum(o.value) AS total
+				FROM series s JOIN dataset d ON d.id = s.dataset_id
+				JOIN measure m ON m.id = s.measure_id
+				JOIN observation o ON o.series_id = s.id
+				JOIN area_version v ON v.id = o.area_version_id
+				WHERE d.slug = 'population' AND m.slug = 'population'
+					AND s.method = 'published' AND s.key LIKE '%/age=%/sex=all'
+				GROUP BY v.area_id
+			)
+			SELECT r.geography || ':' || r.release AS target, d.slug AS dataset,
+				count(*) AS wards, sum(abs(o.value - published.total) >= 1) AS moved
+			FROM series s JOIN dataset d ON d.id = s.dataset_id
+			JOIN measure m ON m.id = s.measure_id
+			JOIN area_release r ON r.id = s.release_id
+			JOIN observation o ON o.series_id = s.id
+			JOIN period p ON p.id = o.period_id
+			JOIN area_version v ON v.id = o.area_version_id
+			JOIN published ON published.area_id = v.area_id
+			WHERE m.slug = 'population' AND s.method = 'converted'
+				AND r.geography = 'ward' AND p.label = '2022'
+				AND s.key NOT LIKE '%age=%'
+				AND d.slug IN ('population', 'population-lsoa')
+			GROUP BY target, d.slug`,
+		)
+		.all() as {
+		target: string;
+		dataset: string;
+		wards: number;
+		moved: number;
+	}[];
+	const official = new Map(
+		rows
+			.filter((row) => row.dataset === "population")
+			.map((row) => [row.target, row]),
+	);
+	assert.ok((official.get(STANDARD_WARD_RELEASE)?.wards ?? 0) > 6_000);
+	for (const { target, moved } of official.values())
+		assert.equal(moved, 0, `${target} holds the published counts`);
+	// A few wards kept their code through a boundary change. The standard
+	// release holds the small areas beside the ward estimate.
+	for (const { target, dataset, wards } of rows)
+		if (dataset !== "population" && target !== STANDARD_WARD_RELEASE)
+			assert.ok(wards <= 10, `${target}: ${wards} unchanged wards`);
 });

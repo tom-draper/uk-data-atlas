@@ -7,6 +7,7 @@ import {
 	planPopulationReleases,
 	STANDARD_RELEASES,
 	STANDARD_TOTAL_DATASETS,
+	STANDARD_WARD_RELEASE,
 } from "../../src/conversion/standardPlan.ts";
 
 const releases = new Map([
@@ -84,12 +85,25 @@ test("the nation council files are also offered their total on the standard rele
 	}
 });
 
-test("no other dataset is offered a standard release, so England and Wales keep their values", () => {
-	for (const dataset of ["population", "population-uk"])
-		assert.ok(
-			targetsOf(dataset).every((target) => !standard.has(target)),
-			`${dataset} stays off the standard releases`,
-		);
+test("no other dataset is offered a standard release, except the ward estimates on the wards", () => {
+	const onStandard = (dataset: string) =>
+		targetsOf(dataset).filter((target) => standard.has(target));
+	assert.deepEqual(onStandard("population-uk"), []);
+	assert.deepEqual(onStandard("population"), [STANDARD_WARD_RELEASE]);
+});
+
+test("the ward total on the standard wards holds only values made of whole wards", () => {
+	const { entries } = planPopulationReleases(database, resolver);
+	const entry = entries.find(
+		(held) =>
+			held.source.dataset === "population" &&
+			held.target === STANDARD_WARD_RELEASE,
+	)!;
+	assert.equal(entry.estimates, false);
+	assert.equal(entry.total, true);
+	assert.equal(entry.wholeFirst, undefined);
+	for (const other of entries)
+		if (other !== entry) assert.equal(other.estimates, true);
 });
 
 test("the totals on the standard releases are persons of all ages, summed from the single years", () => {

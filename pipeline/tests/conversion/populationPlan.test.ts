@@ -129,6 +129,15 @@ test("every held year of population is offered every release its source reaches"
 	assert.ok(hopsAsked.every((hops) => hops === MAX_CHAIN_HOPS));
 });
 
+test("only the ward estimates on another ward release keep their whole values first", () => {
+	assert.deepEqual(
+		plan.entries
+			.filter((entry) => entry.wholeFirst)
+			.map((entry) => entry.id),
+		["population/population@ward:2023-12>ward:2015-12#total"],
+	);
+});
+
 test("the standard releases, other geographies and other datasets are not offered", () => {
 	const targets = new Set([
 		...plan.entries.map((entry) => entry.target),

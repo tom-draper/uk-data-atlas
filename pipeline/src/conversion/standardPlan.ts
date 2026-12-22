@@ -393,6 +393,21 @@ export const STANDARD_TOTAL_DATASETS = [
 	"population-district-ni",
 ] as const;
 
+/**
+ * The dataset published for wards themselves. Where a ward is made of whole
+ * published wards its estimate is the official count of that very area, so it
+ * is kept before the small areas, which are placed whole in the ward that
+ * fits them best and can miss a ward's population by a wide margin.
+ */
+export const WARD_POPULATION_DATASET = "population";
+
+/**
+ * The standard release the ward total is also planned on, holding only values
+ * regrouped from whole wards. The small areas fill the rest of the default
+ * view there.
+ */
+export const STANDARD_WARD_RELEASE = "ward:2026-05-uk-bgc";
+
 /** The geographies a population total is converted onto, on every release. */
 export const POPULATION_GEOGRAPHIES = [
 	"localAuthority",
@@ -419,7 +434,8 @@ export const POPULATION_GEOGRAPHIES = [
  * and period (`keepUnclaimed`), because only then is it known which areas a
  * route reaches: LSOAs reach every year of the 2011 wards but only the wards
  * whose LSOAs still nest in them, and the ward estimates fill most of the
- * rest.
+ * rest. The one exception to finest first is a ward made of whole published
+ * wards, which keeps the ward estimate (`wholeFirst`).
  */
 export const planPopulationReleases = (
 	database: DatabaseSync,
@@ -440,7 +456,6 @@ export const planPopulationReleases = (
 			)
 			.all(...POPULATION_GEOGRAPHIES) as { name: string }[]
 	).map((row) => row.name);
-	const targets = allTargets.filter((name) => !exclude.includes(name));
 	const groups = publishedGroups(database)
 		.filter(
 			(group) =>
@@ -455,10 +470,19 @@ export const planPopulationReleases = (
 	for (const group of groups) {
 		const { geography, release } = resolver.router.release(group.releaseId);
 		const source = `${geography}:${release}`;
-		for (const target of standardTotals.includes(group.dataset)
-			? allTargets
-			: targets) {
+		const wards =
+			group.dataset === WARD_POPULATION_DATASET && geography === "ward";
+		for (const target of allTargets) {
 			if (target === source) continue;
+			const standard = exclude.includes(target);
+			const wholeOnly =
+				standard && wards && target === STANDARD_WARD_RELEASE;
+			if (
+				standard &&
+				!wholeOnly &&
+				!standardTotals.includes(group.dataset)
+			)
+				continue;
 			const skip = (reason: PlanSkipReason) =>
 				skips.push({
 					dataset: group.dataset,
@@ -491,8 +515,14 @@ export const planPopulationReleases = (
 				route: caseHops(resolver, route),
 				basis: "population",
 				members: PERSONS,
-				estimates: true,
+				estimates: !wholeOnly,
 				total: true,
+				...(wards &&
+					!standard &&
+					target.startsWith("ward:") &&
+					!route.some((made) => made.bestFit) && {
+						wholeFirst: true as const,
+					}),
 				note: SMALL_AREA_POPULATION.has(group.dataset)
 					? "Persons of all ages, the published small-area total, converted."
 					: "Persons of all ages, the sum of the single years of age, converted.",
