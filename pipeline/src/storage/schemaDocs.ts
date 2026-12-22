@@ -485,16 +485,16 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	series: {
 		audience: "core",
 		description:
-			"One dataset's values for one measure and one set of dimension members, on one boundary release. Published as released, converted onto another release, or modelled from several sources.",
+			"One dataset's values for one measure and one set of dimension members, on one boundary release. Published as released, converted onto another release, modelled from several sources, or derived from two counts.",
 		columns: {
 			id: "Stable integer id.",
 			dataset_id: "The dataset (dataset.id).",
 			measure_id: "The measure (measure.id).",
 			release_id:
 				"The boundary release its areas are on (area_release.id).",
-			method: "published (as the publisher released it), converted (moved onto release_id through crosswalks by the atlas) or modelled (estimated by the atlas from several sources, see series_model).",
+			method: "published (as the publisher released it), converted (moved onto release_id through crosswalks by the atlas), modelled (estimated by the atlas from several sources, see series_model) or derived (a rate rebuilt from two counts, see rate_input).",
 			derived_from_id:
-				"For a converted or modelled series, the published series it came from (series.id). series_input lists every input of a converted series, model_input those of a modelled one.",
+				"The series it came from (series.id), null when published. Usually a published series, and only one of them where there are several: series_input lists every input of a converted series and the numerator of a derived one, model_input the inputs of a modelled one.",
 			key: "Readable unique key: dataset/measure/geography:release/dimension=member..., with ~converted:geography:release appended for converted series and ~model:geography:release for modelled ones.",
 		},
 	},
@@ -656,7 +656,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			upper: "Upper bound, or null.",
 			category: "Category member code for category measures, or null.",
 			status: "Status slug.",
-			method: "published, converted, aggregated or modelled.",
+			method: "published, converted, aggregated, modelled or derived.",
 			licence: "The source's licence as written.",
 			series_id: "The series the row came from (series.id).",
 			quantity: "The quantity's key (quantity.key).",
@@ -667,12 +667,12 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 	v_series_attribution: {
 		audience: "core",
 		description:
-			"View: one row for each series and source it depends on, with the publisher, licences and terms of that source, so one query lists everything a series, however it was made, must credit. Filter by series_id or series (the key). A converted, aggregated or modelled series lists the sources of its inputs, crosswalks, crosswalk weights, boundary files and model inputs as well as its dataset's. commercial_use and share_alike are the source's own terms for this series; v_series_terms rolls them up. Read series_source for how the row was reached and series_source_licence for the election-aware licences.",
+			"View: one row for each series and source it depends on, with the publisher, licences and terms of that source, so one query lists everything a series, however it was made, must credit. Filter by series_id or series (the key). A converted, aggregated, modelled or derived series lists the sources of its inputs, crosswalks, crosswalk weights, boundary files and model inputs as well as its dataset's. commercial_use and share_alike are the source's own terms for this series; v_series_terms rolls them up. Read series_source for how the row was reached and series_source_licence for the election-aware licences.",
 		columns: {
 			series_id: "The series (series.id).",
 			series: "The series key (series.key).",
 			measure: "Measure slug.",
-			method: "published, converted, aggregated or modelled.",
+			method: "published, converted, aggregated, modelled or derived.",
 			source_id: "The source (source.id).",
 			publisher: "Who publishes it.",
 			url: "The publisher's page, or null.",
@@ -697,7 +697,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 			series_id: "The series (series.id).",
 			series: "The series key (series.key).",
 			measure: "Measure slug.",
-			method: "published, converted, aggregated or modelled.",
+			method: "published, converted, aggregated, modelled or derived.",
 			sources: "How many sources the series depends on.",
 			licences:
 				"Every licence the series is under, as a comma list of licence ids.",
@@ -727,7 +727,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 				"year, financial_year, academic_year, quarter, month, date or range.",
 			period_start: "First day of the period, as YYYY-MM-DD.",
 			period_end: "Last day of the period, as YYYY-MM-DD.",
-			method: "published, converted, aggregated or modelled.",
+			method: "published, converted, aggregated, modelled or derived.",
 			is_default:
 				"1 if v_observation_default takes at least one area from this series in this period (default_areas > 0), whatever its rank. A rank 2 or 3 series that supplies the areas or periods the better series lacks is 1 where it does, and a series that every better series covers is 0. 0 for a part of a total, which is in no quantity.",
 			preference_rank:
@@ -782,7 +782,7 @@ export const schemaTables: Readonly<Record<string, TableDoc>> = {
 				"Fixed dimension members as 'dimension=code; dimension=code', or null for no breakdown.",
 			geography: "Geography slug.",
 			release: "Boundary release slug the series is published on.",
-			method: "published, converted, aggregated or modelled.",
+			method: "published, converted, aggregated, modelled or derived.",
 			derived_from:
 				"The key of the series this one was derived from, or null for a published series.",
 		},
