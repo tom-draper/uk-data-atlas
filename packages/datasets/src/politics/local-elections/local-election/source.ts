@@ -9,7 +9,7 @@ import type {
 	DirectRecord,
 } from "../../../declaration/statistics.ts";
 import { PARTY_INFO } from "../../parties.ts";
-import { parseNumOrZero } from "../../../helpers/parseNumber.ts";
+import { parseNullableNum, parseNum } from "../../../helpers/parseNumber.ts";
 import {
 	type ElectionTableSourceConfig,
 	type DemocracyClubElectionSourceConfig,
@@ -233,7 +233,7 @@ const parseLocalElectionRows = (
 			{
 				name: matchingName(cell(row, candidateSheet.fields.name)),
 				party: cell(row, candidateSheet.fields.party),
-				votes: parseNumOrZero(row[candidateSheet.fields.votes]),
+				votes: parseNum(row[candidateSheet.fields.votes]),
 			},
 		]);
 	}
@@ -327,8 +327,8 @@ const parseLocalElectionRows = (
 			wardName,
 			ladName,
 			ladCode: cell(row, fields.ladCode) || "Unknown",
-			turnoutPercent: parseNumOrZero(row[fields.turnout]),
-			electorate: parseNumOrZero(row[fields.electorate]),
+			turnoutPercent: parseNullableNum(row[fields.turnout]),
+			electorate: parseNullableNum(row[fields.electorate]),
 			totalVotes,
 			partyVotes,
 		};
@@ -500,7 +500,7 @@ export const parseDemocracyClubLocalElection = (
 		}
 		const candidates = rows.map((row) => ({
 			party: row.party_name?.trim() ?? "",
-			votes: uncontested ? 0 : parseNumOrZero(row.votes_cast),
+			votes: uncontested ? 0 : parseNum(row.votes_cast),
 			elected: row.elected === "t",
 		}));
 		const { partyVotes, totalVotes, winner } = effectiveVotes(candidates);
@@ -510,9 +510,9 @@ export const parseDemocracyClubLocalElection = (
 			wardName,
 			ladName,
 			ladCode: authorityCode(ladName),
-			electorate: 0,
+			electorate: null,
 			totalVotes,
-			turnoutPercent: 0,
+			turnoutPercent: null,
 			partyVotes,
 		};
 	}
@@ -570,7 +570,7 @@ export const localElectionRecords = (
 				? [
 						{ measure: "electorate", value: ward.electorate },
 						{ measure: "turnout", value: ward.turnoutPercent },
-					]
+					].filter(({ value }) => value !== null)
 				: []),
 		],
 	}));

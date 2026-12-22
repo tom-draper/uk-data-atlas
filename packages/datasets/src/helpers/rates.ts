@@ -3,8 +3,11 @@
  * the rate it gives: 250 claimants at 2.5% are 10,000 residents. Unknown where
  * the rate is zero, since any population gives none.
  */
-export const denominator = (count: number, ratePer: number, rate: number) =>
-	rate > 0 ? (count / rate) * ratePer : null;
+export const denominator = (
+	count: number,
+	ratePer: number,
+	rate: number | null,
+) => (rate !== null && rate > 0 ? (count / rate) * ratePer : null);
 
 /**
  * The mean of a value over records, each weighted by the size of the

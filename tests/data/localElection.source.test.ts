@@ -147,6 +147,22 @@ E05000003,Southfield,Example Council,GREEN,0`,
 		]);
 	});
 
+	it("stores no turnout for a ward whose turnout is marked NA", () => {
+		const dataset = parseLocalElectionTable(
+			`Ward code,Ward name,Local authority name,Local authority code,Turnout (%),Electorate
+E05000001,Park,Example Council,E06000001,NA,2000`,
+			`Ward code,Ward name,Local authority name,Party name,Votes
+E05000001,Park,Example Council,LAB,450`,
+			codedConfig,
+		);
+
+		expect(dataset.data.E05000001.turnoutPercent).toBeNull();
+		expect(localElectionRecords(dataset, true)[0].values).toEqual([
+			{ measure: "party-votes", members: { party: "LAB" }, value: 450 },
+			{ measure: "electorate", value: 2000 },
+		]);
+	});
+
 	it("records a corrected ward code alongside the code the source gave", () => {
 		const dataset = parseLocalElectionTable(
 			`Ward code,Ward name,Local authority name,Local authority code,Turnout (%),Electorate
@@ -343,8 +359,8 @@ Nowhere,Example Council,LAB,100`,
 		expect(dataset.data.E05000001).toMatchObject({
 			ladCode: "E06000001",
 			totalVotes: 640,
-			turnoutPercent: 0,
-			electorate: 0,
+			turnoutPercent: null,
+			electorate: null,
 			partyVotes: { LAB: 320, CON: 280, OTHER: 40 },
 		});
 	});

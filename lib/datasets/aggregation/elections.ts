@@ -73,7 +73,7 @@ export function aggregateLocalElection(
 		target.APNI = (target.APNI ?? 0) + (source.APNI ?? 0);
 		target.SDLP = (target.SDLP ?? 0) + (source.SDLP ?? 0);
 		target.OTHER = (target.OTHER ?? 0) + (source.OTHER ?? 0);
-		stats.electorate += ward.electorate;
+		stats.electorate += ward.electorate ?? 0;
 		stats.totalVotes += ward.totalVotes;
 	}
 	return stats;

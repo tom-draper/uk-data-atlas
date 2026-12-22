@@ -72,8 +72,8 @@
 		"bytes": 3095875
 	},
 	"claimant-count": {
-		"sha256": "c7302b8c45615e4bcacf29f116dc01d211cf9aae3d85b259505bb382485eaa2a",
-		"bytes": 53685
+		"sha256": "a000c8577055a1701164269f8a13623390d6cc921c42e9b60e1929fac5b38c32",
+		"bytes": 53787
 	},
 	"jobs": {
 		"sha256": "4aa814aa8e44eeaafb75ddc905d82e2110ec28e64b5a3474721ad42901c32610",
@@ -216,8 +216,8 @@
 		"bytes": 4792783
 	},
 	"local-election": {
-		"sha256": "327b4b0b1c9ec269872c27bfbde5bce0e754cd3e8f644f18118bcbdd7e30f13a",
-		"bytes": 7000025
+		"sha256": "03be59b5e69b791c9818212177faa7965b6222611248157411cec36c24f9cc1e",
+		"bytes": 7000250
 	},
 	"public-health": {
 		"sha256": "ea13b81bf705483f4746690614b01107418eeffc250ce1fe0d2ebf008f5d9ca2",

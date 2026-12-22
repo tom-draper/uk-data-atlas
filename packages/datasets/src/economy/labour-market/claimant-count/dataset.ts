@@ -71,7 +71,8 @@ export const claimantCount = defineDataset<ClaimantCountDataset>({
 			youthRate: (record) => {
 				const total = record.totalCount as number;
 				const youth = record.youthCount as number;
-				const rate = record.totalRate as number;
+				const rate = record.totalRate as number | null;
+				if (rate === null) return null;
 				return total > 0 ? (youth / total) * rate : 0;
 			},
 		},

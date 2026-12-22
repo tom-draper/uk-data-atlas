@@ -197,6 +197,21 @@ describe("aggregateClaimantCount", () => {
 		expect(result?.youthRate).toBeCloseTo(0.8, 4);
 	});
 
+	it("leaves an authority with no rate out of the combined rate", () => {
+		const result = aggregateClaimantCount([
+			{ totalCount: 100, totalRate: 4, youthCount: 20, youthRate: 0.8 },
+			{
+				totalCount: 300,
+				totalRate: null,
+				youthCount: 40,
+				youthRate: null,
+			},
+		] as any);
+
+		expect(result?.totalCount).toBe(400);
+		expect(result?.totalRate).toBeCloseTo(4);
+	});
+
 	it("returns null with no records", () => {
 		expect(aggregateClaimantCount([])).toBeNull();
 	});

@@ -18,19 +18,15 @@ describe("parseNum", () => {
 	it("trims whitespace", () => {
 		expect(parseNum("  99  ")).toBe(99);
 	});
-	it("returns 0 for empty string", () => {
-		expect(parseNum("")).toBe(0);
+	it("reads a published zero", () => {
+		expect(parseNum("0")).toBe(0);
 	});
-	it("returns 0 for whitespace-only string", () => {
-		expect(parseNum("   ")).toBe(0);
-	});
-	it("returns 0 for non-numeric string", () => {
-		expect(parseNum("abc")).toBe(0);
-	});
-	it("returns 0 for null/undefined", () => {
-		expect(parseNum(null as any)).toBe(0);
-		expect(parseNum(undefined as any)).toBe(0);
-	});
+	it.each(["", "   ", "abc", "NA", "12abc", null, undefined])(
+		"throws on %j rather than reading it as 0",
+		(cell) => {
+			expect(() => parseNum(cell)).toThrow("Expected a number");
+		},
+	);
 });
 
 describe("parseNumInt", () => {
@@ -40,9 +36,9 @@ describe("parseNumInt", () => {
 	it("strips commas", () => {
 		expect(parseNumInt("10,000")).toBe(10_000);
 	});
-	it("returns 0 for empty/invalid", () => {
-		expect(parseNumInt("")).toBe(0);
-		expect(parseNumInt("xyz")).toBe(0);
+	it("throws on empty/invalid", () => {
+		expect(() => parseNumInt("")).toThrow("Expected a number");
+		expect(() => parseNumInt("xyz")).toThrow("Expected a number");
 	});
 });
 
@@ -54,9 +50,9 @@ describe("parsePct", () => {
 	it("parses without percent sign", () => {
 		expect(parsePct("52.3")).toBeCloseTo(52.3);
 	});
-	it("returns 0 for empty/invalid", () => {
-		expect(parsePct("")).toBe(0);
-		expect(parsePct("%")).toBe(0);
+	it("throws on empty/invalid", () => {
+		expect(() => parsePct("")).toThrow("Expected a number");
+		expect(() => parsePct("%")).toThrow("Expected a number");
 	});
 });
 
