@@ -515,6 +515,35 @@ Nowhere,Example Council,LAB,100`,
 		]);
 	});
 
+	it("leaves out a cancelled poll that elected nobody", () => {
+		const row = (party: string) =>
+			dcRow(
+				"local.example.postponed",
+				"E05000001",
+				"Central",
+				"Example Council",
+				party,
+				"",
+				"f",
+				{ cancelled: true },
+			);
+		const dataset = parseDemocracyClubLocalElection(
+			dcCsv([row("Labour Party"), row("Green Party")]),
+			dcConfig,
+			dcLists,
+		);
+		expect(dataset.results).toEqual({});
+		expect(dataset.data).toEqual({});
+		expect(dataset.excludedWards).toEqual([
+			{
+				wardName: "Central",
+				ladName: "Example Council",
+				wardCode: "E05000001",
+				reason: "poll-postponed",
+			},
+		]);
+	});
+
 	it("throws when a council matches no single authority code", () => {
 		expect(() =>
 			parseDemocracyClubLocalElection(

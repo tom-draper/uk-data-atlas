@@ -399,7 +399,9 @@ const codesByName = (
  * coded from the division list by exact county and division name. Where a
  * ward has both its scheduled ballot and a by-election, the scheduled one is
  * kept. An uncontested ballot has no votes and is won by its elected
- * candidates; a contested one missing any candidate's votes is left out.
+ * candidates; a contested one missing any candidate's votes is left out. A
+ * cancelled ballot that elected nobody was postponed, so it has no result for
+ * the polling day and is left out too.
  */
 export const parseDemocracyClubLocalElection = (
 	text: string,
@@ -488,8 +490,8 @@ export const parseDemocracyClubLocalElection = (
 		const [first] = rows;
 		const wardName = first.post_label?.trim() ?? "";
 		const ladName = first.organisation_name?.trim() ?? "";
-		const uncontested = first.cancelled_poll === "t";
-		if (!uncontested && rows.some((row) => !row.votes_cast?.trim())) {
+		const cancelled = first.cancelled_poll === "t";
+		if (!cancelled && rows.some((row) => !row.votes_cast?.trim())) {
 			excludedWards.push({
 				wardName,
 				ladName,
@@ -498,9 +500,18 @@ export const parseDemocracyClubLocalElection = (
 			});
 			continue;
 		}
+		if (cancelled && !rows.some((row) => row.elected === "t")) {
+			excludedWards.push({
+				wardName,
+				ladName,
+				wardCode,
+				reason: "poll-postponed",
+			});
+			continue;
+		}
 		const candidates = rows.map((row) => ({
 			party: row.party_name?.trim() ?? "",
-			votes: uncontested ? 0 : parseNum(row.votes_cast),
+			votes: cancelled ? 0 : parseNum(row.votes_cast),
 			elected: row.elected === "t",
 		}));
 		const { partyVotes, totalVotes, winner } = effectiveVotes(candidates);
