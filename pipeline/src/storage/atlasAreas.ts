@@ -15,8 +15,11 @@ import { readJsonSync } from "../lib/json.ts";
 /**
  * Each area at its latest version: the one in the highest-sorting release,
  * which is the newest because release slugs start with their year and month.
+ * A version in its release's inventory comes before any that is not, since one
+ * added only because a crosswalk names its code may have no name or size. A
+ * planned release counts only for an area with no version in a published one.
  */
-export const AREA_CURRENT_VIEW = `SELECT v.id AS area_version_id, v.area_id, g.slug AS geography, r.release AS release, a.code, v.name, v.aliases, v.area_m2, v.population, v.in_inventory, v.inventory_position FROM area_version v JOIN area a ON a.id = v.area_id JOIN geography g ON g.id = a.geography_id JOIN area_release r ON r.id = v.release_id WHERE NOT EXISTS (SELECT 1 FROM area_version w JOIN area_release s ON s.id = w.release_id WHERE w.area_id = v.area_id AND s.release > r.release)`;
+export const AREA_CURRENT_VIEW = `SELECT v.id AS area_version_id, v.area_id, g.slug AS geography, r.release AS release, a.code, v.name, v.aliases, v.area_m2, v.population, v.in_inventory, v.inventory_position FROM area_version v JOIN area a ON a.id = v.area_id JOIN geography g ON g.id = a.geography_id JOIN area_release r ON r.id = v.release_id WHERE NOT EXISTS (SELECT 1 FROM area_version w JOIN area_release s ON s.id = w.release_id WHERE w.area_id = v.area_id AND (NOT s.planned, w.in_inventory, s.release) > (NOT r.planned, v.in_inventory, r.release))`;
 
 export const AREA_VERSION_VIEW = `SELECT v.id AS area_version_id, g.slug AS geography, r.release AS release, a.code, v.name, v.aliases, v.area_m2, v.population, v.in_inventory, v.inventory_position FROM area_version v JOIN area a ON a.id = v.area_id JOIN geography g ON g.id = a.geography_id JOIN area_release r ON r.id = v.release_id`;
 
