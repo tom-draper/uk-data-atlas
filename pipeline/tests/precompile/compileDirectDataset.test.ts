@@ -80,7 +80,7 @@ test("direct land area records its source without a compiled payload", async () 
 		join(paths.COMPILED_DATASETS, "dataset-manifest.json"),
 		JSON.stringify({ datasets: [result] }),
 	);
-	const parts = await loadDirectPartsFor(paths.ROOT, ["land-area"]);
+	const parts = loadDirectPartsFor(paths.ROOT, ["land-area"]);
 	expect(parts.get("land-area")).toEqual(
 		JSON.parse(content.toString("utf8")),
 	);
@@ -94,21 +94,11 @@ test("direct land area records its source without a compiled payload", async () 
 	expect(
 		await canReuseDataset(result, definition, undefined, "fingerprint"),
 	).toBeUndefined();
-	const fallback = await loadDirectPartsFor(paths.ROOT, ["land-area"]);
-	expect(fallback.get("land-area")).toEqual(
-		JSON.parse(content.toString("utf8")),
+	// Without its parts file the dataset is never read from its source.
+	expect(() => loadDirectPartsFor(paths.ROOT, ["land-area"])).toThrow(
+		"normalized parts do not match the dataset manifest",
 	);
-	writeFileSync(privateParts, content);
-
-	writeFileSync(
-		join(source, "sam-lad-2024-12.csv"),
-		[
-			"ladCode,ladName,landHectares,extentHectares,inlandWaterHectares",
-			"E06000001,Example,1000,1000,0",
-			"",
-		].join("\n"),
-	);
-	await expect(loadDirectPartsFor(paths.ROOT, ["land-area"])).rejects.toThrow(
-		"its sources changed since the datasets stage read them",
+	expect(() => loadDirectPartsFor(paths.ROOT, ["other"])).toThrow(
+		"other has no normalized parts in the dataset manifest",
 	);
 });

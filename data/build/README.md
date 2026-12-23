@@ -67,8 +67,8 @@ leaves the manifest, and the stages that read it, unchanged. A fingerprint whose
 
 For a direct-only dataset (`direct: true`), `compiled` describes the bytes and
 hash of `direct-parts/<output>.json`. SQLite reads those normalized rows and
-checks the hash against the manifest. Older manifests and out-of-date parts
-fall back to the source reader.
+checks the hash against the manifest. It never reads the sources instead: a
+missing or altered parts file fails the build until `datasets` writes it again.
 
 A later run reuses a dataset entry when its `fingerprint` is unchanged, every
 input still has the recorded size and mtime (or belongs to the pinned data

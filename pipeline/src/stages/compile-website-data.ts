@@ -105,7 +105,7 @@ async function compileSelected(names: readonly string[]) {
 	}
 
 	await compileCatalogueDatasets(names);
-	buildAtlasSqlite(ROOT, { direct: await loadDirectPartsFor(ROOT) });
+	buildAtlasSqlite(ROOT, { direct: loadDirectPartsFor(ROOT) });
 	buildDataCatalog(ROOT);
 	assembleAtlas(ROOT);
 	buildAtlasAssets(ROOT, readAreaLineages(ROOT));
