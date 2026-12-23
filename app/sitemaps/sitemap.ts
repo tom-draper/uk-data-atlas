@@ -140,6 +140,11 @@ export default async function sitemap(props: {
 			priority: 0.8,
 		},
 		{
+			url: `${SITE_URL}/places/compare`,
+			changeFrequency: "monthly",
+			priority: 0.7,
+		},
+		{
 			url: `${SITE_URL}/download`,
 			changeFrequency: "monthly",
 			priority: 0.8,
