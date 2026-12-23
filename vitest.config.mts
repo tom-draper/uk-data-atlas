@@ -36,14 +36,17 @@ export default defineConfig({
 				{
 					name: "api-built",
 					include: ["services/api/tests/built/*.test.ts"],
+					// The contract test passes Node's 2 GB default on 8 GB machines.
+					execArgv: ["--max-old-space-size=3072"],
 				},
 				{ name: "mcp", include: ["services/mcp/tests/*.test.ts"] },
-			].map(({ name, include, exclude }) => ({
+			].map(({ name, include, exclude, execArgv }) => ({
 				extends: true as const,
 				test: {
 					name,
 					include,
 					exclude: exclude ?? configDefaults.exclude,
+					execArgv: execArgv ?? [],
 					maxWorkers: 2,
 					testTimeout: 0,
 					hookTimeout: 0,
