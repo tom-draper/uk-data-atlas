@@ -8,7 +8,7 @@ import {
 	nationCensusUnit,
 	type StandaloneNationCensus,
 } from "@uk-data-atlas/datasets";
-import { STANDALONE_NATION_CENSUS_DETAILED } from "@uk-data-atlas/datasets/build";
+import { STANDALONE_NATION_CENSUS_DETAILED } from "@uk-data-atlas/datasets/census-details";
 import type { DatasetTopic, SourceName } from "@uk-data-atlas/datasets";
 import {
 	CENSUS_SMALL_AREA_TABLES,

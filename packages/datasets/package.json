@@ -9,6 +9,9 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./build": "./src/build.ts",
+		"./census-details": "./src/declaration/nationCensus/details.ts",
+		"./csv": "./src/helpers/parseCsv.ts",
+		"./gazetteer": "./src/data/gazetteer/loader.ts",
 		"./types": "./src/types/index.ts",
 		"./registry": "./src/declaration/registry.ts"
 	},
