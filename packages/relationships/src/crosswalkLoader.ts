@@ -70,17 +70,26 @@ class LazyCrosswalkLookup implements CrosswalkLookup {
 			this.repositoryRoot,
 			expected,
 			this.databasePath,
+			(size) => this.makeRoom(size),
 		);
 		if (bytes <= this.maxBytes) {
-			while (this.bytes + bytes > this.maxBytes) {
-				const oldest = this.loaded.keys().next().value!;
-				this.bytes -= this.loaded.get(oldest)!.bytes;
-				this.loaded.delete(oldest);
-			}
 			this.loaded.set(id, { artifact, bytes });
 			this.bytes += bytes;
 		}
 		return artifact;
+	}
+
+	/**
+	 * Drops the least recently used crosswalks before another is read, so the
+	 * old and the new are not in memory together.
+	 */
+	private makeRoom(bytes: number) {
+		if (bytes > this.maxBytes) return;
+		while (this.bytes + bytes > this.maxBytes) {
+			const oldest = this.loaded.keys().next().value!;
+			this.bytes -= this.loaded.get(oldest)!.bytes;
+			this.loaded.delete(oldest);
+		}
 	}
 
 	stats() {

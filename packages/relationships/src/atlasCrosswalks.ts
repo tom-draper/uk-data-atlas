@@ -164,10 +164,12 @@ const endpointOf = (
 	return value;
 };
 
+/** `reserve` hears the crosswalk's size before its records are read. */
 export const readSqliteCrosswalk = (
 	repositoryRoot: string,
 	expected: CrosswalkInventory["crosswalks"][number],
 	databasePath = atlasDatabasePath(repositoryRoot),
+	reserve?: (bytes: number) => void,
 ) => {
 	const database = openReadOnlyDatabase(databasePath);
 	try {
@@ -189,6 +191,7 @@ export const readSqliteCrosswalk = (
 		}
 		if (!row || !built || built.contentHash !== expected.contentHash)
 			throw new Error(`Invalid crosswalk artifact ${expected.id}`);
+		reserve?.(built.bytes as number);
 		const id = row.id as number;
 		const basis = row.basis_id as string | null;
 		// A crosswalk weighted on several bases keeps each basis's weights
