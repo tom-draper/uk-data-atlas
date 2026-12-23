@@ -133,6 +133,25 @@ test("two places of a kind can be picked and compared", async ({ page }) => {
 	});
 });
 
+test("a comparison charts both places and lets either be swapped", async ({
+	page,
+}) => {
+	await page.goto("/places/compare/E08000003-vs-E08000035");
+	await expect(
+		page.getByRole("heading", { name: "Over the years" }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Change Leeds" }).click();
+	await page.getByRole("combobox", { name: "Second place" }).fill("Birm");
+	await page
+		.getByRole("option", { name: /^Birmingham/ })
+		.first()
+		.click();
+	await expect(page).toHaveURL(/\/places\/compare\/E08000003-vs-E08000025$/);
+	await expect(
+		page.getByRole("heading", { name: "Manchester vs Birmingham" }),
+	).toBeVisible();
+});
+
 test("the old geographies address redirects to boundaries", async ({
 	page,
 }) => {

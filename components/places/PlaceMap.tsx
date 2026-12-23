@@ -15,6 +15,8 @@ export type PlaceShape = {
 	code: string;
 	name: string;
 	outline: Outline;
+	/** Its fill, where shapes are told apart; else its geography's. */
+	colour?: string;
 	/** Where clicking the shape goes, for a place with a page of its own. */
 	href?: string;
 };
@@ -62,7 +64,10 @@ export default function PlaceMap({
 				container: container.current,
 				style: isDark ? MAP_CONFIG.darkStyle : MAP_CONFIG.style,
 				bounds: bbox,
-				fitBoundsOptions: { padding: 32 },
+				// The credit line covers the bottom of a narrow map.
+				fitBoundsOptions: {
+					padding: { top: 32, right: 32, bottom: 56, left: 32 },
+				},
 				maxBounds: MAP_CONFIG.maxBounds,
 				attributionControl: { compact: true },
 				cooperativeGestures: true,
@@ -74,6 +79,10 @@ export default function PlaceMap({
 					code: shape.code,
 					name: shape.name,
 					href: shape.href ?? "",
+					colour:
+						shape.colour ??
+						GEOGRAPHY_COLOURS[geography] ??
+						"#2563eb",
 				},
 				geometry: {
 					type: "MultiPolygon" as const,
@@ -81,7 +90,8 @@ export default function PlaceMap({
 				},
 			}));
 			const single = shapes.length === 1;
-			const colour = GEOGRAPHY_COLOURS[geography] ?? "#2563eb";
+			// Told apart by colour, and small when the places are far apart.
+			const coloured = shapes.some(({ colour }) => colour);
 			map.on("load", () => {
 				if (!map) return;
 				map.addSource("place", {
@@ -93,12 +103,12 @@ export default function PlaceMap({
 					type: "fill",
 					source: "place",
 					paint: {
-						"fill-color": colour,
+						"fill-color": ["get", "colour"],
 						"fill-opacity": [
 							"case",
 							["boolean", ["feature-state", "hover"], false],
-							0.45,
-							0.25,
+							coloured ? 0.65 : 0.45,
+							coloured ? 0.45 : 0.25,
 						],
 					},
 				});
@@ -108,9 +118,13 @@ export default function PlaceMap({
 					source: "place",
 					paint: {
 						// The atlas's own borders are faint lines.
-						"line-color": isDark ? "#fff" : "#000",
-						"line-width": 1,
-						"line-opacity": isDark ? 0.15 : 0.05,
+						"line-color": coloured
+							? ["get", "colour"]
+							: isDark
+								? "#fff"
+								: "#000",
+						"line-width": coloured ? 1.5 : 1,
+						"line-opacity": coloured ? 1 : isDark ? 0.15 : 0.05,
 					},
 				});
 				if (marker) {
