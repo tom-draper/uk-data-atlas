@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
 	subject: "The UK over the years",
 	description:
-		"Inflation, interest rates, house prices, pay, unemployment, GDP, debt, population and life expectancy in the UK, charted over the decades from official figures.",
+		"Inflation, interest rates, house prices, pay, unemployment, GDP, debt, population, life expectancy and crime in the UK, charted over the decades from official figures.",
 	path: "/history",
 });
 

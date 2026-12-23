@@ -4,6 +4,7 @@ import {
 	LIFE_EXPECTANCY_CHART,
 	LIFE_TABLES,
 } from "@/lib/discover/lifeExpectancy";
+import { CRIME_CHART, CRIME_LATEST, CRIME_SOURCE } from "./crime";
 import file from "./series.json";
 import type { HistoryFile, HistorySeries } from "./types";
 
@@ -314,7 +315,7 @@ export const HISTORY: readonly HistorySection[] = [
 	},
 	{
 		id: "people",
-		title: "People and health",
+		title: "People, health and crime",
 		charts: [
 			{
 				id: "population",
@@ -375,6 +376,24 @@ export const HISTORY: readonly HistorySection[] = [
 					title: "Life expectancy at birth, in years",
 				},
 			},
+			{
+				id: "crime",
+				latest: CRIME_LATEST,
+				summary: "range",
+				note: "Crimes recorded by the police in England and Wales, for every 1,000 people. Leaves out fraud and computer misuse. It also changes with how many crimes are reported and how police record them.",
+				source: CRIME_SOURCE,
+				links: [],
+				chart: CRIME_CHART,
+			},
 		],
 	},
 ];
+
+/** One chart of the history page, for a page on its topic to show. */
+export function historyChart(id: string): HistoryChart {
+	const chart = HISTORY.flatMap(({ charts }) => charts).find(
+		(chart) => chart.id === id,
+	);
+	if (!chart) throw new Error(`No history chart ${id}`);
+	return chart;
+}
