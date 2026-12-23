@@ -264,6 +264,35 @@ describe("versioned dataset route with requested keys", () => {
 			"public, max-age=31536000, immutable",
 		);
 	});
+	it("reads them from the exported file once the website is built", async () => {
+		// An entry only the export holds shows which copy was read.
+		const exported = createHash("sha256").update("exported").digest("hex");
+		const directory = join(
+			root,
+			"data/build/website-static/data/catalogue",
+			exported,
+		);
+		mkdirSync(directory, { recursive: true });
+		writeFileSync(
+			join(directory, "sample.json"),
+			'{"le":{"value":"é"},"2024":{"value":42},"2023":[1]}\n',
+		);
+		const response = await GET(
+			new Request("http://localhost/data/catalogue?keys=2024,le"),
+			{
+				params: Promise.resolve({
+					sha256: exported,
+					output: "sample.json",
+				}),
+			},
+		);
+		expect(response.status).toBe(200);
+		const body = '{"2024":{"value":42},"le":{"value":"é"}}';
+		expect(await response.text()).toBe(body);
+		expect(response.headers.get("Content-Length")).toBe(
+			String(Buffer.byteLength(body)),
+		);
+	});
 	it("sends an empty payload when no entry matches", async () => {
 		const response = await requestKeys("2010");
 		expect(await response.text()).toBe("{}");

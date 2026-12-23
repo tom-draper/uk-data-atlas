@@ -24,14 +24,3 @@ export function parsePayloadKeys(value: string | null): string[] | null {
 export function payloadKeysQuery(keys: Iterable<string>): string {
 	return [...new Set(keys)].sort().join(",");
 }
-
-/** The payload's entries named by `keys`, in the payload's order. */
-export function pickPayloadEntries(
-	payload: Record<string, unknown>,
-	keys: readonly string[],
-): Record<string, unknown> {
-	const wanted = new Set(keys);
-	return Object.fromEntries(
-		Object.entries(payload).filter(([key]) => wanted.has(key)),
-	);
-}
