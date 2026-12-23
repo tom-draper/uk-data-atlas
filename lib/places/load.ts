@@ -109,7 +109,8 @@ const NATION_REGION: Record<string, string> = {
 const currentAreas = async () =>
 	(await loadPlaceIndex()).areas.filter(
 		([, , geography, , , lastYear]) =>
-			geography !== "ward" && lastYear === null,
+			(geography === "localAuthority" || geography === "constituency") &&
+			lastYear === null,
 	);
 
 const resolvePlaceRegions = async (): Promise<Map<string, string>> => {

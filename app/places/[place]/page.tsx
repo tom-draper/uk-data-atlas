@@ -22,12 +22,12 @@ import { placeTrends, trendSentence } from "@/lib/places/trends";
 
 type Params = Promise<{ place: string }>;
 
-const ON_DEMAND = new Set(["ward", "parish"]);
+const ON_DEMAND = new Set(["ward", "parish", "builtUpArea"]);
 
 /**
  * Councils, constituencies, towns, police force areas and named places are
- * built ahead of time;
- * wards and parishes, many thousands each, when first visited.
+ * built ahead of time; wards, parishes and built-up areas, many thousands
+ * each, when first visited.
  */
 export async function generateStaticParams() {
 	const PLACE_INDEX = await loadPlaceIndex();
@@ -87,10 +87,13 @@ export async function generateMetadata({
 		subject: `${profile.name} (${profile.code}), ${titleCase(areaKindName(profile))}: ${titleTopics(profile)}`,
 		description: `${[...figures, await areaSummary(profile)].join(" ")} Its boundary history, the areas it sits within and borders, and the datasets published for it.`,
 		path: `/places/${profile.code}`,
-		// Parishes and areas no longer in use are over 22,000 narrow pages, so
-		// they stay out of search and the sitemap; their links are still followed.
+		// Parishes, built-up areas and areas no longer in use are about 30,000
+		// narrow pages, so they stay out of search and the sitemap; their links
+		// are still followed.
 		robots:
-			!profile.current || profile.geography === "parish"
+			!profile.current ||
+			profile.geography === "parish" ||
+			profile.geography === "builtUpArea"
 				? { index: false, follow: true }
 				: undefined,
 	});

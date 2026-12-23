@@ -35,19 +35,22 @@ export function areaRequests(
 ): PlaceRequest[] {
 	const base = `/v1/areas/${profile.geography}/${release}/${profile.code}`;
 	// A town's wards and a police force's councils are placed by the Atlas, not
-	// by a crosswalk the API holds, and towns have no neighbours.
+	// by a crosswalk the API holds, and towns have no neighbours. Nor does one
+	// place a built-up area in the councils and wards of today.
 	const omitted: PlaceRequest["operationId"][] =
 		profile.geography === "majorTownAndCity"
 			? ["getAreaChildren", "getAreaNeighbours"]
 			: profile.geography === "policeForceArea"
 				? ["getAreaChildren"]
-				: [];
+				: profile.geography === "builtUpArea"
+					? ["getAreaParents", "getAreaChildren"]
+					: [];
 	const requests: PlaceRequest[] = [
 		{ operationId: "getArea", label: "The area", path: base },
 		{
 			operationId: "getAreaGeometry",
 			label: "Its boundary",
-			path: `${base}/geometry?tier=medium`,
+			path: `${base}/geometry?tier=${profile.geography === "builtUpArea" ? "high" : "medium"}`,
 		},
 		{
 			operationId: "getAreaHistory",

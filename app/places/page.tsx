@@ -19,13 +19,17 @@ import {
 	compareDistricts,
 	loadPostcodeDistricts,
 } from "@/lib/places/postcodes";
-import type { PlaceIndexEntry } from "@uk-data-atlas/catalogue/place-profile";
+import type {
+	AreaProfile,
+	NamedRef,
+	PlaceIndexEntry,
+} from "@uk-data-atlas/catalogue/place-profile";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
 	subject: "Places",
 	description:
-		"Look up any UK ward, parish, local authority, constituency, major town or city, police force area, or named place by code or name: its map, its boundary history, the areas it sits within and the data published for it.",
+		"Look up any UK ward, parish, town, village, local authority, constituency, police force area, or named place by code or name: its map, its boundary history, the areas it sits within and the data published for it.",
 	path: "/places",
 });
 
@@ -77,6 +81,49 @@ function Count({ count }: { count: number }) {
 	);
 }
 
+/** Each council with a count, linked to the list of them on its own page. */
+function CouncilCounts({
+	regions,
+	prefix,
+	geography,
+}: {
+	regions: {
+		region: NamedRef;
+		councils: { council: AreaProfile; count: number }[];
+	}[];
+	prefix: string;
+	geography: "parish" | "builtUpArea";
+}) {
+	return regions.map(({ region, councils }) => (
+		<section key={region.id}>
+			<H3 id={`${prefix}-${region.id}`}>
+				{region.label}
+				<Count
+					count={councils.reduce(
+						(total, { count }) => total + count,
+						0,
+					)}
+				/>
+			</H3>
+			<ul className="columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
+				{councils.map(({ council, count }) => (
+					<li key={council.code}>
+						<IntentLink
+							href={`/places/${council.code}#contains-${geography}`}
+							className={linkClass}
+						>
+							{council.name}
+						</IntentLink>{" "}
+						<span className="text-slate-400">
+							{count.toLocaleString("en-GB")}
+						</span>
+					</li>
+				))}
+			</ul>
+		</section>
+	));
+}
+
 export default async function PlacesPage() {
 	const PLACE_INDEX = await loadPlaceIndex();
 	const regions = await placeRegions();
@@ -116,6 +163,21 @@ export default async function PlacesPage() {
 						.find((group) => group.geography === "parish")
 						?.areas?.filter((area) => !isUnparished(area.code))
 						.length ?? 0,
+			}))
+			.filter(({ count }) => count > 0),
+	})).filter(({ councils }) => councils.length > 0);
+	// How many towns and villages each council holds most of, listed on its page.
+	const settlements = PLACE_REGIONS.map((region) => ({
+		region,
+		councils: [...councils.values()]
+			.filter((council) => regions.get(council.code) === region.id)
+			.sort((a, b) => a.name.localeCompare(b.name))
+			.map((council) => ({
+				council,
+				count:
+					council.children.find(
+						(group) => group.geography === "builtUpArea",
+					)?.count ?? 0,
 			}))
 			.filter(({ count }) => count > 0),
 	})).filter(({ councils }) => councils.length > 0);
@@ -181,6 +243,13 @@ export default async function PlacesPage() {
 					links: [{ id: "towns", title: "England and Wales" }],
 				},
 				{
+					title: "Towns and villages",
+					links: settlements.map(({ region }) => ({
+						id: `settlements-${region.id}`,
+						title: region.label,
+					})),
+				},
+				{
 					title: "Police force areas",
 					links: [
 						{ id: "police-forces", title: "England and Wales" },
@@ -232,11 +301,11 @@ export default async function PlacesPage() {
 					<p className="mt-4">
 						Every ward, parish, local authority and Westminster
 						constituency published since the archive began, current
-						or abolished, the major towns and cities, the police
-						force areas, and the counties, regions and groupings
-						people know them by. Each has a page with its map, its
-						boundary history, what it sits within and borders, and
-						the data published for it.
+						or abolished, the towns and villages of England and
+						Wales, the police force areas, and the counties, regions
+						and groupings people know them by. Each has a page with
+						its map, its boundary history, what it sits within and
+						borders, and the data published for it.
 					</p>
 					<div className="mt-8">
 						<PlaceSearch />
@@ -251,6 +320,7 @@ export default async function PlacesPage() {
 								"localAuthority",
 								"constituency",
 								"majorTownAndCity",
+								"builtUpArea",
 								"policeForceArea",
 							] as const
 						)
@@ -322,6 +392,22 @@ export default async function PlacesPage() {
 			</P>
 			<PlaceList entries={towns} />
 
+			<H2 id="settlements">
+				Towns and villages
+				<Count count={counts.builtUpArea ?? 0} />
+			</H2>
+			<P>
+				Every built-up area of England and Wales, from hamlets to
+				cities, as ONS drew them in 2022. Each council links to the list
+				of those it holds most of; one split more evenly between
+				councils can be found by searching.
+			</P>
+			<CouncilCounts
+				regions={settlements}
+				prefix="settlements"
+				geography="builtUpArea"
+			/>
+
 			<H2 id="police-forces">
 				Police force areas
 				<Count count={policeForces.length} />
@@ -383,34 +469,11 @@ export default async function PlacesPage() {
 				Councils with none are left out, and those no longer in use can
 				be found by searching.
 			</P>
-			{parishes.map(({ region, councils }) => (
-				<section key={region.id}>
-					<H3 id={`parishes-${region.id}`}>
-						{region.label}
-						<Count
-							count={councils.reduce(
-								(total, { count }) => total + count,
-								0,
-							)}
-						/>
-					</H3>
-					<ul className="columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
-						{councils.map(({ council, count }) => (
-							<li key={council.code}>
-								<IntentLink
-									href={`/places/${council.code}#contains-parish`}
-									className={linkClass}
-								>
-									{council.name}
-								</IntentLink>{" "}
-								<span className="text-slate-400">
-									{count.toLocaleString("en-GB")}
-								</span>
-							</li>
-						))}
-					</ul>
-				</section>
-			))}
+			<CouncilCounts
+				regions={parishes}
+				prefix="parishes"
+				geography="parish"
+			/>
 
 			{postcodeAreas.size > 0 && (
 				<>

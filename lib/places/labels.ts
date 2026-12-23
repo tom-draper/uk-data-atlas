@@ -15,7 +15,9 @@ const GEOGRAPHY_NAMES: Record<string, [singular: string, plural: string]> = {
 	parish: ["Parish", "Parishes"],
 	majorTownAndCity: ["Major town or city", "Major towns and cities"],
 	policeForceArea: ["Police force area", "Police force areas"],
-	builtUpArea: ["Built-up area", "Built-up areas"],
+	// One can be a city as easily as a hamlet, so only the many are called
+	// what people look for.
+	builtUpArea: ["Built-up area", "Towns and villages"],
 	dataZone: ["Data zone", "Data zones"],
 	intermediateZone: ["Intermediate zone", "Intermediate zones"],
 	scottishHealthBoard: ["Scottish health board", "Scottish health boards"],

@@ -5,8 +5,9 @@ import { readBaseDatasetInput } from "../catalog/baseDatasetInput.ts";
 import { BOUNDARY_PROPERTIES_DIRECTORY } from "../geographies/boundaryProperties.ts";
 import { join } from "node:path";
 import { readPlaceResolver } from "./placeResolver.ts";
-import { placeReleasesOf } from "./placeReleases.ts";
+import { hasPlacePage, placeReleasesOf } from "./placeReleases.ts";
 import { areasByPosition } from "./areasByPosition.ts";
+import { nearestAreas } from "./nearestAreas.ts";
 import { boundsOf } from "./placeProfileGeometry.ts";
 import {
 	contemporary,
@@ -57,11 +58,14 @@ export function buildPlaceProfiles(ROOT: string) {
 	const BOUNDARIES = join(ROOT, BOUNDARY_PROPERTIES_DIRECTORY, "boundaries");
 
 	/**
-	 * Children listed by name rather than counted, up to this many. Parishes are
-	 * always listed, as a council's page is the way into its parishes' pages.
+	 * Children listed by name rather than counted, up to this many. Parishes and
+	 * built-up areas are always listed, as a council's page is the way into
+	 * theirs.
 	 */
 	const LISTED_CHILDREN = 120;
-	const ALWAYS_LISTED = new Set(["parish"]);
+	const ALWAYS_LISTED = new Set(["parish", "builtUpArea"]);
+	/** The closest towns and villages listed for each. */
+	const NEARBY = 8;
 	/**
 	 * Each geography's boundary folder, the prefix of its code field, and the
 	 * generalisation tier its outline is drawn at.
@@ -91,6 +95,12 @@ export function buildPlaceProfiles(ROOT: string) {
 			folder: "police-force-area",
 			codeField: "PFA",
 			tier: "medium",
+		},
+		// A village is often under a kilometre across, too small for "medium".
+		builtUpArea: {
+			folder: "built-up-area",
+			codeField: "BUA",
+			tier: "high",
 		},
 	};
 	const resolver = readPlaceResolver(
@@ -153,6 +163,7 @@ export function buildPlaceProfiles(ROOT: string) {
 		const boundaryRelease = newestRelease(geography);
 		for (const code of resolver.areaCodes(geography, boundaryRelease) ??
 			[]) {
+			if (!hasPlacePage(geography, code)) continue;
 			const identity = { geography, boundaryRelease, code };
 			const polygons = polygonsOf(identity, tier);
 			if (!polygons) continue;
@@ -168,34 +179,57 @@ export function buildPlaceProfiles(ROOT: string) {
 		}
 	}
 
+	const builtUpAreaRelease = newestRelease("builtUpArea");
 	/**
 	 * What no crosswalk places: the current wards in each major town and city,
-	 * which are drawn from built-up areas and so cut across wards, and the
-	 * current councils in each police force area, which nest whole.
+	 * which are drawn from built-up areas and so cut across wards, the current
+	 * councils in each police force area, which nest whole, and the built-up
+	 * areas in each current council, constituency, ward and parish, as their
+	 * own lookup is to the councils of 2022. The shapes are dropped once
+	 * everything is placed, as the profiles need the memory.
 	 */
-	const placedByPosition = [
-		{
-			container: "majorTownAndCity",
-			member: "ward",
-			...areasByPosition(
-				shapesOf("majorTownAndCity", "high"),
-				shapesOf("ward", "medium"),
-				"centre",
+	const { placedByPosition, nearby } = (() => {
+		const builtUpAreas = [...shapesOf("builtUpArea", "high")];
+		const placed = [
+			{
+				container: "majorTownAndCity",
+				member: "ward",
+				...areasByPosition(
+					shapesOf("majorTownAndCity", "high"),
+					shapesOf("ward", "medium"),
+					"centre",
+				),
+			},
+			{
+				container: "policeForceArea",
+				member: "localAuthority",
+				...areasByPosition(
+					shapesOf("policeForceArea", "high"),
+					shapesOf("localAuthority", "high"),
+					"most",
+				),
+			},
+			...["localAuthority", "constituency", "ward", "parish"].map(
+				(container) => ({
+					container,
+					member: "builtUpArea",
+					...areasByPosition(
+						shapesOf(container, "high"),
+						builtUpAreas,
+						"most",
+					),
+				}),
 			),
-		},
-		{
-			container: "policeForceArea",
-			member: "localAuthority",
-			...areasByPosition(
-				shapesOf("policeForceArea", "high"),
-				shapesOf("localAuthority", "high"),
-				"most",
-			),
-		},
-	].map((placed) => ({
-		...placed,
-		memberRelease: newestRelease(placed.member),
-	}));
+		].map((kind) => ({
+			...kind,
+			containerRelease: newestRelease(kind.container),
+			memberRelease: newestRelease(kind.member),
+		}));
+		return {
+			placedByPosition: placed,
+			nearby: nearestAreas(builtUpAreas, NEARBY),
+		};
+	})();
 
 	// Each release's published area for every code, from the atlas's own
 	// boundary properties, to tell when an area's boundary was redrawn.
@@ -297,6 +331,15 @@ export function buildPlaceProfiles(ROOT: string) {
 		}));
 	}
 
+	/** The groups placed by position, then the crosswalks' of other kinds. */
+	const merged = (placed: AreaGroup[], linked: AreaGroup[]) => [
+		...placed,
+		...linked.filter(
+			({ geography }) =>
+				!placed.some((group) => group.geography === geography),
+		),
+	];
+
 	/** The contemporary counterpart, or failing that the nearest in time. */
 	function nearest(
 		relationships: Relationship[],
@@ -340,7 +383,15 @@ export function buildPlaceProfiles(ROOT: string) {
 		const relationshipsIn = (release: string) =>
 			resolver.areaRelationshipSummary(identity(release))
 				.relationships as Relationship[];
-		const lastRelationships = relationshipsIn(last);
+		// Built-up areas are placed by position instead, and only those with a
+		// page are listed.
+		const lastRelationships = relationshipsIn(last).filter(
+			({ counterpart }) =>
+				geography !== "builtUpArea" &&
+				(counterpart.geography !== "builtUpArea" ||
+					(counterpart.boundaryRelease === builtUpAreaRelease &&
+						hasPlacePage("builtUpArea", counterpart.code))),
+		);
 
 		const current = last === covering.at(-1);
 		// The first release after it was last published, when it has ended.
@@ -397,14 +448,33 @@ export function buildPlaceProfiles(ROOT: string) {
 					.filter(
 						(parent): parent is AreaRef => parent !== undefined,
 					);
-		for (const { member, memberRelease, containerOf } of placedByPosition) {
-			const container = containerOf.get(code);
-			if (geography === member && last === memberRelease && container)
-				parents.push(container);
+		const placedMembers: AreaGroup[] = [];
+		const placedParts: AreaGroup[] = [];
+		const listed = (areas: AreaRef[] = []): AreaGroup[] =>
+			areas.length > 0
+				? [
+						{
+							geography: areas[0]!.geography,
+							release: areas[0]!.release,
+							count: areas.length,
+							areas,
+						},
+					]
+				: [];
+		for (const placed of placedByPosition) {
+			if (geography === placed.member && last === placed.memberRelease) {
+				const container = placed.containerOf.get(code);
+				if (container) parents.push(container);
+				placedParts.push(...listed(placed.partlyIn.get(code)));
+			}
+			if (
+				geography === placed.container &&
+				last === placed.containerRelease
+			) {
+				placedMembers.push(...listed(placed.membersOf.get(code)));
+				placedParts.push(...listed(placed.partsOf.get(code)));
+			}
 		}
-		const placedMembers = placedByPosition
-			.filter(({ container }) => container === geography)
-			.flatMap(({ membersOf }) => membersOf.get(code) ?? []);
 		const namedPlaces: NamedRef[] | undefined =
 			geography === "localAuthority"
 				? resolver.namedLocationsForArea(identity(last)).map(namedRef)
@@ -434,7 +504,11 @@ export function buildPlaceProfiles(ROOT: string) {
 						name: neighbour.area.name,
 						sharedBorderM: Math.round(neighbour.sharedBorderM),
 					}))
-					.filter((neighbour) => neighbour.sharedBorderM > 0)
+					.filter(
+						(neighbour) =>
+							neighbour.sharedBorderM > 0 &&
+							hasPlacePage(geography, neighbour.code),
+					)
 					.sort((a, b) => b.sharedBorderM - a.sharedBorderM);
 			} catch {
 				return [];
@@ -466,34 +540,31 @@ export function buildPlaceProfiles(ROOT: string) {
 			...(polygons ? { outline: encodeOutline(polygons) } : {}),
 			parents,
 			...(namedPlaces ? { namedPlaces } : {}),
-			children:
-				current && placedMembers.length > 0
-					? [
-							{
-								geography: placedMembers[0]!.geography,
-								release: placedMembers[0]!.release,
-								count: placedMembers.length,
-								areas: placedMembers,
-							},
-						]
-					: group(
-							lastRelationships.filter(
-								({ relation }) => relation === "contains",
-							),
-							true,
-						),
-			overlaps: group(
-				lastRelationships.filter(
-					({ relation, counterpart }) =>
-						relation === "overlaps" &&
-						counterpart.geography !== geography &&
-						(PLACE_GEOGRAPHIES as readonly string[]).includes(
-							counterpart.geography,
-						),
+			children: merged(
+				placedMembers,
+				group(
+					lastRelationships.filter(
+						({ relation }) => relation === "contains",
+					),
+					true,
 				),
-				true,
+			),
+			overlaps: merged(
+				placedParts,
+				group(
+					lastRelationships.filter(
+						({ relation, counterpart }) =>
+							relation === "overlaps" &&
+							counterpart.geography !== geography &&
+							(PLACE_GEOGRAPHIES as readonly string[]).includes(
+								counterpart.geography,
+							),
+					),
+					true,
+				),
 			),
 			neighbours,
+			...(nearby.has(code) ? { nearby: nearby.get(code) } : {}),
 			timeline: timeline
 				.map((event, order) => ({ event, order }))
 				.sort(
@@ -531,7 +602,7 @@ export function buildPlaceProfiles(ROOT: string) {
 		const codes = new Set<string>();
 		for (const release of releases)
 			for (const code of resolver.areaCodes(geography, release) ?? [])
-				codes.add(code);
+				if (hasPlacePage(geography, code)) codes.add(code);
 		const areas = readAreas(geography);
 		const shards = new Map<string, Record<string, AreaProfile>>();
 		let done = 0;

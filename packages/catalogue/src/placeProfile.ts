@@ -17,6 +17,7 @@ export const PLACE_GEOGRAPHIES = [
 	"parish",
 	"majorTownAndCity",
 	"policeForceArea",
+	"builtUpArea",
 ] as const;
 
 export type PlaceGeography = (typeof PLACE_GEOGRAPHIES)[number];
@@ -118,6 +119,8 @@ export type AreaProfile = {
 	overlaps: AreaGroup[];
 	/** Areas in the same release that share a border, longest border first. */
 	neighbours: { code: string; name: string; sharedBorderM: number }[];
+	/** The closest towns and villages, centre to centre; built-up areas only. */
+	nearby?: { code: string; name: string; distanceKm: number }[];
 	/** Newest first. */
 	timeline: TimelineEvent[];
 	datasets: DatasetCoverage[];

@@ -71,8 +71,9 @@ function mapEntries(): MetadataRoute.Sitemap {
 /**
  * The sitemaps, each within Google's 50,000 URL limit: the site's own pages
  * with its councils, constituencies, towns, police force areas and named places,
- * then the many wards in one of their own. Parishes and areas no longer in use are left out:
- * they are over 22,000 narrow pages, and they are noindex.
+ * then the many wards in one of their own. Parishes, built-up areas and areas
+ * no longer in use are left out: they are about 30,000 narrow pages, and they
+ * are noindex.
  */
 export const SITEMAPS = ["site", "wards"] as const;
 
@@ -80,7 +81,7 @@ type SitemapId = (typeof SITEMAPS)[number];
 
 /** Which sitemap an area's page is in, or null for none. */
 const sitemapOf = (kind: string, lastYear: number | null): SitemapId | null =>
-	lastYear !== null || kind === "parish"
+	lastYear !== null || kind === "parish" || kind === "builtUpArea"
 		? null
 		: kind === "ward"
 			? "wards"

@@ -29,6 +29,20 @@ export async function areaSummary(profile: AreaProfile) {
 		)?.count;
 		return `${profile.name} is one of the 43 police force areas of England and Wales${councils ? `, covering ${councils === 1 ? "one local authority" : `${councils} local authorities`}` : ""}, published in boundary releases since ${first}.`;
 	}
+	if (profile.geography === "builtUpArea") {
+		// One spread over councils with no more than half in any names them all.
+		const councils = council
+			? [council.name]
+			: profile.overlaps
+					.filter((group) => group.geography === "localAuthority")
+					.flatMap((group) => group.areas ?? [])
+					.map((overlapped) => overlapped.name);
+		const place = [
+			councils.length ? listNames(councils) : undefined,
+			country,
+		].filter(Boolean);
+		return `${profile.name} is a built-up area${place.length ? ` in ${place.join(", ")}` : ""}, as ONS drew it in ${first.split(" ")[1]} around its buildings rather than along council or parish lines.`;
+	}
 	return profile.current
 		? `${profile.name} is ${noun}${where ? ` in ${where}` : ""}, published in boundary releases since ${first}.`
 		: `${profile.name} was ${noun}${where ? ` in ${where}` : ""}, published in boundary releases from ${first} to ${last}.`;
