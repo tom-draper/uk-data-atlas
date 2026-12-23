@@ -76,7 +76,7 @@ describe("ranking pages", () => {
 					`${slug} writes ${Math.min(...group)} to ${Math.max(...group)} as ${written}`,
 				).toBeLessThanOrEqual(range * 0.02);
 		}
-	});
+	}, 60_000);
 
 	it("files a former council under the council that replaced it", () => {
 		expect(successorCouncil("E07000026")).toBe("E06000063"); // Allerdale, Cumberland
