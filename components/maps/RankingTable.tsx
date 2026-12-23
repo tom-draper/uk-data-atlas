@@ -67,12 +67,14 @@ function SortHeader({
 	sort,
 	onSort,
 	className,
+	colSpan,
 }: {
 	label: string;
 	column: Sort["column"];
 	sort: Sort;
 	onSort: (sort: Sort) => void;
 	className: string;
+	colSpan?: number;
 }) {
 	const active = sort.column === column;
 	// A value column reads highest first; the rank, first first.
@@ -80,6 +82,7 @@ function SortHeader({
 	return (
 		<th
 			className={className}
+			colSpan={colSpan}
 			aria-sort={
 				active ? (sort.descending ? "descending" : "ascending") : "none"
 			}
@@ -176,7 +179,8 @@ export default function RankingTable({
 	// Sorting or searching a long ranking needs all of it.
 	const browsing = query.trim() !== "" || sort !== BY_RANK;
 	const partial = load !== "loaded";
-	const span = 3 + columns.length;
+	const barred = scale !== null;
+	const span = (barred ? 4 : 3) + columns.length;
 
 	const onSort = (next: Sort) => {
 		setSort(next.column === "rank" && !next.descending ? BY_RANK : next);
@@ -215,7 +219,8 @@ export default function RankingTable({
 				<colgroup>
 					<col className="w-14 sm:w-20" />
 					<col />
-					<col className="w-36" />
+					{barred && <col className="w-10 sm:w-44" />}
+					<col className={barred ? "w-28 sm:w-32" : "w-36"} />
 					{columns.map((column) => (
 						<col key={column} className="w-0 sm:w-32" />
 					))}
@@ -236,6 +241,7 @@ export default function RankingTable({
 							sort={sort}
 							onSort={onSort}
 							className="px-4 py-3 text-right"
+							colSpan={barred ? 2 : undefined}
 						/>
 						{columns.map((column, index) => (
 							<SortHeader

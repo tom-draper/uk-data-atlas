@@ -18,7 +18,7 @@ export function RankingRowView({
 			<td className="px-4 py-2 tabular-nums text-slate-500">
 				{row.rank}
 			</td>
-			<td className="px-4 py-2 font-medium break-words text-slate-900">
+			<td className="py-2 pr-2 pl-4 font-medium break-words sm:pr-4 text-slate-900">
 				{row.href ? (
 					<Link href={row.href} className={rankingLinkClass}>
 						{row.name}
@@ -32,19 +32,20 @@ export function RankingRowView({
 					</span>
 				)}
 			</td>
-			<td className="relative px-4 py-2 text-right whitespace-nowrap tabular-nums">
+			{scale !== null && (
+				<td aria-hidden className="py-2 sm:pl-4">
+					{typeof value === "number" && (
+						<span className="block h-2 overflow-hidden rounded-full bg-slate-900/[0.08]">
+							<span
+								className="block h-full rounded-full bg-slate-500"
+								style={{ width: `${(value / scale) * 100}%` }}
+							/>
+						</span>
+					)}
+				</td>
+			)}
+			<td className="px-4 py-2 text-right whitespace-nowrap tabular-nums">
 				{row.value}
-				{scale !== null && typeof value === "number" && (
-					<span
-						aria-hidden
-						className="absolute inset-x-4 bottom-1 h-[3px] overflow-hidden rounded-full bg-slate-900/[0.05]"
-					>
-						<span
-							className="block h-full rounded-full bg-slate-400"
-							style={{ width: `${(value / scale) * 100}%` }}
-						/>
-					</span>
-				)}
 			</td>
 			{row.extra.map((value, index) => (
 				<td
