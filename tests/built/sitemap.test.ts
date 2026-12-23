@@ -22,6 +22,7 @@ describe("sitemap", () => {
 			expect.arrayContaining([
 				"/",
 				"/atlas",
+				"/data",
 				"/datasets",
 				"/boundaries",
 				"/fix",
