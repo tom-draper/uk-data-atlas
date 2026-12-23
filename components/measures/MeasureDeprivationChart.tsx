@@ -10,6 +10,7 @@ import {
 import { resolveDeprivation } from "@/components/datasets/society/deprivation/deprivationStats";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
 import { declaredMeasure } from "@/lib/datasets/declared";
+import { mapOptionsFor } from "@/lib/map/editionOptions";
 import type { DeprivationCardConfig } from "@/lib/datasets/deprivationCard";
 import {
 	EDITIONS_NOTE,
@@ -65,11 +66,20 @@ export default function MeasureDeprivationChart({
 			{ [year: string]: DeprivationDataset } | undefined
 	)?.[year];
 	if (!deprivation || !dataset) return null;
+	const measure = declaredMeasure(
+		deprivation.datasetType,
+		mapOptionsFor(options, deprivation.datasetType, dataset.year),
+	);
+	const domain =
+		deprivation.domains && measure?.id !== deprivation.headlineMeasure
+			? measure
+			: undefined;
 	if (deprivation.edition)
 		return (
 			<EarlierEditionCard
 				deprivation={deprivation}
 				edition={deprivation.edition}
+				domain={domain}
 				dataset={dataset}
 				availableDatasets={availableDatasets}
 				selectedArea={selectedArea}
@@ -90,21 +100,18 @@ export default function MeasureDeprivationChart({
 		codeMapper,
 	});
 
-	const measure = declaredMeasure(deprivation.datasetType, options);
-	if (deprivation.domains && measure) {
-		if (measure.id !== deprivation.headlineMeasure)
-			return (
-				<DomainScoreCard
-					deprivation={deprivation}
-					domains={deprivation.domains}
-					measure={measure}
-					dataset={dataset}
-					resolved={resolved}
-					activeDataset={activeDataset}
-					setActiveViz={setActiveViz}
-				/>
-			);
-	}
+	if (deprivation.domains && domain)
+		return (
+			<DomainScoreCard
+				deprivation={deprivation}
+				attribution={deprivation.domains.attribution}
+				measure={domain}
+				dataset={dataset}
+				resolved={resolved}
+				activeDataset={activeDataset}
+				setActiveViz={setActiveViz}
+			/>
+		);
 
 	let view: DeprivationView | null = null;
 	if (resolved?.kind === "summary") view = resolved;
@@ -134,11 +141,13 @@ export default function MeasureDeprivationChart({
 /**
  * An earlier edition's own card: the selected area's position in that
  * edition's year, never set against the latest. It stays in place while
- * nothing matches, so the cards below never move as areas are hovered.
+ * nothing matches, so the cards below never move as areas are hovered. A
+ * domain chosen for this edition shows that domain's score in its own year.
  */
 function EarlierEditionCard({
 	deprivation,
 	edition,
+	domain,
 	dataset,
 	availableDatasets,
 	selectedArea,
@@ -148,6 +157,7 @@ function EarlierEditionCard({
 }: {
 	deprivation: DeprivationCardConfig;
 	edition: NonNullable<DeprivationCardConfig["edition"]>;
+	domain: { id: string; label: string } | undefined;
 	dataset: DeprivationDataset;
 	availableDatasets: ChartComponentProps["availableDatasets"];
 	selectedArea: ChartComponentProps["selectedArea"];
@@ -176,6 +186,37 @@ function EarlierEditionCard({
 			})[0]
 		: undefined;
 	const { view, emptyMessage } = editionView(row, selectedArea !== null);
+	const attribution = `${edition.attribution}\n\n${EDITIONS_NOTE}`;
+	if (domain)
+		return (
+			<DomainScoreCard
+				deprivation={deprivation}
+				attribution={attribution}
+				measure={domain}
+				dataset={dataset}
+				// Only an area the edition matches, as for its overall rank.
+				resolved={
+					view === null
+						? null
+						: resolveDeprivation<Record, Summary>({
+								aggregated: null,
+								ladStats:
+									(dataset[deprivation.summaryField] as {
+										[code: string]: Summary;
+									}) ?? {},
+								selectedArea,
+								fineArea: {
+									type: deprivation.areaType,
+									records: dataset.data,
+								},
+								codeMapper,
+							})
+				}
+				emptyMessage={emptyMessage}
+				activeDataset={activeDataset}
+				setActiveViz={setActiveViz}
+			/>
+		);
 	return (
 		<DeprivationChart
 			index={{
@@ -183,7 +224,7 @@ function EarlierEditionCard({
 				// An edition shows ranks, scaled to the areas it ranks.
 				metric: "rank",
 				metricMaximum: edition.areaCount,
-				attribution: `${edition.attribution}\n\n${EDITIONS_NOTE}`,
+				attribution,
 			}}
 			dataset={dataset}
 			activeDataset={activeDataset}
@@ -196,18 +237,21 @@ function EarlierEditionCard({
 
 function DomainScoreCard({
 	deprivation,
-	domains,
+	attribution,
 	measure,
 	dataset,
 	resolved,
+	emptyMessage,
 	activeDataset,
 	setActiveViz,
 }: {
 	deprivation: DeprivationCardConfig;
-	domains: NonNullable<DeprivationCardConfig["domains"]>;
+	attribution: string;
 	measure: { id: string; label: string };
 	dataset: DeprivationDataset;
 	resolved: ReturnType<typeof resolveDeprivation<Record, Summary>>;
+	/** What to say in place of a value, where there is none. */
+	emptyMessage?: string;
 	activeDataset: ChartComponentProps["activeDataset"];
 	setActiveViz: ChartComponentProps["setActiveViz"];
 }) {
@@ -222,7 +266,7 @@ function DomainScoreCard({
 			heading={`${measure.label} [${dataset.year}]`}
 			accent="#f59e0b"
 			isActive={activeDataset?.id === dataset.id}
-			title={domains.attribution}
+			title={attribution}
 			onClick={() =>
 				setActiveViz({
 					datasetId: dataset.id,
@@ -241,6 +285,7 @@ function DomainScoreCard({
 						: "LSOA score"
 				}
 				barWidth={0}
+				emptyMessage={emptyMessage}
 			/>
 		</ChartCard>
 	);

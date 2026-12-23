@@ -60,6 +60,12 @@ export type ChartMapOptions = Omit<
 > &
 	Record<DisplayedDatasetId, DeclaredMapOptions>;
 
+/**
+ * Earlier editions of a deprivation index, whose options are kept apart from
+ * the latest edition's. A test holds the list to the declarations.
+ */
+export type EditionMapOptionsKey = "imd-2015";
+
 export type ColorTheme =
 	| "viridis"
 	| "plasma"
@@ -93,7 +99,8 @@ export type NumericMapOptionsKey = Extract<
 >;
 
 export type MapOptions = ChartMapOptions &
-	Record<CategoryDatasetId, CategoryOptions> & {
+	Record<CategoryDatasetId, CategoryOptions> &
+	Record<EditionMapOptionsKey, DeclaredMapOptions> & {
 		"general-election": CategoryOptions;
 		"local-election": CategoryOptions;
 		ageDistribution: ColorRangeOption;

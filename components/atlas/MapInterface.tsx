@@ -59,17 +59,15 @@ export default function MapInterface({
 	});
 
 	return (
-		<MapOptionsProvider value={session.mapOptions}>
-			<ThemeProvider
-				value={session.mapOptions.baseStyle.id === "darkMatter"}
-			>
+		<MapOptionsProvider value={mapOptions}>
+			<ThemeProvider value={mapOptions.baseStyle.id === "darkMatter"}>
 				<div className="relative w-full h-screen">
-					{!session.mapOptions.visibility.hideOverlay && (
+					{!mapOptions.visibility.hideOverlay && (
 						<UIOverlay
 							selectedLocation={selectedLocation}
 							selectedArea={session.selectedArea}
 							boundaryData={session.boundaryData}
-							mapOptions={session.mapOptions}
+							mapOptions={session.activeMapOptions}
 							codeMapper={session.codeMapper}
 							onMapOptionsChange={session.handleMapOptionsChange}
 							onLocationClick={session.onLocationClick}
@@ -94,7 +92,7 @@ export default function MapInterface({
 						activeViz={activeViz}
 						geojson={session.geojson}
 						mapManager={session.mapManager}
-						mapOptions={session.mapOptions}
+						mapOptions={session.activeMapOptions}
 						handleMapContainer={session.handleMapContainer}
 						styleReady={session.styleReady}
 						selectedLocation={selectedLocation}
