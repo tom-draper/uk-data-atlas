@@ -1,422 +1,417 @@
 {
-	"adult-social-care-activity": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"yorkshire"
-	],
-	"adult-social-care-outcomes": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"yorkshire"
-	],
-	"air-quality": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"brexit": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"buckinghamshire",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"brexit-constituency": [
-		"greater-manchester",
-		"london",
-		"leeds",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"buckinghamshire",
-		"yorkshire"
-	],
-	"broadband": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"business-activity": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"car-availability": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"cardiff-and-the-valleys"
-	],
-	"child-poverty": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"claimant-count": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"council-tax": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"crime": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"cardiff-and-the-valleys"
-	],
-	"electric-vehicle-chargers": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"electricity-consumption": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"ethnicity": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"cardiff-and-the-valleys"
-	],
-	"fuel-poverty": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"gas-consumption": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"general-election": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"leeds",
-		"glasgow",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"buckinghamshire",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"ghg-emissions": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"homelessness": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"house-price": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"leeds",
-		"hartlepool",
-		"oxford",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"buckinghamshire",
-		"yorkshire",
-		"cardiff-and-the-valleys",
-		"rutland"
-	],
-	"housing-affordability": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"cardiff-and-the-valleys"
-	],
-	"imd": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"income": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"jobs": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"life-expectancy": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"healthy-life-expectancy": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"local-government-finance": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"mobile-coverage": [
-		"wales",
-		"united-kingdom",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"net-additional-dwellings": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"nhs-waiting": ["london", "north-west", "east-of-england", "yorkshire"],
-	"nimdm": [],
-	"planning-applications": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"population-density": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"leeds",
-		"hartlepool",
-		"oxford",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"buckinghamshire",
-		"yorkshire",
-		"cardiff-and-the-valleys",
-		"rutland"
-	],
-	"population-age": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"leeds",
-		"hartlepool",
-		"oxford",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"buckinghamshire",
-		"yorkshire",
-		"cardiff-and-the-valleys",
-		"rutland"
-	],
-	"qualification": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"cardiff-and-the-valleys"
-	],
-	"regional-gdp": [
-		"wales",
-		"united-kingdom",
-		"london",
-		"north-west",
-		"east-of-england",
-		"yorkshire"
-	],
-	"school-performance": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"school-performance-disadvantage": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire"
-	],
-	"simd": ["the-highlands"],
-	"travel-to-work": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"cardiff-and-the-valleys"
-	],
-	"unemployment": [
-		"wales",
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent",
-		"yorkshire",
-		"the-highlands",
-		"cardiff-and-the-valleys"
-	],
-	"waste": [
-		"greater-manchester",
-		"london",
-		"north-west",
-		"east-of-england",
-		"kent"
-	],
-	"wimd": ["wales", "cardiff-and-the-valleys"]
+	"adult-social-care-activity": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 24,
+		"east-of-england": 11,
+		"yorkshire": 13
+	},
+	"adult-social-care-outcomes": {},
+	"air-quality": {
+		"wales": 22,
+		"united-kingdom": 361,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"brexit": {
+		"wales": 22,
+		"united-kingdom": 381,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 39,
+		"east-of-england": 47,
+		"kent": 13,
+		"buckinghamshire": 4,
+		"yorkshire": 21,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"brexit-constituency": {
+		"greater-manchester": 27,
+		"london": 73,
+		"leeds": 8,
+		"north-west": 75,
+		"east-of-england": 58,
+		"kent": 17,
+		"buckinghamshire": 5,
+		"yorkshire": 54
+	},
+	"broadband": {
+		"wales": 22,
+		"united-kingdom": 361,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"business-activity": {
+		"wales": 22,
+		"united-kingdom": 359,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 13,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"car-availability": {
+		"wales": 22,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"cardiff-and-the-valleys": 7
+	},
+	"child-poverty": {
+		"wales": 22,
+		"united-kingdom": 361,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"claimant-count": {
+		"wales": 22,
+		"united-kingdom": 361,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"council-tax": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15
+	},
+	"crime": {
+		"wales": 20,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 39,
+		"east-of-england": 42,
+		"kent": 7,
+		"yorkshire": 15,
+		"cardiff-and-the-valleys": 6
+	},
+	"electric-vehicle-chargers": {
+		"wales": 22,
+		"united-kingdom": 361,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"electricity-consumption": {
+		"wales": 22,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"ethnicity": {
+		"wales": 22,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"cardiff-and-the-valleys": 7
+	},
+	"fuel-poverty": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 39,
+		"east-of-england": 47,
+		"kent": 13,
+		"yorkshire": 21
+	},
+	"gas-consumption": {
+		"wales": 22,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"general-election": {
+		"wales": 32,
+		"united-kingdom": 650,
+		"greater-manchester": 27,
+		"london": 75,
+		"leeds": 7,
+		"glasgow": 6,
+		"north-west": 73,
+		"east-of-england": 61,
+		"kent": 18,
+		"buckinghamshire": 5,
+		"yorkshire": 54,
+		"the-highlands": 3,
+		"cardiff-and-the-valleys": 12
+	},
+	"ghg-emissions": {
+		"wales": 22,
+		"united-kingdom": 361,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"homelessness": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 33,
+		"east-of-england": 43,
+		"kent": 11,
+		"yorkshire": 14
+	},
+	"house-price": {
+		"england": 7195,
+		"wales": 849,
+		"greater-manchester": 215,
+		"london": 638,
+		"leeds": 33,
+		"hartlepool": 11,
+		"oxford": 23,
+		"north-west": 859,
+		"east-of-england": 973,
+		"kent": 293,
+		"buckinghamshire": 98,
+		"yorkshire": 466,
+		"cardiff-and-the-valleys": 216,
+		"rutland": 15
+	},
+	"housing-affordability": {
+		"wales": 22,
+		"greater-manchester": 10,
+		"london": 32,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"cardiff-and-the-valleys": 7
+	},
+	"imd": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15
+	},
+	"income": {
+		"greater-manchester": 10,
+		"london": 32,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15
+	},
+	"jobs": {
+		"wales": 22,
+		"united-kingdom": 350,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"life-expectancy": {
+		"wales": 22,
+		"united-kingdom": 359,
+		"greater-manchester": 10,
+		"london": 32,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"healthy-life-expectancy": {},
+	"local-government-finance": {
+		"greater-manchester": 10,
+		"london": 32,
+		"north-west": 34,
+		"east-of-england": 43,
+		"kent": 13,
+		"yorkshire": 15
+	},
+	"mobile-coverage": {
+		"wales": 22,
+		"united-kingdom": 361,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"net-additional-dwellings": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 33,
+		"east-of-england": 43,
+		"kent": 13,
+		"yorkshire": 12
+	},
+	"nhs-waiting": {
+		"london": 5,
+		"north-west": 3,
+		"east-of-england": 6,
+		"yorkshire": 3
+	},
+	"nimdm": {},
+	"planning-applications": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15
+	},
+	"population-density": {
+		"wales": 762,
+		"greater-manchester": 215,
+		"london": 689,
+		"leeds": 33,
+		"hartlepool": 12,
+		"oxford": 24,
+		"north-west": 829,
+		"east-of-england": 965,
+		"kent": 289,
+		"buckinghamshire": 49,
+		"yorkshire": 410,
+		"cardiff-and-the-valleys": 197,
+		"rutland": 15
+	},
+	"population-age": {
+		"wales": 762,
+		"greater-manchester": 215,
+		"london": 689,
+		"leeds": 33,
+		"hartlepool": 12,
+		"oxford": 24,
+		"north-west": 829,
+		"east-of-england": 965,
+		"kent": 289,
+		"buckinghamshire": 49,
+		"yorkshire": 410,
+		"cardiff-and-the-valleys": 197,
+		"rutland": 15
+	},
+	"qualification": {
+		"wales": 22,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"cardiff-and-the-valleys": 7
+	},
+	"regional-gdp": {
+		"wales": 12,
+		"united-kingdom": 182,
+		"london": 21,
+		"north-west": 20,
+		"east-of-england": 20,
+		"yorkshire": 13
+	},
+	"school-performance": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15
+	},
+	"school-performance-disadvantage": {
+		"greater-manchester": 10,
+		"london": 32,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15
+	},
+	"simd": {
+		"the-highlands": 2
+	},
+	"travel-to-work": {
+		"wales": 22,
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"cardiff-and-the-valleys": 7
+	},
+	"unemployment": {
+		"wales": 22,
+		"greater-manchester": 10,
+		"london": 32,
+		"north-west": 35,
+		"east-of-england": 45,
+		"kent": 13,
+		"yorkshire": 15,
+		"the-highlands": 2,
+		"cardiff-and-the-valleys": 7
+	},
+	"waste": {
+		"greater-manchester": 10,
+		"london": 33,
+		"north-west": 35,
+		"east-of-england": 42,
+		"kent": 13
+	},
+	"wimd": {
+		"wales": 22,
+		"cardiff-and-the-valleys": 7
+	}
 }
