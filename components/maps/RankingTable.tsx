@@ -225,7 +225,7 @@ export default function RankingTable({
 						<col key={column} className="w-0 sm:w-32" />
 					))}
 				</colgroup>
-				<thead className="sticky top-0 z-10 bg-[#fbfbfa]/95 backdrop-blur-sm">
+				<thead className="sticky top-0 z-10 bg-page-raised/95 backdrop-blur-sm">
 					<tr className="border-b border-slate-900/[0.07] text-[12px] font-semibold tracking-wide text-slate-500 shadow-[0_1px_0_rgba(15,23,42,0.07)]">
 						<SortHeader
 							label="Rank"

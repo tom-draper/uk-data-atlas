@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function HistoryPage() {
 	return (
-		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
+		<div className="min-h-screen bg-page text-slate-700">
 			<Navigation />
 			<main className="mx-auto max-w-[1480px] px-3 sm:px-4">
 				<Sheet>
