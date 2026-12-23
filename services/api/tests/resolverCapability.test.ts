@@ -312,6 +312,7 @@ test("compares code sets, published continuity and mapping cardinality between r
 					{
 						code: "W1",
 						labels: [],
+						match: "same-code",
 						widestDifferenceM: 0,
 						sourceShare: 1,
 						targetShare: 1,
@@ -446,7 +447,7 @@ test("views continuity published from the later release in reverse", () => {
 		records: [
 			{
 				source: { code: "W1", labels: [] },
-				targets: [{ code: "W1", labels: [] }],
+				targets: [{ code: "W1", labels: [], match: "same-code" }],
 			},
 		],
 	} as unknown as CrosswalkArtifact;
