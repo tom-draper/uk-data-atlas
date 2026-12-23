@@ -10,6 +10,7 @@ import {
 	summaryPositions,
 } from "@/components/maps/RankingSummary";
 import { atlasHref, atlasVizFor, locationLabel } from "@/lib/atlas/pages";
+import { isIndexedRanking } from "@/lib/atlas/rankingPages";
 import {
 	barScale,
 	isLongRanking,
@@ -74,6 +75,9 @@ export async function generateMetadata({
 		subject: `${place}, Ranked`,
 		description: figure ? `${figure} ${lead}` : lead,
 		path: `/maps/${location.slug}/${key}`,
+		robots: isIndexedRanking(areas.length)
+			? undefined
+			: { index: false, follow: true },
 	});
 }
 

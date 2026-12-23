@@ -54,6 +54,8 @@ describe("sitemap", () => {
 			// Areas no longer in use, likewise.
 			"/places/00AA",
 			"/places/E14000530",
+			// A ranking of only a few areas, likewise.
+			"/maps/west-yorkshire/adult-social-care-activity",
 		]) {
 			expect(paths).not.toContain(path);
 		}

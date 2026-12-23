@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { ATLAS_LOCATIONS } from "../lib/atlas/pages";
 import { decodeCompactPayload } from "@uk-data-atlas/catalogue/compactPayload";
 import {
+	areasWithin,
 	compileRanking,
 	hasRankingPage,
 	RANKED_MAPS,
@@ -46,14 +47,14 @@ const SPECIAL_INPUTS: Readonly<Record<string, () => Promise<unknown>>> = {
 
 /**
  * Each ranked map's file contents, by map slug, and the index of which
- * places have a ranking page for which map.
+ * places have a ranking page for which map, with how many areas each ranks.
  */
 export async function serialiseRankings(): Promise<{
 	files: Map<string, string>;
 	pages: string;
 }> {
 	const files = new Map<string, string>();
-	const pages: Record<string, string[]> = {};
+	const pages: Record<string, Record<string, number>> = {};
 	const inputs = new Map<string, Promise<unknown>>();
 	const input = (name: string) => {
 		let read = inputs.get(name);
@@ -78,11 +79,16 @@ export async function serialiseRankings(): Promise<{
 			if (!ranking) continue;
 			const places = ATLAS_LOCATIONS.filter((location) =>
 				hasRankingPage(ranking, map, location),
-			).map((location) => location.slug);
+			);
 			if (places.length === 0) continue;
 			const key = rankingKey(map, period);
 			files.set(key, `${JSON.stringify(ranking)}\n`);
-			pages[key] = places;
+			pages[key] = Object.fromEntries(
+				places.map((location) => [
+					location.slug,
+					areasWithin(ranking, location).length,
+				]),
+			);
 		}
 	}
 	return { files, pages: `${JSON.stringify(pages, null, "\t")}\n` };
