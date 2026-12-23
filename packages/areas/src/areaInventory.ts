@@ -59,6 +59,25 @@ export type ReleaseAreaCodes = Pick<
 
 export type AreaLookup = Map<string, Map<string, AreaRecord>> & {
 	codesForRelease?: (key: string) => ReleaseAreaCodes | undefined;
+	/** `areaRecordsOf` read without parsing the releases themselves. */
+	recordsOf?: (code: string) => Map<string, AreaRecord>;
+};
+
+/**
+ * The releases of every geography that hold a code, in the lookup's order, and
+ * its record in each. Asking each release in turn parses all of them.
+ */
+export const areaRecordsOf = (
+	lookup: AreaLookup,
+	code: string,
+): Map<string, AreaRecord> => {
+	if (lookup.recordsOf) return lookup.recordsOf(code);
+	const found = new Map<string, AreaRecord>();
+	for (const [key, areas] of lookup) {
+		const area = areas.get(code);
+		if (area) found.set(key, area);
+	}
+	return found;
 };
 
 export const releaseAreaCodes = (

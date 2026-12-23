@@ -1,4 +1,8 @@
-import type { AreaLookup, AreaRecord } from "@uk-data-atlas/areas";
+import {
+	areaRecordsOf,
+	type AreaLookup,
+	type AreaRecord,
+} from "@uk-data-atlas/areas";
 import {
 	explainCodeInRelease,
 	type MemberCodeStatus,
@@ -116,29 +120,16 @@ const nameIndexFor = (areas: Map<string, AreaRecord>) => {
 	return index;
 };
 
-const codeIndexes = new WeakMap<
-	AreaLookup,
-	Map<string, Map<string, string[]>>
->();
-
-/** Every code to the geographies, and their releases, that hold it. */
-const codeIndexFor = (areaLookup: AreaLookup) => {
-	const cached = codeIndexes.get(areaLookup);
-	if (cached) return cached;
-	const index = new Map<string, Map<string, string[]>>();
-	for (const [key, areas] of areaLookup) {
+/** The geographies, and their releases, that hold a code. */
+const geographiesHolding = (areaLookup: AreaLookup, code: string) => {
+	const held = new Map<string, string[]>();
+	for (const key of areaRecordsOf(areaLookup, code).keys()) {
 		const [geography, boundaryRelease] = key.split("/") as [string, string];
-		for (const code of areas.keys()) {
-			const byGeography = index.get(code) ?? new Map<string, string[]>();
-			byGeography.set(geography, [
-				...(byGeography.get(geography) ?? []),
-				boundaryRelease,
-			]);
-			index.set(code, byGeography);
-		}
+		const releases = held.get(geography);
+		if (releases) releases.push(boundaryRelease);
+		else held.set(geography, [boundaryRelease]);
 	}
-	codeIndexes.set(areaLookup, index);
-	return index;
+	return held;
 };
 
 /** Codes are a letter and eight digits; a letter and other digits is a typo. */
@@ -200,8 +191,8 @@ export const validateBatch = (
 					status: "valid",
 					area: ref(area),
 				};
-			const heldBy = codeIndexFor(areaLookup).get(upper);
-			if (heldBy?.has(geography)) {
+			const heldBy = geographiesHolding(areaLookup, upper);
+			if (heldBy.has(geography)) {
 				const { status, presentIn } = explainCodeInRelease(
 					areaLookup,
 					geography,
@@ -215,7 +206,7 @@ export const validateBatch = (
 					presentIn,
 				};
 			}
-			if (heldBy)
+			if (heldBy.size > 0)
 				return {
 					...base,
 					kind: "code",

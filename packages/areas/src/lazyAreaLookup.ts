@@ -5,6 +5,7 @@ export class LazyAreaLookup extends Map<string, Map<string, AreaRecord>> {
 	private readonly releases: Map<string, AreaInventory["releases"][number]>;
 	private loadedRecords = 0;
 	readonly codesForRelease?: (key: string) => ReadonlySet<string> | undefined;
+	readonly recordsOf?: (code: string) => Map<string, AreaRecord>;
 
 	private readonly readAreas: (
 		release: Extract<
@@ -28,10 +29,12 @@ export class LazyAreaLookup extends Map<string, Map<string, AreaRecord>> {
 				{ status: "available" }
 			>,
 		) => Set<string>,
+		recordsOf?: (code: string) => Map<string, AreaRecord>,
 	) {
 		super();
 		this.readAreas = readAreas;
 		this.maxRecords = maxRecords;
+		this.recordsOf = recordsOf;
 
 		this.releases = new Map(
 			inventory.releases.flatMap((release) => {

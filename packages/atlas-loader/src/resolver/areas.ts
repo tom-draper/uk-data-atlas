@@ -1,6 +1,7 @@
 import { lazyValue } from "@uk-data-atlas/atlas-db";
 import {
 	areaId,
+	areaRecordsOf,
 	type AreaInventory,
 	type AreaLookup,
 	type AreaRecord,
@@ -193,9 +194,13 @@ export class AreasResolver {
 	/** Every compiled release of this geography holding the code, oldest first. */
 	codeReleases(identity: AreaIdentity): ResolvedCodeRelease[] {
 		const { geography, code } = identity;
+		if (!this.inputs.areaLookup) return [];
+		const records = areaRecordsOf(this.inputs.areaLookup, code);
 		return (this.geographyReleases.get(geography) ?? []).flatMap(
 			(boundaryRelease) => {
-				const area = this.area({ geography, boundaryRelease, code });
+				const area = records.get(
+					releaseKey(geography, boundaryRelease),
+				);
 				return area
 					? [
 							{

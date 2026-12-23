@@ -4,6 +4,7 @@ import {
 	readSqliteAreaCodes,
 	readSqliteAreaInventory,
 	readSqliteAreas,
+	sqliteAreaRecordsOf,
 } from "./atlasAreaReader.ts";
 
 /**
@@ -20,13 +21,17 @@ export const readAreaLookup = (
 	maxRecords = DEFAULT_AREA_CACHE_RECORDS,
 	databasePath?: string,
 	cacheReleaseCodes = false,
-): AreaLookup =>
-	new LazyAreaLookup(
+): AreaLookup => {
+	const releases =
+		inventory ?? readSqliteAreaInventory(repositoryRoot, databasePath);
+	return new LazyAreaLookup(
 		(release) => readSqliteAreas(repositoryRoot, release, databasePath),
-		inventory ?? readSqliteAreaInventory(repositoryRoot, databasePath),
+		releases,
 		maxRecords,
 		cacheReleaseCodes
 			? (release) =>
 					readSqliteAreaCodes(repositoryRoot, release, databasePath)
 			: undefined,
+		sqliteAreaRecordsOf(repositoryRoot, releases, databasePath),
 	);
+};

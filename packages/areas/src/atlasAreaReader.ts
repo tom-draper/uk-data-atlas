@@ -131,20 +131,87 @@ const readInventoryRows = (
 	}
 };
 
+const areaRecord = (row: Record<string, unknown>): AreaRecord => ({
+	code: row.code as string,
+	name: row.name as string,
+	...(row.aliases === null
+		? {}
+		: { aliases: JSON.parse(row.aliases as string) }),
+});
+
 export const readSqliteAreas = (
 	repositoryRoot: string,
 	release: AvailableAreaRelease,
 	databasePath = atlasDatabasePath(repositoryRoot),
 ): AreaRecord[] =>
 	readInventoryRows(databasePath, release, "a.code, v.name, v.aliases").map(
-		(row) => ({
-			code: row.code as string,
-			name: row.name as string,
-			...(row.aliases === null
-				? {}
-				: { aliases: JSON.parse(row.aliases as string) }),
-		}),
+		areaRecord,
 	);
+
+/**
+ * Reads one code's record in every release holding it, by the code's index.
+ * Each release found is checked against the inventory as a whole one is, once
+ * for each database file read.
+ */
+export const sqliteAreaRecordsOf = (
+	repositoryRoot: string,
+	inventory: AreaInventory,
+	databasePath = atlasDatabasePath(repositoryRoot),
+) => {
+	const hashes = new Map<string, string>(
+		inventory.releases.flatMap((release) =>
+			release.status === "available"
+				? [
+						[
+							`${release.geography}/${release.id}`,
+							release.contentHash,
+						] as const,
+					]
+				: [],
+		),
+	);
+	const checked = new Set<string>();
+	let generation: number | undefined;
+	const check = (key: string, geography: string, release: string) => {
+		const build = openBuildMetadata(databasePath);
+		try {
+			const row = build
+				.prepare(
+					"SELECT content_hash FROM area_release_build WHERE geography = ? AND release = ?",
+				)
+				.get(geography, release);
+			if (row?.content_hash !== hashes.get(key))
+				throw new Error(`Invalid area release ${key}`);
+		} finally {
+			build.release();
+		}
+		checked.add(key);
+	};
+	return (code: string): Map<string, AreaRecord> => {
+		const database = openReadOnlyDatabase(databasePath);
+		try {
+			if (generation !== database.generation) {
+				checked.clear();
+				generation = database.generation;
+			}
+			const found = new Map<string, AreaRecord>();
+			for (const row of database
+				.prepare(
+					"SELECT r.geography, r.release, a.code, v.name, v.aliases FROM area a JOIN area_version v ON v.area_id = a.id JOIN area_release r ON r.id = v.release_id WHERE a.code = ? AND v.in_inventory = 1 ORDER BY r.inventory_position",
+				)
+				.all(code)) {
+				const key = `${row.geography}/${row.release}`;
+				if (!hashes.has(key)) continue;
+				if (!checked.has(key))
+					check(key, row.geography as string, row.release as string);
+				found.set(key, areaRecord(row));
+			}
+			return found;
+		} finally {
+			database.release();
+		}
+	};
+};
 
 export const readSqliteAreaCodes = (
 	repositoryRoot: string,

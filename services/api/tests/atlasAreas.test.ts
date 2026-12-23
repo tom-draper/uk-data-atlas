@@ -11,7 +11,7 @@ import {
 	addAreaVersion,
 	areaTables,
 } from "./pipelineFixtures";
-import { readAreaLookup } from "@uk-data-atlas/areas";
+import { areaRecordsOf, readAreaLookup } from "@uk-data-atlas/areas";
 import { readAreaInventory } from "@uk-data-atlas/atlas-loader";
 import type { AreaInventory } from "@uk-data-atlas/areas";
 import { writeSqliteIndex } from "./pipelineFixtures";
@@ -204,6 +204,30 @@ test("an area keeps one identity across releases, with a version per release", (
 		[6, "ward", "A", 1, 1, 0],
 		[7, "region", "D", 5, 2, 0],
 	]);
+	// Read by the code's index, a code has the records its releases list, and
+	// not the version of A just added outside the 2024 inventory.
+	const lookup = readAreaLookup(directory, inventory, undefined, path);
+	assert.ok(lookup.recordsOf);
+	for (const code of ["A", "B", "C", "D", "missing"])
+		assert.deepEqual(
+			[...areaRecordsOf(lookup, code)],
+			[...lookup].flatMap(([key, areas]) =>
+				areas.has(code) ? [[key, areas.get(code)!]] : [],
+			),
+			code,
+		);
+	assert.deepEqual([...areaRecordsOf(lookup, "A").keys()], ["ward/2023"]);
+	const changed = structuredClone(inventory);
+	const region = changed.releases[2]!;
+	if (region.status === "available") region.contentHash = "changed";
+	assert.throws(
+		() =>
+			areaRecordsOf(
+				readAreaLookup(directory, changed, undefined, path),
+				"B",
+			),
+		/Invalid area release region\/2024/,
+	);
 	assert.throws(() => add(1, "A", "", null), /already used/);
 	assert.throws(() => add(9, "E", "", null), /Missing area release/);
 	assert.equal(database.prepare(AREA_GEOGRAPHY_MISMATCH).get()?.n, 0);
