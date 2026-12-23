@@ -5,8 +5,14 @@ import type {
 	CrosswalkWeighting,
 } from "./crosswalkInventory.ts";
 import { areaKey, releaseKey } from "@uk-data-atlas/geography";
-import { relatedCodesOf } from "./relatedCodes.ts";
-import { selectCrosswalks, type CrosswalkLookup } from "./translation.ts";
+import {
+	selectCrosswalks,
+	type CrosswalkAreaEdge,
+	type CrosswalkDescription,
+	type CrosswalkEdges,
+	type CrosswalkHeader,
+	type CrosswalkLookup,
+} from "./translation.ts";
 
 export type AreaRelation =
 	| "within"
@@ -61,8 +67,8 @@ const isOverlapMethod = (method: CrosswalkArtifact["method"]): boolean =>
 	method === "postcode-area-overlap";
 
 const relationFor = (
-	{ method, relationshipPurpose }: CrosswalkArtifact,
-	target: CrosswalkArtifact["records"][number]["targets"][number],
+	{ method, relationshipPurpose }: CrosswalkDescription,
+	target: CrosswalkTarget,
 	direction: "from" | "to",
 	cardinality: { sourceTargetCount: number; targetSourceCount: number },
 ): AreaRelation => {
@@ -154,31 +160,32 @@ export const isLineageRelation = (relation: AreaRelation): boolean =>
 	].includes(relation);
 
 const overlapFor = (
-	crosswalk: CrosswalkArtifact,
-	target: CrosswalkArtifact["records"][number]["targets"][number],
+	crosswalk: CrosswalkDescription,
+	target: CrosswalkTarget,
 	direction: "from" | "to",
 ): { overlap?: AreaOverlap } => {
 	// Only an area overlap's shares are of area; a population overlap's are
 	// of people, and are read from its crosswalk rather than restated here.
 	if (crosswalk.method !== "area-overlap" || !("overlapAreaM2" in target))
 		return {};
+	const { overlapAreaM2, sourceShare, targetShare } =
+		target as Required<CrosswalkAreaEdge>;
 	return {
 		overlap: {
-			areaM2: target.overlapAreaM2,
-			shareOfArea:
-				direction === "from" ? target.sourceShare : target.targetShare,
+			areaM2: overlapAreaM2,
+			shareOfArea: direction === "from" ? sourceShare : targetShare,
 			shareOfCounterpart:
-				direction === "from" ? target.targetShare : target.sourceShare,
+				direction === "from" ? targetShare : sourceShare,
 		},
 	};
 };
 
 type CrosswalkRecord = CrosswalkArtifact["records"][number];
-type CrosswalkTarget = CrosswalkRecord["targets"][number];
+type CrosswalkTarget = CrosswalkRecord["targets"][number] | CrosswalkAreaEdge;
 type Cardinality = { sourceTargetCount: number; targetSourceCount: number };
 
 const metadataOf = (
-	crosswalk: CrosswalkArtifact,
+	crosswalk: CrosswalkDescription,
 ): AreaRelationship["crosswalk"] => ({
 	id: crosswalk.id,
 	method: crosswalk.method,
@@ -188,7 +195,7 @@ const metadataOf = (
 
 /** What a record's source is to one of its targets. */
 const sourceRelationship = (
-	crosswalk: CrosswalkArtifact,
+	crosswalk: CrosswalkDescription,
 	metadata: AreaRelationship["crosswalk"],
 	target: CrosswalkTarget,
 	targetId: string,
@@ -208,9 +215,9 @@ const sourceRelationship = (
 
 /** What a record's target is to its source. */
 const targetRelationship = (
-	crosswalk: CrosswalkArtifact,
+	crosswalk: CrosswalkDescription,
 	metadata: AreaRelationship["crosswalk"],
-	record: CrosswalkRecord,
+	source: { code: string; labels: string[] },
 	target: CrosswalkTarget,
 	sourceId: string,
 	cardinality: Cardinality,
@@ -220,8 +227,8 @@ const targetRelationship = (
 		id: sourceId,
 		geography: crosswalk.from.geography,
 		boundaryRelease: crosswalk.from.boundaryRelease,
-		code: record.source.code,
-		labels: record.source.labels,
+		code: source.code,
+		labels: source.labels,
 	},
 	crosswalk: metadata,
 	...overlapFor(crosswalk, target, "to"),
@@ -297,7 +304,7 @@ const addCrosswalkRelationships = (
 				targetRelationship(
 					crosswalk,
 					crosswalkMetadata,
-					record,
+					record.source,
 					target,
 					sourceId,
 					cardinality,
@@ -330,96 +337,142 @@ export const createAreaRelationshipIndex = (
 	return index;
 };
 
-/**
- * Where each code sits in a crosswalk's records: the records a source code
- * heads, and for a target code each record and position it appears at, as
- * consecutive pairs. It is all the lazy index keeps of a crosswalk, so one
- * area's relationships are built without building every other area's.
- */
-type CrosswalkPositions = {
-	sources: Map<string, number[]>;
-	targets: Map<string, number[]>;
-};
+/** Where each code sits in a crosswalk's records, on either side. */
+type CrosswalkPositions = Record<
+	"from" | "to",
+	Map<string, Array<[CrosswalkRecord, CrosswalkRecord["targets"][number]]>>
+>;
 
 const positionsIn = ({ records }: CrosswalkArtifact): CrosswalkPositions => {
-	const sources = new Map<string, number[]>();
-	const targets = new Map<string, number[]>();
-	for (let position = 0; position < records.length; position += 1) {
-		const record = records[position]!;
-		const heads = sources.get(record.source.code);
-		if (heads) heads.push(position);
-		else sources.set(record.source.code, [position]);
-		for (let at = 0; at < record.targets.length; at += 1) {
-			const code = record.targets[at]!.code;
-			const pairs = targets.get(code);
-			if (pairs) pairs.push(position, at);
-			else targets.set(code, [position, at]);
-		}
-	}
-	return { sources, targets };
+	const positions: CrosswalkPositions = { from: new Map(), to: new Map() };
+	for (const record of records)
+		for (const target of record.targets)
+			for (const [side, code] of [
+				["from", record.source.code],
+				["to", target.code],
+			] as const) {
+				const edges = positions[side].get(code);
+				if (edges) edges.push([record, target]);
+				else positions[side].set(code, [[record, target]]);
+			}
+	return positions;
+};
+
+/** The edges of crosswalks held as artifacts, for a lookup that has no others. */
+const artifactEdges = (lookup: CrosswalkLookup): CrosswalkEdges => {
+	const indexed = new WeakMap<CrosswalkArtifact, CrosswalkPositions>();
+	const positionsOf = (id: string) => {
+		const crosswalk = lookup.get(id)!;
+		let positions = indexed.get(crosswalk);
+		if (!positions)
+			indexed.set(crosswalk, (positions = positionsIn(crosswalk)));
+		return positions;
+	};
+	return {
+		describe: (predicate) => selectCrosswalks(lookup, predicate),
+		of(id, side, code) {
+			const positions = positionsOf(id);
+			return (positions[side].get(code) ?? []).map(
+				([record, target]) => ({
+					...target,
+					...(side === "from"
+						? {}
+						: {
+								code: record.source.code,
+								labels: record.source.labels,
+							}),
+					sourceTargetCount: positions.from.get(record.source.code)!
+						.length,
+					targetSourceCount: positions.to.get(target.code)!.length,
+				}),
+			);
+		},
+		codes: (id, side) => [...positionsOf(id)[side].keys()],
+	};
 };
 
 /**
- * The same relationships as `createAreaRelationshipIndex`, built a release at
- * a time. An area's relationships come only from the crosswalks that name its
- * release, so answering for one reads those and no others; the rest of the
- * graph is never parsed unless something asks for it. Of those crosswalks it
- * keeps where each code sits, and builds relationships only for the area asked
- * about: building every area's held hundreds of megabytes after one request.
- * Each area's list is ordered as the eager index orders it, whatever order
- * releases are asked in.
+ * Relationships kept across every area asked about, a few hundred bytes each.
+ * A history walks the same areas repeatedly and pages of one list follow each
+ * other, so recent lists are worth keeping; a list of more is not kept.
+ */
+const MAX_KEPT_RELATIONSHIPS = 20_000;
+
+/**
+ * The same relationships as `createAreaRelationshipIndex`, built an area at a
+ * time. An area's relationships come only from the crosswalks that name its
+ * release, and only their edges for that area are read. Nothing is kept of a
+ * crosswalk: holding those of every release asked about once grew a server to
+ * gigabytes. Each area's list is ordered as the eager index orders it.
  */
 export class LazyAreaRelationshipIndex {
-	private readonly touching = new Map<string, CrosswalkArtifact[]>();
-	private readonly positions = new Map<string, CrosswalkPositions>();
-	private readonly areas = new Map<string, AreaRelationship[]>();
-	private readonly followed = new Map<string, AreaRelationship[]>();
+	private readonly kept = new Map<string, AreaRelationship[]>();
+	private keptRelationships = 0;
 
-	private readonly lookup: CrosswalkLookup;
-	constructor(lookup: CrosswalkLookup) {
-		this.lookup = lookup;
+	private readonly edges: CrosswalkEdges;
+	private readonly maxKept: number;
+	constructor(lookup: CrosswalkLookup, maxKept = MAX_KEPT_RELATIONSHIPS) {
+		this.edges = lookup.edges ?? artifactEdges(lookup);
+		this.maxKept = maxKept;
 	}
 
 	/**
 	 * An area's relationships, or with `follow` only those of the relations
 	 * it admits. A crosswalk's header says which relations it can state, so a
-	 * filtered lookup reads only the crosswalks that could answer it: an
-	 * area's lineage is in a few small files, and its memberships in large
-	 * ones a history never needs. Which side of a crosswalk the area is on
-	 * matters too: its parents are in the crosswalks it is a source of, and
-	 * its children in those it is a target of.
+	 * filtered lookup reads only the crosswalks that could answer it. Which
+	 * side of a crosswalk the area is on matters too: its parents are in the
+	 * crosswalks it is a source of, and its children in those it is a target
+	 * of.
 	 */
 	get(
 		area: string,
 		follow?: (relation: AreaRelation) => boolean,
 	): AreaRelationship[] | undefined {
-		const all = this.areas.get(area);
-		if (follow && !all) return this.following(area, follow);
-		const relationships = all ?? this.relationshipsOf(area);
-		if (!all) this.areas.set(area, relationships);
-		const found = follow
-			? relationships.filter(({ relation }) => follow(relation))
-			: relationships;
-		return found.length > 0 ? found : undefined;
-	}
-
-	private following(
-		area: string,
-		follow: (relation: AreaRelation) => boolean,
-	): AreaRelationship[] | undefined {
-		const admitted = AREA_RELATIONS.filter(follow);
-		const key = `${area}\u0000${admitted.join(",")}`;
-		let relationships = this.followed.get(key);
-		if (!relationships) {
-			relationships = this.relationshipsOf(area, admitted).filter(
-				({ relation }) => follow(relation),
+		let relationships = this.recall(area);
+		if (relationships && follow)
+			relationships = relationships.filter(({ relation }) =>
+				follow(relation),
 			);
-			this.followed.set(key, relationships);
+		if (!relationships) {
+			const admitted = follow && AREA_RELATIONS.filter(follow);
+			const key = admitted ? `${area}\u0000${admitted.join(",")}` : area;
+			relationships = admitted && this.recall(key);
+			if (!relationships) {
+				relationships = this.relationshipsOf(area, admitted);
+				this.keep(key, relationships);
+			}
 		}
 		return relationships.length > 0 ? relationships : undefined;
 	}
 
-	/** Built from every crosswalk naming the area's release, or those that can state `admitted`. */
+	/** Relationships held, for a caller watching the bound. */
+	stats() {
+		return { areas: this.kept.size, relationships: this.keptRelationships };
+	}
+
+	private recall(key: string) {
+		const relationships = this.kept.get(key);
+		if (relationships) {
+			this.kept.delete(key);
+			this.kept.set(key, relationships);
+		}
+		return relationships;
+	}
+
+	/** An empty list counts as one, so unrelated areas are bounded too. */
+	private keep(key: string, relationships: AreaRelationship[]) {
+		const size = (list: AreaRelationship[]) => Math.max(1, list.length);
+		if (size(relationships) > this.maxKept) return;
+		this.kept.set(key, relationships);
+		this.keptRelationships += size(relationships);
+		for (const [oldest, list] of this.kept) {
+			if (this.keptRelationships <= this.maxKept) break;
+			this.kept.delete(oldest);
+			this.keptRelationships -= size(list);
+		}
+	}
+
+	/** Read from every crosswalk naming the area's release, or those that can state `admitted`. */
 	private relationshipsOf(
 		area: string,
 		admitted?: AreaRelation[],
@@ -433,176 +486,84 @@ export class LazyAreaRelationshipIndex {
 		const code = area.slice(
 			releaseKey(geography, boundaryRelease).length + 1,
 		);
-		return this.crosswalksFor(geography, boundaryRelease, admitted)
-			.flatMap((crosswalk) =>
-				this.relationshipsIn(
-					crosswalk,
-					geography,
-					boundaryRelease,
-					code,
-				),
-			)
-			.sort(compareRelationships);
+		const relationships: AreaRelationship[] = [];
+		for (const { crosswalk, sides } of this.crosswalksFor(
+			geography,
+			boundaryRelease,
+			admitted,
+		)) {
+			const metadata = metadataOf(crosswalk);
+			for (const side of sides) {
+				const other = crosswalk[side === "from" ? "to" : "from"];
+				for (const edge of this.edges.of(crosswalk.id, side, code)) {
+					const id = areaId(
+						other.geography,
+						other.boundaryRelease,
+						edge.code,
+					);
+					const relationship =
+						side === "from"
+							? sourceRelationship(
+									crosswalk,
+									metadata,
+									edge,
+									id,
+									edge,
+								)
+							: targetRelationship(
+									crosswalk,
+									metadata,
+									edge,
+									edge,
+									id,
+									edge,
+								);
+					if (!admitted || admitted.includes(relationship.relation))
+						relationships.push(relationship);
+				}
+			}
+		}
+		return relationships.sort(compareRelationships);
 	}
 
 	/**
-	 * The codes of a release's areas that `get` answers for, read from the
-	 * crosswalk records without building a relationship for any of them. A
-	 * count of related areas needs no more, and building every relationship
-	 * of every release holds a gigabyte of objects it would never read.
+	 * The codes of a release's areas that `get` answers for, read without
+	 * building a relationship for any of them.
 	 */
 	relatedCodes(geography: string, boundaryRelease: string): Set<string> {
 		const codes = new Set<string>();
-		for (const crosswalk of this.crosswalksFor(
+		for (const { crosswalk, sides } of this.crosswalksFor(
 			geography,
 			boundaryRelease,
-		)) {
-			const { source, target } = relatedCodesOf(crosswalk);
-			const from = crosswalk.from;
-			const to = crosswalk.to;
-			if (
-				from.geography === geography &&
-				from.boundaryRelease === boundaryRelease
-			)
-				for (const code of source) codes.add(code);
-			if (
-				to.geography === geography &&
-				to.boundaryRelease === boundaryRelease
-			)
-				for (const code of target) codes.add(code);
-		}
+		))
+			for (const side of sides)
+				for (const code of this.edges.codes(crosswalk.id, side))
+					codes.add(code);
 		return codes;
 	}
 
 	/**
-	 * The crosswalks naming a release, in inventory order: all of them, or
-	 * only those able to state one of the `admitted` relations.
+	 * The crosswalks naming a release, in inventory order, with the sides
+	 * naming it: all of them, or only those able to state one of the
+	 * `admitted` relations.
 	 */
 	private crosswalksFor(
 		geography: string,
 		boundaryRelease: string,
 		admitted?: AreaRelation[],
 	) {
-		const release = releaseKey(geography, boundaryRelease);
-		const key = admitted
-			? `${release}\u0000${admitted.join(",")}`
-			: release;
-		let crosswalks = this.touching.get(key);
-		if (!crosswalks) {
-			const names = (side: CrosswalkArtifact["from"]) =>
-				side.geography === geography &&
-				side.boundaryRelease === boundaryRelease;
-			crosswalks = selectCrosswalks(this.lookup, (header) =>
-				(["from", "to"] as const).some(
-					(side) =>
-						names(header[side]) &&
-						(!admitted ||
-							relationsOf(header, side).some((relation) =>
-								admitted.includes(relation),
-							)),
-				),
+		const sidesOf = (header: CrosswalkHeader) =>
+			(["from", "to"] as const).filter(
+				(side) =>
+					header[side].geography === geography &&
+					header[side].boundaryRelease === boundaryRelease &&
+					(!admitted ||
+						relationsOf(header, side).some((relation) =>
+							admitted.includes(relation),
+						)),
 			);
-			this.touching.set(key, crosswalks);
-		}
-		return crosswalks;
-	}
-
-	/**
-	 * One area's relationships from one crosswalk, in the order the eager
-	 * index adds them: by record, then by target, the source's before the
-	 * target's.
-	 */
-	private relationshipsIn(
-		crosswalk: CrosswalkArtifact,
-		geography: string,
-		boundaryRelease: string,
-		code: string,
-	): AreaRelationship[] {
-		const { from, to, records } = crosswalk;
-		const positions = this.positionsOf(crosswalk);
-		const metadata = metadataOf(crosswalk);
-		const cardinalityOf = (
-			record: CrosswalkRecord,
-			target: CrosswalkTarget,
-		): Cardinality => ({
-			// A source in two records counts as the eager index counts it:
-			// by the last of them.
-			sourceTargetCount:
-				records[positions.sources.get(record.source.code)!.at(-1)!]!
-					.targets.length,
-			targetSourceCount: positions.targets.get(target.code)!.length / 2,
-		});
-		const found: Array<[number, number, 0 | 1, AreaRelationship]> = [];
-		if (
-			from.geography === geography &&
-			from.boundaryRelease === boundaryRelease
-		)
-			for (const position of positions.sources.get(code) ?? []) {
-				const record = records[position]!;
-				record.targets.forEach((target, targetPosition) =>
-					found.push([
-						position,
-						targetPosition,
-						0,
-						sourceRelationship(
-							crosswalk,
-							metadata,
-							target,
-							areaId(
-								to.geography,
-								to.boundaryRelease,
-								target.code,
-							),
-							cardinalityOf(record, target),
-						),
-					]),
-				);
-			}
-		const asSource = found.length;
-		if (
-			to.geography === geography &&
-			to.boundaryRelease === boundaryRelease
-		) {
-			const pairs = positions.targets.get(code) ?? [];
-			for (let pair = 0; pair < pairs.length; pair += 2) {
-				const record = records[pairs[pair]!]!;
-				const target = record.targets[pairs[pair + 1]!]!;
-				found.push([
-					pairs[pair]!,
-					pairs[pair + 1]!,
-					1,
-					targetRelationship(
-						crosswalk,
-						metadata,
-						record,
-						target,
-						areaId(
-							from.geography,
-							from.boundaryRelease,
-							record.source.code,
-						),
-						cardinalityOf(record, target),
-					),
-				]);
-			}
-		}
-		// Only a crosswalk within one release can name an area on both sides.
-		if (asSource > 0 && found.length > asSource)
-			found.sort(
-				(left, right) =>
-					left[0] - right[0] ||
-					left[1] - right[1] ||
-					left[2] - right[2],
-			);
-		return found.map(([, , , relationship]) => relationship);
-	}
-
-	private positionsOf(crosswalk: CrosswalkArtifact) {
-		let positions = this.positions.get(crosswalk.id);
-		if (!positions) {
-			positions = positionsIn(crosswalk);
-			this.positions.set(crosswalk.id, positions);
-		}
-		return positions;
+		return this.edges
+			.describe((header) => sidesOf(header).length > 0)
+			.map((crosswalk) => ({ crosswalk, sides: sidesOf(crosswalk) }));
 	}
 }

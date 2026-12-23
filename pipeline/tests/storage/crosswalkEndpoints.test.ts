@@ -12,6 +12,9 @@ import {
 } from "../../src/storage/index";
 import { closeAllReadOnlyDatabases } from "@uk-data-atlas/atlas-db";
 import {
+	LazyAreaRelationshipIndex,
+	createAreaRelationshipIndex,
+	readCrosswalkLookup,
 	readSqliteCrosswalk,
 	readSqliteCrosswalkInventory,
 } from "@uk-data-atlas/relationships";
@@ -313,5 +316,83 @@ test("a crosswalk weighted on several bases refuses a weight on a basis it does 
 				} as never,
 			]),
 		/weight on area, which it does not list/,
+	);
+});
+
+test("relationships read an area at a time match those of the whole crosswalks", (context) => {
+	const path = build(context, [
+		{
+			...crosswalk("overlap", [
+				{
+					source: { code: "A", labels: ["A"], coverage: 1 },
+					targets: [target("X", 45), target("Z", 45)],
+				},
+				{
+					source: { code: "B", labels: ["B"], coverage: 1 },
+					targets: [target("X", 10)],
+				},
+			]),
+			method: "area-overlap",
+		},
+		{
+			...crosswalk("containment", [
+				{
+					source: { code: "B", labels: ["B"] },
+					targets: [{ code: "Y", labels: ["Y"], relation: "within" }],
+				},
+			]),
+			method: "best-fit",
+			weighting: { status: "unavailable" },
+		},
+	] as never);
+	const root = join(path, "..");
+	const inventory = readSqliteCrosswalkInventory(root, path);
+	const lookup = readCrosswalkLookup(root, inventory, 0, path);
+	const eager = createAreaRelationshipIndex(lookup.values());
+	assert.equal(eager.size, 5);
+	const whole = lookup.get;
+	lookup.get = () => assert.fail("a whole crosswalk was read");
+	// The second index keeps almost nothing between areas.
+	for (const index of [
+		new LazyAreaRelationshipIndex(lookup),
+		new LazyAreaRelationshipIndex(lookup, 1),
+	]) {
+		for (const [area, relationships] of eager)
+			for (const only of [
+				undefined,
+				...new Set(relationships.map(({ relation }) => relation)),
+			]) {
+				const expected = relationships.filter(
+					({ relation }) => !only || relation === only,
+				);
+				assert.deepEqual(
+					index.get(area, only && ((relation) => relation === only)),
+					expected,
+				);
+			}
+		assert.equal(index.get("ward/2024/missing"), undefined);
+		assert.deepEqual(
+			[...index.relatedCodes("constituency", "2024")].sort(),
+			["X", "Y", "Z"],
+		);
+	}
+	lookup.get = whole;
+	const bounded = new LazyAreaRelationshipIndex(lookup, 1);
+	for (const area of eager.keys()) bounded.get(area);
+	assert.ok(bounded.stats().relationships <= 1);
+	// A crosswalk other than the one the inventory describes is refused.
+	const changed = {
+		...inventory,
+		crosswalks: inventory.crosswalks.map((entry) => ({
+			...entry,
+			contentHash: "sha256:changed",
+		})),
+	};
+	assert.throws(
+		() =>
+			new LazyAreaRelationshipIndex(
+				readCrosswalkLookup(root, changed, 0, path),
+			).get("ward/2024/B"),
+		/Invalid crosswalk artifact/,
 	);
 });
