@@ -33,11 +33,35 @@ import {
 
 type Values = Record<string, SQLOutputValue>;
 
-const canonicalLabels = (name: SQLOutputValue, aliases: SQLOutputValue) =>
-	JSON.stringify([
-		...(name ? [name] : []),
-		...JSON.parse((aliases as string | null) ?? "[]"),
-	]);
+const canonicalLabels = (
+	name: SQLOutputValue,
+	aliases: SQLOutputValue,
+): string[] => {
+	const names = name ? [name as string] : [];
+	return aliases === null
+		? names
+		: names.concat(JSON.parse(aliases as string) as string[]);
+};
+
+/**
+ * An area's code and labels, held once however many records name it. A
+ * crosswalk to larger areas names each of them many times.
+ */
+const sharedNames = () => {
+	const names = new Map<number, { code: string; labels: string[] }>();
+	return (versionId: number, row: Values) => {
+		let known = names.get(versionId);
+		if (!known)
+			names.set(
+				versionId,
+				(known = {
+					code: row.code as string,
+					labels: canonicalLabels(row.name, row.aliases),
+				}),
+			);
+		return known;
+	};
+};
 
 export const readSqliteCrosswalkInventory = (
 	repositoryRoot: string,
@@ -125,13 +149,13 @@ export const readSqliteCrosswalkInventory = (
 const endpointOf = (
 	order: string[],
 	row: Values,
+	names: { code: string; labels: string[] },
 	column: (key: string) => string | undefined,
 ) => {
 	const value: Record<string, unknown> = {};
 	for (const key of order) {
-		if (key === "code") value.code = row.code;
-		else if (key === "labels")
-			value.labels = JSON.parse(canonicalLabels(row.name, row.aliases));
+		if (key === "code") value.code = names.code;
+		else if (key === "labels") value.labels = names.labels;
 		else {
 			const field = row[column(key)!];
 			if (field !== null && field !== undefined) value[key] = field;
@@ -230,6 +254,7 @@ export const readSqliteCrosswalk = (
 				if (byBasis?.[name]) ordered[name] = byBasis[name];
 			return { code, labels, bases: ordered, ...rest };
 		};
+		const namesOf = sharedNames();
 		const targets = new Map<number, object[]>();
 		for (const target of database
 			.prepare(
@@ -253,8 +278,11 @@ export const readSqliteCrosswalk = (
 			const from = target.from_version_id as number;
 			let list = targets.get(from);
 			if (!list) targets.set(from, (list = []));
-			const endpoint = endpointOf(targetOrder, target, (key) =>
-				targetColumn(key, basis),
+			const endpoint = endpointOf(
+				targetOrder,
+				target,
+				namesOf(target.to_version_id as number, target),
+				(key) => targetColumn(key, basis),
 			);
 			list.push(
 				bases
@@ -267,7 +295,8 @@ export const readSqliteCrosswalk = (
 					: endpoint,
 			);
 		}
-		const records = database
+		const records: object[] = [];
+		for (const source of database
 			.prepare(
 				`SELECT v.id, a.code, v.name, v.aliases, v.area_m2, v.population, s.coverage
 				FROM (SELECT from_version_id AS id FROM crosswalk_edge WHERE crosswalk_id = ?1
@@ -277,15 +306,16 @@ export const readSqliteCrosswalk = (
 				LEFT JOIN crosswalk_source s ON s.crosswalk_id = ?1 AND s.from_version_id = v.id
 				ORDER BY a.code`,
 			)
-			.all(id)
-			.map((source) => ({
+			.iterate(id))
+			records.push({
 				source: endpointOf(
 					sourceOrder,
 					source,
+					namesOf(source.id as number, source),
 					(key) => SOURCE_FIELDS[key],
 				),
 				targets: targets.get(source.id as number) ?? [],
-			}));
+			});
 		if (records.length !== expected.recordCount)
 			throw new Error(`Invalid crosswalk artifact ${expected.id}`);
 		return {
@@ -386,7 +416,7 @@ export class SqliteCrosswalkEdges {
 			return rows.map((row) => {
 				const edge: Record<string, unknown> = {
 					code: row.code,
-					labels: JSON.parse(canonicalLabels(row.name, row.aliases)),
+					labels: canonicalLabels(row.name, row.aliases),
 					sourceTargetCount:
 						side === "from" ? row.own_count : row.other_count,
 					targetSourceCount:
