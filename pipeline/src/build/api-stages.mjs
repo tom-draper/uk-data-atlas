@@ -158,8 +158,7 @@ export const apiStages = [
 			"location-projections",
 		],
 		[
-			// Leave room for planning, SQLite writes and reading direct sources
-			// when a normalized parts file is unavailable.
+			// Leave room for planning and SQLite writes.
 			"--max-old-space-size=4096",
 			"pipeline/src/stages/build-atlas-sqlite.ts",
 		],

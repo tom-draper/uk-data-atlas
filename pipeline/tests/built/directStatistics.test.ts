@@ -14,13 +14,13 @@ import {
 } from "@uk-data-atlas/measures";
 import { directPayloadProblem } from "../../src/checks/directPayloadGoldens.ts";
 import { IdRegistries } from "../../src/ids/idRegistries.ts";
-import { readDirectPartsFor } from "../../src/statistics/directSources.ts";
 import { electionWinnerStatistics } from "../../src/statistics/electionWinnerStatistics.ts";
 import {
 	areaTables,
 	statisticsTables,
 	writeSqliteIndex,
 } from "../../src/storage/index.ts";
+import { readDirectSources } from "../helpers/readDirectSources.ts";
 
 /**
  * Reads the built `data/build` (a data build must have run). Every dataset
@@ -46,11 +46,11 @@ const manifest: {
 	),
 );
 // A dataset's sources are read when its test needs them, and dropped after it.
-const directParts = new Map<string, ReturnType<typeof readDirectPartsFor>>();
+const directParts = new Map<string, ReturnType<typeof readDirectSources>>();
 const readParts = (type: string) => {
 	let parts = directParts.get(type);
 	if (!parts)
-		directParts.set(type, (parts = readDirectPartsFor(root, [type])));
+		directParts.set(type, (parts = readDirectSources(root, [type])));
 	return parts;
 };
 

@@ -17,7 +17,7 @@ import { buildAreaInventory } from "../../pipeline/src/geographies/buildAreaInve
 import { buildAtlasSqlite } from "../../pipeline/src/atlas/buildAtlasSqlite";
 import { sha256Hex } from "../../pipeline/src/lib/hash";
 import { directPayloadProblem } from "../../pipeline/src/checks/directPayloadGoldens";
-import { readDirectParts } from "../../pipeline/src/statistics/directSources";
+import { readDirectSources } from "../../pipeline/tests/helpers/readDirectSources";
 import { buildTerrainCatalogue } from "../../pipeline/src/catalog/buildTerrainCatalogue";
 import {
 	readVersionedAtlasDataset,
@@ -69,7 +69,7 @@ it("builds and serves every real fuel poverty value byte for byte from its sourc
 		compiled: { sha256: string; bytes: number };
 	} = JSON.parse(compiled.split("MANIFEST_ENTRY=")[1]);
 	// No compiled file: the source is read straight into rows.
-	const direct = await readDirectParts(() => entry, ["fuel-poverty"]);
+	const direct = await readDirectSources(repositoryRoot, ["fuel-poverty"]);
 	mkdirSync(artifactDirectory(repositoryRoot), { recursive: true });
 	await buildAreaInventory(repositoryRoot);
 	// Unrelated inventories are empty fixtures; dataset and LSOA inputs use the real compilers.
