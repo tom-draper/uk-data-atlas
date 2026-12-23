@@ -236,16 +236,31 @@ function residents(context: RankingContext, code: string, fromAge = 0) {
 	for (const edition of Object.values(editions)) {
 		const year = edition.year ?? 0;
 		if (year > context.year || (best && year <= best.year)) continue;
-		const record = edition.data[code];
+		const record = edition.data[code] ?? currentCouncils(edition)[code];
 		if (record) best = { year, total: peopleFrom(record.total, fromAge) };
 	}
 	return best?.total || null;
 }
 
+/**
+ * Whether a row is one of several former councils its successor replaced, so
+ * the successor's residents are not its own.
+ */
+const isPartOfSuccessor = (row: RankingRow, context: RankingContext) =>
+	row.code !== row.district &&
+	successorCouncil(row.code) === row.district &&
+	Object.keys(context.edition.data).some(
+		(code) =>
+			code !== row.code &&
+			code !== row.district &&
+			successorCouncil(code) === row.district,
+	);
+
 const perThousand = (label: string, fromAge = 0): RankingColumn => ({
 	label,
 	format: "count",
 	value: (row, context) => {
+		if (isPartOfSuccessor(row, context)) return null;
 		const people = residents(context, row.district, fromAge);
 		return people ? (row.value / people) * 1000 : null;
 	},
@@ -304,6 +319,44 @@ export function successorCouncil(code: string): string | null {
 		if (!best || size < best.size) best = { code: candidate, size };
 	}
 	return best?.code ?? null;
+}
+
+/** Two records' counts added; a count either lacks is unknown for both. */
+function addRecords(left: DataRecord, right: DataRecord): DataRecord {
+	return Object.fromEntries(
+		Object.entries(left).map(([key, value]) => {
+			const other = right[key];
+			if (value && other && typeof value === "object")
+				return [
+					key,
+					addRecords(value as DataRecord, other as DataRecord),
+				];
+			if (typeof value === "string") return [key, value];
+			const [a, b] = [num(value), num(other)];
+			return [key, a === null || b === null ? null : a + b];
+		}),
+	);
+}
+
+const currentRecords = new WeakMap<Edition, Record<string, DataRecord>>();
+
+/**
+ * An edition's records of counts by current council: a recoded council's
+ * under its new code, and those of councils since merged added together,
+ * unless the file holds the merged council's own.
+ */
+export function currentCouncils(edition: Edition): Record<string, DataRecord> {
+	let records = currentRecords.get(edition);
+	if (records) return records;
+	records = {};
+	for (const [code, record] of Object.entries(edition.data)) {
+		const current = successorCouncil(code) ?? code;
+		if (current !== code && edition.data[current]) continue;
+		const sofar = records[current];
+		records[current] = sofar ? addRecords(sofar, record) : record;
+	}
+	currentRecords.set(edition, records);
+	return records;
 }
 
 // Rolled-up neighbourhoods -------------------------------------------------
