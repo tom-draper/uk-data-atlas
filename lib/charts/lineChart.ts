@@ -49,9 +49,11 @@ export function chartChange(from: number, to: number, format: FigureFormat) {
 	return `${sign}${chartFigure(change, format)}${percent}`;
 }
 
-/** The same figure for the chart's edges, with long ones in thousands. */
+/** The same figure for the chart's edges, with long ones as 12.3k or 1.18m. */
 export function chartLabel(value: number, format: FigureFormat) {
 	if (Math.abs(value) < 10_000) return chartFigure(value, format);
+	if (Math.abs(value) >= 999_500)
+		return `${format.prefix ?? ""}${Math.round(value / 10_000) / 100}m${format.suffix ?? ""}`;
 	const thousands = Math.round(value / 100) / 10;
 	return `${format.prefix ?? ""}${thousands >= 100 ? Math.round(thousands) : thousands}k${format.suffix ?? ""}`;
 }

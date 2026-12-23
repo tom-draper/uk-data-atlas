@@ -17,6 +17,22 @@ import {
 	type LineChartData,
 } from "@/lib/charts/lineChart";
 
+/** Moves labels that would overlap apart, as percentages down the chart. */
+function spread(tops: number[], gap: number) {
+	const order = tops
+		.map((_, index) => index)
+		.sort((a, b) => tops[a]! - tops[b]!);
+	const placed = [...tops];
+	order.slice(1).forEach((index, before) => {
+		const above = order[before]!;
+		const short = gap - (placed[index]! - placed[above]!);
+		if (short <= 0) return;
+		placed[above]! -= short / 2;
+		placed[index]! += short / 2;
+	});
+	return placed;
+}
+
 /** The points being read: one, or two to measure the change between. */
 type Reading = { from: number; to: number };
 
@@ -48,8 +64,11 @@ function useDrawOnView() {
 export function ChartPlot({
 	chart,
 	className,
+	named = true,
 }: {
 	chart: LineChartData;
+	/** False where a legend beside the chart names its lines instead. */
+	named?: boolean;
 	/** Its height and the space above it. */
 	className: string;
 }) {
@@ -67,6 +86,11 @@ export function ChartPlot({
 	const marginLeft = `${longest * 0.5 + 0.75}rem`;
 	// A fill reads as an amount, so only a scale from nothing has one.
 	const filled = series.length === 1 && ticks[0] === 0;
+
+	const labelTops = spread(
+		last.values.map(y),
+		named && series.length > 1 ? 15 : 9,
+	);
 
 	const measuring = reading !== null && reading.from !== reading.to;
 	const first = reading && points[Math.min(reading.from, reading.to)]!;
@@ -255,15 +279,20 @@ export function ChartPlot({
 					{series.map(({ name, color }, index) => (
 						<div
 							key={name}
-							className={`absolute transition-opacity ${reading && second !== last ? "opacity-30" : ""}`}
-							style={{ top: `${y(last.values[index]!)}%` }}
+							className={`transition-opacity ${reading && second !== last ? "opacity-30" : ""}`}
 						>
 							<i
 								className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-page"
-								style={{ background: color }}
+								style={{
+									top: `${y(last.values[index]!)}%`,
+									background: color,
+								}}
 							/>
-							<span className="absolute left-3 -translate-y-1/2 text-[13px] leading-tight text-slate-600">
-								{series.length > 1 ? name : last.at}
+							<span
+								className="absolute left-3 -translate-y-1/2 text-[13px] leading-tight text-slate-600"
+								style={{ top: `${labelTops[index]}%` }}
+							>
+								{named && (series.length > 1 ? name : last.at)}
 								<strong className="block text-[15px] font-semibold text-slate-900 tabular-nums">
 									{chartLabel(last.values[index]!, chart)}
 								</strong>
@@ -305,7 +334,9 @@ export function ChartPlot({
 									? `${first!.name} to ${second!.name}`
 									: first!.name}
 							</span>
-							<span className="flex gap-x-4">
+							<span
+								className={`flex gap-x-4 ${named ? "" : "flex-col"}`}
+							>
 								{series.map(({ name, color }, index) => (
 									<span
 										key={name}
