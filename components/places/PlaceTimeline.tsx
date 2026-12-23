@@ -274,7 +274,7 @@ export default function PlaceTimeline({
 						<li key={index} className="relative pb-6 last:pb-0">
 							<span
 								aria-hidden
-								className={`absolute top-[6px] -left-[25px] h-[9px] w-[9px] rounded-full ring-4 ring-[#f3f3f1] ${event.kind === "ended" ? "bg-rose-500" : event.kind === "first-published" || event.kind === "formed" ? "bg-blue-600" : "bg-slate-400"}`}
+								className={`absolute top-[6px] -left-[25px] h-[9px] w-[9px] rounded-full ring-4 ring-page ${event.kind === "ended" ? "bg-rose-500" : event.kind === "first-published" || event.kind === "formed" ? "bg-blue-600" : "bg-slate-400"}`}
 							/>
 							<p className="text-[12px] font-medium tracking-wide text-slate-500 uppercase">
 								{eventDate(event)}

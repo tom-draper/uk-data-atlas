@@ -251,7 +251,7 @@ function MembershipHistory({
 						>
 							<span
 								aria-hidden
-								className={`absolute top-[6px] -left-[25px] h-[9px] w-[9px] rounded-full ring-4 ring-[#f3f3f1] ${joined ? "bg-blue-600" : "bg-rose-500"}`}
+								className={`absolute top-[6px] -left-[25px] h-[9px] w-[9px] rounded-full ring-4 ring-page ${joined ? "bg-blue-600" : "bg-rose-500"}`}
 							/>
 							<p className="text-[12px] font-medium tracking-wide text-slate-500 uppercase">
 								{dateLabel(date)}

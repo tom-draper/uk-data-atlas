@@ -81,7 +81,7 @@ export function FindingPage({
 }) {
 	const url = `${SITE_URL}${findingPath(finding)}`;
 	return (
-		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
+		<div className="min-h-screen bg-page text-slate-700">
 			<JsonLd
 				data={{
 					"@context": "https://schema.org",

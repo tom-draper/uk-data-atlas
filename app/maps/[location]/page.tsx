@@ -121,7 +121,7 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 	);
 
 	return (
-		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
+		<div className="min-h-screen bg-page text-slate-700">
 			<JsonLd
 				data={locationMapsJsonLd(
 					location,

@@ -57,7 +57,7 @@ export async function generateMetadata({
 export default async function ComparePage({ params }: { params: Params }) {
 	const { a, b } = await resolvePair(params);
 	return (
-		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
+		<div className="min-h-screen bg-page text-slate-700">
 			<Navigation />
 			<main className="mx-auto max-w-[1480px] px-3 sm:px-4">
 				<Sheet>

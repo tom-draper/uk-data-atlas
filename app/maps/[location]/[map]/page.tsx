@@ -111,7 +111,7 @@ export default async function RankingPage({ params }: { params: Params }) {
 	const positions = summaryPositions(areas.length);
 
 	return (
-		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
+		<div className="min-h-screen bg-page text-slate-700">
 			<JsonLd
 				data={rankingJsonLd(
 					location,

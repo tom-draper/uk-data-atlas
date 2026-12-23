@@ -46,7 +46,7 @@ const placesIn = (country: DatasetCountry) =>
 
 export default function MapsIndexPage() {
 	return (
-		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
+		<div className="min-h-screen bg-page text-slate-700">
 			<JsonLd
 				data={mapsIndexJsonLd(
 					WIDEST_FIRST.map((slug) => findAtlasLocation(slug)).filter(

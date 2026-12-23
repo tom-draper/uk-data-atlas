@@ -259,7 +259,7 @@ export function ChartPlot({
 							style={{ top: `${y(last.values[index]!)}%` }}
 						>
 							<i
-								className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[#f3f3f1]"
+								className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-page"
 								style={{ background: color }}
 							/>
 							<span className="absolute left-3 -translate-y-1/2 text-[13px] leading-tight text-slate-600">
@@ -282,7 +282,7 @@ export function ChartPlot({
 								{series.map(({ name, color }, index) => (
 									<i
 										key={name}
-										className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-3 ring-[#f3f3f1]"
+										className="absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-3 ring-page"
 										style={{
 											top: `${y(point.values[index]!)}%`,
 											background: color,
