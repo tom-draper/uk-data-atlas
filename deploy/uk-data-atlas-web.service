@@ -11,6 +11,11 @@ WorkingDirectory=/srv/uk-data-atlas
 Environment=NODE_ENV=production
 Environment=HOSTNAME=127.0.0.1
 Environment=PORT=3000
+# Uncapped, garbage grows the heap into the memory the API needs. A mixed load
+# used up to 480 MB.
+Environment=NODE_OPTIONS=--max-old-space-size=640
+# Keep glibc from holding freed memory in an arena for every thread.
+Environment=MALLOC_ARENA_MAX=2
 Environment=PATH=/opt/node24/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/opt/node24/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000
 Restart=on-failure
