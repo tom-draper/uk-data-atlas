@@ -63,11 +63,12 @@ async function loadAreaContext(profile: AreaProfile) {
 	const councilProfile = council
 		? await loadAreaProfile(council.code)
 		: undefined;
-	// A constituency's or town's region is that of a council it sits in or
+	// A constituency's, town's or village's region is that of a council it sits in or
 	// overlaps, and a police force area's that of a council it covers.
 	const regionCouncil =
 		profile.geography === "constituency" ||
 		profile.geography === "majorTownAndCity" ||
+		profile.geography === "builtUpArea" ||
 		profile.geography === "policeForceArea"
 			? [
 					...profile.parents,
@@ -89,6 +90,7 @@ async function loadAreaContext(profile: AreaProfile) {
 		profile.namedPlaces ??
 		councilProfile?.namedPlaces ??
 		((profile.geography === "majorTownAndCity" ||
+			profile.geography === "builtUpArea" ||
 			profile.geography === "policeForceArea") &&
 		region
 			? [region]
@@ -124,8 +126,8 @@ function AreaMap({
 				</Card>
 			)}
 			<p className="mt-2 text-[12.5px] text-slate-500">
-				The {releaseLabel(lastRelease)} boundary, generalised to about
-				100 m.
+				The {releaseLabel(lastRelease)} boundary, generalised to about{" "}
+				{profile.geography === "builtUpArea" ? 10 : 100} m.
 				{maps && (
 					<>
 						{" "}
@@ -391,6 +393,43 @@ function AreaWithin({
 						" It is placed in a major town or city when its centre falls inside the town's boundary."}
 				</p>
 			)}
+			{profile.geography === "builtUpArea" && (
+				<p className="mt-3 text-[13px] text-slate-500">
+					It is placed in the council, constituency, ward and parish
+					holding more than half of its area. Others holding a tenth
+					or more of it are listed under what it overlaps.
+				</p>
+			)}
+		</Section>
+	);
+}
+
+/** The closest towns and villages to one, whether or not they touch it. */
+function AreaNearby({
+	name,
+	nearby,
+}: {
+	name: string;
+	nearby: NonNullable<AreaProfile["nearby"]>;
+}) {
+	return (
+		<Section id="nearby" title="Nearest towns and villages">
+			<p>
+				The closest to {name}, measured in a straight line between their
+				centres.
+			</p>
+			<ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
+				{nearby.map((place) => (
+					<li key={place.code}>
+						<PlaceLink href={`/places/${place.code}`}>
+							{place.name}
+						</PlaceLink>{" "}
+						<span className="text-[13px] text-slate-500">
+							{place.distanceKm.toFixed(1)} km
+						</span>
+					</li>
+				))}
+			</ul>
 		</Section>
 	);
 }
@@ -423,24 +462,32 @@ function AreaNeighbours({ profile }: { profile: AreaProfile }) {
 					</li>
 				))}
 			</ul>
-			<p className="mt-3 text-[14px]">
-				Compare {profile.name} with{" "}
-				{profile.neighbours
-					.slice(0, 3)
-					.map((neighbour, index, shown) => (
-						<span key={neighbour.code}>
-							{index > 0 &&
-								(index === shown.length - 1 ? " or " : ", ")}
-							<Link
-								href={compareHref(profile.code, neighbour.code)}
-								className={linkClass}
-							>
-								{neighbour.name}
-							</Link>
-						</span>
-					))}
-				.
-			</p>
+			{/* Built-up areas have no figures to compare yet. */}
+			{profile.geography !== "builtUpArea" && (
+				<p className="mt-3 text-[14px]">
+					Compare {profile.name} with{" "}
+					{profile.neighbours
+						.slice(0, 3)
+						.map((neighbour, index, shown) => (
+							<span key={neighbour.code}>
+								{index > 0 &&
+									(index === shown.length - 1
+										? " or "
+										: ", ")}
+								<Link
+									href={compareHref(
+										profile.code,
+										neighbour.code,
+									)}
+									className={linkClass}
+								>
+									{neighbour.name}
+								</Link>
+							</span>
+						))}
+					.
+				</p>
+			)}
 		</Section>
 	);
 }
@@ -773,6 +820,9 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 					<Section id="overlaps" title="What it overlaps">
 						<AreaGroups groups={profile.overlaps} />
 					</Section>
+				)}
+				{profile.nearby && profile.nearby.length > 0 && (
+					<AreaNearby name={profile.name} nearby={profile.nearby} />
 				)}
 				{profile.neighbours.length > 0 && (
 					<AreaNeighbours profile={profile} />

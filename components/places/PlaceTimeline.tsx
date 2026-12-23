@@ -46,6 +46,12 @@ function describe(
 	const noun = geographyNoun(profile.geography);
 	switch (event.kind) {
 		case "first-published":
+			// Pages cover one release of these, though the archive has others.
+			if (profile.geography === "builtUpArea")
+				return {
+					title: "Drawn",
+					body: `Drawn by ONS for its ${releaseLabel(event.release)} built-up areas. Each set is drawn afresh under new codes, so this one has no earlier history.`,
+				};
 			return event.archiveStart
 				? {
 						title: "Earliest release held",
@@ -255,9 +261,12 @@ export default function PlaceTimeline({
 			<h2 className="text-[18px] font-semibold tracking-tight text-slate-900">
 				History
 			</h2>
-			<div className="mt-4">
-				<ReleaseStrip profile={profile} releases={releases} />
-			</div>
+			{/* With one release of a kind there is nothing to compare it with. */}
+			{releases.length > 1 && (
+				<div className="mt-4">
+					<ReleaseStrip profile={profile} releases={releases} />
+				</div>
+			)}
 			<ol className="relative mt-6 border-l border-slate-900/10 pl-5">
 				{profile.timeline.map((event, index) => {
 					const { title, body } = describe(event, profile);

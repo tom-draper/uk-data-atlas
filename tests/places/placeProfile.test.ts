@@ -80,6 +80,13 @@ describe("place labels", () => {
 		);
 	});
 
+	it("name a town or village a built-up area", () => {
+		const culcheth = { geography: "builtUpArea", code: "E63001314" };
+		expect(isAreaCode(culcheth.code)).toBe(true);
+		expect(areaKindName(culcheth)).toBe("Built-up area");
+		expect(areaKindNoun(culcheth)).toBe("a built-up area");
+	});
+
 	it("name a parish by what its code says it is", () => {
 		const parish = (code: string) => ({ geography: "parish", code });
 		expect(areaKindName(parish("E04000001"))).toBe("Parish");

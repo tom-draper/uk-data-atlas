@@ -33,10 +33,11 @@ const HEADLINES: Readonly<Record<PlaceGeography, readonly HeadlineSpec[]>> =
 			localAuthority: [],
 			ward: [],
 			constituency: [],
-			// No ranked map is drawn by parish, town or police force area.
+			// No ranked map is drawn by any of these.
 			parish: [],
 			majorTownAndCity: [],
 			policeForceArea: [],
+			builtUpArea: [],
 		};
 		for (const declaration of DATASET_DECLARATIONS) {
 			const { placeHeadline } = declaration;
