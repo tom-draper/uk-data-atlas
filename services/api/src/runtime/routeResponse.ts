@@ -57,6 +57,14 @@ export type Problem = {
 	requestId?: string;
 };
 
+/**
+ * A body held gzipped in memory, sent as a file stored gzipped is: as it is,
+ * or decoded as it goes for a client that does not accept gzip.
+ */
+export type GzippedBody = Required<Omit<StoredFile, "path">> & {
+	gzip: Buffer;
+};
+
 export type ApiResponse = {
 	status: number;
 	body: Envelope<unknown> | Problem;
@@ -69,7 +77,7 @@ export type ApiResponse = {
 		 * tile. It travels to the client as it is, and is hashed for the ETag
 		 * the same way a string body is.
 		 */
-		body: string | Buffer | StoredFile;
+		body: string | Buffer | StoredFile | GzippedBody;
 		/**
 		 * The `sha256:` hash of a Buffer body, when it is already known. It
 		 * is the validator, so the body is never hashed per request, and the

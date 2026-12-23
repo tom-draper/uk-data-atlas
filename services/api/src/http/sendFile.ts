@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { pipeline } from "node:stream";
+import { pipeline, Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
 import type { ServerResponse } from "node:http";
 import type { SentFile } from "./httpResponse";
@@ -14,10 +14,13 @@ export const sendFile = (
 	response: ServerResponse,
 	onComplete?: (error: Error | null | undefined, bytes: number) => void,
 ) => {
-	const source = createReadStream(file.path, {
-		start: file.start,
-		end: file.end,
-	});
+	const source =
+		"path" in file
+			? createReadStream(file.path, {
+					start: file.start,
+					end: file.end,
+				})
+			: Readable.from([file.gzip]);
 	let bytes = 0;
 	const decoder = file.gunzip ? createGunzip() : undefined;
 	const output = decoder ?? source;

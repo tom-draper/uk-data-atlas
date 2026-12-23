@@ -37,6 +37,7 @@ import type { RelationshipCandidateInventory } from "@uk-data-atlas/relationship
 import type { RelationshipPathInventory } from "@uk-data-atlas/relationships";
 import type { ApiResponse } from "./routeResponse.ts";
 import type { StoredFile } from "@uk-data-atlas/artifacts";
+import type { LookupSource } from "@uk-data-atlas/areas";
 import type { ValidationReport } from "@uk-data-atlas/catalogue/node";
 import type { AnalysisGeographyInventory } from "@uk-data-atlas/relationships";
 import type { AnalysisGeographyValidationInventory } from "@uk-data-atlas/catalogue/node";
@@ -109,6 +110,8 @@ export type RouteContext = {
 	 */
 	operationMatcher?: OperationMatcher;
 	lookupManifest?: LookupManifest;
+	/** Large lookups rendered off to one side; without it each is rendered whole. */
+	lookupDownloads?: LookupSource;
 	/** The boundary releases published as map resources, and their tiles. */
 	mapResources?: MapResources;
 	/** Each map resource's archive, opened once and keyed by resource id. */

@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
 import type { AreaRecord } from "./areaInventory.ts";
 import { sha256 } from "@uk-data-atlas/artifacts";
 
@@ -64,7 +66,12 @@ export type LookupTable = {
 	/** The published artifact the rows are read from, with its hash. */
 	source: { artifact: string; contentHash: string };
 	columns: LookupColumn[];
-	rows: Array<Record<string, Value>>;
+	/**
+	 * Made as they are read, and again on each pass: a national crosswalk has
+	 * hundreds of thousands, far larger as objects than the records they are
+	 * read from.
+	 */
+	rows: Iterable<Record<string, Value>>;
 };
 
 export type LookupManifest = {
@@ -86,6 +93,10 @@ export type LookupManifest = {
 	>;
 };
 
+const rereadable = <T>(rows: () => Generator<T>): Iterable<T> => ({
+	[Symbol.iterator]: rows,
+});
+
 const column = (
 	name: string,
 	type: LookupColumn["type"],
@@ -99,7 +110,7 @@ export const areaIdentityTable = (release: {
 	boundaryRelease: string;
 	artifact: string;
 	contentHash: string;
-	areas: Iterable<AreaRecord>;
+	areas: readonly AreaRecord[];
 }): LookupTable => ({
 	id: `areas-${release.geography}-${release.boundaryRelease}`,
 	kind: "area-identities",
@@ -117,13 +128,16 @@ export const areaIdentityTable = (release: {
 			false,
 		),
 	],
-	rows: [...release.areas].map((area) => ({
-		geography: release.geography,
-		boundaryRelease: release.boundaryRelease,
-		code: area.code,
-		name: area.name,
-		aliases: area.aliases ?? [],
-	})),
+	rows: rereadable(function* () {
+		for (const area of release.areas)
+			yield {
+				geography: release.geography,
+				boundaryRelease: release.boundaryRelease,
+				code: area.code,
+				name: area.name,
+				aliases: area.aliases ?? [],
+			};
+	}),
 });
 
 /**
@@ -208,37 +222,38 @@ export const crosswalkTable = (
 				peopleWeighted,
 			),
 		],
-		rows: crosswalk.records.flatMap((record) =>
-			record.targets.map((target) => {
-				const overlap =
-					"weight" in target
-						? (target as {
-								weight: number;
-								sourceShare: number;
-								targetShare: number;
-								overlapAreaM2?: number;
-								population?: number;
-							})
-						: undefined;
-				return {
-					crosswalkId: crosswalk.id,
-					method: crosswalk.method,
-					fromGeography: crosswalk.from.geography,
-					fromBoundaryRelease: crosswalk.from.boundaryRelease,
-					sourceCode: record.source.code,
-					sourceLabels: record.source.labels,
-					toGeography: crosswalk.to.geography,
-					toBoundaryRelease: crosswalk.to.boundaryRelease,
-					targetCode: target.code,
-					targetLabels: target.labels,
-					weight: overlap?.weight ?? null,
-					sourceShare: overlap?.sourceShare ?? null,
-					targetShare: overlap?.targetShare ?? null,
-					overlapAreaM2: overlap?.overlapAreaM2 ?? null,
-					population: overlap?.population ?? null,
-				};
-			}),
-		),
+		rows: rereadable(function* () {
+			for (const record of crosswalk.records)
+				for (const target of record.targets) {
+					const overlap =
+						"weight" in target
+							? (target as {
+									weight: number;
+									sourceShare: number;
+									targetShare: number;
+									overlapAreaM2?: number;
+									population?: number;
+								})
+							: undefined;
+					yield {
+						crosswalkId: crosswalk.id,
+						method: crosswalk.method,
+						fromGeography: crosswalk.from.geography,
+						fromBoundaryRelease: crosswalk.from.boundaryRelease,
+						sourceCode: record.source.code,
+						sourceLabels: record.source.labels,
+						toGeography: crosswalk.to.geography,
+						toBoundaryRelease: crosswalk.to.boundaryRelease,
+						targetCode: target.code,
+						targetLabels: target.labels,
+						weight: overlap?.weight ?? null,
+						sourceShare: overlap?.sourceShare ?? null,
+						targetShare: overlap?.targetShare ?? null,
+						overlapAreaM2: overlap?.overlapAreaM2 ?? null,
+						population: overlap?.population ?? null,
+					};
+				}
+		}),
 	};
 };
 
@@ -283,24 +298,27 @@ export const namedLocationMembersTable = (
 			false,
 		),
 	],
-	rows: inventory.locations.flatMap((location) =>
-		(
-			location.memberAssertions ??
-			location.memberCodes.map((code) => ({
-				code,
-				validity: location.validity,
-			}))
-		).map(({ code: memberCode, validity }) => ({
-			locationId: location.id,
-			label: location.label,
-			kind: location.kind,
-			definitionRevision: location.definitionRevision,
-			memberGeography: location.memberGeography,
-			memberCode,
-			validFrom: validity.from,
-			validTo: validity.to,
-		})),
-	),
+	rows: rereadable(function* () {
+		for (const location of inventory.locations)
+			for (const {
+				code: memberCode,
+				validity,
+			} of location.memberAssertions ??
+				location.memberCodes.map((code) => ({
+					code,
+					validity: location.validity,
+				})))
+				yield {
+					locationId: location.id,
+					label: location.label,
+					kind: location.kind,
+					definitionRevision: location.definitionRevision,
+					memberGeography: location.memberGeography,
+					memberCode,
+					validFrom: validity.from,
+					validTo: validity.to,
+				};
+	}),
 });
 
 const csvCell = (value: Value) => {
@@ -320,11 +338,7 @@ const LOOKUP_CONTENT_TYPES: Record<LookupFormat, string> = {
 
 const RENDER_BATCH_ROWS = 1024;
 
-const lookupChunks = (
-	table: LookupTable,
-	format: LookupFormat,
-	write: (chunk: string) => void,
-) => {
+function* lookupChunks(table: LookupTable, format: LookupFormat) {
 	const names = table.columns.map((entry) => entry.name);
 	const lines: string[] = [];
 	if (format === "csv") lines.push(`${names.join(",")}\n`);
@@ -350,28 +364,59 @@ const lookupChunks = (
 			lines.push(`${JSON.stringify(record)}\n`);
 		}
 		if (lines.length === RENDER_BATCH_ROWS) {
-			write(lines.join(""));
+			yield lines.join("");
 			lines.length = 0;
 		}
 	}
-	if (lines.length > 0) write(lines.join(""));
-};
+	if (lines.length > 0) yield lines.join("");
+}
 
 /** Renders a lookup table. The same table always renders the same bytes. */
 export const renderLookup = (table: LookupTable, format: LookupFormat) => {
-	const chunks: string[] = [];
-	lookupChunks(table, format, (chunk) => chunks.push(chunk));
-	return { contentType: LOOKUP_CONTENT_TYPES[format], body: chunks.join("") };
+	return {
+		contentType: LOOKUP_CONTENT_TYPES[format],
+		body: [...lookupChunks(table, format)].join(""),
+	};
+};
+
+/**
+ * The same bytes gzipped as they are rendered, with the hash of the text. The
+ * largest lookup is 80 MB of text, which is never held whole.
+ */
+export const renderLookupGzip = async (
+	table: LookupTable,
+	format: LookupFormat,
+) => {
+	const hash = createHash("sha256");
+	const compressed: Buffer[] = [];
+	await pipeline(
+		lookupChunks(table, format),
+		async function* (chunks: AsyncIterable<string>) {
+			for await (const chunk of chunks) {
+				const encoded = Buffer.from(chunk, "utf8");
+				hash.update(encoded);
+				yield encoded;
+			}
+		},
+		createGzip({ level: 4 }),
+		async (chunks: AsyncIterable<Buffer>) => {
+			for await (const chunk of chunks) compressed.push(chunk);
+		},
+	);
+	return {
+		gzip: Buffer.concat(compressed),
+		contentHash: `sha256:${hash.digest("hex")}`,
+	};
 };
 
 const describeLookup = (table: LookupTable, format: LookupFormat) => {
 	const hash = createHash("sha256");
 	let bytes = 0;
-	lookupChunks(table, format, (chunk) => {
+	for (const chunk of lookupChunks(table, format)) {
 		const encoded = Buffer.from(chunk, "utf8");
 		bytes += encoded.byteLength;
 		hash.update(encoded);
-	});
+	}
 	return {
 		contentType: LOOKUP_CONTENT_TYPES[format],
 		bytes,
@@ -395,26 +440,26 @@ export const compileLookupManifest = (
 			throw new Error("Each lookup must have a unique id.");
 		}
 		ids.add(table.id);
-		for (const entry of table.columns) {
-			if (!entry.required) continue;
-			const empty = rows.some((row) => {
-				const value = row[entry.name];
-				return (
+		const required = table.columns.filter((entry) => entry.required);
+		let rowCount = 0;
+		for (const row of rows) {
+			rowCount += 1;
+			for (const { name } of required) {
+				const value = row[name];
+				if (
 					value === null ||
 					value === undefined ||
 					value === "" ||
 					(Array.isArray(value) && value.length === 0)
-				);
-			});
-			if (empty) {
-				throw new Error(
-					`${table.id}: required column ${entry.name} is empty in some rows.`,
-				);
+				)
+					throw new Error(
+						`${table.id}: required column ${name} is empty in some rows.`,
+					);
 			}
 		}
 		lookups.push({
 			...table,
-			rowCount: rows.length,
+			rowCount,
 			formats: Object.fromEntries(
 				LOOKUP_FORMATS.map((format) => [
 					format,

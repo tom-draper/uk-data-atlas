@@ -4,6 +4,7 @@ import {
 	type LookupFormat,
 	lookupBodyHash,
 	namedLocationMembersTable,
+	QUEUED_LOOKUP_BYTES,
 	renderLookup,
 } from "@uk-data-atlas/areas";
 import {
@@ -312,7 +313,7 @@ export const handleBulkRoutes = ({
 			return invalidQuery(`format must be ${choices(LOOKUP.format)}.`, {
 				code: "invalid_format",
 			});
-		const table = (() => {
+		const table = () => {
 			if (entry.kind === "area-identities") {
 				const release =
 					context.geographyResolver.areaIdentityReleaseForArtifact(
@@ -330,7 +331,7 @@ export const handleBulkRoutes = ({
 							boundaryRelease: release.id,
 							artifact: release.artifact,
 							contentHash: release.contentHash,
-							areas: areas.values(),
+							areas: [...areas.values()],
 						})
 					: undefined;
 			}
@@ -353,10 +354,26 @@ export const handleBulkRoutes = ({
 						entry.source.artifact,
 					)
 				: undefined;
-		})();
-		const rendered = table && renderLookup(table, format as LookupFormat);
+		};
 		const listed = entry.formats[format as LookupFormat];
-		if (!rendered || lookupBodyHash(rendered.body) !== listed.contentHash)
+		const render = () => {
+			const rendered = table();
+			if (!rendered) return undefined;
+			const { body } = renderLookup(rendered, format as LookupFormat);
+			return lookupBodyHash(body) === listed.contentHash
+				? body
+				: undefined;
+		};
+		const body =
+			context.lookupDownloads && listed.bytes >= QUEUED_LOOKUP_BYTES
+				? context.lookupDownloads.get({
+						table,
+						format: format as LookupFormat,
+						listed,
+					})
+				: render();
+		// An empty lookup is an empty NDJSON body, which is still an answer.
+		if (body === undefined)
 			return problem(
 				503,
 				"Lookup Unavailable",
@@ -366,8 +383,8 @@ export const handleBulkRoutes = ({
 			status: 200,
 			body: envelope(releaseId, entry),
 			representation: {
-				contentType: rendered.contentType,
-				body: rendered.body,
+				contentType: listed.contentType,
+				body,
 				headers: {
 					"content-disposition": `attachment; filename=\"${entry.id}.${format === "csv" ? "csv" : "ndjson"}\"`,
 				},

@@ -4,7 +4,10 @@ import {
 	registerGetRoute,
 	type ContractDispatch,
 } from "../contract/registerGetRoute";
-import { legacyRoute, type ServiceContext } from "../contract/legacyHandler";
+import {
+	legacyRouteAsync,
+	type ServiceContext,
+} from "../contract/legacyHandler";
 import {
 	bulkExportDetail,
 	bulkExports,
@@ -26,7 +29,7 @@ export const bulkFastifyRoutes: FastifyPluginAsync<{
 			app,
 			context,
 			contract,
-			legacyRoute(context, bindings.bulk),
+			legacyRouteAsync(context, bindings.bulk),
 			dispatch,
 		);
 };

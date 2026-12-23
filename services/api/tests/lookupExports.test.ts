@@ -142,7 +142,7 @@ test("renders lookups as CSV and NDJSON with arrays joined and quoting only wher
 			["E05000001", "E06000002", 0.25],
 		],
 	);
-	assert.equal(members.rows.length, 2);
+	assert.equal([...members.rows].length, 2);
 });
 
 test("lists each lookup's columns, rows and the hash of every rendered format", () => {
@@ -174,7 +174,7 @@ test("lists each lookup's columns, rows and the hash of every rendered format", 
 		],
 	);
 	const broken = tables()[1];
-	broken.rows[0].weight = null;
+	broken.rows = [...broken.rows].map((row) => ({ ...row, weight: null }));
 	assert.throws(
 		() => compileLookupManifest([broken]),
 		/required column weight is empty in some rows/,
@@ -315,7 +315,8 @@ test("postcode overlap lookup exports population without requiring an overlap ar
 			?.required,
 		false,
 	);
-	assert.equal(table.rows[0]?.overlapAreaM2, null);
-	assert.equal(table.rows[0]?.population, 100);
+	const [row] = table.rows;
+	assert.equal(row?.overlapAreaM2, null);
+	assert.equal(row?.population, 100);
 	assert.equal(compileLookupManifest([table]).lookups.length, 1);
 });

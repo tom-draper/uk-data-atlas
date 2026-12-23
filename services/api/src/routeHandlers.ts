@@ -1,5 +1,6 @@
 import { problem, type ApiResponse } from "./runtime/index.ts";
 import type { RouteRequest } from "./runtime/index.ts";
+import type { LookupSource, RenderedLookup } from "@uk-data-atlas/areas";
 import { validateContractResponse } from "./contract/validateResponse";
 import { handleOpenapiRoutes, isOpenapiRoute } from "./contract/openapiRoutes";
 import { handleDocumentRoutes } from "./documents/documentRoutes";
@@ -144,6 +145,11 @@ const mapResources: RouteBinding = {
 			: undefined,
 };
 
+const bulk: RouteBinding = {
+	handle: handleBulkRoutes,
+	handleAsync: (request) => handleLookupAsync(request),
+};
+
 export const bindings = {
 	openapi: { handle: handleOpenapiRoutes },
 	documents: { handle: handleDocumentRoutes },
@@ -196,7 +202,7 @@ export const bindings = {
 	locations: { handle: handleLocationRoutes },
 	crosswalkConversion,
 	crosswalks,
-	bulk: { handle: handleBulkRoutes },
+	bulk,
 	atlasPages: { handle: handleAtlasPageRoutes },
 	atlasLookups: { handle: handleAtlasLookupRoutes },
 	sync: { handle: handleSyncRoutes },
@@ -290,4 +296,29 @@ const handleFeatureDownloadAsync = async (
 	if (!pending) return first;
 	const result = await pending;
 	return handleRoute(using({ get: () => result }), mapResources);
+};
+
+/** A large lookup, awaited in the same way as a map download. */
+const handleLookupAsync = async (
+	request: RouteRequest,
+): Promise<ApiResponse | undefined> => {
+	const downloads = request.context.lookupDownloads;
+	if (!downloads?.render) return handleRoute(request, bulk);
+	const using = (source: LookupSource): RouteRequest => ({
+		...request,
+		context: { ...request.context, lookupDownloads: source },
+	});
+	let pending: Promise<RenderedLookup | undefined> | undefined;
+	const first = handleRoute(
+		using({
+			get: (asked) => {
+				pending = downloads.render!(asked);
+				return undefined;
+			},
+		}),
+		bulk,
+	);
+	if (!pending) return first;
+	const result = await pending;
+	return handleRoute(using({ get: () => result }), bulk);
 };
