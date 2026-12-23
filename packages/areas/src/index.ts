@@ -19,6 +19,7 @@ export * from "./atlasAreaReader.ts";
 export * from "./boundaryResources.ts";
 export * from "./capability.ts";
 export * from "./geographyBuildPath.ts";
+export * from "./lookupDownloads.ts";
 export * from "./lookupExports.ts";
 export * from "./rawAreaGeometries.ts";
 export * from "./releaseForDate.ts";

@@ -1,4 +1,4 @@
-import { readAreaLookup } from "@uk-data-atlas/areas";
+import { LookupDownloads, readAreaLookup } from "@uk-data-atlas/areas";
 import { readAtlasPayload } from "@uk-data-atlas/catalogue/node";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import {
@@ -473,6 +473,7 @@ const readCatalogues = (
 			),
 		),
 		lookupManifest,
+		lookupDownloads: new LookupDownloads(),
 		mapResources,
 		...mapAssets,
 		fullDetailDownloads: new FullDetailDownloads(

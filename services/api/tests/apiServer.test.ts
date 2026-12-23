@@ -5,7 +5,13 @@ import {
 } from "./observationFixtures";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+	mkdtempSync,
+	readFileSync,
+	type ReadStream,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { createServer, request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -601,7 +607,7 @@ test(
 			source!.closed ? closed() : source!.once("close", () => closed()),
 		);
 		assert.ok(source!.destroyed);
-		assert.ok(source!.bytesRead < bytes);
+		assert.ok((source as ReadStream).bytesRead < bytes);
 	},
 );
 

@@ -2,7 +2,11 @@ import type { StoredFile } from "@uk-data-atlas/artifacts";
 import { publicJson } from "@uk-data-atlas/atlas-db";
 import { createHash } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
-import { isStoredFile, type ApiResponse } from "../runtime/index.ts";
+import {
+	type ApiResponse,
+	type GzippedBody,
+	isStoredFile,
+} from "../runtime/index.ts";
 
 export type HttpResponse = {
 	status: number;
@@ -25,12 +29,11 @@ export type HttpResponse = {
  * them. `start` and `end` (inclusive) pick out one byte range of it.
  */
 export type SentFile = {
-	path: string;
 	bytes: number;
 	gunzip: boolean;
 	start?: number;
 	end?: number;
-};
+} & ({ path: string } | Pick<GzippedBody, "gzip">);
 
 // A successful response is a function of the Atlas release the server loaded
 // and the request URL, so it stays fresh for a few minutes and is then
@@ -210,7 +213,7 @@ export const httpResponse = (
 	const result = route(isHead ? "GET" : request.method);
 	const represented =
 		result.representation?.body ?? `${publicJson(result.body)}\n`;
-	const stored = isStoredFile<StoredFile>(represented)
+	const stored = isStoredFile<StoredFile | GzippedBody>(represented)
 		? represented
 		: undefined;
 	const gzipped =
@@ -218,7 +221,9 @@ export const httpResponse = (
 		acceptsGzip(request.headers["accept-encoding"]);
 	const body: string | Buffer | SentFile = stored
 		? {
-				path: stored.path,
+				...("gzip" in stored
+					? { gzip: stored.gzip }
+					: { path: stored.path }),
 				bytes: gzipped ? stored.gzipBytes! : stored.bytes,
 				gunzip: stored.gzipBytes !== undefined && !gzipped,
 			}
@@ -288,12 +293,15 @@ export const httpResponse = (
 	// in pieces. That is how a PMTiles client reads an archive (the header,
 	// then a directory, then the tiles it needs) and how DuckDB or GDAL read
 	// a GeoParquet download over HTTP.
-	const size =
-		stored && stored.gzipBytes === undefined
-			? stored.bytes
-			: result.representation?.contentType === "application/geo+json"
-				? undefined
-				: held?.bytes.length;
+	const ranged =
+		stored && "path" in stored && stored.gzipBytes === undefined
+			? stored
+			: undefined;
+	const size = ranged
+		? ranged.bytes
+		: result.representation?.contentType === "application/geo+json"
+			? undefined
+			: held?.bytes.length;
 	if (size !== undefined && result.status === 200) {
 		headers["accept-ranges"] = "bytes";
 		const ifRange = [request.headers["if-range"]].flat()[0];
@@ -315,7 +323,7 @@ export const httpResponse = (
 			const part: Buffer | SentFile = held
 				? held.bytes.subarray(range.start, range.end + 1)
 				: {
-						path: stored!.path,
+						path: ranged!.path,
 						bytes: range.end - range.start + 1,
 						gunzip: false,
 						start: range.start,
