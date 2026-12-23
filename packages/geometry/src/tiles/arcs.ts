@@ -1,4 +1,3 @@
-import { DEGREE_SCALE } from "@uk-data-atlas/geography";
 import type { Coordinate } from "./types.ts";
 import type { GeoJsonGeometry } from "./types.ts";
 
@@ -50,7 +49,80 @@ export type Topology = {
 
 /** Vertices are numbered, and edges held by their two numbers; this bounds how many. */
 const EDGE_SHIFT = 2 ** 24;
-const VERTEX_BAND_SIZE = 2 ** 21;
+
+/**
+ * Distinct coordinates, numbered in the order they are first seen. A release
+ * has millions, and as arrays found through a Map they took most of the memory
+ * a decomposition needs, so both the coordinates and the table are typed arrays.
+ */
+class VertexNumbers {
+	length = 0;
+	private positions = new Float64Array(2 ** 12);
+	/** Vertex number plus one, open-addressed; zero is an empty slot. */
+	private slots = new Int32Array(2 ** 12);
+	private readonly value = new Float64Array(2);
+	private readonly bits = new Int32Array(this.value.buffer);
+
+	private slotOf(longitude: number, latitude: number) {
+		// Adding zero gives negative zero the bits of zero, which it equals.
+		this.value[0] = longitude + 0;
+		this.value[1] = latitude + 0;
+		const { bits } = this;
+		let hash = Math.imul(bits[0]!, 0x9e3779b1) ^ bits[1]!;
+		hash = Math.imul(hash ^ (hash >>> 15), 0x85ebca77) ^ bits[2]!;
+		hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35) ^ bits[3]!;
+		hash = Math.imul(hash ^ (hash >>> 16), 0x9e3779b1);
+		return (hash ^ (hash >>> 15)) & (this.slots.length - 1);
+	}
+
+	idOf(longitude: number, latitude: number) {
+		let slot = this.slotOf(longitude, latitude);
+		for (;;) {
+			const id = this.slots[slot]! - 1;
+			if (id === -1) break;
+			if (
+				this.positions[id * 2] === longitude &&
+				this.positions[id * 2 + 1] === latitude
+			)
+				return id;
+			slot = (slot + 1) & (this.slots.length - 1);
+		}
+		const id = this.length;
+		this.length += 1;
+		this.slots[slot] = id + 1;
+		if (id * 2 === this.positions.length) {
+			const grown = new Float64Array(this.positions.length * 2);
+			grown.set(this.positions);
+			this.positions = grown;
+		}
+		this.positions[id * 2] = longitude;
+		this.positions[id * 2 + 1] = latitude;
+		if (this.length * 2 > this.slots.length) this.growIndex();
+		return id;
+	}
+
+	private growIndex() {
+		this.slots = new Int32Array(this.slots.length * 2);
+		for (let id = 0; id < this.length; id += 1) {
+			let slot = this.slotOf(
+				this.positions[id * 2]!,
+				this.positions[id * 2 + 1]!,
+			);
+			while (this.slots[slot] !== 0)
+				slot = (slot + 1) & (this.slots.length - 1);
+			this.slots[slot] = id + 1;
+		}
+	}
+
+	coordinate(id: number): Coordinate {
+		return [this.positions[id * 2]!, this.positions[id * 2 + 1]!];
+	}
+
+	/** Frees the table once every coordinate is numbered. */
+	dropIndex() {
+		this.slots = new Int32Array(0);
+	}
+}
 
 /** The arc keys order vertex numbers as their decimal strings. */
 const reverseSortsFirst = (vertices: number[], start: number) => {
@@ -97,41 +169,7 @@ export const decomposeArcs = (
 	areas: Iterable<readonly [string, GeoJsonGeometry]>,
 	checkOverlap?: (count: number, areaCodes: readonly string[]) => void,
 ): Topology => {
-	const vertexBands = new Map<number, Map<number, number>>();
-	const otherVertexIds = new Map<string, number>();
-	const vertices: Coordinate[] = [];
-	let activeBand = NaN;
-	let activeIds: Map<number, number> | undefined;
-	const idOf = (coordinate: Coordinate) => {
-		// Geometry-store coordinates can be keyed as integers without changing
-		// their equality. Separate latitude bands keep the packed key exact.
-		const [longitude, latitude] = coordinate;
-		const x = Math.round(longitude * DEGREE_SCALE);
-		const y = Math.round(latitude * DEGREE_SCALE);
-		if (
-			longitude === x / DEGREE_SCALE &&
-			latitude === y / DEGREE_SCALE &&
-			Math.abs(x) < 2 ** 31 &&
-			Math.abs(y) < 2 ** 31
-		) {
-			const band = Math.floor(y / VERTEX_BAND_SIZE);
-			if (band !== activeBand) {
-				activeBand = band;
-				activeIds = vertexBands.get(band);
-				if (!activeIds) vertexBands.set(band, (activeIds = new Map()));
-			}
-			const key = x * VERTEX_BAND_SIZE + (y - band * VERTEX_BAND_SIZE);
-			const id = activeIds!.get(key);
-			if (id !== undefined) return id;
-			activeIds!.set(key, vertices.length);
-		} else {
-			const key = `${longitude},${latitude}`;
-			const id = otherVertexIds.get(key);
-			if (id !== undefined) return id;
-			otherVertexIds.set(key, vertices.length);
-		}
-		return vertices.push(coordinate) - 1;
-	};
+	const vertices = new VertexNumbers();
 
 	// Rings as vertex numbers, without the repeated closing coordinate, so a
 	// ring is a plain cycle from here on.
@@ -144,7 +182,9 @@ export const decomposeArcs = (
 		ringsByArea.push(
 			polygonsOf(geometry).map((polygon) =>
 				polygon.map((ring) => {
-					const ids = ring.map(idOf);
+					const ids = ring.map(([longitude, latitude]) =>
+						vertices.idOf(longitude, latitude),
+					);
 					while (ids.length > 1 && ids[0] === ids[ids.length - 1]!)
 						ids.pop();
 					return ids;
@@ -158,9 +198,7 @@ export const decomposeArcs = (
 		);
 
 	// Both indexes are large; their lifetimes must not overlap.
-	vertexBands.clear();
-	activeIds = undefined;
-	otherVertexIds.clear();
+	vertices.dropIndex();
 	// Edges live in typed arrays, found through an open-addressed table of
 	// their numbers. A release has more than a million edges, and a Map of
 	// them costs several times the arrays.
@@ -263,7 +301,7 @@ export const decomposeArcs = (
 		let id = arcIds.get(key);
 		if (id === undefined) {
 			id = arcs.length;
-			arcs.push(sequence.map((vertex) => vertices[vertex]!));
+			arcs.push(sequence.map((vertex) => vertices.coordinate(vertex)));
 			closed.push(isClosed);
 			arcIds.set(key, id);
 		}
