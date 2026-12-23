@@ -36,6 +36,8 @@ describe("sitemap", () => {
 				"/places/E08000003",
 				"/places/E05004705",
 				"/places/J01000046",
+				"/discover",
+				"/discover/life-expectancy-record",
 				"/docs/v1",
 				"/docs/v1/datasets/population",
 				"/docs/v1/boundaries/local-authorities",
