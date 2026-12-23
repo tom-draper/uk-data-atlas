@@ -2,7 +2,7 @@
 import Link from "next/link";
 import MobileNav from "./MobileNav";
 import NavMenu from "./NavMenu";
-import { isGroup, NAV_ITEMS } from "./navLinks";
+import { isGroup, isPanel, NAV_ITEMS } from "./navLinks";
 import { SITE_NAME } from "@/lib/site";
 
 const linkClass =
@@ -25,15 +25,13 @@ export default function Navigation({
 						{SITE_NAME}
 					</Link>
 				)}
-				<MobileNav items={NAV_ITEMS} />
-				<div className="ml-auto hidden items-center justify-end gap-1 md:flex">
+				<div className="relative ml-auto hidden items-center justify-end gap-1 lg:flex">
 					{NAV_ITEMS.map((item) =>
-						isGroup(item) ? (
+						isGroup(item) || isPanel(item) ? (
 							<NavMenu
 								key={item.label}
-								label={item.label}
+								item={item}
 								buttonClass={linkClass}
-								links={item.links}
 							/>
 						) : (
 							<Link
@@ -46,6 +44,7 @@ export default function Navigation({
 						),
 					)}
 				</div>
+				<MobileNav items={NAV_ITEMS} />
 			</div>
 		</nav>
 	);

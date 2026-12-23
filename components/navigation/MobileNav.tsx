@@ -1,12 +1,62 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
-import { isGroup, type NavItem, type NavLink } from "./navLinks";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+	isGroup,
+	isPanel,
+	type NavItem,
+	type NavLink,
+	type NavPanel,
+} from "./navLinks";
 
 const itemClass =
 	"block rounded-md px-3 py-2.5 text-[15px] text-slate-700 hover:bg-slate-900/[0.04] hover:text-slate-900";
+
+const summaryClass = `flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden ${itemClass}`;
+
+/** Groups of links behind one item, open one group at a time. */
+function Panel({
+	item: { label, groups, all },
+	renderLink,
+}: {
+	item: NavPanel;
+	renderLink: (link: NavLink) => ReactNode;
+}) {
+	return (
+		<li>
+			<details className="group/panel">
+				<summary className={summaryClass}>
+					{label}
+					<ChevronDown
+						aria-hidden
+						className="h-4 w-4 text-slate-400 transition-transform group-open/panel:rotate-180"
+					/>
+				</summary>
+				<ul className="mb-1 ml-3 border-l border-slate-900/10 pl-1">
+					{groups.map((group) => (
+						<li key={group.label}>
+							<details name="nav-groups" className="group/links">
+								<summary className={summaryClass}>
+									{group.label}
+									<ChevronDown
+										aria-hidden
+										className="h-4 w-4 text-slate-400 transition-transform group-open/links:rotate-180"
+									/>
+								</summary>
+								<ul className="pl-3">
+									{group.links.map(renderLink)}
+								</ul>
+							</details>
+						</li>
+					))}
+					{renderLink(all)}
+				</ul>
+			</details>
+		</li>
+	);
+}
 
 /** The site navigation below the sm breakpoint, as a disclosure panel. */
 export default function MobileNav({ items }: { items: NavItem[] }) {
@@ -43,7 +93,7 @@ export default function MobileNav({ items }: { items: NavItem[] }) {
 	);
 
 	return (
-		<div ref={root} className="ml-auto md:hidden">
+		<div ref={root} className="ml-auto lg:hidden">
 			<button
 				ref={button}
 				type="button"
@@ -62,7 +112,7 @@ export default function MobileNav({ items }: { items: NavItem[] }) {
 			<div
 				id={panelId}
 				hidden={!open}
-				className="absolute inset-x-4 top-full z-40 rounded-lg border border-slate-900/10 bg-white p-2 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
+				className="absolute inset-x-4 top-full z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-lg border border-slate-900/10 bg-white p-2 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
 			>
 				<ul>
 					{items.map((item) =>
@@ -76,6 +126,12 @@ export default function MobileNav({ items }: { items: NavItem[] }) {
 								</p>
 								<ul>{item.links.map(renderLink)}</ul>
 							</li>
+						) : isPanel(item) ? (
+							<Panel
+								key={item.label}
+								item={item}
+								renderLink={renderLink}
+							/>
 						) : (
 							renderLink(item)
 						),

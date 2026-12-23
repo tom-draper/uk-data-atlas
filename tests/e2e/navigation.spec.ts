@@ -29,6 +29,42 @@ test("the Tools menu opens, closes on Escape and on an outside click", async ({
 	await expect(tools).toHaveAttribute("aria-expanded", "false");
 });
 
+test("the Topics menu shows every topic at once", async ({ page }) => {
+	await page.goto("/fix");
+
+	const nav = page.getByRole("navigation").first();
+	await nav.getByRole("button", { name: "Topics" }).click();
+	for (const [name, href] of [
+		["House prices", "/topics/house-prices"],
+		["Crime", "/topics/crime"],
+		["All topics", "/topics"],
+	]) {
+		const link = nav.getByRole("link", { name, exact: true });
+		await expect(link).toBeVisible();
+		await expect(link).toHaveAttribute("href", href);
+	}
+});
+
+test("on a phone, topic groups open one at a time", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/fix");
+
+	const nav = page.getByRole("navigation").first();
+	const housePrices = nav.getByRole("link", { name: "House prices" });
+	const crime = nav.getByRole("link", { name: "Crime" });
+	const group = (name: string) =>
+		nav.locator("summary").filter({ hasText: name });
+
+	await nav.getByRole("button", { name: "Menu" }).click();
+	await group("Topics").click();
+	await group("Housing").click();
+	await expect(housePrices).toBeVisible();
+
+	await group("Society").click();
+	await expect(crime).toBeVisible();
+	await expect(housePrices).toBeHidden();
+});
+
 test("the nav links the pages visitors look for", async ({ page }) => {
 	await page.goto("/fix");
 
