@@ -172,6 +172,9 @@ export const SUPPORT_FOLDERS = [
 	"core/census-2021-lsoa",
 	"core/census-2021-ni-data-zone",
 	"core/historic-counties",
+	"core/census-2021-ni-data-zone-households",
+	"core/dwelling-estimates-scotland/2025",
+	"core/population-weighted-centroids/dz-2021-ni",
 ];
 
 /** Roots whose sources have their own `kind` and feed no dataset. */

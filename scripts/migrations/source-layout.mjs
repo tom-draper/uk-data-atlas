@@ -289,6 +289,8 @@ export const SOURCES_SINCE_MIGRATION = [
 	"transport/vehicles/census-2021-ts045",
 	"transport/commuting/census-2021-ts061",
 	"core/os-open-uprn",
+	"core/census-2021-ni-data-zone-households",
+	"core/dwelling-estimates-scotland",
 ];
 
 /**
