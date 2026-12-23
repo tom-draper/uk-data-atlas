@@ -8,12 +8,12 @@ import {
 } from "./atlasAreaReader.ts";
 
 /**
- * Area records kept parsed at once, about 125 bytes each. Every release
- * compiled today, about 574,000 records, fits. Some routes read every
- * release of a geography in one request, so a budget smaller than a
- * geography's releases would re-read files on each such request.
+ * Area records kept parsed at once, about 125 bytes each. This holds any one
+ * release, and every release of any geography but output areas, whose three
+ * hold 546,000 of the million records compiled. A route that reads all of a
+ * geography's releases must read each once per request, not once per value.
  */
-export const DEFAULT_AREA_CACHE_RECORDS = 1_000_000;
+export const DEFAULT_AREA_CACHE_RECORDS = 250_000;
 
 export const readAreaLookup = (
 	repositoryRoot: string,
