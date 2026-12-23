@@ -49,6 +49,11 @@ describe("atlas pages", () => {
 		);
 	});
 
+	it("names the areas each map is drawn by in words", () => {
+		for (const map of ATLAS_MAPS)
+			expect(map.areaNoun, map.slug).not.toMatch(/^[a-z]+[A-Z0-9]/);
+	});
+
 	it("gives every map and every location at least one page", () => {
 		for (const atlasMap of ATLAS_MAPS)
 			expect(atlasLocationsFor(atlasMap), atlasMap.slug).not.toHaveLength(
