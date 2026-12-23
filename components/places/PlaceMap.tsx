@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { MAP_CONFIG } from "@/lib/config/map";
+import { useSiteIsDark } from "@/lib/ui/siteTheme";
 import {
 	decodeOutline,
 	type BoundingBox,
@@ -50,6 +51,7 @@ export default function PlaceMap({
 }) {
 	const container = useRef<HTMLDivElement>(null);
 	const router = useRouter();
+	const isDark = useSiteIsDark();
 
 	useEffect(() => {
 		let map: MapLibreMap | undefined;
@@ -58,7 +60,7 @@ export default function PlaceMap({
 			if (cancelled || !container.current) return;
 			map = new Map({
 				container: container.current,
-				style: MAP_CONFIG.style,
+				style: isDark ? MAP_CONFIG.darkStyle : MAP_CONFIG.style,
 				bounds: bbox,
 				fitBoundsOptions: { padding: 32 },
 				maxBounds: MAP_CONFIG.maxBounds,
@@ -105,10 +107,10 @@ export default function PlaceMap({
 					type: "line",
 					source: "place",
 					paint: {
-						// The atlas's own borders: faint black lines.
-						"line-color": "#000",
+						// The atlas's own borders are faint lines.
+						"line-color": isDark ? "#fff" : "#000",
 						"line-width": 1,
-						"line-opacity": 0.05,
+						"line-opacity": isDark ? 0.15 : 0.05,
 					},
 				});
 				if (marker) {
@@ -126,8 +128,8 @@ export default function PlaceMap({
 						source: "marker",
 						paint: {
 							"circle-radius": 7,
-							"circle-color": "#0f172a",
-							"circle-stroke-color": "#fff",
+							"circle-color": isDark ? "#f1f3f6" : "#0f172a",
+							"circle-stroke-color": isDark ? "#14161b" : "#fff",
 							"circle-stroke-width": 2,
 						},
 					});
@@ -173,14 +175,14 @@ export default function PlaceMap({
 			cancelled = true;
 			map?.remove();
 		};
-	}, [shapes, bbox, router, geography, marker]);
+	}, [shapes, bbox, router, geography, marker, isDark]);
 
 	return (
 		<div
 			ref={container}
 			role="img"
 			aria-label={`Map of ${label}`}
-			className="h-[320px] w-full overflow-hidden rounded-md bg-[#eef0ee] sm:h-[400px]"
+			className="h-[320px] w-full overflow-hidden rounded-md bg-page-deep sm:h-[400px]"
 		/>
 	);
 }

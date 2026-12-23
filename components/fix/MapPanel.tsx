@@ -8,6 +8,7 @@ import type {
 } from "maplibre-gl";
 import { Card } from "@/components/docs/Page";
 import { MAP_CONFIG } from "@/lib/config/map";
+import { useSiteIsDark } from "@/lib/ui/siteTheme";
 import { Download } from "lucide-react";
 import { ApiError, joinGeojson, mapTiles, type MapTiles } from "@/lib/fix/api";
 import type { SourceFile } from "@/lib/fix/download";
@@ -171,6 +172,7 @@ export default function MapPanel({
 		return () => controller.abort();
 	}, [release, diagnosis.releaseLabel]);
 
+	const isDark = useSiteIsDark();
 	useEffect(() => {
 		if (!tiles) return;
 		let cancelled = false;
@@ -179,7 +181,7 @@ export default function MapPanel({
 			if (cancelled || !container.current) return;
 			engine = new Map({
 				container: container.current,
-				style: MAP_CONFIG.style,
+				style: isDark ? MAP_CONFIG.darkStyle : MAP_CONFIG.style,
 				bounds: tiles.bounds,
 				fitBoundsOptions: { padding: 24 },
 				maxBounds: MAP_CONFIG.maxBounds,
@@ -221,7 +223,7 @@ export default function MapPanel({
 					source: SOURCE,
 					"source-layer": tiles.layer,
 					paint: {
-						"line-color": "#0f172a",
+						"line-color": isDark ? "#fff" : "#0f172a",
 						"line-width": 0.5,
 						"line-opacity": 0.25,
 					},
@@ -282,7 +284,7 @@ export default function MapPanel({
 			engine?.remove();
 			map.current = null;
 		};
-	}, [tiles]);
+	}, [tiles, isDark]);
 
 	if (!release) return null;
 	if (failed)
@@ -324,7 +326,7 @@ export default function MapPanel({
 					ref={container}
 					role="img"
 					aria-label={summary}
-					className="h-[320px] w-full overflow-hidden rounded-md bg-[#eef0ee] sm:h-[420px]"
+					className="h-[320px] w-full overflow-hidden rounded-md bg-page-deep sm:h-[420px]"
 				/>
 				{hover && (
 					<div
