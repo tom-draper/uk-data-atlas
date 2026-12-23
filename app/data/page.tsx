@@ -8,7 +8,7 @@ import {
 	datasetEntries,
 	datasetsByTheme,
 } from "@/lib/reference/entries";
-import { pageMetadata } from "@/lib/site";
+import { pageMetadata, REPOSITORY_URL } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
 	subject: "Data",
@@ -16,8 +16,6 @@ export const metadata: Metadata = pageMetadata({
 		"The official statistics and boundaries behind the UK Data Atlas, by subject, with where each comes from and how to download them or use the API.",
 	path: "/data",
 });
-
-const REPOSITORY = "https://github.com/tom-draper/uk-data-atlas";
 
 export default async function DataPage() {
 	const catalogue = await loadCatalogue();
@@ -133,7 +131,7 @@ export default async function DataPage() {
 					<p className="mt-12 text-[14px] text-slate-500">
 						The atlas is built in the open. The code is on{" "}
 						<a
-							href={REPOSITORY}
+							href={REPOSITORY_URL}
 							target="_blank"
 							rel="noopener noreferrer"
 							className="link-underline text-slate-700"

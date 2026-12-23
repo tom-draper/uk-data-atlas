@@ -26,7 +26,7 @@ export default function Navigation({
 					</Link>
 				)}
 				<MobileNav items={NAV_ITEMS} />
-				<div className="ml-auto hidden items-center justify-end gap-1 sm:flex">
+				<div className="ml-auto hidden items-center justify-end gap-1 md:flex">
 					{NAV_ITEMS.map((item) =>
 						isGroup(item) ? (
 							<NavMenu

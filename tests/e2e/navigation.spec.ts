@@ -38,6 +38,7 @@ test("the nav links the pages visitors look for", async ({ page }) => {
 		["Places", "/places"],
 		["Maps", "/maps"],
 		["Data", "/data"],
+		["GitHub", "https://github.com/tom-draper/uk-data-atlas"],
 	]) {
 		await expect(
 			nav.getByRole("link", { name, exact: true }),
