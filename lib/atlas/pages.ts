@@ -57,7 +57,9 @@ export const MAP_NAMES: Readonly<Record<string, string>> = Object.fromEntries(
 const AREA_NOUNS: Readonly<Record<string, string>> = {
 	ward: "ward",
 	localAuthority: "local authority",
+	countyAndUnitaryAuthority: "county or unitary authority",
 	constituency: "constituency",
+	itl3: "ITL3 region",
 	lsoa: "neighbourhood",
 	dataZone: "data zone",
 	superOutputArea: "super output area",
