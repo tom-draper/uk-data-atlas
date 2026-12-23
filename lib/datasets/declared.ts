@@ -223,6 +223,22 @@ export const declaredEditionOptions = () =>
 		),
 	);
 
+/**
+ * The measures each options entry can choose between, the first being its
+ * default. An earlier edition offers the same ones as the latest.
+ */
+export const declaredOptionMeasures = (): Readonly<
+	Record<string, readonly DisplayMeasure[]>
+> =>
+	Object.fromEntries(
+		displayed.flatMap(({ id, display }) =>
+			[
+				id,
+				...declaredEditionYears(id).map((year) => `${id}-${year}`),
+			].map((key) => [key, display.measures]),
+		),
+	);
+
 /** The views a dataset's map can show, the first being its default, if it declares any. */
 export const declaredMapViews = (
 	type: string,

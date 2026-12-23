@@ -1,16 +1,23 @@
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
 import { BASE_MAP_STYLES } from "@/lib/config/baseMapStyles";
 import { CATEGORY_DATASET_TYPES } from "@/lib/datasets/categories";
+import { declaredOptionMeasures } from "@/lib/datasets/declared";
 import { themes } from "@/lib/map/colorScale/themes";
 import type {
 	CategoryOptions,
 	ColorRangeOption,
+	DeclaredMapOptions,
 	MapOptions,
 } from "@/lib/types/mapOptions";
 
 const COLOR_RANGE_KEYS = Object.keys(DEFAULT_MAP_OPTIONS).filter(
 	(key): key is keyof MapOptions =>
 		"colorRange" in DEFAULT_MAP_OPTIONS[key as keyof MapOptions],
+);
+/** The options that hold a choice of measure, with the measures on offer. */
+const MEASURES = Object.entries(declaredOptionMeasures()).filter(
+	(entry): entry is [keyof MapOptions, (typeof entry)[1]] =>
+		entry[1].length > 1 && entry[0] in DEFAULT_MAP_OPTIONS,
 );
 const CATEGORY_KEYS = [
 	"general-election",
@@ -44,8 +51,7 @@ const MAP_OPTION_PARAMS = [
 		`excluded.${paramName(key)}`,
 		`percentage.${paramName(key)}`,
 	]),
-	"measure.housePrice",
-	"measure.lifeExpectancy",
+	...MEASURES.map(([key]) => `measure.${paramName(key)}`),
 	"selected.network",
 	"excluded.network",
 	"selected.custom",
@@ -101,16 +107,19 @@ export function mapOptionsFromSearchParams(
 	if (Number.isFinite(opacity) && opacity >= 0 && opacity <= 1)
 		options.visibility.overlayOpacity = opacity;
 
+	// A measure brings its own colour range, which the link's range replaces.
+	for (const [key, measures] of MEASURES) {
+		const id = params.get(`measure.${paramName(key)}`);
+		const measure = measures.find((candidate) => candidate.id === id);
+		if (!measure) continue;
+		const option = options[key] as DeclaredMapOptions;
+		option.measure = measure.id;
+		option.colorRange = { ...measure.colorRange };
+	}
 	for (const key of COLOR_RANGE_KEYS) {
 		const range = parseRange(params.get(`range.${paramName(key)}`));
 		if (range) (options[key] as ColorRangeOption).colorRange = range;
 	}
-	const housePriceMeasure = params.get("measure.housePrice");
-	if (housePriceMeasure === "mean")
-		options["house-price"].measure = housePriceMeasure;
-	const lifeExpectancyMeasure = params.get("measure.lifeExpectancy");
-	if (lifeExpectancyMeasure === "male" || lifeExpectancyMeasure === "female")
-		options["life-expectancy"].measure = lifeExpectancyMeasure;
 
 	for (const key of CATEGORY_KEYS) {
 		const name = paramName(key);
@@ -174,27 +183,24 @@ export function writeMapOptions(params: URLSearchParams, options: MapOptions) {
 		DEFAULT_MAP_OPTIONS.visibility.overlayOpacity
 	)
 		params.set("opacity", String(options.visibility.overlayOpacity));
+	const chosenMeasures = new Map(
+		MEASURES.flatMap(([key, measures]) => {
+			const { measure: id } = options[key] as DeclaredMapOptions;
+			const measure = measures.find((candidate) => candidate.id === id);
+			return measure && measure !== measures[0] ? [[key, measure]] : [];
+		}),
+	);
 	for (const key of COLOR_RANGE_KEYS) {
 		writeRange(
 			params,
 			paramName(key),
 			(options[key] as ColorRangeOption).colorRange,
-			(DEFAULT_MAP_OPTIONS[key] as ColorRangeOption).colorRange,
+			chosenMeasures.get(key)?.colorRange ??
+				(DEFAULT_MAP_OPTIONS[key] as ColorRangeOption).colorRange,
 		);
 	}
-	if (
-		options["house-price"].measure !==
-		DEFAULT_MAP_OPTIONS["house-price"].measure
-	)
-		params.set("measure.housePrice", options["house-price"].measure);
-	if (
-		options["life-expectancy"].measure !==
-		DEFAULT_MAP_OPTIONS["life-expectancy"].measure
-	)
-		params.set(
-			"measure.lifeExpectancy",
-			options["life-expectancy"].measure,
-		);
+	for (const [key, measure] of chosenMeasures)
+		params.set(`measure.${paramName(key)}`, measure.id);
 	for (const key of CATEGORY_KEYS) {
 		const option = options[key] as CategoryOptions;
 		const defaultOption = DEFAULT_MAP_OPTIONS[key] as CategoryOptions;

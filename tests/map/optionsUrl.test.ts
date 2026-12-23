@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
+import { declaredOptionMeasures } from "@/lib/datasets/declared";
 import {
 	mapOptionsFromSearchParams,
 	writeMapOptions,
@@ -73,6 +74,47 @@ describe("map option URLs", () => {
 		expect(params.toString()).toBe(
 			"range.brexitConstituency=40%2C60&selected.generalElection=ld",
 		);
+	});
+
+	it("keeps the measure chosen on each deprivation edition", () => {
+		const params = new URLSearchParams(
+			"measure.imd=employmentScore&measure.imd-2015=incomeScore",
+		);
+		const options = mapOptionsFromSearchParams(params);
+		expect(options.imd.measure).toBe("employmentScore");
+		expect(options["imd-2015"].measure).toBe("incomeScore");
+
+		const written = new URLSearchParams();
+		writeMapOptions(written, options);
+		expect(written.toString()).toBe(params.toString());
+	});
+
+	it("round-trips every declared measure with its own and a changed range", () => {
+		for (const [key, measures] of Object.entries(
+			declaredOptionMeasures(),
+		)) {
+			for (const measure of measures) {
+				for (const colorRange of [
+					measure.colorRange,
+					measures[0].colorRange,
+					{ min: 1, max: 2 },
+				]) {
+					const options = {
+						...DEFAULT_MAP_OPTIONS,
+						[key]: { measure: measure.id, colorRange },
+					};
+					const params = new URLSearchParams();
+					writeMapOptions(params, options);
+					expect(mapOptionsFromSearchParams(params)).toEqual(options);
+				}
+			}
+		}
+	});
+
+	it("ignores a measure the dataset does not have", () => {
+		expect(
+			mapOptionsFromSearchParams(new URLSearchParams("measure.imd=nope")),
+		).toEqual(DEFAULT_MAP_OPTIONS);
 	});
 
 	it("ignores malformed and unsupported values", () => {
