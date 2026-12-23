@@ -58,6 +58,10 @@ export const BOUNDARY_DETAILS: Record<string, string> = {
 		"Built-up areas are drawn by Ordnance Survey around land that has been built on, and the ONS names each one after the town, city or village it covers. They leave out the countryside between settlements, so they don't cover the whole country.",
 	majorTownAndCity:
 		"These boundaries show where the largest towns and cities actually are on the map, rather than the council areas that contain them, which can include large rural areas.",
+	postcodeDistrict:
+		"Royal Mail draws up postcodes to deliver letters, so districts take no account of council or ward lines. The Atlas shares each district out between the official areas its live postcodes fall in, using the point the ONS gives for each postcode.",
+	postcodeSector:
+		"Sectors split a postcode district into smaller groups of neighbouring streets, and like districts they follow delivery routes rather than official boundaries. The Atlas places them in official areas the same way, from the points of their live postcodes.",
 	integratedCareBoard:
 		"Integrated care boards replaced clinical commissioning groups in 2022. Each one plans and pays for NHS services, such as hospitals and GP surgeries, across its part of England, working with local councils on social care.",
 	subIntegratedCareBoardLocation:
