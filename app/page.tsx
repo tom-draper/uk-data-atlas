@@ -22,7 +22,7 @@ export default function Home() {
 		>
 			<JsonLd data={websiteJsonLd()} />
 			<div className="relative z-10">
-				<Navigation />
+				<Navigation showName={false} />
 				<div className="px-6 pt-12 pb-8 sm:px-[16%] sm:pt-[20vh]">
 					<div className="sm:p-5">
 						<h1 className="text-[32px] leading-[1.08] font-semibold tracking-tight text-slate-900 sm:text-[50px]">

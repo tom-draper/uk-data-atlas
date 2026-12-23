@@ -1,33 +1,32 @@
 import { expect, test } from "@playwright/test";
 
-test("the Data menu opens, closes on Escape and on an outside click", async ({
+test("the Tools menu opens, closes on Escape and on an outside click", async ({
 	page,
 }) => {
 	await page.goto("/fix");
 
 	const nav = page.getByRole("navigation").first();
-	const data = nav.getByRole("button", { name: "Data" });
-	const boundaries = nav.getByRole("link", { name: "Boundaries" });
+	const tools = nav.getByRole("button", { name: "Tools" });
+	const compare = nav.getByRole("link", { name: "Compare places" });
 
-	await expect(data).toHaveAttribute("aria-expanded", "false");
-	await expect(boundaries).toBeHidden();
+	await expect(tools).toHaveAttribute("aria-expanded", "false");
+	await expect(compare).toBeHidden();
 
-	await data.click();
-	await expect(data).toHaveAttribute("aria-expanded", "true");
-	await expect(nav.getByRole("link", { name: "Datasets" })).toHaveAttribute(
-		"href",
-		"/datasets",
-	);
-	await expect(boundaries).toHaveAttribute("href", "/boundaries");
+	await tools.click();
+	await expect(tools).toHaveAttribute("aria-expanded", "true");
+	await expect(
+		nav.getByRole("link", { name: "Fix your data" }),
+	).toHaveAttribute("href", "/fix");
+	await expect(compare).toHaveAttribute("href", "/places/compare");
 
 	await page.keyboard.press("Escape");
-	await expect(data).toHaveAttribute("aria-expanded", "false");
-	await expect(data).toBeFocused();
+	await expect(tools).toHaveAttribute("aria-expanded", "false");
+	await expect(tools).toBeFocused();
 
-	await data.click();
-	await expect(boundaries).toBeVisible();
+	await tools.click();
+	await expect(compare).toBeVisible();
 	await page.mouse.click(5, 400);
-	await expect(data).toHaveAttribute("aria-expanded", "false");
+	await expect(tools).toHaveAttribute("aria-expanded", "false");
 });
 
 test("the nav links the pages visitors look for", async ({ page }) => {
@@ -35,16 +34,51 @@ test("the nav links the pages visitors look for", async ({ page }) => {
 
 	const nav = page.getByRole("navigation").first();
 	for (const [name, href] of [
-		["Maps", "/maps"],
+		["UK Data Atlas", "/"],
 		["Places", "/places"],
-		["Fix your data", "/fix"],
-		["API", "/docs/v1"],
+		["Maps", "/maps"],
+		["Data", "/data"],
 	]) {
 		await expect(
 			nav.getByRole("link", { name, exact: true }),
 		).toHaveAttribute("href", href);
 	}
-	await expect(nav.getByRole("link", { name: "Atlas" })).toHaveCount(0);
+	await expect(
+		nav.getByRole("link", { name: "Atlas", exact: true }),
+	).toHaveCount(0);
+});
+
+test("the data page links the datasets, boundaries, download and API", async ({
+	page,
+}) => {
+	await page.goto("/data");
+
+	const main = page.getByRole("main");
+	for (const [name, href] of [
+		["Datasets", "/datasets"],
+		["Boundaries", "/boundaries"],
+		["Download", "/download"],
+		["API", "/docs/v1"],
+	]) {
+		await expect(
+			main.getByRole("link", { name, exact: true }),
+		).toHaveAttribute("href", href);
+	}
+});
+
+test("two places of a kind can be picked and compared", async ({ page }) => {
+	await page.goto("/places/compare");
+
+	await page.getByRole("combobox", { name: "First place" }).fill("Leeds");
+	await page.getByRole("option", { name: /Leeds.*E08000035/ }).click();
+	await page.getByRole("combobox", { name: "Second place" }).fill("Manch");
+	await page.getByRole("option", { name: /Manchester.*E08000003/ }).click();
+	await page.getByRole("link", { name: "Compare", exact: true }).click();
+
+	// The dev server compiles the page on its first visit.
+	await expect(page).toHaveURL(/\/places\/compare\/E08000003-vs-E08000035$/, {
+		timeout: 30_000,
+	});
 });
 
 test("the old geographies address redirects to boundaries", async ({

@@ -8,9 +8,6 @@ import { isGroup, type NavItem, type NavLink } from "./navLinks";
 const itemClass =
 	"block rounded-md px-3 py-2.5 text-[15px] text-slate-700 hover:bg-slate-900/[0.04] hover:text-slate-900";
 
-const primaryClass =
-	"my-1 block rounded-md bg-slate-900 px-3 py-2.5 text-[15px] font-medium text-white hover:bg-slate-800";
-
 /** The site navigation below the sm breakpoint, as a disclosure panel. */
 export default function MobileNav({ items }: { items: NavItem[] }) {
 	const [open, setOpen] = useState(false);
@@ -39,30 +36,14 @@ export default function MobileNav({ items }: { items: NavItem[] }) {
 	const close = () => setOpen(false);
 	const renderLink = (link: NavLink) => (
 		<li key={link.href}>
-			{link.external ? (
-				<a
-					href={link.href}
-					target="_blank"
-					rel="noopener noreferrer"
-					onClick={close}
-					className={itemClass}
-				>
-					{link.label}
-				</a>
-			) : (
-				<Link
-					href={link.href}
-					onClick={close}
-					className={link.primary ? primaryClass : itemClass}
-				>
-					{link.label}
-				</Link>
-			)}
+			<Link href={link.href} onClick={close} className={itemClass}>
+				{link.label}
+			</Link>
 		</li>
 	);
 
 	return (
-		<div ref={root} className="flex justify-end sm:hidden">
+		<div ref={root} className="ml-auto sm:hidden">
 			<button
 				ref={button}
 				type="button"
