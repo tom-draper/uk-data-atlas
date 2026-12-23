@@ -205,10 +205,7 @@ const coverageTargets = new WeakMap<
 	Map<string, TranslationStep["targets"]>
 >();
 
-export const observationConversionCoverage = (
-	artifact: CrosswalkArtifact,
-	records: ReadonlyArray<Pick<PopulationObservation, "areaCode">>,
-): { method: ConversionMethod; targets: Set<string> } | undefined => {
+const sourceTargets = (artifact: CrosswalkArtifact) => {
 	let byCode = coverageTargets.get(artifact);
 	if (!byCode) {
 		byCode = new Map();
@@ -216,6 +213,29 @@ export const observationConversionCoverage = (
 			byCode.set(record.source.code, record.targets);
 		coverageTargets.set(artifact, byCode);
 	}
+	return byCode;
+};
+
+/** The first areas a crosswalk has no record for, any of which refuses it. */
+export const areasOutsideCrosswalk = (
+	artifact: CrosswalkArtifact,
+	records: ReadonlyArray<Pick<PopulationObservation, "areaCode">>,
+	limit: number,
+): string[] => {
+	const byCode = sourceTargets(artifact);
+	const outside: string[] = [];
+	for (const { areaCode } of records) {
+		if (outside.length === limit) break;
+		if (!byCode.has(areaCode)) outside.push(areaCode);
+	}
+	return outside;
+};
+
+export const observationConversionCoverage = (
+	artifact: CrosswalkArtifact,
+	records: ReadonlyArray<Pick<PopulationObservation, "areaCode">>,
+): { method: ConversionMethod; targets: Set<string> } | undefined => {
+	const byCode = sourceTargets(artifact);
 	let split = false;
 	const targets = new Set<string>();
 	for (const { areaCode } of records) {

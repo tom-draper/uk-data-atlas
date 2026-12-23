@@ -5,6 +5,7 @@ import type {
 	StatisticsTableSelector,
 } from "./atlasStatisticsObservations.ts";
 import {
+	readObservedAreas,
 	readStatisticsObservationText,
 	readStatisticsPage,
 	rebuildStatisticsPeriods,
@@ -38,7 +39,10 @@ export const observationTextOf = (artifact: object): string | undefined =>
 	textOfView.get(artifact)?.();
 
 import { registerPeriodRecordLookup } from "./periodRecordLookup.ts";
-import { registerIndexedPeriods } from "./observationArtifacts.ts";
+import {
+	registerIndexedPeriods,
+	registerObservedAreas,
+} from "./observationArtifacts.ts";
 
 /** Each table's rows by area code, built the first time any measure asks. */
 const rowsByCode = new WeakMap<
@@ -256,9 +260,16 @@ export class ObservationCache {
 		const column = table
 			? statisticsTableColumn(selector, artifact.measureId)
 			: selector;
-		if (!column || column.contest || column.absentAsZero) return;
+		if (!column || column.contest) return;
 		const generation = this.indexedGenerations.get(databasePath);
 		if (generation === undefined) return;
+		registerObservedAreas(view, (period) =>
+			artifact.periods.includes(period) &&
+			databaseGeneration(databasePath) === generation
+				? readObservedAreas(databasePath, column, period, table)
+				: undefined,
+		);
+		if (column.absentAsZero) return;
 		// A series request asks about the same area in each available period.
 		let lastArea: string | undefined;
 		let lastRecords: Map<string, MeasureObservation>;

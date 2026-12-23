@@ -661,6 +661,85 @@ export function readStatisticsPage(
 		);
 }
 
+/** The areas one source has a record for in a period, without the records. */
+export type ObservedAreas = {
+	/** The same for any two reads that list the same areas. */
+	key: string;
+	codes(): string[];
+};
+
+/**
+ * The areas an artifact lists for a period, from the statistics tables alone.
+ * The areas are named by a hash of their stored ids, so a caller that has
+ * already seen the set need not look up its codes.
+ */
+export function readObservedAreas(
+	path: string,
+	selector: StatisticsSelector,
+	period: string,
+	tableColumn: boolean,
+): ObservedAreas | undefined {
+	if (selector.contest) return undefined;
+	const versions = new Set<number>();
+	const database = openReadOnlyDatabase(path);
+	try {
+		// An area absent from a series read as zero is listed where any other
+		// series of the measure has it.
+		const ids = selector.absentAsZero
+			? measureSeriesIds(database, selector)
+			: selectedStatisticsSeries(database, selector);
+		if (ids.length === 0) return undefined;
+		const periods = ids.map((id) => storedPeriods(database, id));
+		const label = statisticsPeriod(
+			period,
+			new Set(periods.flat().map((row) => String(row.label))),
+		);
+		const statement = database.prepare(
+			`SELECT area_version_id FROM observation WHERE series_id = ? AND period_id = ?${tableColumn ? " AND value IS NOT NULL" : ""}`,
+		);
+		statement.setReturnArrays(true);
+		for (const [index, id] of ids.entries()) {
+			const held = periods[index]!.find((row) => row.label === label);
+			if (!held) continue;
+			for (const [version] of statement.all(
+				id,
+				Number(held.id),
+			) as unknown as number[][])
+				versions.add(version!);
+		}
+	} finally {
+		database.release();
+	}
+	const listed = [...versions].sort((left, right) => left - right);
+	const { areasIn, servedCodes, geography } = selector;
+	return {
+		key: sha256(
+			JSON.stringify([
+				areasIn && [geography, areasIn],
+				servedCodes,
+				listed,
+			]),
+		),
+		codes() {
+			const connection = openReadOnlyDatabase(path);
+			try {
+				const codeOf = connection.prepare(
+					"SELECT a.code FROM area_version v JOIN area a ON a.id = v.area_id WHERE v.id = ?",
+				);
+				const kept =
+					areasIn && releaseAreaCodes(connection, geography, areasIn);
+				return listed.flatMap((version) => {
+					const code = String(codeOf.get(version)!.code);
+					if (kept && !kept.has(code)) return [];
+					return [servedCodes?.[code]?.areaCode ?? code];
+				});
+			} finally {
+				connection.release();
+			}
+		},
+	};
+}
+
 /**
  * A census table rebuilt from its columns' series, as the data catalogue
  * build stores it: rows in area code order, null where a column has no row,

@@ -1,10 +1,13 @@
 import type { ConversionMethod } from "./conversion.ts";
 import { areaMeasureSources } from "./areaResources.ts";
 import { notBuilt, unsupported } from "@uk-data-atlas/areas";
-import { observationConversionCoverage } from "./conversion.ts";
+import {
+	areasOutsideCrosswalk,
+	observationConversionCoverage,
+} from "./conversion.ts";
 import { isNumericObservation, type DataCatalog } from "./dataCatalog.ts";
 import { measureCoverage } from "./measureCoverage.ts";
-import { observationsFor } from "./observationArtifacts.ts";
+import { observationsFor, observedAreasFor } from "./observationArtifacts.ts";
 import type { MeasureContext } from "./measureContext.ts";
 import type { MeasureDimensions } from "./measureDimensionsLoader.ts";
 import { releaseKey } from "@uk-data-atlas/geography";
@@ -65,6 +68,84 @@ type ReleaseSource = {
 type DryRun = { path: MeasureConversionPath; targets: Set<string> } | null;
 const dryRuns = new WeakMap<MeasureCapabilityContext, Map<string, DryRun>>();
 
+type Coverage = ReturnType<typeof observationConversionCoverage>;
+
+// A crosswalk is refused by any area it has no record for. A few are kept for
+// each, since the next source to try it often lists one, and loading a
+// crosswalk only to refuse it again is most of the cost of a dry run.
+const OUTSIDE_AREAS_KEPT = 50;
+
+// Most measures of a census list the same areas, and what a crosswalk makes
+// of them depends on nothing else, so one dry run answers for them all.
+const dryRunMemory = new WeakMap<
+	MeasureCapabilityContext,
+	{ coverages: Map<string, Coverage>; outside: Map<string, Set<string>> }
+>();
+
+/**
+ * Dry runs of one source's period through any crosswalk. Its areas are read
+ * once, when the first crosswalk needs them.
+ */
+const sourceConversions = (
+	context: MeasureCapabilityContext,
+	measure: Measure,
+	source: Measure["sources"][number],
+	period: string,
+): ((crosswalkId: string) => Coverage) => {
+	const artifacts = {
+		measureObservations: context.measureObservations,
+		seriesKey: measure.series && measureSeriesKey(measure.series),
+	};
+	let memory = dryRunMemory.get(context);
+	if (!memory)
+		dryRunMemory.set(
+			context,
+			(memory = { coverages: new Map(), outside: new Map() }),
+		);
+	const { coverages, outside } = memory;
+	let areas: ReturnType<typeof observedAreasFor> | null = null;
+	let listed: Array<{ areaCode: string }> | undefined;
+	return (crosswalkId) => {
+		if (areas === null) areas = observedAreasFor(source, period, artifacts);
+		const key = areas && `${crosswalkId}/${areas.key}`;
+		if (key && coverages.has(key)) return coverages.get(key);
+		if (!areas || !key) {
+			const crosswalk = context.geographyResolver.crosswalk(crosswalkId);
+			const records = observationsFor(
+				measure.id,
+				source,
+				period,
+				artifacts,
+			)?.records;
+			return crosswalk && records?.every(isNumericObservation)
+				? observationConversionCoverage(crosswalk, records)
+				: undefined;
+		}
+		listed ??= areas.codes().map((areaCode) => ({ areaCode }));
+		const refusing = outside.get(crosswalkId);
+		let coverage: Coverage;
+		if (!refusing || !listed.some((area) => refusing.has(area.areaCode))) {
+			const crosswalk = context.geographyResolver.crosswalk(crosswalkId);
+			coverage =
+				crosswalk && observationConversionCoverage(crosswalk, listed);
+			if (crosswalk && !coverage)
+				outside.set(
+					crosswalkId,
+					new Set([
+						...(refusing ?? []),
+						...areasOutsideCrosswalk(
+							crosswalk,
+							listed,
+							OUTSIDE_AREAS_KEPT,
+						),
+					]),
+				);
+		}
+		coverages.set(key, coverage);
+		return coverage;
+	};
+};
+
 type CrosswalkSummaries = ReturnType<
 	MeasureCapabilityContext["geographyResolver"]["crosswalkSummaries"]
 >;
@@ -112,18 +193,20 @@ export const conversionCoverageOnto = (
 		cache = new Map();
 		dryRuns.set(context, cache);
 	}
-	const artifacts = {
-		measureObservations: context.measureObservations,
-		seriesKey: measure.series && measureSeriesKey(measure.series),
-	};
-	return measure.sources.flatMap((source) =>
-		(
+	return measure.sources.flatMap((source) => {
+		const period = source.periods.at(-1);
+		if (!period) return [];
+		const coverageThrough = sourceConversions(
+			context,
+			measure,
+			source,
+			period,
+		);
+		return (
 			candidates.get(
 				conversionEndpointKey(source.sourceGeography.type, target),
 			) ?? []
 		).flatMap((summary) => {
-			const period = source.periods.at(-1);
-			if (!period) return [];
 			const key = [
 				measure.id,
 				source.datasetId,
@@ -133,20 +216,7 @@ export const conversionCoverageOnto = (
 				summary.id,
 			].join("/");
 			if (!cache.has(key)) {
-				const crosswalk = context.geographyResolver.crosswalk(
-					summary.id,
-				);
-				const observations = observationsFor(
-					measure.id,
-					source,
-					period,
-					artifacts,
-				);
-				const records = observations?.records;
-				const result =
-					crosswalk && records?.every(isNumericObservation)
-						? observationConversionCoverage(crosswalk, records)
-						: undefined;
+				const result = coverageThrough(summary.id);
 				cache.set(
 					key,
 					result !== undefined
@@ -199,8 +269,8 @@ export const conversionCoverageOnto = (
 			if (!dryRun) return [];
 			if (target.code && !dryRun.targets.has(target.code)) return [];
 			return [dryRun];
-		}),
-	);
+		});
+	});
 };
 
 /** The conversions alone, for callers that do not need what each reaches. */
@@ -246,6 +316,7 @@ export const measureCapability = (
 			target.code,
 			{
 				measureObservations: context.measureObservations,
+				indexed: true,
 			},
 		);
 		if (sources.length > 0) {
