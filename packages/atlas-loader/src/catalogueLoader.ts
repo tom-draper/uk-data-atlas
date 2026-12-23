@@ -1,7 +1,10 @@
 import { readAreaLookup } from "@uk-data-atlas/areas";
 import { readAtlasPayload } from "@uk-data-atlas/catalogue/node";
 import { sha256 } from "@uk-data-atlas/artifacts";
-import { FullDetailDownloads } from "@uk-data-atlas/geometry";
+import {
+	type DownloadBuilder,
+	FullDetailDownloads,
+} from "@uk-data-atlas/geometry";
 import type { EvidenceManifest } from "@uk-data-atlas/catalogue/node";
 import { atlasDatabasePath, lazyValue } from "@uk-data-atlas/atlas-db";
 import { readAtlasPages } from "@uk-data-atlas/atlas-db";
@@ -160,6 +163,8 @@ export type CatalogueOptions = {
 	loadAtlasRelease?: boolean;
 	/** Geometry releases held in memory at once; see `AreaGeometryCache`. */
 	geometryCacheReleases?: number;
+	/** Builds map downloads outside this process; built in it when absent. */
+	downloadBuilder?: DownloadBuilder;
 	areaCacheRecords?: number;
 	/** Cache code-only release lookups separately from names and aliases. */
 	cacheReleaseCodes?: boolean;
@@ -473,6 +478,8 @@ const readCatalogues = (
 		fullDetailDownloads: new FullDetailDownloads(
 			areaGeometryCache,
 			geographyResolver,
+			undefined,
+			options.downloadBuilder,
 		),
 		measureObservations,
 		observationCache,

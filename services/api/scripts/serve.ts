@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { onDatabaseReplaced } from "@uk-data-atlas/atlas-db";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createDownloadBuilder } from "../src/mapResources/downloadBuilder";
 import {
 	createWorkerMetrics,
 	installPrimaryMetrics,
@@ -130,6 +131,10 @@ function startWorker() {
 			mapAssetBaseUrl: configuration.mapAssetBaseUrl,
 			mapTileBaseUrl: configuration.mapTileBaseUrl,
 			geometryCacheReleases: configuration.geometryCacheReleases,
+			downloadBuilder: createDownloadBuilder(
+				resolveRepositoryRoot(apiRoot, "../.."),
+				new URL("./build-download.mjs", import.meta.url),
+			),
 			crosswalkCacheBytes: configuration.crosswalkCacheBytes,
 			observationCacheBytes: configuration.observationCacheBytes,
 			onStaleCompiledGeometry: (release, path) =>

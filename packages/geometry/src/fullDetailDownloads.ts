@@ -36,6 +36,32 @@ export type FullDetailResult =
 	| { status: "stale" }
 	| { status: "unavailable" };
 
+/** One download to build, as plain data another process can be sent. */
+export type DownloadBuild = {
+	release: FullDetailRelease;
+	names: Map<string, string>;
+	/** Absent for the full-detail GeoParquet. */
+	download?: SimplifiedDownload;
+};
+
+/**
+ * Builds a download outside this process. A build can need several
+ * hundred megabytes of heap, so a server gives it a heap of its own.
+ */
+export type DownloadBuilder = (
+	build: DownloadBuild,
+) => Promise<Pick<FullDetailDownload, "body" | "contentHash"> | undefined>;
+
+/** Build a download in this thread. */
+export const buildDownload = async (
+	cache: AreaGeometryCache,
+	{ release, names, download }: DownloadBuild,
+) => {
+	if (!download) return buildFullDetailParquetAsync(cache, release, names);
+	const body = buildSimplifiedDownload(cache, release, names, download);
+	return body ? { body, contentHash: sha256(body) } : undefined;
+};
+
 type Request = [
 	geography: string,
 	boundaryRelease: string,
@@ -72,14 +98,17 @@ export class FullDetailDownloads implements FullDetailSource {
 	private readonly cache: AreaGeometryCache;
 	private readonly resolver: FullDetailReleaseSource;
 	private readonly maxBytes: typeof DEFAULT_FULL_DETAIL_CACHE_BYTES;
+	private readonly builder: DownloadBuilder;
 	constructor(
 		cache: AreaGeometryCache,
 		resolver: FullDetailReleaseSource,
 		maxBytes = DEFAULT_FULL_DETAIL_CACHE_BYTES,
+		builder: DownloadBuilder = (build) => buildDownload(cache, build),
 	) {
 		this.cache = cache;
 		this.resolver = resolver;
 		this.maxBytes = maxBytes;
+		this.builder = builder;
 	}
 
 	stats() {
@@ -129,18 +158,15 @@ export class FullDetailDownloads implements FullDetailSource {
 		const key = this.key(geography, boundaryRelease, contentHash);
 		const pending = this.building.get(key);
 		if (pending) return pending;
-		const release = this.release(...request);
-		if (!release) return Promise.resolve({ status: "unavailable" });
 		const started = this.queue
-			.then(async () => {
-				const full = request[4]
-					? this.simplified(release, request[4])
-					: await buildFullDetailParquetAsync(
-							this.cache,
-							release.release,
-							release.names,
-						);
-				return this.keep(request, full);
+			.then(async (): Promise<FullDetailResult> => {
+				// Read when the build starts, so a waiting build holds no names.
+				const release = this.release(...request);
+				if (!release) return { status: "unavailable" };
+				return this.keep(
+					request,
+					await this.builder({ ...release, download: request[4] }),
+				);
 			})
 			.finally(() => this.building.delete(key));
 		this.queue = started.then(
