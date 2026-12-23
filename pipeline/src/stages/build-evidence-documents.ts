@@ -13,6 +13,7 @@ import { writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readAtlasCatalogues } from "@uk-data-atlas/atlas-loader";
+import { compilerModules } from "../build/compilerModules.mjs";
 import { evidenceInputsHash } from "../evidence/evidenceInputsHash.ts";
 import { buildEvidenceMeasure } from "../evidence/buildEvidenceMeasure.ts";
 import {
@@ -46,11 +47,13 @@ const write = (id: string, data: unknown) =>
 	writeEvidenceDocument(directory, id, data);
 
 // The code that writes the documents, by what it runs: a comment or a type can
-// change without making them out of date, as the build itself has it.
+// change without making them out of date, as the build itself has it. It never
+// reads a dataset's sources, so the code that does is left out.
 const { outputFiles } = await build({
 	absWorkingDir: repositoryRoot,
 	entryPoints: [fileURLToPath(import.meta.url)],
 	bundle: true,
+	external: compilerModules(repositoryRoot),
 	write: false,
 	minifyWhitespace: true,
 	minifySyntax: true,

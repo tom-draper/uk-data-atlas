@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { sha256Hex } from "../lib/hash.ts";
+import { compilerModules, excludesCompilers } from "./compilerModules.mjs";
 
 const require = createRequire(
 	new URL("../../../services/api/package.json", import.meta.url),
@@ -107,6 +108,12 @@ function bundleOptions(root) {
 		legalComments: "none",
 	};
 }
+
+/** The options for a stage whose key leaves the source readers out. */
+const withoutCompilers = (root, options) => ({
+	...options,
+	external: [...options.external, ...compilerModules(root)],
+});
 
 const OUT_DIRECTORY = ".cache/data-build-code";
 
@@ -278,7 +285,9 @@ function codeInputs(root, stage, files, { metafile, bundle }, options) {
 
 /** Resolve local imports without executing builders or reading generated data. */
 export function stageCodeInputs(root, stage, files) {
-	const options = bundleOptions(root);
+	const options = excludesCompilers(stage)
+		? withoutCompilers(root, bundleOptions(root))
+		: bundleOptions(root);
 	const entries = entryPoints(root, stage, files);
 	const { metafile, outputFiles } = buildSync({
 		...options,
@@ -320,9 +329,22 @@ function entryMetafile(metafile, output) {
 	};
 }
 
+/** The code inputs of every stage that can be scanned ahead of the build. */
 export async function prepareStageCodeInputs(root, stages, files) {
 	const options = bundleOptions(root);
+	const [excluding, including] = [true, false].map((excludes) =>
+		stages.filter((stage) => excludesCompilers(stage) === excludes),
+	);
+	const groups = await Promise.all([
+		prepareGroup(root, excluding, files, withoutCompilers(root, options)),
+		prepareGroup(root, including, files, options),
+	]);
+	return new Map(groups.flatMap((inputs) => [...inputs]));
+}
+
+async function prepareGroup(root, stages, files, options) {
 	const inputs = new Map();
+	if (!stages.length) return inputs;
 	let entries;
 	let metafile;
 	let outputFiles;
