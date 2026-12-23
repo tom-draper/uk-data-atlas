@@ -516,4 +516,25 @@ describe("ranking recipes", () => {
 			],
 		});
 	});
+
+	it("leaves a former council's rate out when others share its successor", () => {
+		// Allerdale and Carlisle are both in Cumberland now; Barnsley only
+		// changed code.
+		const { rows } = table(
+			"crime",
+			{
+				"2026": {
+					id: findAtlasMap("crime")!.periods[0]!.toString(),
+					year: 2026,
+					data: {
+						E07000026: { totalRecordedCrime: 90 },
+						E07000028: { totalRecordedCrime: 180 },
+						E08000016: { totalRecordedCrime: 45 },
+					},
+				},
+			},
+			{ "population-uk": populationUk("E06000063", "E08000016") },
+		);
+		expect(rows.map((row) => row.at(-1))).toEqual(["–", "–", "50"]);
+	});
 });
