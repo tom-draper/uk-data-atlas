@@ -41,7 +41,7 @@ export default function Footer() {
 	return (
 		<footer className="relative px-3 pt-16 pb-3 text-slate-600 sm:px-6 sm:pt-28 sm:pb-6">
 			<div className="footer-map" aria-hidden="true" />
-			<div className="relative mx-auto w-full max-w-[1240px] rounded-xl border border-white/80 bg-white/55 px-5 py-8 backdrop-blur-md sm:px-10 sm:py-10">
+			<div className="relative mx-auto w-full max-w-[1240px] rounded-xl border border-white/80 bg-white/55 dark:border-slate-900/10 px-5 py-8 backdrop-blur-md sm:px-10 sm:py-10">
 				<div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
 					<div>
 						<IntentLink
@@ -80,7 +80,7 @@ export default function Footer() {
 						))}
 					</nav>
 				</div>
-				<div className="mt-10 space-y-1.5 border-t border-white/80 pt-6 text-[13px] leading-relaxed">
+				<div className="mt-10 space-y-1.5 border-t border-white/80 pt-6 dark:border-slate-900/10 text-[13px] leading-relaxed">
 					<p>
 						Contains public sector information licensed under the{" "}
 						<a

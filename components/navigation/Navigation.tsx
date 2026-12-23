@@ -3,6 +3,7 @@ import Link from "next/link";
 import MobileNav from "./MobileNav";
 import NavMenu from "./NavMenu";
 import SiteSearch from "./SiteSearch";
+import ThemeToggle from "./ThemeToggle";
 import { isGroup, isPanel, NAV_ITEMS } from "./navLinks";
 import { SITE_NAME } from "@/lib/site";
 
@@ -47,6 +48,7 @@ export default function Navigation({
 				</div>
 				<div className="ml-auto flex items-center lg:ml-1">
 					<SiteSearch />
+					<ThemeToggle />
 				</div>
 				<MobileNav items={NAV_ITEMS} />
 			</div>

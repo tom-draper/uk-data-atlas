@@ -2,6 +2,9 @@
 @source not "../public";
 @source not "../data";
 
+/* The atlas has a theme of its own, so the site's dark theme leaves it alone. */
+@custom-variant dark (&:where(:root[data-theme="dark"]:not(:has([data-own-theme])) *));
+
 :root {
 	--background: #ffffff;
 	--foreground: #171717;
@@ -48,7 +51,7 @@
 
 body {
 	background: var(--page);
-	color: rgba(23, 23, 23, 0.8);
+	color: color-mix(in srgb, var(--foreground) 80%, transparent);
 	font-family: var(--font-ui);
 }
 
@@ -339,10 +342,130 @@ body {
 	}
 }
 
-/* The homepage's coast at the foot of every page, rising out of the page colour. */
+/* The homepage opens on a map. */
+.hero-map {
+	background-image: url("/map-background.webp");
+	background-size: cover;
+}
+
+/* The same coast at the foot of every page, rising out of the page colour. */
 .footer-map {
 	position: absolute;
 	inset: 0;
 	background: url("/map-background.webp") 60% 72% / cover;
 	mask-image: linear-gradient(transparent, #000 45%);
+}
+
+/*
+ * The dark theme. It swaps the palette's own colours, so a light surface with
+ * dark text becomes the reverse without each component having to say so.
+ */
+:root[data-theme="dark"]:not(:has([data-own-theme])) {
+	color-scheme: dark;
+	--background: #14161b;
+	--foreground: #f1f3f6;
+	--page: #14161b;
+	--page-deep: #191c22;
+	--page-raised: #1d2027;
+	--card: rgba(29, 32, 39, 0.85);
+	--card-border: rgba(241, 243, 246, 0.08);
+	--highlight: rgba(255, 255, 255, 0.08);
+	--pane: rgba(29, 32, 39, 0.82);
+	--pane-border: rgba(255, 255, 255, 0.1);
+	--pane-filter: blur(20px) saturate(140%);
+	--pane-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 32px rgba(0, 0, 0, 0.3);
+
+	--color-white: #1d2027;
+	--color-slate-50: #20242c;
+	--color-slate-100: #282c35;
+	--color-slate-200: #343944;
+	--color-slate-300: #4a505d;
+	--color-slate-400: #7d8594;
+	--color-slate-500: #9aa2b1;
+	--color-slate-600: #b4bac6;
+	--color-slate-700: #cbd0d9;
+	--color-slate-800: #dfe2e8;
+	--color-slate-900: #f1f3f6;
+	--color-slate-950: #fafbfc;
+	--color-amber-50: color-mix(in srgb, var(--color-amber-500) 14%, #1d2027);
+	--color-amber-600: var(--color-amber-400);
+	--color-amber-700: var(--color-amber-300);
+	--color-amber-800: var(--color-amber-200);
+	--color-amber-900: var(--color-amber-100);
+	--color-amber-950: var(--color-amber-100);
+	--color-emerald-50: color-mix(
+		in srgb,
+		var(--color-emerald-500) 14%,
+		#1d2027
+	);
+	--color-emerald-600: var(--color-emerald-400);
+	--color-emerald-700: var(--color-emerald-300);
+	--color-emerald-800: var(--color-emerald-200);
+	--color-emerald-900: var(--color-emerald-100);
+	--color-emerald-950: var(--color-emerald-100);
+	--color-sky-50: color-mix(in srgb, var(--color-sky-500) 14%, #1d2027);
+	--color-sky-600: var(--color-sky-400);
+	--color-sky-700: var(--color-sky-300);
+	--color-sky-800: var(--color-sky-200);
+	--color-sky-900: var(--color-sky-100);
+	--color-sky-950: var(--color-sky-100);
+	--color-rose-50: color-mix(in srgb, var(--color-rose-500) 14%, #1d2027);
+	--color-rose-600: var(--color-rose-400);
+	--color-rose-700: var(--color-rose-300);
+	--color-rose-800: var(--color-rose-200);
+	--color-rose-900: var(--color-rose-100);
+	--color-rose-950: var(--color-rose-100);
+	--color-blue-50: color-mix(in srgb, var(--color-blue-500) 14%, #1d2027);
+	--color-blue-600: var(--color-blue-400);
+	--color-blue-700: var(--color-blue-300);
+	--color-blue-800: var(--color-blue-200);
+	--color-blue-900: var(--color-blue-100);
+	--color-blue-950: var(--color-blue-100);
+	--color-red-50: color-mix(in srgb, var(--color-red-500) 14%, #1d2027);
+	--color-red-600: var(--color-red-400);
+	--color-red-700: var(--color-red-300);
+	--color-red-800: var(--color-red-200);
+	--color-red-900: var(--color-red-100);
+	--color-red-950: var(--color-red-100);
+
+	/* Surfaces that are dark in both themes keep the palette they are written for. */
+	.docs-code {
+		--color-white: #fff;
+		--color-slate-50: oklch(98.4% 0.003 247.858);
+		--color-slate-100: oklch(96.8% 0.007 247.896);
+		--color-slate-200: oklch(92.9% 0.013 255.508);
+		--color-slate-300: oklch(86.9% 0.022 252.894);
+		--color-slate-400: oklch(70.4% 0.04 256.788);
+		--color-slate-500: oklch(55.4% 0.046 257.417);
+		--color-slate-600: oklch(44.6% 0.043 257.281);
+		--color-slate-700: oklch(37.2% 0.044 257.287);
+		--color-slate-800: oklch(27.9% 0.041 260.031);
+		--color-slate-900: oklch(20.8% 0.042 265.755);
+		--color-slate-950: oklch(12.9% 0.042 264.695);
+	}
+
+	.hero-map,
+	.footer-map {
+		background-image: url("/map-background-dark.webp");
+	}
+
+	/* Daylight has no place in the dark docs, so its layers go. */
+	.docs-sky {
+		background: linear-gradient(
+			165deg,
+			#181b21 0%,
+			#14161b 55%,
+			#121419 100%
+		);
+	}
+
+	.docs-light,
+	.docs-window,
+	.docs-shade,
+	.docs-weave,
+	.docs-mote,
+	.docs-sunfall {
+		display: none;
+	}
 }

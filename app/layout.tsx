@@ -5,11 +5,15 @@ import "./globals.css";
 import Footer from "@/components/navigation/Footer";
 import { SiteFooter } from "@/components/navigation/SiteFooter";
 import { SITE_URL } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/ui/siteThemeScript";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const viewport: Viewport = {
-	themeColor: "#ffffff",
+	themeColor: [
+		{ media: "(prefers-color-scheme: light)", color: "#ffffff" },
+		{ media: "(prefers-color-scheme: dark)", color: "#14161b" },
+	],
 	width: "device-width",
 	initialScale: 1,
 };
@@ -65,8 +69,14 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="en-GB" className={inter.variable}>
+		<html
+			lang="en-GB"
+			className={inter.variable}
+			// The script below sets the theme here before React starts.
+			suppressHydrationWarning
+		>
 			<body className="antialiased">
+				<script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
 				{children}
 				<SiteFooter>
 					<Footer />

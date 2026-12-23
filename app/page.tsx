@@ -21,13 +21,7 @@ export const metadata: Metadata = siteMetadata({
 export default function Home() {
 	return (
 		<>
-			<div
-				className="min-h-dvh"
-				style={{
-					backgroundImage: "url(/map-background.webp)",
-					backgroundSize: "cover",
-				}}
-			>
+			<div className="hero-map min-h-dvh">
 				<JsonLd data={websiteJsonLd()} />
 				<div className="relative z-10">
 					<Navigation showName={false} />
