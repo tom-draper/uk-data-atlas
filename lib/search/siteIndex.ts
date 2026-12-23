@@ -1,0 +1,169 @@
+import { ATLAS_MAPS } from "@/lib/atlas/pages";
+import { DERIVED_RANKINGS } from "@/lib/atlas/rankings";
+import { widestLocation, widestRanked } from "@/lib/atlas/widest";
+import { loadCatalogue } from "@/lib/docs/catalogue";
+import { FINDINGS, findingPath } from "@/lib/discover/findings";
+import { HISTORY } from "@/lib/history/charts";
+import {
+	boundaryEntries,
+	boundaryHref,
+	datasetEntries,
+	datasetHref,
+} from "@/lib/reference/entries";
+import type { SiteEntry } from "@/lib/search/siteSearch";
+import { SUBJECT_GROUPS } from "@/lib/topics/subjects";
+import { TOPIC_GROUPS, topicPath } from "@/lib/topics/topicList";
+
+const PAGES: SiteEntry[] = [
+	{
+		type: "Page",
+		label: "Places",
+		detail: "Every council, constituency, town, ward and postcode",
+		href: "/places",
+	},
+	{
+		type: "Page",
+		label: "All topics",
+		detail: "Topic pages and what each covers",
+		href: "/topics",
+	},
+	{
+		type: "Page",
+		label: "Maps and rankings",
+		detail: "Every subject mapped and ranked",
+		href: "/maps",
+	},
+	{
+		type: "Page",
+		label: "Interactive map",
+		detail: "Explore every dataset on one map",
+		href: "/atlas",
+	},
+	{
+		type: "Page",
+		label: "Compare places",
+		detail: "Two places side by side",
+		href: "/places/compare",
+	},
+	{
+		type: "Page",
+		label: "Fix your data",
+		detail: "Match names and codes, and move figures between boundaries",
+		href: "/fix",
+		keywords: "convert csv spreadsheet upload tool",
+	},
+	{
+		type: "Page",
+		label: "History",
+		detail: "National figures over the decades",
+		href: "/history",
+	},
+	{
+		type: "Page",
+		label: "Discover",
+		detail: "Findings from the latest figures",
+		href: "/discover",
+	},
+	{
+		type: "Page",
+		label: "Data",
+		detail: "Every way to get the data",
+		href: "/data",
+	},
+	{
+		type: "Page",
+		label: "Datasets",
+		detail: "Sources, years and licences",
+		href: "/datasets",
+	},
+	{
+		type: "Page",
+		label: "Boundaries",
+		detail: "Every kind of area and its releases",
+		href: "/boundaries",
+	},
+	{
+		type: "Page",
+		label: "Download",
+		detail: "The atlas as a database",
+		href: "/download",
+		keywords: "sqlite postgres",
+	},
+	{
+		type: "Page",
+		label: "API",
+		detail: "Use the data in your own code",
+		href: "/docs/v1",
+		keywords: "developer documentation docs",
+	},
+];
+
+/** Every page of the site but its places, which have an index of their own. */
+export async function siteIndex(): Promise<SiteEntry[]> {
+	const catalogue = await loadCatalogue();
+	// The plain names the homepage gives a page also find it by search.
+	const subjects = new Map(
+		SUBJECT_GROUPS.flatMap(({ label: group, subjects }) =>
+			subjects.map(
+				({ label, about, href }) =>
+					[href, { about, keywords: `${label} ${group}` }] as const,
+			),
+		),
+	);
+	const described = (entry: SiteEntry): SiteEntry => {
+		const subject = subjects.get(entry.href);
+		return subject
+			? { ...entry, detail: subject.about, keywords: subject.keywords }
+			: entry;
+	};
+	const entries: SiteEntry[] = [
+		...TOPIC_GROUPS.flatMap(({ label: group, topics }) =>
+			topics.map(({ slug, label }) =>
+				described({
+					type: "Topic",
+					label,
+					detail: group,
+					href: topicPath(slug),
+				}),
+			),
+		),
+		...[...new Set([...ATLAS_MAPS, ...DERIVED_RANKINGS])].map((map) => {
+			const ranked = widestRanked(map);
+			const place = ranked ?? widestLocation(map);
+			return described({
+				type: "Map",
+				label: map.name,
+				detail: place.name,
+				href: `/${ranked ? "maps" : "atlas"}/${place.slug}/${map.slug}`,
+			});
+		}),
+		...HISTORY.flatMap(({ title, charts }) =>
+			charts.map(({ id, chart }): SiteEntry => ({
+				type: "History",
+				label: chart.title,
+				detail: title,
+				href: `/history#${id}`,
+			})),
+		),
+		...FINDINGS.map((finding): SiteEntry => ({
+			type: "Finding",
+			label: finding.title,
+			detail: finding.topic,
+			href: findingPath(finding),
+		})),
+		...PAGES,
+		...datasetEntries(catalogue).map((dataset): SiteEntry => ({
+			type: "Dataset",
+			label: dataset.title,
+			href: datasetHref(dataset.slug),
+		})),
+		...boundaryEntries(catalogue)
+			.filter(({ releases }) => releases > 0)
+			.map((boundary): SiteEntry => ({
+				type: "Boundary",
+				label: boundary.title,
+				href: boundaryHref(boundary.id),
+			})),
+	];
+	return [...new Map(entries.map((entry) => [entry.href, entry])).values()];
+}

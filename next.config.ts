@@ -88,15 +88,15 @@ const nextConfig: NextConfig = {
 		// `withCDN` returns the bare path, so the same URL would be pinned to
 		// the first copy the browser ever saw — recompiling the data changed
 		// nothing on screen until the cache was cleared by hand.
-		// The measure and ranking routes are not versioned and set their own
-		// caching, which a header here would override.
+		// The measure, ranking and search routes are not versioned and set
+		// their own caching, which a header here would override.
 		const cacheControl =
 			process.env.NODE_ENV === "production"
 				? "public, max-age=31536000, immutable"
 				: "no-cache";
 		return [
 			{
-				source: "/data/:path((?!(?:catalogue|atlas-pages|atlas-lookups|measures|rankings|converted)(?:/|$)).*)",
+				source: "/data/:path((?!(?:catalogue|atlas-pages|atlas-lookups|measures|rankings|converted|search)(?:/|$)).*)",
 				headers: [{ key: "Cache-Control", value: cacheControl }],
 			},
 			{

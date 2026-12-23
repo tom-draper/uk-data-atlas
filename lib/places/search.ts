@@ -3,7 +3,8 @@ import type {
 	PlaceIndexEntry,
 } from "@uk-data-atlas/catalogue/place-profile";
 
-const normalise = (text: string) =>
+/** Lower case words and digits alone, so accents and punctuation never matter. */
+export const normalise = (text: string) =>
 	text
 		.normalize("NFD")
 		.replace(/[̀-ͯ]/g, "")
