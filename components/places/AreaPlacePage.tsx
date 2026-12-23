@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card, Pill } from "@/components/docs/Page";
-import { compareHref } from "@/components/places/ComparePlacesPage";
+import { compareHref } from "@/lib/places/compare";
 import PlaceMap from "@/components/places/PlaceMap";
 import {
 	AreaGroups,
