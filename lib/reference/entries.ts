@@ -106,6 +106,45 @@ export function datasetsByTheme(entries: DatasetEntry[]) {
 	}));
 }
 
+/** The name of the census in a table's title, which its menu group gives. */
+const CENSUS_NAME =
+	/^(Northern Ireland Census 2021|Scotland's Census 2022|Census 2021( Northern Ireland)?):? /;
+
+/**
+ * The /datasets menu: each theme's own datasets, then its census tables folded
+ * away by nation, since they outnumber everything else.
+ */
+export function datasetMenu(themes: ReturnType<typeof datasetsByTheme>) {
+	return themes.map(({ theme, topics }) => {
+		const links: { id: string; title: string }[] = [];
+		const censuses = new Map<string, typeof links>();
+		for (const { slug, title, coverage, years } of topics.flatMap(
+			(topic) => topic.datasets,
+		)) {
+			const name = title.replace(CENSUS_NAME, "");
+			if (!slug.startsWith("census-") || name === title) {
+				links.push({ id: slug, title });
+				continue;
+			}
+			const census = `${coverage} census ${years}`;
+			const tables = censuses.get(census) ?? [];
+			tables.push({
+				id: slug,
+				title: name.charAt(0).toUpperCase() + name.slice(1),
+			});
+			censuses.set(census, tables);
+		}
+		return {
+			title: theme.label,
+			links,
+			folds: [...censuses].map(([title, tables]) => ({
+				title,
+				links: tables,
+			})),
+		};
+	});
+}
+
 export function boundaryEntries(catalogue: Catalogue) {
 	const datasets = datasetEntries(catalogue);
 	return Object.entries(GEOGRAPHIES).map(([id, content]) => {

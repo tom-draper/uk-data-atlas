@@ -8,6 +8,7 @@ import ReferencePage from "@/components/reference/ReferencePage";
 import {
 	boundaryHref,
 	datasetEntries,
+	datasetMenu,
 	datasetsByTheme,
 } from "@/lib/reference/entries";
 import { pageMetadata } from "@/lib/site";
@@ -64,15 +65,7 @@ export default async function DatasetsPage() {
 						{ id: "all-datasets", title: "All datasets" },
 					],
 				},
-				...themes.map(({ theme, topics }) => ({
-					title: theme.label,
-					links: topics.flatMap(({ datasets }) =>
-						datasets.map((dataset) => ({
-							id: dataset.slug,
-							title: dataset.title,
-						})),
-					),
-				})),
+				...datasetMenu(themes),
 			]}
 			eyebrow="Datasets"
 			title="Public datasets"
