@@ -7,6 +7,7 @@ import {
 	isIndexedLocation,
 } from "@/lib/atlas/pages";
 import { isIndexedRanking, RANKING_PAGES } from "@/lib/atlas/rankingPages";
+import { FINDINGS, findingPath } from "@/lib/discover/findings";
 import { loadPlaceIndex } from "@/lib/places/load";
 import { SITE_URL } from "@/lib/site";
 import dataRelease from "../../data-release.json";
@@ -145,6 +146,16 @@ export default async function sitemap(props: {
 			changeFrequency: "monthly",
 			priority: 0.7,
 		},
+		{
+			url: `${SITE_URL}/discover`,
+			changeFrequency: "monthly",
+			priority: 0.8,
+		},
+		...FINDINGS.map((finding) => ({
+			url: `${SITE_URL}${findingPath(finding)}`,
+			lastModified: finding.published,
+			priority: 0.8,
+		})),
 		{
 			url: `${SITE_URL}/data`,
 			changeFrequency: "monthly",

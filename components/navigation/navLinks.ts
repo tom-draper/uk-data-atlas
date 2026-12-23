@@ -14,6 +14,7 @@ export const NAV_ITEMS: NavItem[] = [
 		],
 	},
 	{ href: "/maps", label: "Maps" },
+	{ href: "/discover", label: "Discover" },
 	{ href: "/data", label: "Data" },
 	{ href: REPOSITORY_URL, label: "GitHub" },
 ];
