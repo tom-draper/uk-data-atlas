@@ -1,3 +1,8 @@
+import {
+	DATASET_DECLARATIONS,
+	definitionOf as declaredDefinition,
+	themeOfTopic,
+} from "@uk-data-atlas/datasets";
 import { CHART_DATASET_DEFINITIONS, datasetSlug } from "@/lib/datasets";
 import type { ChartDatasetDefinition } from "@/lib/datasets";
 import { declaredRanking, formatDisplay } from "@/lib/datasets/declared";
@@ -9,12 +14,14 @@ import {
 	ATLAS_MAPS,
 	type AtlasLocation,
 	type AtlasMap,
+	ALL_COUNTRIES,
 	atlasMapTitle,
 	atlasVizFor,
 	findAtlasMap,
 } from "@/lib/atlas/pages";
 import {
 	councilName,
+	currentCouncils,
 	RANKING_RECIPES,
 	successorCouncil,
 	type ColumnFormat,
@@ -82,24 +89,30 @@ function definitionOf(map: AtlasMap) {
 	) as ChartDatasetDefinition<{ type: string; data: unknown }> | undefined;
 }
 
+const declarationOf = (recipe: RankingRecipe) =>
+	DATASET_DECLARATIONS.find(({ id }) => id === recipe.dataset);
+
 /** Whether a map can be ranked, and from which compiled files. */
 export function rankingSource(map: AtlasMap) {
-	const definition = definitionOf(map);
-	if (!definition) return null;
 	const recipe: RankingRecipe = RANKING_RECIPES[map.slug] ?? {};
-	const level = recipe.level ?? definition.boundaryType;
+	const declaration = declarationOf(recipe);
+	// A dataset no map shows has no chart definition.
+	const definition = declaration ? undefined : definitionOf(map);
+	const compiled = declaration ? declaredDefinition(declaration) : definition;
+	if (!compiled) return null;
+	const level = recipe.level ?? compiled.boundaryType;
 	if (!RANKED_LEVELS.has(level)) return null;
 	const valued =
 		recipe.rows ??
 		recipe.value ??
-		definition.map?.valueFor ??
-		definition.map?.valueKey;
+		definition?.map?.valueFor ??
+		definition?.map?.valueKey;
 	if (!valued) return null;
 	// Areas other than councils are ranked only where a recipe reads their
 	// names and the councils they sit in.
 	if (level !== "localAuthority" && !RANKING_RECIPES[map.slug]) return null;
 	return {
-		file: definition.precompiledFile,
+		file: compiled.precompiledFile,
 		inputs: recipe.inputs ?? [],
 		definition,
 		recipe,
@@ -124,15 +137,37 @@ export const LEVEL_NOUNS: Readonly<
 export const rankedAreaNoun = (map: AtlasMap) =>
 	LEVEL_NOUNS[rankingSource(map)?.level ?? "localAuthority"].one;
 
+/** A dataset no map shows, as the map its ranking page describes. */
+function unmappedDataset(slug: string, recipe: RankingRecipe): AtlasMap | null {
+	const declaration = declarationOf(recipe);
+	if (!declaration) return null;
+	const definition = declaredDefinition(declaration);
+	// "2011-2024" and "2024-2025 (final annual editions)" end in the latest.
+	const years = String(definition.source.year).match(/\d{4}/g) ?? [];
+	return {
+		slug,
+		dataset: datasetSlug(definition.type),
+		name: recipe.title ?? definition.source.name,
+		theme: themeOfTopic(declaration.topic),
+		periods: [Math.max(...years.map(Number))],
+		countries: definition.coverageCountries ?? ALL_COUNTRIES,
+		areaNoun: "local authority",
+		source: definition.source,
+	};
+}
+
 /**
- * The rankings a map's data holds besides its own, such as county council
- * divisions in the local election results: the map under the recipe's slug.
+ * The rankings that are not a map's own: another a map's data holds, such as
+ * county council divisions in the local election results, or that of a dataset
+ * no map shows. Each is described as a map under its recipe's slug.
  */
 const DERIVED_MAPS: ReadonlyMap<string, AtlasMap> = new Map(
 	Object.entries(RANKING_RECIPES).flatMap(([slug, recipe]) => {
+		const unmapped = unmappedDataset(slug, recipe);
+		if (unmapped) return [[slug, unmapped] as const];
 		const of = recipe.of ? findAtlasMap(recipe.of) : undefined;
 		return of
-			? [[slug, { ...of, slug, name: recipe.title ?? of.name }]]
+			? [[slug, { ...of, slug, name: recipe.title ?? of.name }] as const]
 			: [];
 	}),
 );
@@ -145,6 +180,17 @@ export const RANKED_MAPS: readonly AtlasMap[] = [
 	...ATLAS_MAPS,
 	...DERIVED_MAPS.values(),
 ].filter((map) => rankingSource(map) !== null);
+
+/** The rankings no map of the atlas leads to by its own slug. */
+export const DERIVED_RANKINGS: readonly AtlasMap[] = RANKED_MAPS.filter((map) =>
+	DERIVED_MAPS.has(map.slug),
+);
+
+/** Whether the atlas has a map of what a ranking ranks. */
+export const isMapped = (map: AtlasMap) => !RANKING_RECIPES[map.slug]?.dataset;
+
+/** What a reader should know before comparing a ranking's areas. */
+export const rankingNote = (map: AtlasMap) => RANKING_RECIPES[map.slug]?.note;
 
 /** The periods of a map that are ranked, latest first. */
 export function rankedPeriods(map: AtlasMap): readonly number[] {
@@ -201,21 +247,32 @@ function datedEditions(editions: Editions): DatedEdition[] {
 /** A map's areas from its compiled editions, highest value first. */
 export function compileRanking(
 	map: AtlasMap,
-	editions: Editions,
+	compiled: Editions,
 	inputs: Readonly<Record<string, unknown>> = {},
 	period?: number,
 ): MapRanking | null {
 	const source = rankingSource(map);
 	if (!source) return null;
 	const { definition, recipe, level } = source;
-	const viz = atlasVizFor(map, period);
+	const editions: Editions = recipe.currentCouncils
+		? Object.fromEntries(
+				Object.entries(compiled).map(([key, edition]) => [
+					key,
+					{ ...edition, data: currentCouncils(edition) },
+				]),
+			)
+		: compiled;
+	const viz = isMapped(map) ? atlasVizFor(map, period) : null;
+	const datasetYear = viz?.datasetYear ?? map.periods[0]!;
 	const key =
-		Object.keys(editions).find(
-			(candidate) => editions[candidate]!.id === viz.datasetId,
-		) ?? String(viz.datasetYear);
+		Object.keys(editions).find((candidate) =>
+			viz
+				? editions[candidate]!.id === viz.datasetId
+				: editionYear(candidate, editions[candidate]!) === datasetYear,
+		) ?? String(datasetYear);
 	const current = editions[key];
 	if (!current) return null;
-	const year = editionYear(key, current) ?? viz.datasetYear;
+	const year = editionYear(key, current) ?? datasetYear;
 	const edition = { ...current, year };
 	const earlier = datedEditions(editions).filter(
 		(candidate) => candidate.year < year,
@@ -225,14 +282,14 @@ export function compileRanking(
 		const record = from.data[code];
 		if (!record) return null;
 		const value = recipe.value
-			? recipe.value(record, code, from)
-			: definition.map?.valueFor
+			? recipe.value(record, code, from, inputs)
+			: definition?.map?.valueFor
 				? definition.map.valueFor(
 						{ ...from, type: definition.type } as never,
 						code,
 						DEFAULT_MAP_OPTIONS,
 					)
-				: record[definition.map?.valueKey ?? ""];
+				: record[definition?.map?.valueKey ?? ""];
 		return typeof value === "number" && Number.isFinite(value)
 			? value
 			: null;
@@ -319,7 +376,7 @@ export function compileRanking(
 
 	return {
 		map: map.slug,
-		...(isLatest(map, period) ? {} : { period: viz.datasetYear }),
+		...(isLatest(map, period) ? {} : { period: datasetYear }),
 		level,
 		...(columns.length > 0
 			? {
@@ -393,11 +450,17 @@ export function hasRankingPage(
 
 /** A ranking page's title for its map: "2024 General Election Results". */
 export const rankingTitle = (map: AtlasMap, period?: number) =>
-	(isLatest(map, period) && RANKING_RECIPES[map.slug]?.title) ||
-	atlasMapTitle(map, period);
+	isMapped(map)
+		? (isLatest(map, period) && RANKING_RECIPES[map.slug]?.title) ||
+			atlasMapTitle(map, period)
+		: `${period ?? map.periods[0]} ${map.name}`;
+
+/** A ranking of its own label and format, not the dataset's declared ones. */
+const isDerived = (map: AtlasMap) => DERIVED_MAPS.has(map.slug);
 
 /** What a ranking's value column measures, where the map's name is unclear. */
 export const rankedValueLabel = (map: AtlasMap) =>
+	(isDerived(map) ? RANKING_RECIPES[map.slug]?.label : undefined) ??
 	declaredRanking(map.dataset, map.view)?.label ??
 	RANKING_RECIPES[map.slug]?.label ??
 	map.name;
@@ -408,6 +471,7 @@ export const rankedValueLabel = (map: AtlasMap) =>
  */
 export function formatRankedValue(map: AtlasMap, value: number) {
 	const format =
+		(isDerived(map) ? RANKING_RECIPES[map.slug]?.format : undefined) ??
 		declaredRanking(map.dataset, map.view)?.format ??
 		RANKING_RECIPES[map.slug]?.format;
 	if (format) return formatDisplay(format, value);

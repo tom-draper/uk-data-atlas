@@ -11,7 +11,7 @@ import {
 	findAtlasLocation,
 } from "@/lib/atlas/pages";
 import { hasRankingFor } from "@/lib/atlas/rankingPages";
-import { rankedAreaNoun } from "@/lib/atlas/rankings";
+import { DERIVED_RANKINGS, rankedAreaNoun } from "@/lib/atlas/rankings";
 import { JsonLd, mapsIndexJsonLd } from "@/lib/atlas/structuredData";
 import { atlasMapSections } from "@/lib/atlas/mapSections";
 import type { DatasetCountry } from "@uk-data-atlas/datasets";
@@ -57,6 +57,12 @@ function widestLocation(map: AtlasMap): AtlasLocation {
 		covered.find((location) => location.slug === slug),
 	).find((location) => location !== undefined)!;
 }
+
+/** The widest place with a page for a ranking, which must cover all of it. */
+const widestRanked = (map: AtlasMap) =>
+	findAtlasLocation(
+		WIDEST_FIRST.find((slug) => hasRankingFor(slug, map.slug)) ?? "",
+	);
 
 export default function MapsIndexPage() {
 	return (
@@ -174,6 +180,30 @@ export default function MapsIndexPage() {
 									</ul>
 								</Card>
 							))}
+							<Card className="p-5">
+								<h3 className="text-[16px] font-semibold text-slate-900">
+									More rankings
+								</h3>
+								<ul className="mt-3 space-y-1 text-[14px] text-slate-600">
+									{DERIVED_RANKINGS.map((map) => {
+										const location = widestRanked(map);
+										if (!location) return null;
+										return (
+											<li key={map.slug}>
+												<Link
+													href={`/maps/${location.slug}/${map.slug}`}
+													className={linkClass}
+												>
+													{map.name}
+												</Link>{" "}
+												<span className="text-slate-400">
+													{location.name}
+												</span>
+											</li>
+										);
+									})}
+								</ul>
+							</Card>
 						</div>
 					</section>
 				</Sheet>

@@ -100,6 +100,7 @@ export type RankingRecipe = {
 		record: DataRecord,
 		code: string,
 		edition: Edition,
+		inputs: Readonly<Record<string, unknown>>,
 	) => number | null;
 	/** Areas built some other way, such as neighbourhoods rolled up. */
 	rows?: (context: RankingContext) => RankingRow[];
@@ -120,6 +121,18 @@ export type RankingRecipe = {
 	 * the recipe's key is then the ranking's slug and its title the name.
 	 */
 	of?: string;
+	/**
+	 * The dataset this ranks, by its declaration's id, where no map shows it:
+	 * the recipe's key is then the ranking's slug and its title the name.
+	 */
+	dataset?: string;
+	/**
+	 * Whether the file's councils are moved onto today's codes, those since
+	 * merged added together. Only for records made of counts.
+	 */
+	currentCouncils?: true;
+	/** What a reader should know before comparing areas, for the page. */
+	note?: string;
 	/**
 	 * What the value column measures, where neither the dataset's declaration
 	 * nor the map's name says.
@@ -230,12 +243,16 @@ const peopleFrom = (ages: unknown, fromAge: number) =>
  * Residents of each council, of `fromAge` and over, in the newest population
  * year up to `year`.
  */
-function residents(context: RankingContext, code: string, fromAge = 0) {
-	const editions = context.inputs["population-uk"] as Editions;
+function residents(
+	{ inputs, year: until }: Pick<RankingContext, "inputs" | "year">,
+	code: string,
+	fromAge = 0,
+) {
+	const editions = inputs["population-uk"] as Editions;
 	let best: { year: number; total: number } | null = null;
 	for (const edition of Object.values(editions)) {
 		const year = edition.year ?? 0;
-		if (year > context.year || (best && year <= best.year)) continue;
+		if (year > until || (best && year <= best.year)) continue;
 		const record = edition.data[code] ?? currentCouncils(edition)[code];
 		if (record) best = { year, total: peopleFrom(record.total, fromAge) };
 	}
@@ -267,6 +284,18 @@ const perThousand = (label: string, fromAge = 0): RankingColumn => ({
 });
 
 const perThousandResidents = perThousand("Per 1,000 residents");
+
+/** A count in the record as a rate of the council's residents that year. */
+const rateOfResidents =
+	(count: string, per: number): NonNullable<RankingRecipe["value"]> =>
+	(record, code, { year }, inputs) => {
+		const events = num(record[count]);
+		const people = year ? residents({ inputs, year }, code) : null;
+		return events === null || !people ? null : (events / people) * per;
+	};
+
+const allResidents = (record: DataRecord) =>
+	peopleFrom(record.total, 0) || null;
 
 /** Median annual pay's change on the year before, as published. */
 const payChange: RankingColumn = {
@@ -844,6 +873,26 @@ export const RANKING_RECIPES: Readonly<Record<string, RankingRecipe>> = {
 		inputs: ["population-uk"],
 		columns: [perThousandResidents],
 	},
+	burglary: {
+		of: "crime",
+		title: "Burglary Rate",
+		label: "Burglaries per 1,000 residents",
+		// Councils sit close together, so one decimal ties many.
+		format: { kind: "decimal", digits: 2 },
+		inputs: ["population-uk"],
+		currentCouncils: true,
+		value: rateOfResidents("burglary", 1000),
+		columns: [
+			column("Burglaries", "count", field("burglary")),
+			column("Of homes", "count", field("residentialBurglary")),
+			column(
+				"Of businesses and other buildings",
+				"count",
+				field("nonResidentialBurglary"),
+			),
+		],
+		note: "Rates divide recorded burglaries, of homes and of businesses, by the people who live in the area. Places with few residents but many workers and visitors, such as the City of London and Westminster, therefore rank high. Councils whose police force published no figure are left out.",
+	},
 	"electric-vehicle-chargers": { columns: [per100k] },
 	"electricity-consumption": {
 		format: gigawattHours,
@@ -1067,6 +1116,100 @@ export const RANKING_RECIPES: Readonly<Record<string, RankingRecipe>> = {
 		const rank = num(record.nimdmRank);
 		return rank === null ? null : Math.ceil((rank / count) * 10);
 	}),
+	population: {
+		dataset: "population-uk",
+		title: "Population",
+		label: "Number of residents",
+		format: { kind: "count" },
+		currentCouncils: true,
+		value: allResidents,
+		columns: [changeSince("percent"), changeSince("percent", "first")],
+	},
+	"population-growth": {
+		dataset: "population-uk",
+		title: "Population Growth",
+		label: "Population growth in ten years",
+		format: { kind: "decimal", digits: 1, suffix: "%" },
+		inputs: ["population-uk"],
+		currentCouncils: true,
+		value: (record, code, { year }, inputs) =>
+			year
+				? change(
+						"percent",
+						allResidents(record),
+						residents({ inputs, year: year - 10 }, code),
+					)
+				: null,
+		columns: [
+			column("Residents", "count", allResidents),
+			{
+				label: "Residents added",
+				format: "count",
+				value: (row, context) => {
+					const now = allResidents(row.record);
+					const before = residents(
+						{ inputs: context.inputs, year: context.year - 10 },
+						row.code,
+					);
+					return now === null || before === null
+						? null
+						: now - before;
+				},
+			},
+		],
+	},
+	"overweight-adults": {
+		of: "public-health",
+		title: "Overweight Adults",
+		label: "Adults overweight or obese",
+		format: percentOne,
+		value: field("metrics", "adultExcessWeight"),
+		columns: [
+			column(
+				"Overweight in reception",
+				"percent",
+				field("metrics", "receptionExcessWeight"),
+			),
+			column(
+				"Overweight in year 6",
+				"percent",
+				field("metrics", "year6ExcessWeight"),
+			),
+			column(
+				"Physically active adults",
+				"percent",
+				field("metrics", "activity"),
+			),
+		],
+	},
+	"road-collisions": {
+		dataset: "road-collisions",
+		title: "Road Collision Rate",
+		label: "Collisions per 100,000 residents",
+		format: { kind: "count", digits: 1 },
+		inputs: ["population-uk"],
+		currentCouncils: true,
+		value: rateOfResidents("collisions", 100_000),
+		columns: [
+			column("Collisions", "count", field("collisions")),
+			column("Fatal", "count", field("fatal")),
+			column("Serious", "count", field("serious")),
+			{
+				label: (context) =>
+					context.previous
+						? `Collisions, change since ${context.previous.year}`
+						: null,
+				format: "signedPercent",
+				value: (row, context) =>
+					change(
+						"percent",
+						num(row.record.collisions),
+						num(context.previous?.data[row.code]?.collisions),
+					),
+			},
+		],
+		note: "Rates divide the collisions on an area's roads by the people who live there, not by its traffic. Places with few residents but many workers and visitors, such as the City of London and Westminster, or with busy through roads, therefore rank high.",
+	},
 	"public-health": {
 		label: "Adults who smoke",
 		format: percentOne,
