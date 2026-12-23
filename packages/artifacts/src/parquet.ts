@@ -452,8 +452,6 @@ const pageBody = (column: ParquetColumn) => {
 		: values;
 };
 
-const pages = (table: ParquetTable) => pageColumns(table).map(pageBody);
-
 const allValuesMatch = (
 	values: ParquetColumn["values"],
 	expected: string | null,
@@ -469,9 +467,19 @@ const PAGE_GZIP: ZlibOptions = { level: 6 };
 
 const gzipPage = (body: Buffer): Buffer => stableGzip(body, PAGE_GZIP);
 
+/**
+ * A column's page is as large as its data, so each is compressed before the
+ * next is written out and only one is held uncompressed at a time.
+ */
 export const writeParquet = (table: ParquetTable): Buffer => {
-	const bodies = pages(table);
-	return assemble(table, bodies, bodies.map(gzipPage));
+	const bodies: Array<{ length: number }> = [];
+	const compressed: Buffer[] = [];
+	for (const column of pageColumns(table)) {
+		const body = pageBody(column);
+		bodies.push({ length: body.length });
+		compressed.push(gzipPage(body));
+	}
+	return assemble(table, bodies, compressed);
 };
 
 /**
@@ -481,14 +489,14 @@ export const writeParquet = (table: ParquetTable): Buffer => {
 export const writeParquetAsync = async (
 	table: ParquetTable,
 ): Promise<Buffer> => {
-	const bodies = pages(table);
-	return assemble(
-		table,
-		bodies,
-		(
-			await Promise.all(bodies.map((body) => gzipAsync(body, PAGE_GZIP)))
-		).map(pinGzipOs),
-	);
+	const bodies: Array<{ length: number }> = [];
+	const compressed: Buffer[] = [];
+	for (const column of pageColumns(table)) {
+		const body = pageBody(column);
+		bodies.push({ length: body.length });
+		compressed.push(pinGzipOs(await gzipAsync(body, PAGE_GZIP)));
+	}
+	return assemble(table, bodies, compressed);
 };
 
 type EncodedColumn = {
