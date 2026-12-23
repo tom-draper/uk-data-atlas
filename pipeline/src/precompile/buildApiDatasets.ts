@@ -3,7 +3,7 @@ import { join } from "node:path";
 import {
 	loadGazetteerCore,
 	type GazetteerArea,
-} from "@uk-data-atlas/datasets/build";
+} from "@uk-data-atlas/datasets/gazetteer";
 import { artifactDirectory, buildLog } from "@uk-data-atlas/atlas-db";
 import { geometryAreaM2 } from "@uk-data-atlas/geometry/tiles";
 import {
