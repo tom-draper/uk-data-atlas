@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
+import Footer from "@/components/navigation/Footer";
+import { SiteFooter } from "@/components/navigation/SiteFooter";
 import { SITE_URL } from "@/lib/site";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -64,7 +66,12 @@ export default function RootLayout({
 }>) {
 	return (
 		<html lang="en-GB" className={inter.variable}>
-			<body className="antialiased">{children}</body>
+			<body className="antialiased">
+				{children}
+				<SiteFooter>
+					<Footer />
+				</SiteFooter>
+			</body>
 		</html>
 	);
 }

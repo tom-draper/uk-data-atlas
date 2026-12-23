@@ -30,7 +30,7 @@
 }
 
 body {
-	background: var(--background);
+	background: var(--page);
 	color: rgba(23, 23, 23, 0.8);
 	font-family: var(--font-ui);
 }
@@ -320,4 +320,12 @@ body {
 	.chart-shimmer {
 		animation: none;
 	}
+}
+
+/* The homepage's coast at the foot of every page, rising out of the page colour. */
+.footer-map {
+	position: absolute;
+	inset: 0;
+	background: url("/map-background.webp") 60% 72% / cover;
+	mask-image: linear-gradient(transparent, #000 45%);
 }
