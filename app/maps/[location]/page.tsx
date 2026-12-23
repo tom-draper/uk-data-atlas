@@ -10,6 +10,7 @@ import {
 	atlasMapsFor,
 	atlasMapTitle,
 	findAtlasLocation,
+	isIndexedLocation,
 	locationLabel,
 	slugify,
 } from "@/lib/atlas/pages";
@@ -59,6 +60,9 @@ export async function generateMetadata({
 		subject: `Maps of ${placeName(location)}`,
 		description: `Interactive maps of ${placeName(location)}: election results, population, house prices, crime, deprivation, health and more, from official sources.`,
 		path: `/maps/${location.slug}`,
+		robots: isIndexedLocation(location)
+			? undefined
+			: { index: false, follow: true },
 	});
 }
 

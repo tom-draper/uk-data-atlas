@@ -244,6 +244,31 @@ export function atlasHref(locationName: string, viz: ActiveViz): string {
 		: `${path}?period=${reference.period}`;
 }
 
+/**
+ * Official areas with the same councils, or nearly, as another of the atlas's
+ * places: Kent County Council is Kent without Medway. Their maps and rankings
+ * repeat that place's, so they are noindex and out of the sitemap.
+ */
+const NEAR_COPIES: ReadonlySet<string> = new Set([
+	"Greater Lincolnshire",
+	"Lancashire Combined County Authority",
+	"Cambridgeshire County Council",
+	"Derbyshire County Council",
+	"Devon County Council",
+	"Essex County Council",
+	"Hampshire County Council",
+	"Kent County Council",
+	"Lancashire County Council",
+	"Leicestershire County Council",
+	"Lincolnshire County Council",
+	"Nottinghamshire County Council",
+	"Staffordshire County Council",
+]);
+
+/** Whether search engines may index a place's maps and rankings. */
+export const isIndexedLocation = (location: AtlasLocation) =>
+	!NEAR_COPIES.has(location.name);
+
 /** Places whose name reads naturally after "the": "in the North West". */
 const NAMES_AFTER_THE: ReadonlySet<string> = new Set([
 	"United Kingdom",

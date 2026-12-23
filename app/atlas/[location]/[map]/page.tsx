@@ -9,6 +9,7 @@ import {
 	atlasPageHeading,
 	findAtlasLocation,
 	findAtlasMap,
+	isIndexedLocation,
 } from "@/lib/atlas/pages";
 import { atlasMapSnippet } from "@/lib/atlas/snippets";
 import { atlasMapJsonLd, JsonLd } from "@/lib/atlas/structuredData";
@@ -43,9 +44,10 @@ export async function generateMetadata({
 		path: `/atlas/${location.slug}/${map.slug}`,
 		// The map renders anywhere, but only where its data reaches is it worth
 		// a search result.
-		robots: atlasMapCovers(map, location)
-			? undefined
-			: { index: false, follow: true },
+		robots:
+			atlasMapCovers(map, location) && isIndexedLocation(location)
+				? undefined
+				: { index: false, follow: true },
 	});
 }
 
