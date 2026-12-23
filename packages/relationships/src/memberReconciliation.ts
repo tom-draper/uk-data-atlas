@@ -1,4 +1,4 @@
-import type { AreaLookup } from "@uk-data-atlas/areas/inventory";
+import { areaRecordsOf, type AreaLookup } from "@uk-data-atlas/areas/inventory";
 
 /**
  * Why a member code does not resolve in the requested boundary release.
@@ -86,18 +86,9 @@ const appearances = (
 ): Appearance[] => {
 	const prefix = `${geography}/`;
 	const found: Appearance[] = [];
-	// Iterate keys, not entries: reading an entry parses its release, and
-	// only this geography's releases are wanted.
-	for (const key of areaLookup.keys()) {
-		if (!key.startsWith(prefix)) continue;
-		const area = areaLookup.get(key)?.get(code);
-		if (area) {
-			found.push({
-				boundaryRelease: key.slice(prefix.length),
-				name: area.name,
-			});
-		}
-	}
+	for (const [key, { name }] of areaRecordsOf(areaLookup, code))
+		if (key.startsWith(prefix))
+			found.push({ boundaryRelease: key.slice(prefix.length), name });
 	return found.sort((left, right) =>
 		left.boundaryRelease.localeCompare(right.boundaryRelease),
 	);
