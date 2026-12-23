@@ -1,6 +1,7 @@
 import { resolve as resolveRepositoryRoot } from "node:path";
 import cluster from "node:cluster";
 import { createServer } from "node:http";
+import { LookupDownloads } from "@uk-data-atlas/areas";
 import { onDatabaseReplaced } from "@uk-data-atlas/atlas-db";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -174,10 +175,10 @@ function startWorker() {
 	const collector = cluster.isWorker
 		? createWorkerMetrics(() => server.metrics.render())
 		: undefined;
-	const server = createApiServer(catalogues, {
-		...configuration.server,
-		collectMetrics: collector?.collect,
-	});
+	const server = createApiServer(
+		{ ...catalogues, lookupDownloads: new LookupDownloads() },
+		{ ...configuration.server, collectMetrics: collector?.collect },
+	);
 	server.once("close", () => collector?.close());
 
 	server.listen(configuration.port, configuration.host, () => {
