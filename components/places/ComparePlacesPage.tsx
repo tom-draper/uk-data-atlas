@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/docs/Page";
 import PlaceMap from "@/components/places/PlaceMap";
+import { compareHref } from "@/lib/places/compare";
 import {
 	linkClass,
 	PlaceHeader,
@@ -18,10 +19,6 @@ import type {
 	AreaProfile,
 	BoundingBox,
 } from "@uk-data-atlas/catalogue/place-profile";
-
-/** "/places/compare/E08000035-vs-E08000003", the lower code first. */
-export const compareHref = (a: string, b: string) =>
-	`/places/compare/${[a, b].sort().join("-vs-")}`;
 
 const union = (a: BoundingBox, b: BoundingBox): BoundingBox => [
 	Math.min(a[0], b[0]),

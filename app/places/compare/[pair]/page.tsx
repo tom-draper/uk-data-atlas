@@ -3,10 +3,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import Navigation from "@/components/navigation/Navigation";
 import { Sheet } from "@/components/docs/Page";
-import {
-	ComparePlacesPage,
-	compareHref,
-} from "@/components/places/ComparePlacesPage";
+import { ComparePlacesPage } from "@/components/places/ComparePlacesPage";
+import { compareHref } from "@/lib/places/compare";
 import { geographyName } from "@/lib/places/labels";
 import { loadAreaProfiles } from "@/lib/places/load";
 import { decodeParam } from "@/lib/utils/routeParams";

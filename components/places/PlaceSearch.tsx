@@ -6,19 +6,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchAtlasPage } from "@/lib/data/atlasData";
 import { placeKindName } from "@/lib/places/labels";
+import { searchPlaces } from "@/lib/places/search";
 import type {
 	PlaceIndex,
 	PlaceIndexEntry,
 } from "@uk-data-atlas/catalogue/place-profile";
-
-const normalise = (text: string) =>
-	text
-		.normalize("NFD")
-		.replace(/[̀-ͯ]/g, "")
-		.toLowerCase()
-		.replace(/&/g, " and ")
-		.replace(/[^a-z0-9]+/g, " ")
-		.trim();
 
 /**
  * The postcode pages a query names, most specific first: "ls6 1aa" or
@@ -56,36 +48,6 @@ function postcodePages(query: string) {
 	];
 }
 
-type Result = { entry: PlaceIndexEntry; rank: number };
-
-function search(index: PlaceIndex, query: string): PlaceIndexEntry[] {
-	const code = query.trim().toUpperCase();
-	const text = normalise(query);
-	if (!text) return [];
-	const results: Result[] = [];
-	for (const entry of [...index.named, ...index.areas]) {
-		const [id, name, , , , lastYear] = entry;
-		const named = normalise(name);
-		let rank: number | undefined;
-		if (id === code) rank = 0;
-		else if (named === text) rank = 1;
-		else if (named.startsWith(text)) rank = 2;
-		else if (code.length >= 3 && id.startsWith(code)) rank = 3;
-		else if (text.length >= 3 && named.includes(text)) rank = 4;
-		if (rank === undefined) continue;
-		// Named places and current areas before those no longer in use.
-		const order =
-			rank * 10 +
-			(index.named.includes(entry) ? 0 : 1) +
-			(lastYear === null ? 0 : 2);
-		results.push({ entry, rank: order });
-	}
-	return results
-		.sort((a, b) => a.rank - b.rank || a.entry[1].localeCompare(b.entry[1]))
-		.slice(0, 12)
-		.map(({ entry }) => entry);
-}
-
 /**
  * Find any place by code or name. The index is fetched on first focus, so
  * the page costs nothing until someone searches.
@@ -115,7 +77,7 @@ export default function PlaceSearch({
 	}, [autoFocus]);
 
 	const results = useMemo(
-		() => (index ? search(index, query) : []),
+		() => (index ? searchPlaces(index, query) : []),
 		[index, query],
 	);
 	const postcodes = results.length === 0 ? postcodePages(query) : [];
