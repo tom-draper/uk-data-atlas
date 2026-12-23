@@ -1,5 +1,4 @@
 import { simplifyGeometry } from "@uk-data-atlas/geometry/tiles";
-import { inBox, pointInGeom } from "@uk-data-atlas/datasets";
 import { newestBoundaryRelease } from "@uk-data-atlas/geography";
 import { readdirSync } from "node:fs";
 import { readBaseDatasetInput } from "../catalog/baseDatasetInput.ts";
@@ -7,7 +6,8 @@ import { BOUNDARY_PROPERTIES_DIRECTORY } from "../geographies/boundaryProperties
 import { join } from "node:path";
 import { readPlaceResolver } from "./placeResolver.ts";
 import { placeReleasesOf } from "./placeReleases.ts";
-import { boundsOf, centreOf } from "./placeProfileGeometry.ts";
+import { areasByPosition } from "./areasByPosition.ts";
+import { boundsOf } from "./placeProfileGeometry.ts";
 import {
 	contemporary,
 	namedRef,
@@ -143,71 +143,44 @@ export function buildPlaceProfiles(ROOT: string) {
 			),
 		)!;
 
-	/**
-	 * The current wards in each major town and city. Towns are drawn from
-	 * built-up areas, so no crosswalk places wards in them: a ward counts as in
-	 * the town its centre falls inside.
-	 */
-	function townWards() {
-		const townRelease = newestRelease("majorTownAndCity");
-		const wardRelease = newestRelease("ward");
-		const towns = (
-			resolver.areaCodes("majorTownAndCity", townRelease) ?? []
-		)
-			.map((code) => {
-				const identity = {
-					geography: "majorTownAndCity",
-					boundaryRelease: townRelease,
-					code,
-				};
-				const polygons = polygonsOf(identity, "high");
-				return polygons
-					? {
-							ref: {
-								geography: "majorTownAndCity",
-								release: townRelease,
-								code,
-								name: resolver.area(identity)!.name as string,
-							},
-							geometry: {
-								type: "MultiPolygon",
-								coordinates: polygons,
-							} as GeoJSON.MultiPolygon,
-							bbox: boundsOf([polygons]),
-						}
-					: undefined;
-			})
-			.filter((town) => town !== undefined);
-		const townOf = new Map<string, AreaRef>();
-		const wardsOf = new Map<string, AreaRef[]>();
-		for (const code of resolver.areaCodes("ward", wardRelease) ?? []) {
-			const identity = {
-				geography: "ward",
-				boundaryRelease: wardRelease,
-				code,
-			};
-			const polygons = polygonsOf(identity, "medium");
-			const centre = polygons && centreOf(polygons);
-			if (!centre) continue;
-			const town = towns.find(
-				({ bbox, geometry }) =>
-					inBox(centre[0], centre[1], bbox) &&
-					pointInGeom(centre[0], centre[1], geometry),
-			);
-			if (!town) continue;
-			townOf.set(code, town.ref);
-			wardsOf.set(town.ref.code, [
-				...(wardsOf.get(town.ref.code) ?? []),
-				{
-					geography: "ward",
-					release: wardRelease,
+	/** Every area of a geography's newest release, with its shape. */
+	function* shapesOf(geography: string, tier: "high" | "medium") {
+		const boundaryRelease = newestRelease(geography);
+		for (const code of resolver.areaCodes(geography, boundaryRelease) ??
+			[]) {
+			const identity = { geography, boundaryRelease, code };
+			const polygons = polygonsOf(identity, tier);
+			if (!polygons) continue;
+			yield {
+				ref: {
+					geography,
+					release: boundaryRelease,
 					code,
 					name: resolver.area(identity)!.name as string,
 				},
-			]);
+				polygons,
+			};
 		}
-		return { wardRelease, townOf, wardsOf };
 	}
+
+	/**
+	 * What no crosswalk places: the current wards in each major town and city,
+	 * which are drawn from built-up areas and so cut across wards.
+	 */
+	const placedByPosition = [
+		{
+			container: "majorTownAndCity",
+			member: "ward",
+			...areasByPosition(
+				shapesOf("majorTownAndCity", "high"),
+				shapesOf("ward", "medium"),
+				"centre",
+			),
+		},
+	].map((placed) => ({
+		...placed,
+		memberRelease: newestRelease(placed.member),
+	}));
 
 	// Each release's published area for every code, from the atlas's own
 	// boundary properties, to tell when an area's boundary was redrawn.
@@ -327,8 +300,6 @@ export function buildPlaceProfiles(ROOT: string) {
 		);
 	}
 
-	const towns = townWards();
-
 	function areaProfile(
 		geography: PlaceGeography,
 		code: string,
@@ -411,9 +382,14 @@ export function buildPlaceProfiles(ROOT: string) {
 					.filter(
 						(parent): parent is AreaRef => parent !== undefined,
 					);
-		const town = towns.townOf.get(code);
-		if (geography === "ward" && last === towns.wardRelease && town)
-			parents.push(town);
+		for (const { member, memberRelease, containerOf } of placedByPosition) {
+			const container = containerOf.get(code);
+			if (geography === member && last === memberRelease && container)
+				parents.push(container);
+		}
+		const placedMembers = placedByPosition
+			.filter(({ container }) => container === geography)
+			.flatMap(({ membersOf }) => membersOf.get(code) ?? []);
 		const namedPlaces: NamedRef[] | undefined =
 			geography === "localAuthority"
 				? resolver.namedLocationsForArea(identity(last)).map(namedRef)
@@ -476,17 +452,13 @@ export function buildPlaceProfiles(ROOT: string) {
 			parents,
 			...(namedPlaces ? { namedPlaces } : {}),
 			children:
-				geography === "majorTownAndCity" && towns.wardsOf.has(code)
+				current && placedMembers.length > 0
 					? [
 							{
-								geography: "ward",
-								release: towns.wardRelease,
-								count: towns.wardsOf.get(code)!.length,
-								areas: towns.wardsOf
-									.get(code)!
-									.sort((a, b) =>
-										a.name.localeCompare(b.name),
-									),
+								geography: placedMembers[0]!.geography,
+								release: placedMembers[0]!.release,
+								count: placedMembers.length,
+								areas: placedMembers,
 							},
 						]
 					: group(
