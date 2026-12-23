@@ -47,7 +47,7 @@ const MONTHS = [
 /** The chart's points: hover targets, crosshairs, dots and tooltips. */
 const POINT_STYLES = [
 	"absolute inset-0",
-	"[&>div]:absolute [&>div]:inset-y-0 [&>div]:min-w-2 [&>div]:-translate-x-1/2",
+	"[&>div]:absolute [&>div]:inset-y-0 [&>div]:min-w-2 max-sm:[&>div]:max-w-14 [&>div]:-translate-x-1/2",
 	"[&_i]:absolute [&_i]:inset-y-0 [&_i]:left-1/2 [&_i]:hidden [&_i]:w-px [&_i]:bg-slate-400/60 [&>div:hover>i]:block",
 	"[&_b]:absolute [&_b]:left-1/2 [&_b]:size-2 [&_b]:-translate-x-1/2 [&_b]:-translate-y-1/2 [&_b]:rounded-full [&_b]:bg-slate-800 [&_b]:ring-2 [&_b]:ring-white",
 	"[&_b[data-c]]:border-2 [&_b[data-c]]:border-slate-800 [&_b[data-c]]:bg-white [&_b[data-h]]:hidden [&>div:hover>b]:block",
