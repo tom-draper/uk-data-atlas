@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { createTrackedReader } from "../precompile/trackedReader.ts";
 import { sameFileStamp, sourceInputPath } from "../precompile/cache.ts";
 import { datasetFingerprints } from "../precompile/fingerprint.mjs";
+import { withFingerprints } from "../precompile/datasetManifest.ts";
 import { directPartsDirectory } from "../precompile/paths.ts";
 import { sha256Hex } from "../lib/hash.ts";
 
@@ -72,7 +73,12 @@ const readManifest = (directory: string) => {
 	const manifest = JSON.parse(
 		readFileSync(join(directory, "dataset-manifest.json"), "utf8"),
 	) as { datasets: ManifestEntry[] };
-	return new Map(manifest.datasets.map((entry) => [entry.type, entry]));
+	return new Map(
+		withFingerprints(manifest.datasets, directory).map((entry) => [
+			entry.type,
+			entry,
+		]),
+	);
 };
 
 /** Read the publishers' inputs for parity checks independently of the handoff. */

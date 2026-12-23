@@ -15,7 +15,7 @@ import { mergeManifestEntries, selectDefinitions } from "./selection.ts";
 import { loadDatasetReuseContext, NO_REUSE } from "./cache.ts";
 import { compileDataset } from "./compileDataset.ts";
 import { compileDatasets } from "./datasetPool.ts";
-import { out } from "./output.ts";
+import { withFingerprints, writeDatasetManifest } from "./datasetManifest.ts";
 import { COMPILED_DATASETS, ROOT } from "./paths.ts";
 import { buildLog, elapsedSince, formatCount } from "@uk-data-atlas/atlas-db";
 import { readJson } from "../lib/json.ts";
@@ -29,7 +29,11 @@ type ManifestEntry = Awaited<ReturnType<typeof compileDataset>>;
 
 const readManifest = async (): Promise<{ datasets: ManifestEntry[] }> => {
 	try {
-		return await readJson(COMPILED_MANIFEST);
+		const manifest: { datasets: ManifestEntry[] } =
+			await readJson(COMPILED_MANIFEST);
+		return {
+			datasets: withFingerprints(manifest.datasets, COMPILED_DATASETS),
+		};
 	} catch {
 		throw new Error(
 			"No compiled dataset manifest to update. Run a full pnpm data:build --only datasets first.",
@@ -68,7 +72,7 @@ export async function compileCatalogueDatasets(
 	} else {
 		datasets = await compileDatasets(CATALOGUE_DATASET_DEFINITIONS, reuse);
 	}
-	await out("dataset-manifest", { version: 1, datasets }, COMPILED_DATASETS);
+	await writeDatasetManifest(datasets, COMPILED_DATASETS);
 	buildLog.info(
 		`Compiled ${formatCount(datasets.length)} datasets into ${relative(ROOT, COMPILED_DATASETS)} in ${elapsedSince(startedAt)}`,
 	);

@@ -2,6 +2,7 @@ import { readFile, readdir, stat } from "fs/promises";
 import { join, relative } from "path";
 import type { SourceArtifact } from "@uk-data-atlas/datasets";
 import { sha256FileHex, sha256Hex } from "../lib/hash.ts";
+import { withFingerprints } from "./datasetManifest.ts";
 import { datasetFingerprints, precompileFingerprints } from "./fingerprint.mjs";
 import {
 	COMPILED_DATASETS,
@@ -291,7 +292,13 @@ const readExistingManifest = async (
 ): Promise<ExistingManifest> => {
 	if (process.env.DATA_BUILD_NO_CACHE === "1") return {};
 	try {
-		return await readJson(join(directory, "dataset-manifest.json"));
+		const manifest: ExistingManifest = await readJson(
+			join(directory, "dataset-manifest.json"),
+		);
+		return {
+			...manifest,
+			datasets: withFingerprints(manifest.datasets ?? [], directory),
+		};
 	} catch {
 		return {};
 	}

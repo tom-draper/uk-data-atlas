@@ -87,14 +87,17 @@ const statisticsInputs = (
 		type: string;
 		output: string;
 		source: unknown;
-		fingerprint: string;
+		compiled: { sha256: string };
 		direct?: true;
 	}[],
 	unstored: Readonly<Record<string, { reason: string; topic: DatasetTopic }>>,
 	direct: DirectParts,
 	options: StatisticsAssemblyOptions,
 ): StatisticsInput[] =>
-	entries.flatMap((entry): StatisticsInput[] => {
+	entries.flatMap((compiled): StatisticsInput[] => {
+		// The rows are known by the compiled data they come from. The code that
+		// compiled it can change without changing them.
+		const entry = { ...compiled, fingerprint: compiled.compiled.sha256 };
 		const read = () =>
 			readFileSync(
 				join(directory, `datasets/${entry.output}.json`),
@@ -214,7 +217,6 @@ export const buildAtlasSqlite = (
 			output: string;
 			source: unknown;
 			summary: unknown;
-			fingerprint: string;
 			compiled: { sha256: string; bytes: number };
 			direct?: true;
 		}[];

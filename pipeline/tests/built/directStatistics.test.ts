@@ -37,7 +37,6 @@ const manifest: {
 		type: string;
 		output: string;
 		source: unknown;
-		fingerprint: string;
 		compiled: { sha256: string; bytes: number };
 	}[];
 } = JSON.parse(
@@ -71,9 +70,10 @@ const supporting: Record<string, string[]> = {
 /** One dataset's statistics, from the rows its source reads straight to. */
 async function statisticsOf(type: string) {
 	const config = STATISTICS_DATASETS.find((entry) => entry.type === type)!;
-	const entry = manifest.datasets.find(
+	const compiled = manifest.datasets.find(
 		(candidate) => candidate.type === type,
 	)!;
+	const entry = { ...compiled, fingerprint: compiled.compiled.sha256 };
 	const parts = await readParts(type);
 	const statistics = directStatistics(config, parts.get(type)!, entry);
 	// The build adds each contest's winning party to these two.

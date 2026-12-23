@@ -39,6 +39,10 @@ const atlasBase = "data/build/atlas-base.sqlite";
 const atlasBaseMetadata = "data/build/atlas-base-build.sqlite";
 const projectionCache = cachePart("projections");
 const datasetCache = cachePart("datasets");
+// What the datasets are, with a hash of each one's data. The fingerprints
+// beside it say what compiled them, which changes far more often, so a stage
+// that needs only the data depends on this file alone.
+const datasetManifest = "data/build/datasets/dataset-manifest.json";
 const crosswalkWeights =
 	"data/build/crosswalk-weights/crosswalk-weights.sqlite";
 const conversionBacktest =
@@ -161,6 +165,7 @@ export const apiStages = [
 		],
 		{
 			memoryMb: 3264,
+			dependencyOutputs: { datasets: [datasetManifest] },
 			writes: [atlasBase, atlasBaseMetadata, projectionCache],
 			rawInputs: censusSmallAreaInputs,
 			requiredOutputs: [atlasBase, atlasBaseMetadata, projectionCache],
@@ -190,6 +195,7 @@ export const apiStages = [
 		["datasets", "atlas-sqlite", "assemble-cache"],
 		["pipeline/src/stages/verify-dataset-payloads.ts"],
 		{
+			dependencyOutputs: { datasets: [datasetManifest] },
 			codeInputs: [
 				...DEFAULT_CODE_INPUTS,
 				"pipeline/src/checks/directPayloadGoldens.json",
@@ -358,6 +364,7 @@ export const apiStages = [
 		["pipeline/src/stages/build-data-catalog.ts"],
 		{
 			memoryMb: 1408,
+			dependencyOutputs: { datasets: [datasetManifest] },
 			writes: [`${artifacts}/data-catalog.json`],
 			rawInputs: censusSmallAreaInputs,
 			requiredOutputs: [`${artifacts}/data-catalog.json`],
