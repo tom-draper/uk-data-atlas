@@ -169,25 +169,28 @@ cheap.
 
 ## Public site
 
-The menu is Places, Topics, Tools, Maps, Trends, Stories, Data. An entry joins the menu
-when its page exists. In order, one pull request each:
+The menu is Places, Topics, Tools, Maps, History, Data, GitHub. An entry
+joins the menu when its page exists. Discover is linked from the footer. In
+order, one pull request each:
 
 1. **Town and village pages.** Kept out of search until they carry figures.
 2. **The new menu and one Data page** for datasets, boundaries, the download
    and the API. Compare places and Fix your data sit under Tools.
-3. **Stories.** Short articles with a proper headline and a chart straight
-   after it, on trends that are current or surprising. 150 to 300 words, a
-   date, the source, and a way to see your own area. A few good ones written
-   by hand, never pages made in bulk.
-4. **Topic pages**, one per topic in
-   `packages/datasets/src/declaration/taxonomy.ts`: key figures, maps,
-   rankings, trends, sources and the best stories on it.
-5. **Tools that answer a personal question.** "Where can I afford to buy?" and
+3. **Discover.** One key trend each, current or surprising. A headline that
+   holds the figures, an interactive chart, the key figures, what the terms
+   mean in plain English, and a way to see your own area. Data, not
+   commentary, in as few words as possible. A few good ones written by hand,
+   never pages made in bulk.
+4. **History**, one page of the long national series.
+5. **Topics**, all of them in one menu under the words people search for:
+   the latest figure, the trend, the highest and lowest areas, a search for
+   your own area, what the figures mean, the source and any findings. A
+   topic joins the menu once it has enough to show.
+6. **Tools that answer a personal question.** "Where can I afford to buy?" and
    "Where should I live?", then "Is my salary above average?", which needs the
-   pay percentiles served. Results can be shared by link. Nothing personal
-   goes in the link unless the visitor chooses it.
-6. **A Trends page**, then "How has Britain changed since I was born?", which
-   needs long national series. "How wealthy am I?" needs a wealth dataset.
+   pay percentiles served, and "How has Britain changed since I was born?".
+   Results can be shared by link. Nothing personal goes in the link unless
+   the visitor chooses it. "How wealthy am I?" needs a wealth dataset.
 
 Then Census 2021 figures and rankings for towns and villages.
 
