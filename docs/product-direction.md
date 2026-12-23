@@ -9,6 +9,10 @@ the docs, layout and `atlas.sqlite` schema, and an independent second review
 asked to challenge the first. Where they disagreed, the outcome is recorded
 under [Decisions](#decisions).
 
+Revised 2026-12-23: the general public comes first, ahead of analysts. See
+[Audience](#audience) and [Public site](#public-site), which win over older
+sections where they disagree.
+
 This note sets priority across the project. The other notes keep their detail:
 
 - [services/api/DIRECTION.md](../services/api/DIRECTION.md): API mission,
@@ -24,7 +28,23 @@ Where they disagree with this note on what to do first, this note wins.
 An extraordinary product with excellent UX that solves a real problem. Money
 is not the focus for now. See [Commercial](#commercial-parked).
 
+## Audience
+
+The general public first: people curious about where they live, where they
+might move, and how they compare. They arrive from search or a shared link,
+often on a phone, and know no codes or boundary terms. Plain words, places
+first, and a result worth sharing.
+
+Analysts and developers come second. They keep `/fix`, the API and the
+download, one click away under Tools and Data.
+
 ## The problem
+
+For the public:
+
+> What is my area like, and how does it compare?
+
+For analysts:
 
 > My UK data is on the wrong boundaries, and I can't join, compare or trend
 > it.
@@ -35,13 +55,9 @@ is not the focus for now. See [Commercial](#commercial-parked).
   ward codes, or a trend chart has a cliff in April 2023 because Cumbria was
   reorganised.
 
-A second, larger problem rests on the same engine:
-
-> Tell me about this place, in numbers I can trust and cite.
-
-This is for people who will never call an API: local reporters, councillors,
-bid writers. The field is crowded (ONS Explore Local Statistics, Nomis, LG
-Inform). The edge is what the engine alone gives: series that stay consistent
+Both rest on the same engine. The public question also serves local reporters,
+councillors and bid writers, who need numbers they can trust and cite. The
+field is crowded (ONS Explore Local Statistics, Nomis, LG Inform). The edge is what the engine alone gives: series that stay consistent
 through boundary change, all four nations, and custom areas.
 
 ## Identity
@@ -63,10 +79,10 @@ of pain is "I lack a SQLite file".
 
 The centre is the **conversion engine, felt on two surfaces**:
 
-1. **`/fix`**, for the user's own data: drop a file, find out what it is,
-   repair it, convert it, map it, download it.
-2. **Place pages**, for our data: every figure as a consistent series on
+1. **Place pages**, for our data: every figure as a consistent series on
    current boundaries, with rank, peers and markers where boundaries changed.
+2. **`/fix`**, for the user's own data: drop a file, find out what it is,
+   repair it, convert it, map it, download it.
 
 The API, the MCP server and the database download expose the same engine to
 developers and agents. They follow the two surfaces. They do not lead them.
@@ -151,9 +167,34 @@ defer them entirely. The case for archiving now: publishers overwrite revised
 figures, so history not kept is lost for good, and keeping the raw files is
 cheap.
 
+## Public site
+
+The menu is Places, Topics, Tools, Maps, Trends, Stories, Data. An entry joins the menu
+when its page exists. In order, one pull request each:
+
+1. **Town and village pages.** Kept out of search until they carry figures.
+2. **The new menu and one Data page** for datasets, boundaries, the download
+   and the API. Compare places and Fix your data sit under Tools.
+3. **Stories.** Short articles with a proper headline and a chart straight
+   after it, on trends that are current or surprising. 150 to 300 words, a
+   date, the source, and a way to see your own area. A few good ones written
+   by hand, never pages made in bulk.
+4. **Topic pages**, one per topic in
+   `packages/datasets/src/declaration/taxonomy.ts`: key figures, maps,
+   rankings, trends, sources and the best stories on it.
+5. **Tools that answer a personal question.** "Where can I afford to buy?" and
+   "Where should I live?", then "Is my salary above average?", which needs the
+   pay percentiles served. Results can be shared by link. Nothing personal
+   goes in the link unless the visitor chooses it.
+6. **A Trends page**, then "How has Britain changed since I was born?", which
+   needs long national series. "How wealthy am I?" needs a wealth dataset.
+
+Then Census 2021 figures and rankings for towns and villages.
+
 ## Now
 
-In order. Items 1 and 2 lift the freeze when live.
+The engine and analyst work, behind [Public site](#public-site). In order.
+Items 1 and 2 lift the freeze when live.
 
 | #   | Task                                                                                                                                                                                                                                                               | Done when                                                                                 |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
