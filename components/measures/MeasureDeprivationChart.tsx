@@ -266,6 +266,7 @@ function DomainScoreCard({
 		resolved?.kind === "area"
 			? numberAt(resolved.record, measure.id)
 			: (resolved?.summary.domainScores?.[measure.id] ?? null);
+	const isSummary = resolved?.kind === "summary";
 	return (
 		<ChartCard
 			boundaries={dataset}
@@ -273,7 +274,11 @@ function DomainScoreCard({
 			heading={`${measure.label} [${dataset.year}]`}
 			accent="#f59e0b"
 			isActive={activeDataset?.id === dataset.id}
-			title={attribution}
+			title={
+				isSummary
+					? `${attribution}\n\nThe average is weighted by population.`
+					: attribution
+			}
 			onClick={() =>
 				setActiveViz({
 					datasetId: dataset.id,
@@ -285,12 +290,8 @@ function DomainScoreCard({
 			<ChartCardValueBar
 				hasData={value !== null}
 				value={value === null ? "" : value.toFixed(3)}
-				unit="domain score"
-				secondary={
-					resolved?.kind === "summary"
-						? "Population-weighted average"
-						: "LSOA score"
-				}
+				// One short label: a second beside it wraps and grows the card.
+				unit={isSummary ? "average score" : "LSOA score"}
 				barWidth={0}
 				emptyMessage={emptyMessage}
 			/>
