@@ -164,8 +164,8 @@ export const HISTORY: readonly HistorySection[] = [
 				},
 				links: [
 					{
-						label: "House prices by area in England",
-						href: "/maps/england/house-price",
+						label: "House prices by area",
+						href: "/topics/house-prices",
 					},
 				],
 				chart: yearlyChart(
@@ -382,7 +382,7 @@ export const HISTORY: readonly HistorySection[] = [
 				summary: "range",
 				note: "Crimes recorded by the police in England and Wales, for every 1,000 people. Leaves out fraud and computer misuse. It also changes with how many crimes are reported and how police record them.",
 				source: CRIME_SOURCE,
-				links: [],
+				links: [{ label: "Crime by area", href: "/topics/crime" }],
 				chart: CRIME_CHART,
 			},
 		],

@@ -8,12 +8,22 @@ const SHOWN = 5;
 /** Rankings shorter than this list every area close together already. */
 const MIN_AREAS = 12;
 
-function Extreme({ title, rows }: { title: string; rows: RankingRow[] }) {
+type HeadingLevel = "h2" | "h3";
+
+function Extreme({
+	title,
+	rows,
+	heading: Heading,
+}: {
+	title: string;
+	rows: RankingRow[];
+	heading: HeadingLevel;
+}) {
 	return (
 		<Card className="p-5">
-			<h2 className="text-[13px] font-semibold tracking-wide text-slate-500">
+			<Heading className="text-[13px] font-semibold tracking-wide text-slate-500">
 				{title}
-			</h2>
+			</Heading>
 			<ol className="mt-3 space-y-2">
 				{rows.map((row) => (
 					<li
@@ -57,16 +67,20 @@ function Extreme({ title, rows }: { title: string; rows: RankingRow[] }) {
 export function RankingSummary({
 	rows,
 	one,
+	heading = "h2",
+	className = "mt-9",
 }: {
 	/** Every row in rank order, or at least the first and last few and the middle one. */
 	rows: { top: RankingRow[]; bottom: RankingRow[]; middle: RankingRow };
 	one: string;
+	heading?: HeadingLevel;
+	className?: string;
 }) {
 	return (
-		<section className="mt-9 max-w-[900px]">
+		<section className={`max-w-[900px] ${className}`}>
 			<div className="grid gap-4 sm:grid-cols-2">
-				<Extreme title="Highest" rows={rows.top} />
-				<Extreme title="Lowest" rows={rows.bottom} />
+				<Extreme title="Highest" rows={rows.top} heading={heading} />
+				<Extreme title="Lowest" rows={rows.bottom} heading={heading} />
 			</div>
 			<p className="mt-4 text-[15px] leading-[1.7] text-slate-600">
 				The middle {one} is {rows.middle.name}

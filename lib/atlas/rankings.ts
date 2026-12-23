@@ -456,7 +456,7 @@ export const rankingTitle = (map: AtlasMap, period?: number) =>
 		: `${period ?? map.periods[0]} ${map.name}`;
 
 /** A ranking of its own label and format, not the dataset's declared ones. */
-const isDerived = (map: AtlasMap) => DERIVED_MAPS.has(map.slug);
+export const isDerived = (map: AtlasMap) => DERIVED_MAPS.has(map.slug);
 
 /** What a ranking's value column measures, where the map's name is unclear. */
 export const rankedValueLabel = (map: AtlasMap) =>
