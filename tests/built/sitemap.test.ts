@@ -51,6 +51,9 @@ describe("sitemap", () => {
 			"/atlas/scotland/adult-social-care-activity",
 			// A current parish: noindex, so out of the sitemap.
 			"/places/E04001132",
+			// Areas no longer in use, likewise.
+			"/places/00AA",
+			"/places/E14000530",
 		]) {
 			expect(paths).not.toContain(path);
 		}
