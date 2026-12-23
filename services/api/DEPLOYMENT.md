@@ -117,28 +117,35 @@ metrics. Allow more than 1.5 seconds for scraping. See the
 [metrics reference](README.md#endpoints) for collection deadlines and PromQL
 aggregation examples.
 
-A run on 2026-12-08 used about 580 MB RSS and 235 MB of live heap per worker
-after startup. Earlier that day, before postcode counts and statistics selectors
-moved out of memory, startup used about 780 MB, and under 90 seconds of mixed
-postcode, data, export, location and geometry requests an uncapped worker peaked
-at about 1.8 GB RSS while its live heap stayed under 750 MB: V8 grows the heap
-with garbage when nothing limits it. With `--max-old-space-size=768` each worker
-peaked at about 1.1 GB with unchanged latency. Building a simplified LSOA
-download on request then needed about 525 MB of live heap; it now needs about
-265 MB, and the same load with a 512 MB cap peaked at about 900 MB per worker
-without running out of heap. A 25-minute soak of the same mix at 512 MB served
-about 5 million requests (p99 21 ms) with the response cache and all six
-geometry releases loaded; live heap stayed between 230 and 410 MB and worker RSS
-under 790 MB. `atlas_api_cache_bytes` reports the observation, crosswalk and
-download caches against their 64 MB budgets: a later five-minute run of that mix
-filled the observation cache to about 50 MB and downloads to 5 MB, and never read
-a crosswalk. The unit sets 640 so a full crosswalk cache still fits under the
-cap. Of a worker's RSS beyond its V8 heap, about 135 MB was native allocation,
-the response cache among it, and about 230 MB was Node's and the system's code,
-shared between processes. These are single measurements on macOS, not a sizing
-guarantee. The systemd unit sets that cap through `NODE_OPTIONS` and bounds the service with `MemoryHigh` and `MemoryMax`, so two
-workers fit a 4 GB host beside the web service. Set `ATLAS_WORKERS=1` to halve
-the footprint at the cost of one slow request blocking the rest.
+The systemd unit caps each worker's V8 heap at 640 MB through `NODE_OPTIONS`.
+Without a cap V8 lets garbage grow the heap well past what is live. The unit
+also bounds the service with `MemoryHigh` and `MemoryMax`, so that two workers
+and one download build fit a 4 GB host beside the web service.
+
+A map download that is not published is built in a process of its own, which
+exits afterwards and gives back all its memory. Workers share one build slot,
+so at most one build runs at a time and the rest wait. A build may use 768 MB of
+heap (`DOWNLOAD_HEAP_MB` in `src/mapResources/downloadBuilder.ts`) whatever
+`NODE_OPTIONS` says. One that needs more fails its own request and leaves the
+workers running. Large lookups are rendered one at a time in each worker and
+compressed as they are rendered.
+
+Measured on 2026-12-23 on macOS with Node 24, two workers and 32 concurrent
+requests chosen to be expensive (whole lookups, crosswalks, exports, rankings
+and map downloads): each worker started at about 600 MB RSS and peaked at about
+1.3 GB, a build peaked at about 1.2 GB, and the physical footprint of all the
+processes together peaked at about 3.1 GB. About 200 MB of a worker's footprint
+was memory already freed that the macOS allocator had not returned. No worker
+ran out of heap at 640 MB; at 512 MB one did. These are local measurements, not
+a sizing guarantee for Linux. Compare them with `systemctl status` and
+`atlas_api_process_memory_bytes` on the host.
+
+`atlas_api_cache_bytes` reports the observation, crosswalk and download caches
+against their 64 MB budgets. Crosswalks are counted by their JSON size and take
+about 1.7 times that once parsed. Lower `ATLAS_CROSSWALK_CACHE_MB` and
+`ATLAS_OBSERVATION_CACHE_MB` first if workers come close to the cap. Set
+`ATLAS_WORKERS=1` to save about 1 GB at peak, at the cost of one slow request
+blocking the rest.
 `ATLAS_GEOMETRY_CACHE_RELEASES` and `ATLAS_RESPONSE_CACHE_MB` bound the geometry
 and response caches.
 

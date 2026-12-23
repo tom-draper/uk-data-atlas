@@ -13,9 +13,11 @@ Environment=ATLAS_API_ROOT=/srv/uk-data-atlas/services/api
 Environment=HOST=127.0.0.1
 Environment=PORT=3001
 Environment=ATLAS_WORKERS=2
-# Each worker's live heap stayed under 420 MB in a 25-minute soak capped at
-# 512 MB; without a cap V8 lets garbage grow it past 1.7 GB before collecting.
+# Per worker. A mixed load ran out of heap at 512 MB and not at 640. A map
+# download is built in a process of its own, one at a time, with its own cap.
 Environment=NODE_OPTIONS=--max-old-space-size=640
+# Keep glibc from holding freed memory in an arena for every thread.
+Environment=MALLOC_ARENA_MAX=2
 Environment=ATLAS_TRUSTED_PROXY_HOPS=1
 Environment=ATLAS_USAGE_DIR=/var/lib/uk-data-atlas/usage
 Environment=PATH=/opt/node24/bin:/usr/local/bin:/usr/bin:/bin
@@ -32,6 +34,9 @@ StateDirectory=uk-data-atlas/usage
 # kill it, not the web service, if it still grows.
 MemoryHigh=2600M
 MemoryMax=3G
+# Killing one worker or download build must not stop the others: the primary
+# replaces a worker, and only the request that wanted the download fails.
+OOMPolicy=continue
 
 [Install]
 WantedBy=multi-user.target
