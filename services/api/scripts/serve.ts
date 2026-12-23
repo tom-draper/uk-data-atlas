@@ -6,6 +6,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createDownloadBuilder } from "../src/mapResources/downloadBuilder";
 import {
+	createWorkerBuildSlot,
+	installPrimaryBuildSlot,
+} from "../src/mapResources/buildSlot";
+import {
 	createWorkerMetrics,
 	installPrimaryMetrics,
 } from "../src/usage/clusterMetrics";
@@ -52,6 +56,7 @@ if (cacheFailure) {
 	}).listen(configuration.port, configuration.host);
 } else if (cluster.isPrimary && configuration.workers > 1) {
 	installPrimaryMetrics();
+	installPrimaryBuildSlot();
 	let stopping = false;
 	for (let index = 0; index < configuration.workers; index++) cluster.fork();
 	cluster.on("exit", (worker, code, signal) => {
@@ -134,6 +139,7 @@ function startWorker() {
 			downloadBuilder: createDownloadBuilder(
 				resolveRepositoryRoot(apiRoot, "../.."),
 				new URL("./build-download.mjs", import.meta.url),
+				cluster.isWorker ? createWorkerBuildSlot() : undefined,
 			),
 			crosswalkCacheBytes: configuration.crosswalkCacheBytes,
 			observationCacheBytes: configuration.observationCacheBytes,
