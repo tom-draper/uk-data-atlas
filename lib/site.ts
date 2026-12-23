@@ -5,6 +5,8 @@ export const SITE_NAME = "UK Data Atlas";
 export const SITE_URL =
 	process.env.NEXT_PUBLIC_SITE_URL || "https://ukdataatlas.com";
 
+export const REPOSITORY_URL = "https://github.com/tom-draper/uk-data-atlas";
+
 /**
  * Where the public API is served. The docs show it in their examples, and
  * browser tools such as /fix call it directly.
