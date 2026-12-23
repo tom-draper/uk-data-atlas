@@ -47,6 +47,9 @@ const AREA_SECTIONS = [
 	{ geography: "constituency", prefix: "constituencies" },
 ] as const;
 
+/** The parts of a council with no parish have codes of their own. */
+const isUnparished = (code: string) => code.startsWith("E43");
+
 function PlaceList({ entries }: { entries: PlaceIndexEntry[] }) {
 	return (
 		<ul className="columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
@@ -98,6 +101,23 @@ export default async function PlacesPage() {
 						?.areas ?? [],
 			}))
 			.filter(({ wards }) => wards.length > 0),
+	})).filter(({ councils }) => councils.length > 0);
+	// How many parishes each council has. The names are on the council's own
+	// page: over 11,000 links here would double an already long page.
+	const parishes = PLACE_REGIONS.map((region) => ({
+		region,
+		councils: [...councils.values()]
+			.filter((council) => regions.get(council.code) === region.id)
+			.sort((a, b) => a.name.localeCompare(b.name))
+			.map((council) => ({
+				council,
+				count:
+					council.children
+						.find((group) => group.geography === "parish")
+						?.areas?.filter((area) => !isUnparished(area.code))
+						.length ?? 0,
+			}))
+			.filter(({ count }) => count > 0),
 	})).filter(({ councils }) => councils.length > 0);
 	const counts = PLACE_INDEX.areas.reduce<Record<string, number>>(
 		(totals, [, , geography]) => ({
@@ -160,6 +180,13 @@ export default async function PlacesPage() {
 					title: "Wards",
 					links: wards.map(({ region }) => ({
 						id: `wards-${region.id}`,
+						title: region.label,
+					})),
+				},
+				{
+					title: "Parishes",
+					links: parishes.map(({ region }) => ({
+						id: `parishes-${region.id}`,
 						title: region.label,
 					})),
 				},
@@ -324,6 +351,42 @@ export default async function PlacesPage() {
 							</ul>
 						</div>
 					))}
+				</section>
+			))}
+
+			<H2 id="parishes">Current parishes</H2>
+			<P>
+				The civil parishes of England and the communities of Wales, by
+				local authority. Each links to the list of its parishes.
+				Councils with none are left out, and those no longer in use can
+				be found by searching.
+			</P>
+			{parishes.map(({ region, councils }) => (
+				<section key={region.id}>
+					<H3 id={`parishes-${region.id}`}>
+						{region.label}
+						<Count
+							count={councils.reduce(
+								(total, { count }) => total + count,
+								0,
+							)}
+						/>
+					</H3>
+					<ul className="columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
+						{councils.map(({ council, count }) => (
+							<li key={council.code}>
+								<IntentLink
+									href={`/places/${council.code}#contains-parish`}
+									className={linkClass}
+								>
+									{council.name}
+								</IntentLink>{" "}
+								<span className="text-slate-400">
+									{count.toLocaleString("en-GB")}
+								</span>
+							</li>
+						))}
+					</ul>
 				</section>
 			))}
 
