@@ -71,7 +71,7 @@ const summaryOf = (dataset: EditionDataset, field: string, code: string) => {
  * small areas in the most deprived tenth. That matches MHCLG's published
  * "proportion of LSOAs in most deprived 10% nationally" for every 2015
  * authority; no score is averaged. A whole selection with no area picked has
- * no published summary, so it lists none.
+ * no row here: the card summarises that edition's own small areas instead.
  */
 export function earlierEditionRows({
 	config,

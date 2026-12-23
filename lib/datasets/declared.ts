@@ -404,6 +404,8 @@ const editionCharts = (
 				...deprivation,
 				edition: { ...edition, latestYear: latest.year },
 			},
+			// The same statistics, so the two cards share one cached result.
+			calculateStats: latest.calculateStats,
 			year: edition.year,
 		}));
 

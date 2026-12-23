@@ -94,7 +94,7 @@ describe("earlier deprivation editions", () => {
 		expect(rowsFor(area("lsoa", "W01001898"))).toEqual([]);
 	});
 
-	it("adds nothing for a whole selection, which has no published summary", () => {
+	it("adds nothing for a whole selection, which the card summarises itself", () => {
 		expect(rowsFor(null)).toEqual([]);
 	});
 

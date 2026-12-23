@@ -81,6 +81,7 @@ export default function MeasureDeprivationChart({
 				edition={deprivation.edition}
 				domain={domain}
 				dataset={dataset}
+				aggregated={(aggregatedData?.[dataset.year] as Summary) ?? null}
 				availableDatasets={availableDatasets}
 				selectedArea={selectedArea}
 				codeMapper={codeMapper}
@@ -140,15 +141,18 @@ export default function MeasureDeprivationChart({
 
 /**
  * An earlier edition's own card: the selected area's position in that
- * edition's year, never set against the latest. It stays in place while
- * nothing matches, so the cards below never move as areas are hovered. A
- * domain chosen for this edition shows that domain's score in its own year.
+ * edition's year, never set against the latest. With no area selected it
+ * summarises the edition's own small areas across the whole selection. It
+ * stays in place while nothing matches, so the cards below never move as areas
+ * are hovered. A domain chosen for this edition shows that domain's score in
+ * its own year.
  */
 function EarlierEditionCard({
 	deprivation,
 	edition,
 	domain,
 	dataset,
+	aggregated,
 	availableDatasets,
 	selectedArea,
 	codeMapper,
@@ -159,6 +163,8 @@ function EarlierEditionCard({
 	edition: NonNullable<DeprivationCardConfig["edition"]>;
 	domain: { id: string; label: string } | undefined;
 	dataset: DeprivationDataset;
+	/** The edition's summary of the whole selection. */
+	aggregated: Summary | null;
 	availableDatasets: ChartComponentProps["availableDatasets"];
 	selectedArea: ChartComponentProps["selectedArea"];
 	codeMapper: ChartComponentProps["codeMapper"];
@@ -185,7 +191,8 @@ function EarlierEditionCard({
 				codeMapper,
 			})[0]
 		: undefined;
-	const { view, emptyMessage } = editionView(row, selectedArea !== null);
+	const { view, emptyMessage } =
+		selectedArea === null ? selectionView(aggregated) : editionView(row);
 	const attribution = `${edition.attribution}\n\n${EDITIONS_NOTE}`;
 	if (domain)
 		return (
@@ -199,7 +206,7 @@ function EarlierEditionCard({
 					view === null
 						? null
 						: resolveDeprivation<Record, Summary>({
-								aggregated: null,
+								aggregated,
 								ladStats:
 									(dataset[deprivation.summaryField] as {
 										[code: string]: Summary;
@@ -291,18 +298,16 @@ function DomainScoreCard({
 	);
 }
 
+type EditionView = { view: DeprivationView | null; emptyMessage?: string };
+
+/** What an earlier edition's card shows for the whole selection. */
+const selectionView = (summary: Summary | null): EditionView => ({
+	view: summary && { kind: "summary", summary },
+});
+
 /** What an earlier edition's card shows for one row, or says in its place. */
-function editionView(
-	row: EarlierEditionRow | undefined,
-	areaSelected: boolean,
-): { view: DeprivationView | null; emptyMessage?: string } {
-	if (row === undefined)
-		return {
-			view: null,
-			emptyMessage: areaSelected
-				? undefined
-				: "Shown for one area at a time",
-		};
+function editionView(row: EarlierEditionRow | undefined): EditionView {
+	if (row === undefined) return { view: null };
 	switch (row.kind) {
 		case "area":
 			return {
