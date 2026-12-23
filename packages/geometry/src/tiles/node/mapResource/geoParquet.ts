@@ -173,12 +173,12 @@ export type GeoParquetRow = {
 };
 
 export const buildGeoParquet = (
-	features: GeoParquetFeature[],
+	features: Iterable<GeoParquetFeature>,
 	/** What the file is, carried inside it so a copy on its own is citable. */
 	about: Record<string, unknown>,
 ): Buffer =>
 	writeGeoParquet(
-		features.map((feature) => ({
+		Array.from(features, (feature) => ({
 			id: feature.id,
 			code: feature.code,
 			name: feature.name,

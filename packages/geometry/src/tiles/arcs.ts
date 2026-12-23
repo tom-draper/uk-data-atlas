@@ -363,10 +363,13 @@ export const decomposeArcs = (
 		arcs,
 		closed,
 		areas: new Map(
-			codes.map((code, area) => [
-				code,
-				ringsByArea[area]!.map((polygon) => polygon.map(ringArcs)),
-			]),
+			codes.map((code, area) => {
+				const polygons = ringsByArea[area]!;
+				// The arcs replace an area's vertex numbers, so the two are
+				// never both held for the whole release.
+				ringsByArea[area] = [];
+				return [code, polygons.map((polygon) => polygon.map(ringArcs))];
+			}),
 		),
 		overlappingEdges: overlappingEdges.size,
 		overlappingAreaCodes: overlapCodes,
@@ -397,29 +400,37 @@ export const rebuildRing = (
 	return ring;
 };
 
-/** Every area rebuilt from the given arcs, which may have been generalised. */
+/**
+ * One area rebuilt from the given arcs, which may have been generalised, or
+ * undefined where none of its rings encloses anything.
+ */
+export const rebuildArea = (
+	polygons: PolygonArcs[],
+	arcs: Coordinate[][],
+): GeoJsonGeometry | undefined => {
+	const rebuilt = polygons.flatMap((polygon) => {
+		const rings = polygon
+			.map((ring) => rebuildRing(ring, arcs))
+			// A ring needs three distinct corners and a repeat of the first to
+			// enclose anything.
+			.filter((ring) => ring.length >= 4);
+		return rings.length === 0 ? [] : [rings];
+	});
+	if (rebuilt.length === 0) return undefined;
+	return rebuilt.length === 1
+		? { type: "Polygon", coordinates: rebuilt[0]! }
+		: { type: "MultiPolygon", coordinates: rebuilt };
+};
+
+/** Every area rebuilt from the given arcs. */
 export const rebuildAreas = (
 	topology: Topology,
 	arcs: Coordinate[][],
-): Map<string, GeoJsonGeometry> =>
-	new Map(
-		[...topology.areas].flatMap(([code, polygons]) => {
-			const rebuilt = polygons.flatMap((polygon) => {
-				const rings = polygon
-					.map((ring) => rebuildRing(ring, arcs))
-					// A ring needs three distinct corners and a repeat of the
-					// first to enclose anything.
-					.filter((ring) => ring.length >= 4);
-				return rings.length === 0 ? [] : [rings];
-			});
-			if (rebuilt.length === 0) return [];
-			return [
-				[
-					code,
-					rebuilt.length === 1
-						? { type: "Polygon", coordinates: rebuilt[0]! }
-						: { type: "MultiPolygon", coordinates: rebuilt },
-				] as const,
-			];
-		}),
-	);
+): Map<string, GeoJsonGeometry> => {
+	const areas = new Map<string, GeoJsonGeometry>();
+	for (const [code, polygons] of topology.areas) {
+		const area = rebuildArea(polygons, arcs);
+		if (area) areas.set(code, area);
+	}
+	return areas;
+};

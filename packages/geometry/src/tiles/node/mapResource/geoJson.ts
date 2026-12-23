@@ -25,7 +25,7 @@ const roundCoordinates = (value: unknown): unknown =>
 			: value;
 
 export const buildGeoJsonBody = (
-	features: Array<{
+	features: Iterable<{
 		id: number;
 		code: string;
 		name: string;
@@ -35,39 +35,38 @@ export const buildGeoJsonBody = (
 ): Buffer => {
 	// Each feature is its own chunk, so the largest release never has to be
 	// one JavaScript string.
-	const chunks: Buffer[] = [
-		Buffer.from(
-			`{"type":"FeatureCollection","name":${JSON.stringify(metadata.mapResource)},"tier":${JSON.stringify(metadata.tier)},"attribution":${JSON.stringify(metadata.attribution)},"features":[`,
+	const opening = Buffer.from(
+		`{"type":"FeatureCollection","name":${JSON.stringify(metadata.mapResource)},"tier":${JSON.stringify(metadata.tier)},"attribution":${JSON.stringify(metadata.attribution)},"features":[`,
+	);
+	const written = Array.from(features, (feature) => ({
+		id: feature.id,
+		body: Buffer.from(
+			JSON.stringify({
+				type: "Feature",
+				id: feature.id,
+				properties: {
+					id: feature.id,
+					code: feature.code,
+					name: feature.name,
+				},
+				geometry: {
+					type: feature.geometry.type,
+					coordinates: roundCoordinates(feature.geometry.coordinates),
+				},
+			}),
 		),
-	];
+	}));
 	// In id order, as the GeoParquet rows are, so the two list the same
 	// features in the same order.
-	[...features]
-		.sort((left, right) => left.id - right.id)
-		.forEach((feature, index) =>
-			chunks.push(
-				Buffer.from(
-					(index === 0 ? "" : ",") +
-						JSON.stringify({
-							type: "Feature",
-							id: feature.id,
-							properties: {
-								id: feature.id,
-								code: feature.code,
-								name: feature.name,
-							},
-							geometry: {
-								type: feature.geometry.type,
-								coordinates: roundCoordinates(
-									feature.geometry.coordinates,
-								),
-							},
-						}),
-				),
-			),
-		);
-	chunks.push(Buffer.from("]}\n"));
-	return Buffer.concat(chunks);
+	written.sort((left, right) => left.id - right.id);
+	const comma = Buffer.from(",");
+	return Buffer.concat([
+		opening,
+		...written.flatMap(({ body }, index) =>
+			index === 0 ? [body] : [comma, body],
+		),
+		Buffer.from("]}\n"),
+	]);
 };
 
 export const buildGeoJson = (
