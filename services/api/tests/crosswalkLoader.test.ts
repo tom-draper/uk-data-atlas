@@ -247,3 +247,35 @@ test("serves an oversized crosswalk without retaining it or evicting a smaller o
 		},
 	);
 });
+
+test("drops old crosswalks before reading the one that replaces them", () => {
+	withArtifacts(
+		[
+			["a", "ward"],
+			["b", "ward"],
+		],
+		(directory, inventory) => {
+			for (const { id } of inventory.crosswalks) artifact(directory, id);
+			store(directory, inventory);
+			const bytes = Buffer.byteLength(
+				JSON.stringify({
+					schemaVersion: 1,
+					id: "a",
+					contentHash: "sha256:a",
+					records: [],
+				}),
+			);
+			// The second crosswalk's records are refused once they are read.
+			inventory.crosswalks[1]!.recordCount = 1;
+			const lookup = readCrosswalkLookup(
+				join(directory, "../.."),
+				inventory,
+				bytes,
+			);
+			const a = lookup.get("a");
+			assert.throws(() => lookup.get("b"), /Invalid crosswalk artifact/);
+			assert.equal(lookup.stats!().entries, 0);
+			assert.notEqual(lookup.get("a"), a);
+		},
+	);
+});
