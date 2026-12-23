@@ -160,6 +160,8 @@ describe("deprivation cards", () => {
 			["society-imd", 2025],
 			["society-imd-2015", 2015],
 		]);
+		// Both summarise the whole selection when no area is picked.
+		expect(imd.charts?.[1].calculateStats).toBe(imd.chart.calculateStats);
 		for (const type of ["wimd", "simd", "nimdm"])
 			expect(
 				definitionOf(type).chart.deprivation?.earlierEditions,
