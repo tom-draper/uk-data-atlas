@@ -31,6 +31,8 @@ export type PlaceTrendView = {
 	periodName: (period: string) => string;
 	/** A value as the page writes it, such as "£34,500" or "81.2 years". */
 	format: (value: number) => string;
+	/** How its values are written, for a chart that writes its own. */
+	written: { digits?: number; prefix?: string; suffix?: string };
 	/** How the change since the first period reads. */
 	change: "percent" | "difference";
 	/** The latest value, as published. */
@@ -100,6 +102,11 @@ export async function placeTrends(code: string): Promise<PlaceTrendView[]> {
 			area,
 			periodName,
 			format,
+			written:
+				declared.format?.kind === "decimal" ||
+				declared.format?.kind === "count"
+					? declared.format
+					: {},
 			change: declared.change ?? "percent",
 			latest: { period: last[0], value: last[1], kind: trendKind(last) },
 			rounded: format(Math.round(last[1] / roundTo) * roundTo),

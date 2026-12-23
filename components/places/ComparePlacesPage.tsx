@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ChartHint, ChartPlot } from "@/components/charts/ChartPlot";
+import { LineChartTable } from "@/components/charts/LineChart";
 import { Card } from "@/components/docs/Page";
+import ComparePicker from "@/components/places/ComparePicker";
 import PlaceMap from "@/components/places/PlaceMap";
 import { compareHref } from "@/lib/places/compare";
 import {
@@ -14,10 +17,17 @@ import {
 	rankPhrase,
 	type PlaceHeadline,
 } from "@/lib/places/headlines";
+import {
+	compareTrends,
+	PAIR_COLOURS,
+	type ComparedTrend,
+} from "@/lib/places/compareTrends";
 import { areaKindName, geographyNoun } from "@/lib/places/labels";
+import { placeTrends } from "@/lib/places/trends";
 import type {
 	AreaProfile,
 	BoundingBox,
+	PlaceIndexEntry,
 } from "@uk-data-atlas/catalogue/place-profile";
 
 const union = (a: BoundingBox, b: BoundingBox): BoundingBox => [
@@ -37,22 +47,48 @@ const councilOf = (profile: AreaProfile) =>
 				(parent) => parent.geography === "localAuthority",
 			);
 
-/** A side-by-side row: a label, then each area's value. */
+type Two = [ReactNode, ReactNode];
+
+function Dot({ index }: { index: number }) {
+	return (
+		<i
+			aria-hidden
+			className="mr-2 inline-block size-2.5 rounded-full"
+			style={{ background: PAIR_COLOURS[index] }}
+		/>
+	);
+}
+
+/** A side-by-side row: a label, each area's value, and anything comparing them. */
 function Row({
 	label,
 	values,
+	children,
+	wide = false,
 }: {
 	label: ReactNode;
-	values: [ReactNode, ReactNode];
+	values: Two;
+	children?: ReactNode;
+	/** Whether the table has a last column for the comparison. */
+	wide?: boolean;
 }) {
 	return (
-		<div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
-			<div className="col-span-2 min-w-0 sm:col-span-1">{label}</div>
+		<div
+			className={`grid grid-cols-2 items-center gap-x-6 gap-y-2 px-4 py-3 ${wide ? "sm:grid-cols-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.3fr)]" : "sm:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)_minmax(0,1fr)]"}`}
+		>
+			<div className="col-span-2 min-w-0 empty:hidden sm:col-span-1 sm:empty:block">
+				{label}
+			</div>
 			{values.map((value, index) => (
 				<div key={index} className="min-w-0 text-[15px] text-slate-900">
 					{value}
 				</div>
 			))}
+			{children && (
+				<div className="col-span-2 sm:col-span-3 lg:col-span-1">
+					{children}
+				</div>
+			)}
 		</div>
 	);
 }
@@ -63,7 +99,9 @@ function Figure({ headline }: { headline: PlaceHeadline | undefined }) {
 	const rank = `${rankPhrase(national.rank, national.of, headline.ends)} of ${national.of.toLocaleString("en-GB")}`;
 	return (
 		<>
-			<span className="font-semibold tabular-nums">{headline.value}</span>
+			<span className="text-[17px] font-semibold tabular-nums">
+				{headline.value}
+			</span>
 			<span className="block text-[12.5px] text-slate-500">
 				{national.href ? (
 					<Link href={national.href} className="link-underline">
@@ -77,6 +115,83 @@ function Figure({ headline }: { headline: PlaceHeadline | undefined }) {
 	);
 }
 
+const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
+
+/** Where each area ranks, between the two ends of the ranking. */
+function RankLine({
+	headlines,
+	ends,
+}: {
+	headlines: readonly (PlaceHeadline | undefined)[];
+	ends: readonly [string, string];
+}) {
+	return (
+		<div aria-hidden className="px-1.5 text-[12px] text-slate-500">
+			<div className="relative my-1 h-2 rounded-full bg-slate-900/[0.08]">
+				{headlines.map((headline, index) => {
+					if (!headline) return null;
+					const { rank, of } = headline.national;
+					return (
+						<i
+							key={index}
+							className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-page"
+							style={{
+								left: `${of > 1 ? ((of - rank) / (of - 1)) * 100 : 50}%`,
+								background: PAIR_COLOURS[index],
+							}}
+						/>
+					);
+				})}
+			</div>
+			<div className="-mx-1.5 mt-2 flex justify-between">
+				<span>{capital(ends[1])}</span>
+				<span>{capital(ends[0])}</span>
+			</div>
+		</div>
+	);
+}
+
+function Trend({
+	trend: { chart, sources, estimated },
+}: {
+	trend: ComparedTrend;
+}) {
+	return (
+		<article className="min-w-0">
+			<h3 className="text-[16px] font-semibold text-slate-900">
+				{chart.title}
+			</h3>
+			<p className="mt-1 flex flex-wrap gap-x-4 text-[13px] text-slate-600">
+				{chart.series.map(({ name }, index) => (
+					<span key={name}>
+						<Dot index={index} />
+						{name}
+					</span>
+				))}
+			</p>
+			<ChartPlot
+				chart={chart}
+				named={false}
+				className="mt-10 h-56 sm:h-72"
+			/>
+			<p className="mt-4 mb-2 text-[13px] text-slate-500">
+				Source:{" "}
+				{sources.map(({ url, name, publisher }, index) => (
+					<span key={url}>
+						{index > 0 && ", "}
+						<a href={url} className="link-underline">
+							{publisher}, {name}
+						</a>
+					</span>
+				))}
+				{estimated &&
+					". Some earlier figures are estimated onto today's boundaries"}
+			</p>
+			<LineChartTable chart={chart} />
+		</article>
+	);
+}
+
 export async function ComparePlacesPage({
 	a,
 	b,
@@ -84,10 +199,13 @@ export async function ComparePlacesPage({
 	a: AreaProfile;
 	b: AreaProfile;
 }) {
-	const [aHeadlines, bHeadlines] = await Promise.all([
+	const [aHeadlines, bHeadlines, aTrends, bTrends] = await Promise.all([
 		placeHeadlines(a.code, a.geography),
 		placeHeadlines(b.code, b.geography),
+		placeTrends(a.code),
+		placeTrends(b.code),
 	]);
+	const trends = compareTrends([a.name, b.name], aTrends, bTrends);
 	const byMap = (headlines: PlaceHeadline[]) =>
 		new Map(headlines.map((headline) => [headline.map, headline]));
 	const [aFigures, bFigures] = [byMap(aHeadlines), byMap(bHeadlines)];
@@ -99,20 +217,21 @@ export async function ComparePlacesPage({
 	const title = `${a.name} vs ${b.name}`;
 	const path = compareHref(a.code, b.code);
 	const pair = [a, b] as const;
-	const shapes = pair.flatMap((profile) =>
+	const shapes = pair.flatMap((profile, index) =>
 		profile.outline
 			? [
 					{
 						code: profile.code,
 						name: profile.name,
 						outline: profile.outline,
+						colour: PAIR_COLOURS[index],
 					},
 				]
 			: [],
 	);
 	const councils = pair.map(councilOf);
 
-	const facts: { label: string; values: [ReactNode, ReactNode] }[] = [
+	const facts: { label: string; values: Two }[] = [
 		{
 			label: "Kind",
 			values: [areaKindName(a), areaKindName(b)],
@@ -133,7 +252,7 @@ export async function ComparePlacesPage({
 							) : (
 								"None"
 							),
-						) as [ReactNode, ReactNode],
+						) as Two,
 					},
 				]
 			: []),
@@ -145,7 +264,7 @@ export async function ComparePlacesPage({
 							profile.population
 								? `${whole(profile.population.value)} (${profile.population.year})`
 								: "No estimate",
-						) as [ReactNode, ReactNode],
+						) as Two,
 					},
 				]
 			: []),
@@ -157,7 +276,7 @@ export async function ComparePlacesPage({
 							profile.areaKm2
 								? `${profile.areaKm2.toLocaleString("en-GB", { maximumFractionDigits: 1 })} km²`
 								: "Not known",
-						) as [ReactNode, ReactNode],
+						) as Two,
 					},
 				]
 			: []),
@@ -167,10 +286,29 @@ export async function ComparePlacesPage({
 						label: "People per km²",
 						values: pair.map((profile) =>
 							whole(profile.population!.value / profile.areaKm2!),
-						) as [ReactNode, ReactNode],
+						) as Two,
 					},
 				]
 			: []),
+	];
+
+	const names = pair.map((profile, index) => (
+		<Link
+			key={profile.code}
+			href={`/places/${profile.code}`}
+			className={`${linkClass} font-semibold`}
+		>
+			<Dot index={index} />
+			{profile.name}
+		</Link>
+	)) as Two;
+	const entry = (profile: AreaProfile): PlaceIndexEntry => [
+		profile.code,
+		profile.name,
+		profile.geography,
+		councilOf(profile)?.name ?? null,
+		0,
+		null,
 	];
 
 	return (
@@ -180,40 +318,34 @@ export async function ComparePlacesPage({
 				place={{ name: title, bbox: union(a.bbox, b.bbox) }}
 				trail={[
 					{ label: "Places", href: "/places" },
-					{ label: a.name, href: `/places/${a.code}` },
-					{ label: `vs ${b.name}` },
+					{ label: "Compare", href: "/places/compare" },
+					{ label: title },
 				]}
 				eyebrow={`Compare ${plural}`}
 				title={title}
-				lede={`${a.name} and ${b.name} side by side: their size, population and key figures, with where each ranks among every ${geographyNoun(a.geography)}.`}
+				lede="Side by side, with where each ranks. Change either place to compare another."
 				pill={null}
 			/>
-			{shapes.length > 0 && (
-				<Card className="mt-8 max-w-[1000px] p-1.5">
-					<PlaceMap
-						shapes={shapes}
-						bbox={union(a.bbox, b.bbox)}
-						label={title}
-						geography={a.geography}
-					/>
-				</Card>
-			)}
-			<div className="max-w-[1000px]">
-				<Card className="mt-8 divide-y divide-slate-900/[0.06]">
-					<Row
-						label={null}
-						values={
-							pair.map((profile) => (
-								<Link
-									key={profile.code}
-									href={`/places/${profile.code}`}
-									className={`${linkClass} font-semibold`}
-								>
-									{profile.name}
-								</Link>
-							)) as [ReactNode, ReactNode]
-						}
-					/>
+			<div className="mt-6 max-w-[760px]">
+				<ComparePicker
+					key={path}
+					current={[entry(a), entry(b)]}
+					colours={PAIR_COLOURS}
+				/>
+			</div>
+			<div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
+				{shapes.length > 0 && (
+					<Card className="p-1.5">
+						<PlaceMap
+							shapes={shapes}
+							bbox={union(a.bbox, b.bbox)}
+							label={title}
+							geography={a.geography}
+						/>
+					</Card>
+				)}
+				<Card className="divide-y divide-slate-900/[0.06]">
+					<Row label={null} values={names} />
 					{facts.map((fact) => (
 						<Row
 							key={fact.label}
@@ -226,17 +358,24 @@ export async function ComparePlacesPage({
 						/>
 					))}
 				</Card>
-				{maps.length > 0 && (
-					<Section id="figures" title="Key figures">
-						<p>
-							Each rank is among every{" "}
-							{geographyNoun(a.geography)} the map covers, and
-							links to its full table.
-						</p>
-						<Card className="mt-4 divide-y divide-slate-900/[0.06]">
-							{maps.map((headline) => (
+			</div>
+			{maps.length > 0 && (
+				<Section id="figures" title="Key figures">
+					<p>
+						The line shows where each ranks among every{" "}
+						{geographyNoun(a.geography)} with a figure.
+					</p>
+					<Card className="mt-4 divide-y divide-slate-900/[0.06]">
+						<Row wide label={null} values={names} />
+						{maps.map((headline) => {
+							const figures = [
+								aFigures.get(headline.map),
+								bFigures.get(headline.map),
+							] as const;
+							return (
 								<Row
 									key={headline.map}
+									wide
 									label={
 										<>
 											<p className="text-[14.5px] font-medium text-slate-900">
@@ -253,31 +392,36 @@ export async function ComparePlacesPage({
 									values={[
 										<Figure
 											key="a"
-											headline={aFigures.get(
-												headline.map,
-											)}
+											headline={figures[0]}
 										/>,
 										<Figure
 											key="b"
-											headline={bFigures.get(
-												headline.map,
-											)}
+											headline={figures[1]}
 										/>,
 									]}
-								/>
-							))}
-						</Card>
-					</Section>
-				)}
-				<p className="mt-10 text-[14px] text-slate-600">
-					More on each:{" "}
-					<PlaceLink href={`/places/${a.code}`}>{a.name}</PlaceLink>{" "}
-					and{" "}
-					<PlaceLink href={`/places/${b.code}`}>{b.name}</PlaceLink>,
-					with their boundary history, neighbours and data. Compare
-					other {plural} from either page.
-				</p>
-			</div>
+								>
+									<RankLine
+										headlines={figures}
+										ends={headline.ends}
+									/>
+								</Row>
+							);
+						})}
+					</Card>
+				</Section>
+			)}
+			{trends.length > 0 && (
+				<Section id="trends" title="Over the years">
+					<p>
+						<ChartHint />
+					</p>
+					<div className="mt-6 grid gap-x-14 gap-y-12 lg:grid-cols-2">
+						{trends.map((trend) => (
+							<Trend key={trend.key} trend={trend} />
+						))}
+					</div>
+				</Section>
+			)}
 		</>
 	);
 }

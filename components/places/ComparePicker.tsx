@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState } from "react";
 import { fetchAtlasPage } from "@/lib/data/atlasData";
 import { compareHref } from "@/lib/places/compare";
@@ -18,6 +19,7 @@ const boxClass =
 /** One place to compare: a search box until a place is picked. */
 function PlaceField({
 	label,
+	colour,
 	placeholder,
 	index,
 	failed,
@@ -26,6 +28,8 @@ function PlaceField({
 	onPick,
 }: {
 	label: string;
+	/** What the page draws the place in, once it is being compared. */
+	colour?: string;
 	placeholder: string;
 	index: PlaceIndex | undefined;
 	failed: boolean;
@@ -55,6 +59,12 @@ function PlaceField({
 					{label}
 				</p>
 				<div className={boxClass}>
+					{colour && (
+						<i
+							className="size-3 shrink-0 rounded-full"
+							style={{ background: colour }}
+						/>
+					)}
 					<p className="min-w-0 flex-1 text-[16px] font-medium text-slate-900">
 						{name}
 						<span className="ml-2 text-[13px] font-normal text-slate-500">
@@ -190,13 +200,21 @@ const comparable = (
 
 /**
  * Pick two current areas and open the page comparing them. Only areas of the
- * same kind can be compared, so either pick narrows the other's search.
+ * same kind can be compared, so either pick narrows the other's search. Given
+ * the pair a page compares, changing either opens the new pair at once.
  */
-export default function ComparePicker() {
+export default function ComparePicker({
+	current,
+	colours,
+}: {
+	current?: readonly [PlaceIndexEntry, PlaceIndexEntry];
+	colours?: readonly [string, string];
+}) {
+	const router = useRouter();
 	const [index, setIndex] = useState<PlaceIndex>();
 	const [failed, setFailed] = useState(false);
-	const [first, setFirst] = useState<PlaceIndexEntry>();
-	const [second, setSecond] = useState<PlaceIndexEntry>();
+	const [first, setFirst] = useState(current?.[0]);
+	const [second, setSecond] = useState(current?.[1]);
 	const loading = useRef(false);
 
 	const load = () => {
@@ -219,6 +237,10 @@ export default function ComparePicker() {
 			});
 	};
 
+	const open = (a?: PlaceIndexEntry, b?: PlaceIndexEntry) => {
+		if (current && a && b) router.push(compareHref(a[0], b[0]));
+	};
+
 	const firstIndex = useMemo(
 		() => comparable(index, second),
 		[index, second],
@@ -237,7 +259,11 @@ export default function ComparePicker() {
 					failed={failed}
 					picked={first}
 					onFocus={load}
-					onPick={setFirst}
+					colour={colours?.[0]}
+					onPick={(entry) => {
+						setFirst(entry);
+						open(entry, second);
+					}}
 				/>
 				<PlaceField
 					label="Second place"
@@ -246,24 +272,30 @@ export default function ComparePicker() {
 					failed={failed}
 					picked={second}
 					onFocus={load}
-					onPick={setSecond}
+					colour={colours?.[1]}
+					onPick={(entry) => {
+						setSecond(entry);
+						open(first, entry);
+					}}
 				/>
 			</div>
-			<div className="mt-5">
-				{first && second ? (
-					<Link
-						href={compareHref(first[0], second[0])}
-						className="inline-flex items-center rounded-md bg-slate-900 px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-slate-800"
-					>
-						Compare
-					</Link>
-				) : (
-					<p className="text-[14px] text-slate-500">
-						Pick two places of the same kind, such as two councils,
-						two wards or two constituencies.
-					</p>
-				)}
-			</div>
+			{!current && (
+				<div className="mt-5">
+					{first && second ? (
+						<Link
+							href={compareHref(first[0], second[0])}
+							className="inline-flex items-center rounded-md bg-slate-900 px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-slate-800"
+						>
+							Compare
+						</Link>
+					) : (
+						<p className="text-[14px] text-slate-500">
+							Pick two places of the same kind, such as two
+							councils, two wards or two constituencies.
+						</p>
+					)}
+				</div>
+			)}
 		</div>
 	);
 }
