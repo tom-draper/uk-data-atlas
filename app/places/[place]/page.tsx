@@ -86,11 +86,10 @@ export async function generateMetadata({
 		subject: `${profile.name} (${profile.code}), ${titleCase(areaKindName(profile))}: ${titleTopics(profile)}`,
 		description: `${[...figures, await areaSummary(profile)].join(" ")} Its boundary history, the areas it sits within and borders, and the datasets published for it.`,
 		path: `/places/${profile.code}`,
-		// Over 11,000 current parishes drew almost no search visits, so they
-		// stay out of search and the sitemap; their links are still followed.
-		// Former parishes keep their place in the former areas sitemap.
+		// Parishes and areas no longer in use are over 22,000 narrow pages, so
+		// they stay out of search and the sitemap; their links are still followed.
 		robots:
-			profile.current && profile.geography === "parish"
+			!profile.current || profile.geography === "parish"
 				? { index: false, follow: true }
 				: undefined,
 	});
