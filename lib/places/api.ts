@@ -34,8 +34,14 @@ export function areaRequests(
 	release: string,
 ): PlaceRequest[] {
 	const base = `/v1/areas/${profile.geography}/${release}/${profile.code}`;
-	// A town's wards are placed by the Atlas, not by a crosswalk the API holds.
-	const town = profile.geography === "majorTownAndCity";
+	// A town's wards and a police force's councils are placed by the Atlas, not
+	// by a crosswalk the API holds, and towns have no neighbours.
+	const omitted: PlaceRequest["operationId"][] =
+		profile.geography === "majorTownAndCity"
+			? ["getAreaChildren", "getAreaNeighbours"]
+			: profile.geography === "policeForceArea"
+				? ["getAreaChildren"]
+				: [];
 	const requests: PlaceRequest[] = [
 		{ operationId: "getArea", label: "The area", path: base },
 		{
@@ -69,13 +75,7 @@ export function areaRequests(
 			path: `${base}?include=capabilities`,
 		},
 	];
-	return town
-		? requests.filter(
-				(request) =>
-					request.operationId !== "getAreaChildren" &&
-					request.operationId !== "getAreaNeighbours",
-			)
-		: requests;
+	return requests.filter(({ operationId }) => !omitted.includes(operationId));
 }
 
 export function namedRequests(profile: NamedProfile): PlaceRequest[] {

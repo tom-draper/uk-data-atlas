@@ -23,6 +23,12 @@ export async function areaSummary(profile: AreaProfile) {
 			.map((council) => council.name);
 		return `${profile.name} is one of the major towns and cities of England and Wales, as ONS drew them in ${first.split(" ")[1]} from built-up areas${councils.length ? `, ${councils.length === 1 ? "in" : "spanning"} ${listNames(councils)}` : ""}.`;
 	}
+	if (profile.geography === "policeForceArea" && profile.current) {
+		const councils = profile.children.find(
+			(group) => group.geography === "localAuthority",
+		)?.count;
+		return `${profile.name} is one of the 43 police force areas of England and Wales${councils ? `, covering ${councils === 1 ? "one local authority" : `${councils} local authorities`}` : ""}, published in boundary releases since ${first}.`;
+	}
 	return profile.current
 		? `${profile.name} is ${noun}${where ? ` in ${where}` : ""}, published in boundary releases since ${first}.`
 		: `${profile.name} was ${noun}${where ? ` in ${where}` : ""}, published in boundary releases from ${first} to ${last}.`;

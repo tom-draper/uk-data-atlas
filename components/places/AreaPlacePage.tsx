@@ -64,12 +64,16 @@ async function loadAreaContext(profile: AreaProfile) {
 		? await loadAreaProfile(council.code)
 		: undefined;
 	// A constituency's or town's region is that of a council it sits in or
-	// overlaps.
+	// overlaps, and a police force area's that of a council it covers.
 	const regionCouncil =
 		profile.geography === "constituency" ||
-		profile.geography === "majorTownAndCity"
+		profile.geography === "majorTownAndCity" ||
+		profile.geography === "policeForceArea"
 			? [
 					...profile.parents,
+					...(profile.geography === "policeForceArea"
+						? profile.children.flatMap((group) => group.areas ?? [])
+						: []),
 					...profile.overlaps.flatMap((group) => group.areas ?? []),
 				].find((area) => area.geography === "localAuthority")
 			: undefined;
@@ -80,11 +84,15 @@ async function loadAreaContext(profile: AreaProfile) {
 				? (await loadAreaProfile(regionCouncil.code))?.namedPlaces
 				: undefined),
 	);
-	// A town can span councils, so it takes only their region.
+	// A town or police force can span councils, so it takes only their region.
 	const namedPlaces =
 		profile.namedPlaces ??
 		councilProfile?.namedPlaces ??
-		(profile.geography === "majorTownAndCity" && region ? [region] : []);
+		((profile.geography === "majorTownAndCity" ||
+			profile.geography === "policeForceArea") &&
+		region
+			? [region]
+			: []);
 	return { council, councilProfile, region, namedPlaces };
 }
 
@@ -747,6 +755,12 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 								follows the built-up area rather than council or
 								ward lines, so a ward on its edge can lie partly
 								outside it.
+							</p>
+						)}
+						{profile.geography === "policeForceArea" && (
+							<p className="mb-4">
+								The local authorities the police force covers,
+								each wholly inside its boundary.
 							</p>
 						)}
 						<AreaGroups

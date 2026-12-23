@@ -70,8 +70,8 @@ function mapEntries(): MetadataRoute.Sitemap {
 
 /**
  * The sitemaps, each within Google's 50,000 URL limit: the site's own pages
- * with its councils, constituencies, towns and named places, then the many
- * wards in one of their own. Parishes and areas no longer in use are left out:
+ * with its councils, constituencies, towns, police force areas and named places,
+ * then the many wards in one of their own. Parishes and areas no longer in use are left out:
  * they are over 22,000 narrow pages, and they are noindex.
  */
 export const SITEMAPS = ["site", "wards"] as const;

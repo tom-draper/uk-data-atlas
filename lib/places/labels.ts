@@ -14,6 +14,7 @@ const GEOGRAPHY_NAMES: Record<string, [singular: string, plural: string]> = {
 	outputArea: ["Output area", "Output areas"],
 	parish: ["Parish", "Parishes"],
 	majorTownAndCity: ["Major town or city", "Major towns and cities"],
+	policeForceArea: ["Police force area", "Police force areas"],
 	builtUpArea: ["Built-up area", "Built-up areas"],
 	dataZone: ["Data zone", "Data zones"],
 	intermediateZone: ["Intermediate zone", "Intermediate zones"],

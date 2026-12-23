@@ -25,7 +25,8 @@ type Params = Promise<{ place: string }>;
 const ON_DEMAND = new Set(["ward", "parish"]);
 
 /**
- * Councils, constituencies, towns and named places are built ahead of time;
+ * Councils, constituencies, towns, police force areas and named places are
+ * built ahead of time;
  * wards and parishes, many thousands each, when first visited.
  */
 export async function generateStaticParams() {
