@@ -123,10 +123,10 @@ const county = (code: string): OfficialPlace => ({
 });
 
 /**
- * Named locations that are official areas. A county is listed only where the
- * name means the ONS county; most county names here mean the ceremonial
- * county (Kent with Medway), which no ONS lookup defines, so they stay
- * editorial.
+ * Named locations that are official areas. A county has its plain name only
+ * where that means the ONS county. Most county names here mean the ceremonial
+ * county (Kent with Medway), so the ONS county is named for its council (Kent
+ * County Council) and the plain name stays editorial.
  */
 export const OFFICIAL_PLACES: Record<string, OfficialPlace> = {
 	England: { kind: "country" },
@@ -156,6 +156,8 @@ export const OFFICIAL_PLACES: Record<string, OfficialPlace> = {
 	"North East Combined Authority": combinedAuthority("E47000014"),
 	"Devon and Torbay": combinedAuthority("E47000015"),
 	"Hull and East Yorkshire": combinedAuthority("E47000016"),
+	"Greater Lincolnshire": combinedAuthority("E47000017"),
+	"Lancashire Combined County Authority": combinedAuthority("E47000018"),
 	Gloucestershire: county("E10000013"),
 	Hertfordshire: county("E10000015"),
 	Norfolk: county("E10000020"),
@@ -164,6 +166,19 @@ export const OFFICIAL_PLACES: Record<string, OfficialPlace> = {
 	Surrey: county("E10000030"),
 	Warwickshire: county("E10000031"),
 	Worcestershire: county("E10000034"),
+	"Cambridgeshire County Council": county("E10000003"),
+	"Derbyshire County Council": county("E10000007"),
+	"Devon County Council": county("E10000008"),
+	"East Sussex County Council": county("E10000011"),
+	"Essex County Council": county("E10000012"),
+	"Hampshire County Council": county("E10000014"),
+	"Kent County Council": county("E10000016"),
+	"Lancashire County Council": county("E10000017"),
+	"Leicestershire County Council": county("E10000018"),
+	"Lincolnshire County Council": county("E10000019"),
+	"Nottinghamshire County Council": county("E10000024"),
+	"Staffordshire County Council": county("E10000028"),
+	"West Sussex County Council": county("E10000032"),
 };
 
 /**

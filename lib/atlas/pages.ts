@@ -266,6 +266,7 @@ const NAMES_AFTER_THE: ReadonlySet<string> = new Set([
 	"West Midlands Combined Authority",
 	"East Midlands Combined County Authority",
 	"North East Combined Authority",
+	"Lancashire Combined County Authority",
 	"West of Northern Ireland",
 ]);
 
