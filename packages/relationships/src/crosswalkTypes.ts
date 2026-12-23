@@ -524,7 +524,9 @@ export type PostcodeAreaCrosswalkArtifact = CrosswalkArtifactBase & {
 		targets: Array<
 			CrosswalkArea & {
 				/** Present for each basis with a positive overlap. */
-				bases: Partial<Record<PostcodeAreaBasis, PostcodeAreaBasisWeight>>;
+				bases: Partial<
+					Record<PostcodeAreaBasis, PostcodeAreaBasisWeight>
+				>;
 			}
 		>;
 	}>;

@@ -177,12 +177,12 @@ export const readSqliteCrosswalk = (
 						...(bases.includes("population") ? ["population"] : []),
 					]
 				: basis === "area"
-				? ["areaM2", "coverage"]
-				: basis === "population"
-					? ["population", "coverage"]
-					: basis === "postcodes"
-						? ["coverage"]
-						: []),
+					? ["areaM2", "coverage"]
+					: basis === "population"
+						? ["population", "coverage"]
+						: basis === "postcodes"
+							? ["coverage"]
+							: []),
 		];
 		const targetOrder = [
 			"code",
@@ -212,7 +212,9 @@ export const readSqliteCrosswalk = (
 				let entry = weightsByBasis.get(key);
 				if (!entry) weightsByBasis.set(key, (entry = {}));
 				const fields: Record<string, unknown> = {};
-				for (const [field, column] of Object.entries(BASIS_WEIGHT_FIELDS))
+				for (const [field, column] of Object.entries(
+					BASIS_WEIGHT_FIELDS,
+				))
 					if (weight[column] !== null) fields[field] = weight[column];
 				entry[weight.basis_id as string] = fields;
 			}
@@ -256,7 +258,9 @@ export const readSqliteCrosswalk = (
 				bases
 					? withBases(
 							endpoint,
-							weightsByBasis.get(`${from}:${target.to_version_id}`),
+							weightsByBasis.get(
+								`${from}:${target.to_version_id}`,
+							),
 						)
 					: endpoint,
 			);
