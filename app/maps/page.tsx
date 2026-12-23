@@ -6,11 +6,10 @@ import {
 	ATLAS_LOCATIONS,
 	ATLAS_MAPS,
 	type AtlasLocation,
-	type AtlasMap,
-	atlasLocationsFor,
 	findAtlasLocation,
 } from "@/lib/atlas/pages";
 import { hasRankingFor } from "@/lib/atlas/rankingPages";
+import { WIDEST_FIRST, widestLocation, widestRanked } from "@/lib/atlas/widest";
 import { DERIVED_RANKINGS, rankedAreaNoun } from "@/lib/atlas/rankings";
 import { JsonLd, mapsIndexJsonLd } from "@/lib/atlas/structuredData";
 import { atlasMapSections } from "@/lib/atlas/mapSections";
@@ -44,25 +43,6 @@ const placesIn = (country: DatasetCountry) =>
 		(location) =>
 			location.kind !== "country" && inCountry(location, country),
 	).sort((a, b) => a.name.localeCompare(b.name));
-
-const WIDEST_FIRST = [
-	"united-kingdom",
-	...NATIONS.map((nation) => nation.slug),
-];
-
-/** The widest place a map covers: the UK, or else its one nation. */
-function widestLocation(map: AtlasMap): AtlasLocation {
-	const covered = atlasLocationsFor(map);
-	return WIDEST_FIRST.map((slug) =>
-		covered.find((location) => location.slug === slug),
-	).find((location) => location !== undefined)!;
-}
-
-/** The widest place with a page for a ranking, which must cover all of it. */
-const widestRanked = (map: AtlasMap) =>
-	findAtlasLocation(
-		WIDEST_FIRST.find((slug) => hasRankingFor(slug, map.slug)) ?? "",
-	);
 
 export default function MapsIndexPage() {
 	return (
