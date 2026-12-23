@@ -67,6 +67,7 @@ export const websiteStages = [
 	stage(
 		"website-datasets",
 		[
+			"datasets",
 			"atlas-sqlite",
 			"dataset-cache",
 			"assemble-atlas",
@@ -88,6 +89,9 @@ export const websiteStages = [
 			// Its manifest records this, so the stage reruns whenever it changes.
 			precompilerFingerprint: true,
 			keyedOnSource: true,
+			dependencyOutputs: {
+				datasets: ["data/build/datasets/dataset-fingerprints.json"],
+			},
 			codeInputs: [
 				"package.json",
 				"packages/geography",

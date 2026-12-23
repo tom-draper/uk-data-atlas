@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "vitest";
 import { closeAllReadOnlyDatabases } from "@uk-data-atlas/atlas-db";
+import { writeDatasetManifest } from "../../src/precompile/datasetManifest.ts";
 import { publishDatasets } from "../../src/precompile/publishDatasets.ts";
 import {
 	payloadTable,
@@ -22,8 +23,28 @@ test("publishes from base-database metadata and loads regional payloads lazily",
 	try {
 		db.exec("CREATE TABLE dataset (slug TEXT)");
 		const manifest = {
-			datasets: [{ type: "sample", output: "sample", fingerprint: "v1" }],
+			datasets: [
+				{
+					type: "sample",
+					output: "sample",
+					compiled: { sha256: "data", bytes: 4 },
+				},
+			],
 		};
+		const compiled = join(dir, "datasets");
+		mkdirSync(compiled);
+		const record = (fingerprint: string, sha256 = "data") =>
+			writeDatasetManifest(
+				[
+					{
+						type: "sample",
+						compiled: { sha256 },
+						fingerprint,
+					},
+				],
+				compiled,
+			);
+		await record("v1");
 		const payload = { 2024: { data: { A: { value: 1 } } } };
 		writeBuildMetadata(join(dir, "atlas-base.sqlite"), {
 			payload: payloadTable([
@@ -49,11 +70,16 @@ test("publishes from base-database metadata and loads regional payloads lazily",
 		const loaded: CompiledDatasets = new Map();
 		expect(
 			await publishDatasets([definition], loaded, { sample: "v1" }, root),
-		).toEqual(manifest.datasets);
+		).toEqual([{ ...manifest.datasets[0], fingerprint: "v1" }]);
 		expect(loaded.has("sample")).toBe(true);
 		expect(await loaded.get("sample")!.load()).toEqual(payload);
 		await expect(
 			publishDatasets([definition], new Map(), { sample: "old" }, root),
+		).rejects.toThrow(/out of date/);
+		// The database holds an earlier output than the one last compiled.
+		await record("v2", "newer data");
+		await expect(
+			publishDatasets([definition], new Map(), { sample: "v2" }, root),
 		).rejects.toThrow(/out of date/);
 	} finally {
 		closeAllReadOnlyDatabases();

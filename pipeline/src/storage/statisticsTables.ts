@@ -209,7 +209,7 @@ export function statisticsTables(
 		},
 		/**
 		 * What the build holds about each dataset's compiled output: the
-		 * compiler fingerprint, and the type, hash and size of the compiled
+		 * hash of the data its rows come from, and the type, hash and size of the compiled
 		 * document. Keyed by slug because the build file has no foreign keys
 		 * into the database.
 		 */

@@ -271,7 +271,6 @@ test("dataset metadata references exact payloads and corrupt inputs preserve the
 		},
 		contract: { version: 1 },
 		summary: { datasetCount: 1 },
-		fingerprint: "compiler-v1",
 		compiled: {
 			bytes: Buffer.byteLength(content),
 			sha256: createHash("sha256").update(content).digest("hex"),
@@ -320,7 +319,7 @@ test("dataset metadata references exact payloads and corrupt inputs preserve the
 			{
 				compiled_type: entry.type,
 				slug: entry.output,
-				fingerprint: entry.fingerprint,
+				fingerprint: entry.compiled.sha256,
 				compiled_sha256: entry.compiled.sha256,
 				compiled_bytes: entry.compiled.bytes,
 				payload_id: "dataset:sample",
