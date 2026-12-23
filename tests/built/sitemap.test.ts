@@ -36,6 +36,7 @@ describe("sitemap", () => {
 				"/places/E08000003",
 				"/places/E05004705",
 				"/places/J01000046",
+				"/history",
 				"/discover",
 				"/discover/life-expectancy-record",
 				"/docs/v1",

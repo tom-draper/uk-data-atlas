@@ -147,6 +147,11 @@ export default async function sitemap(props: {
 			priority: 0.7,
 		},
 		{
+			url: `${SITE_URL}/history`,
+			changeFrequency: "monthly",
+			priority: 0.8,
+		},
+		{
 			url: `${SITE_URL}/discover`,
 			changeFrequency: "monthly",
 			priority: 0.8,

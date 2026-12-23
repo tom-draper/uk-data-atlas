@@ -37,6 +37,7 @@ test("the nav links the pages visitors look for", async ({ page }) => {
 		["UK Data Atlas", "/"],
 		["Places", "/places"],
 		["Maps", "/maps"],
+		["History", "/history"],
 		["Discover", "/discover"],
 		["Data", "/data"],
 		["GitHub", "https://github.com/tom-draper/uk-data-atlas"],
