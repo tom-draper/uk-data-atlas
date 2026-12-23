@@ -7,6 +7,9 @@ import { isGroup, NAV_ITEMS } from "./navLinks";
 const linkClass =
 	"rounded-md px-2.5 py-1.5 whitespace-nowrap text-[14px] text-slate-600 transition-colors hover:bg-white/50 hover:text-slate-900";
 
+const primaryClass =
+	"mx-1.5 rounded-md bg-slate-900 px-3 py-1.5 whitespace-nowrap text-[14px] font-medium text-white transition-colors hover:bg-slate-800";
+
 export default function Navigation() {
 	return (
 		<nav className="relative">
@@ -35,7 +38,9 @@ export default function Navigation() {
 							<Link
 								key={item.href}
 								href={item.href}
-								className={linkClass}
+								className={
+									item.primary ? primaryClass : linkClass
+								}
 							>
 								{item.label}
 							</Link>

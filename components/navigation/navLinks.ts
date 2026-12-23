@@ -1,4 +1,9 @@
-export type NavLink = { href: string; label: string; external?: boolean };
+export type NavLink = {
+	href: string;
+	label: string;
+	external?: boolean;
+	/** Drawn as a filled button. */ primary?: boolean;
+};
 export type NavGroup = { label: string; links: NavLink[] };
 export type NavItem = NavLink | NavGroup;
 
@@ -10,11 +15,11 @@ export const NAV_ITEMS: NavItem[] = [
 		links: [
 			{ href: "/datasets", label: "Datasets" },
 			{ href: "/boundaries", label: "Boundaries" },
-			{ href: "/download", label: "Database" },
 		],
 	},
 	{ href: "/fix", label: "Fix your data" },
 	{ href: "/docs/v1", label: "API" },
+	{ href: "/download", label: "Download", primary: true },
 	{
 		href: "https://github.com/tom-draper/uk-data-atlas",
 		label: "GitHub",
