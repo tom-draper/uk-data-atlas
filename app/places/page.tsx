@@ -56,7 +56,7 @@ const isUnparished = (code: string) => code.startsWith("E43");
 
 function PlaceList({ entries }: { entries: PlaceIndexEntry[] }) {
 	return (
-		<ul className="columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
+		<ul className="columns-2 gap-x-6 wrap-break-word text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 			{[...entries]
 				.sort((a, b) => a[1].localeCompare(b[1]))
 				.map(([id, name]) => (
@@ -105,7 +105,7 @@ function CouncilCounts({
 					)}
 				/>
 			</H3>
-			<ul className="columns-2 gap-x-6 text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
+			<ul className="columns-2 gap-x-6 wrap-break-word text-[14px] sm:columns-3 *:break-inside-avoid *:py-0.5">
 				{councils.map(({ council, count }) => (
 					<li key={council.code}>
 						<IntentLink
@@ -445,7 +445,7 @@ export default async function PlacesPage() {
 									{council.name}
 								</IntentLink>
 							</h4>
-							<ul className="columns-2 gap-x-6 text-[13.5px] sm:columns-3 *:break-inside-avoid *:py-px">
+							<ul className="columns-2 gap-x-6 wrap-break-word text-[13.5px] sm:columns-3 *:break-inside-avoid *:py-px">
 								{wards.map((ward) => (
 									<li key={ward.code}>
 										<IntentLink
