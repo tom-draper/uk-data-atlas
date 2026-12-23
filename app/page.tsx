@@ -14,7 +14,7 @@ import { SITE_NAME, siteMetadata } from "@/lib/site";
 export const metadata: Metadata = siteMetadata({
 	title: `${SITE_NAME} - Official UK Statistics by Area, Mapped and Compared`,
 	description:
-		"Interactive maps of the official data that shapes the United Kingdom: elections, population, house prices, crime, deprivation, health and more, for every council.",
+		"Official statistics for every part of the UK, on interactive maps and charts. Explore population, house prices, crime, health, elections and more, from nations down to neighbourhoods.",
 	path: "/",
 });
 
