@@ -23,7 +23,10 @@ export function searchPlaces(
 	const text = normalise(query);
 	if (!text) return [];
 	const results: Result[] = [];
-	for (const entry of [...index.named, ...index.areas]) {
+	for (const [position, entry] of [
+		...index.named,
+		...index.areas,
+	].entries()) {
 		const [id, name, , , , lastYear] = entry;
 		const named = normalise(name);
 		let rank: number | undefined;
@@ -36,7 +39,7 @@ export function searchPlaces(
 		// Named places and current areas before those no longer in use.
 		const order =
 			rank * 10 +
-			(index.named.includes(entry) ? 0 : 1) +
+			(position < index.named.length ? 0 : 1) +
 			(lastYear === null ? 0 : 2);
 		results.push({ entry, rank: order });
 	}
