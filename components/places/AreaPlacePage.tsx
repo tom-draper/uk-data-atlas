@@ -749,7 +749,10 @@ export async function AreaPlacePage({ profile }: { profile: AreaProfile }) {
 								outside it.
 							</p>
 						)}
-						<AreaGroups groups={profile.children} />
+						<AreaGroups
+							groups={profile.children}
+							idPrefix="contains"
+						/>
 					</Section>
 				)}
 				{profile.overlaps.length > 0 && (

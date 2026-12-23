@@ -170,11 +170,22 @@ export function namedRows(places: NamedRef[]) {
 	}));
 }
 
-export function AreaGroups({ groups }: { groups: AreaGroup[] }) {
+/** Each kind of area in its own list; an `idPrefix` makes each linkable. */
+export function AreaGroups({
+	groups,
+	idPrefix,
+}: {
+	groups: AreaGroup[];
+	idPrefix?: string;
+}) {
 	return (
 		<div className="space-y-5">
 			{groups.map((group) => (
-				<div key={group.geography}>
+				<div
+					key={group.geography}
+					id={idPrefix && `${idPrefix}-${group.geography}`}
+					className="scroll-mt-24"
+				>
 					<p className="text-[14px] text-slate-500">
 						{group.count.toLocaleString("en-GB")}{" "}
 						{geographyNoun(group.geography, group.count !== 1)}, as
