@@ -1,10 +1,15 @@
 import { CHART_DATASET_DEFINITIONS } from "../datasets";
 import {
 	declaredDefaultOptions,
+	declaredEditionOptions,
 	declaredMapViewOptions,
 } from "../datasets/declared";
 import { declaredCategoryOptions } from "../datasets/categories";
-import { MapOptions, ChartMapOptions } from "../types/mapOptions";
+import type {
+	ChartMapOptions,
+	EditionMapOptionsKey,
+	MapOptions,
+} from "../types/mapOptions";
 
 const chartMapOptions: ChartMapOptions = Object.fromEntries(
 	CHART_DATASET_DEFINITIONS.map((definition) => [
@@ -37,6 +42,7 @@ export const DEFAULT_MAP_OPTIONS: MapOptions = {
 		"ageDistribution" | "populationDensity" | "gender"
 	>),
 	...declaredCategoryOptions(),
+	...(declaredEditionOptions() as Pick<MapOptions, EditionMapOptionsKey>),
 	brexit: { colorRange: { min: 30, max: 70 } },
 	"brexit-constituency": { colorRange: { min: 30, max: 70 } },
 	custom: { colorRange: { min: 0, max: 100 } },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMapManager } from "@lib/map/useMapManager";
 import { useInteractionHandlers } from "@/lib/map/useInteractionHandlers";
 import { useBoundaryData } from "@/lib/data/boundaries/useBoundaryData";
@@ -21,6 +21,7 @@ import { gazetteer } from "@lib/data/gazetteer/static";
 import { useBoundaryScale } from "@/lib/conversion/useBoundaryScale";
 import type { ScaleGeography } from "@/lib/conversion/types";
 import { isItlBoundary } from "@/lib/types/areas";
+import { mapOptionsFor, mapOptionsKey } from "./editionOptions";
 import { addLocalAuthorityLookup } from "./manager/localAuthorityLookup";
 
 type MapSessionOptions = {
@@ -98,10 +99,25 @@ export function useMapSession({
 			networkDatasets,
 		],
 	);
+	const { datasetType, datasetYear } = activeViz;
+	const activeMapOptions = useMemo(
+		() => mapOptionsFor(mapOptions, datasetType, datasetYear),
+		[mapOptions, datasetType, datasetYear],
+	);
+	const handleMapOptionsChange = useCallback<typeof setMapOptions>(
+		(type, options) =>
+			setMapOptions(
+				type === datasetType
+					? mapOptionsKey(datasetType, datasetYear)
+					: type,
+				options,
+			),
+		[setMapOptions, datasetType, datasetYear],
+	);
 	// The boundary scale can redraw a declared dataset on another boundary set.
 	const { dataset: activeDataset, scale: scaleState } = useBoundaryScale(
 		publishedDataset,
-		mapOptions,
+		activeMapOptions,
 		activeViz.view,
 		datasets["regional-gdp"],
 	);
@@ -180,8 +196,9 @@ export function useMapSession({
 		selectedArea,
 		boundaryData,
 		codeMapper,
-		mapOptions,
-		handleMapOptionsChange: setMapOptions,
+		/** The options the map and legend read, for the edition on the map. */
+		activeMapOptions,
+		handleMapOptionsChange,
 		onLocationClick,
 		onZoomIn,
 		onZoomOut,

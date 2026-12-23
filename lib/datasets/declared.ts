@@ -206,6 +206,23 @@ export const declaredDefaultOptions = (type: string) => {
 	return { measure: first.id, colorRange: { ...first.colorRange } };
 };
 
+/** The years of a deprivation index's earlier editions, if it has any. */
+export const declaredEditionYears = (type: string): readonly number[] =>
+	declaredDisplay(type)?.deprivation?.earlierEditions?.editions.map(
+		({ year }) => year,
+	) ?? [];
+
+/** The initial map options of each earlier edition, kept apart from the latest's. */
+export const declaredEditionOptions = () =>
+	Object.fromEntries(
+		displayed.flatMap(({ id }) =>
+			declaredEditionYears(id).map((year) => [
+				`${id}-${year}`,
+				declaredDefaultOptions(id),
+			]),
+		),
+	);
+
 /** The views a dataset's map can show, the first being its default, if it declares any. */
 export const declaredMapViews = (
 	type: string,
