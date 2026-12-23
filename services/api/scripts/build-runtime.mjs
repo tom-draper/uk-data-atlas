@@ -5,6 +5,7 @@ await build({
 	absWorkingDir: resolve(import.meta.dirname, ".."),
 	entryPoints: {
 		serve: "scripts/serve.ts",
+		"build-download": "scripts/build-download.ts",
 		"profile-startup": "scripts/profile-startup.ts",
 		"usage-report": "scripts/usage-report.ts",
 	},

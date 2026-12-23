@@ -61,6 +61,7 @@ if (target !== "web") {
 	])
 		files.add(`data/build/${path}`);
 	files.add("services/api/dist/serve.mjs");
+	files.add("services/api/dist/build-download.mjs");
 	files.add("services/api/dist/polygon-clipping.cjs");
 }
 
