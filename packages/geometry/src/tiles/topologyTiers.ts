@@ -35,6 +35,12 @@ export type TierGeometry<T extends TileTier = TileTier> = {
 	refinedArcs: number;
 };
 
+/** A tier's arcs, before its areas are rebuilt from them. */
+export type TierArcs<T extends TileTier = TileTier> = Omit<
+	TierGeometry<T>,
+	"areas"
+>;
+
 /** How far a threshold is cut each time a ring turns out to need more detail. */
 const REFINEMENT_STEP = 8;
 
@@ -56,7 +62,7 @@ const ringSurvives = (refs: ArcRef[], arcs: Coordinate[][]) => {
 };
 
 /**
- * One tier of a decomposed release: every arc generalised once, areas rebuilt.
+ * One tier of a decomposed release: every arc generalised once.
  *
  * A ring made of two or three arcs can collapse when each is cut back to the
  * junctions at its ends: the ring is still there, but it encloses nothing and
@@ -66,12 +72,12 @@ const ringSurvives = (refs: ArcRef[], arcs: Coordinate[][]) => {
  * sequence gives every area referencing a refined arc the same
  * refinement and borders stay shared.
  */
-const compileTier = <T extends TileTier>(
+const simplifyTier = <T extends TileTier>(
 	topology: Topology,
 	tier: T,
 	importance: (Float64Array | undefined)[],
 	verticesBefore: number,
-): TierGeometry<T> => {
+): TierArcs<T> => {
 	const toleranceM = TILE_TIERS[tier];
 	const minEffectiveAreaM2 = toleranceM * toleranceM;
 	if (toleranceM === 0)
@@ -79,7 +85,6 @@ const compileTier = <T extends TileTier>(
 			tier,
 			toleranceM,
 			minEffectiveAreaM2,
-			areas: rebuildAreas(topology, topology.arcs),
 			arcs: topology.arcs,
 			verticesBefore,
 			verticesAfter: verticesBefore,
@@ -135,7 +140,6 @@ const compileTier = <T extends TileTier>(
 		tier,
 		toleranceM,
 		minEffectiveAreaM2,
-		areas: rebuildAreas(topology, arcs),
 		arcs,
 		verticesBefore,
 		verticesAfter: arcs.reduce((total, arc) => total + arc.length, 0),
@@ -156,6 +160,23 @@ export const compileTiers = <T extends TileTier = GeometryTier>(
 
 /** Reuse the vertex importance calculation across separately compiled tiers. */
 export const tierCompiler = (topology: Topology) => {
+	const compileArcs = tierArcsCompiler(topology);
+	return <T extends TileTier>(tier: T): TierGeometry<T> => {
+		const compiled = compileArcs(tier);
+		return { ...compiled, areas: rebuildAreas(topology, compiled.arcs) };
+	};
+};
+
+/**
+ * One tier's arcs alone. A caller that writes areas out can rebuild each as it
+ * is written: a release's rebuilt areas repeat every shared border.
+ */
+export const compileTierArcs = <T extends TileTier>(
+	topology: Topology,
+	tier: T,
+): TierArcs<T> => tierArcsCompiler(topology)(tier);
+
+const tierArcsCompiler = (topology: Topology) => {
 	const maxThresholdM2 = Math.max(...Object.values(TILE_TIERS)) ** 2;
 	let verticesBefore = 0;
 	const importance = topology.arcs.map((arc, index) => {
@@ -166,7 +187,7 @@ export const tierCompiler = (topology: Topology) => {
 			: vertexImportance(arc, closed, maxThresholdM2);
 	});
 	return <T extends TileTier>(tier: T) =>
-		compileTier(topology, tier, importance, verticesBefore);
+		simplifyTier(topology, tier, importance, verticesBefore);
 };
 
 /**

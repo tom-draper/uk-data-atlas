@@ -1,6 +1,6 @@
 import { unpackGeometry } from "@uk-data-atlas/geography";
-import { decomposeArcs } from "../../arcs.ts";
-import { compileTiers } from "../../topologyTiers.ts";
+import { decomposeArcs, rebuildArea } from "../../arcs.ts";
+import { compileTierArcs } from "../../topologyTiers.ts";
 import { featureIds } from "../../featureIds.ts";
 import type { GeometryTier } from "../../simplifyGeometry.ts";
 import type { MapGeometryCache } from "./geometryCache.ts";
@@ -32,27 +32,36 @@ export const buildSimplifiedDownload = (
 	};
 	const topology = decomposeArcs(areas());
 	if (!topology.areas.size || topology.overlappingEdges) return undefined;
-	const compiled = compileTiers(topology, [download.tier]).get(
-		download.tier,
-	)!;
+	const { arcs, toleranceM } = compileTierArcs(topology, download.tier);
 	const numbered = featureIds([...topology.areas.keys()]);
-	const rows = [...compiled.areas].map(([code, geometry]) => ({
-		id: numbered.get(code)!,
-		code,
-		name: names.get(code) ?? code,
-		geometry,
-	}));
+	// In id order, and each rebuilt as it is written, rather than holding every
+	// area's coordinates alongside the arcs they come from.
+	const ordered = [...topology.areas].sort(
+		([left], [right]) => numbered.get(left)! - numbered.get(right)!,
+	);
+	const rows = function* () {
+		for (const [code, polygons] of ordered) {
+			const geometry = rebuildArea(polygons, arcs);
+			if (geometry)
+				yield {
+					id: numbered.get(code)!,
+					code,
+					name: names.get(code) ?? code,
+					geometry,
+				};
+		}
+	};
 	const mapResource = `${geography}/${boundaryRelease}`;
 	if (download.format === "geojson")
-		return buildGeoJsonBody(rows, {
+		return buildGeoJsonBody(rows(), {
 			mapResource,
 			tier: download.tier,
 			attribution: release.attribution,
 		});
-	return buildGeoParquet(rows, {
+	return buildGeoParquet(rows(), {
 		mapResource,
 		tier: download.tier,
-		toleranceM: compiled.toleranceM,
+		toleranceM,
 		topology: "shared-arc",
 		attribution: release.attribution,
 		geometrySourceInputHash:
