@@ -3,8 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-
-export type NavMenuLink = { href: string; label: string };
+import type { NavLink } from "./navLinks";
 
 /** A nav item that opens a short list of links, for keyboard, mouse and touch. */
 export default function NavMenu({
@@ -13,7 +12,7 @@ export default function NavMenu({
 	buttonClass,
 }: {
 	label: string;
-	links: NavMenuLink[];
+	links: NavLink[];
 	buttonClass: string;
 }) {
 	const [open, setOpen] = useState(false);

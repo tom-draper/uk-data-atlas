@@ -3,19 +3,30 @@ import Link from "next/link";
 import MobileNav from "./MobileNav";
 import NavMenu from "./NavMenu";
 import { isGroup, NAV_ITEMS } from "./navLinks";
+import { SITE_NAME } from "@/lib/site";
 
 const linkClass =
 	"rounded-md px-2.5 py-1.5 whitespace-nowrap text-[14px] text-slate-600 transition-colors hover:bg-white/50 hover:text-slate-900";
 
-const primaryClass =
-	"mx-1.5 rounded-md bg-slate-900 px-3 py-1.5 whitespace-nowrap text-[14px] font-medium text-white transition-colors hover:bg-slate-800";
-
-export default function Navigation() {
+/** The site's menu. The homepage has the name as its title, so hides it here. */
+export default function Navigation({
+	showName = true,
+}: {
+	showName?: boolean;
+}) {
 	return (
 		<nav className="relative">
-			<div className="mx-auto w-full px-4 py-3 sm:w-[90%] sm:py-6 min-[1301px]:w-[65%]">
+			<div className="mx-auto flex w-full items-center px-4 py-3 sm:w-[90%] sm:py-6 min-[1301px]:w-[65%]">
+				{showName && (
+					<Link
+						href="/"
+						className="mr-auto text-[15px] font-semibold tracking-tight whitespace-nowrap text-slate-900"
+					>
+						{SITE_NAME}
+					</Link>
+				)}
 				<MobileNav items={NAV_ITEMS} />
-				<div className="hidden items-center justify-end gap-1 sm:flex">
+				<div className="ml-auto hidden items-center justify-end gap-1 sm:flex">
 					{NAV_ITEMS.map((item) =>
 						isGroup(item) ? (
 							<NavMenu
@@ -24,23 +35,11 @@ export default function Navigation() {
 								buttonClass={linkClass}
 								links={item.links}
 							/>
-						) : item.external ? (
-							<a
-								key={item.href}
-								href={item.href}
-								target="_blank"
-								rel="noopener noreferrer"
-								className={linkClass}
-							>
-								{item.label}
-							</a>
 						) : (
 							<Link
 								key={item.href}
 								href={item.href}
-								className={
-									item.primary ? primaryClass : linkClass
-								}
+								className={linkClass}
 							>
 								{item.label}
 							</Link>
