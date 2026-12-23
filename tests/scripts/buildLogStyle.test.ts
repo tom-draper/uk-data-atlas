@@ -45,6 +45,7 @@ const STANDALONE_TOOLS = [
 	"scripts/migrations/source-layout.mjs",
 	"scripts/migrations/source-meta.mjs",
 	"scripts/simplify-boundary-source.mts",
+	"scripts/update-history.mts",
 	"services/api/scripts/audit-archive.mjs",
 	"services/api/scripts/smoke.ts",
 	"services/api/scripts/usage-report.ts",
