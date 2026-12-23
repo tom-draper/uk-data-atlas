@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import type { ReactNode } from "react";
 import { SITE_NAME } from "@/lib/site";
 
 export const SHARE_CARD_SIZE = { width: 1200, height: 630 };
@@ -17,10 +18,13 @@ export function shareCard({
 	title,
 	detail,
 	footer,
+	picture,
 }: {
 	title: string;
 	detail?: string | null;
 	footer?: string;
+	/** Drawn below a smaller title, such as a chart. */
+	picture?: ReactNode;
 }) {
 	return new ImageResponse(
 		<div
@@ -30,7 +34,7 @@ export function shareCard({
 				display: "flex",
 				flexDirection: "column",
 				justifyContent: "space-between",
-				padding: "64px 72px",
+				padding: picture ? "36px 72px" : "64px 72px",
 				background: "#f3f3f1",
 				color: "#0f172a",
 				fontFamily: "sans-serif",
@@ -53,10 +57,11 @@ export function shareCard({
 			<div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
 				<div
 					style={{
-						fontSize: title.length > 40 ? 64 : 76,
+						fontSize: picture ? 52 : title.length > 40 ? 64 : 76,
 						fontWeight: 700,
 						lineHeight: 1.08,
 						letterSpacing: -1.5,
+						textWrap: picture ? "balance" : "wrap",
 					}}
 				>
 					{title}
@@ -72,6 +77,7 @@ export function shareCard({
 						{detail}
 					</div>
 				)}
+				{picture}
 			</div>
 			<div style={{ display: "flex", fontSize: 24, color: "#64748b" }}>
 				{footer ?? "ukdataatlas.com"}
