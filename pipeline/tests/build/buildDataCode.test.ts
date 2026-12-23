@@ -49,7 +49,13 @@ function fixture() {
 	write("scripts/dynamic.ts", "export const value = 2;");
 	write("scripts/report.ts", 'console.log("report");');
 	write("scripts/templates/schema.json", "{}");
-	const stages = [
+	const stages: {
+		name: string;
+		dependencies: string[];
+		args: string[];
+		codeInputs?: string[];
+		keyedOnSource?: boolean;
+	}[] = [
 		{
 			name: "alpha",
 			dependencies: [],
@@ -119,6 +125,58 @@ test("UI edits reuse data outputs; transitive and dynamic imports rebuild only a
 	write("scripts/alpha.ts", 'console.log("new entry");');
 	assert.deepEqual(await run(), ["alpha", "report"]);
 }, 30_000);
+
+test("edits that leave a stage's code as it was do not rerun it", async () => {
+	const { write, run, stages } = fixture();
+	const barrel = 'export { value } from "./transitive"; ';
+	write("lib/alpha.ts", `${barrel}export { other } from "./other";`);
+	write("lib/other.ts", "export const other = 1;");
+	for (const jobs of [1, 2]) {
+		write("lib/transitive.ts", "export const value = 1;");
+		await run(undefined, jobs);
+		// A comment, a type and layout.
+		write(
+			"lib/transitive.ts",
+			`// Edited ${jobs}.\nexport type Value = number;\n\nexport const value: Value = 1;`,
+		);
+		assert.deepEqual(await run(undefined, jobs), []);
+		// An export only other stages use, and one added to the barrel.
+		write("lib/other.ts", `export const other = ${jobs + 1};`);
+		write(`lib/new${jobs}.ts`, "export const added = 1;");
+		write(
+			"lib/alpha.ts",
+			`${barrel}export { other } from "./other"; export { added } from "./new${jobs}";`,
+		);
+		assert.deepEqual(await run(undefined, jobs), []);
+		write("lib/transitive.ts", `export const value = ${jobs + 1};`);
+		assert.deepEqual(await run(undefined, jobs), ["alpha", "report"]);
+	}
+	// A module that does something when loaded is kept, used or not.
+	write(
+		"lib/other.ts",
+		'console.log("side effect"); export const other = 1;',
+	);
+	assert.deepEqual(await run(), ["alpha", "report"]);
+	// A listed input is keyed by its text.
+	stages[0]!.codeInputs!.push("scripts/templates/query.sql");
+	write("scripts/templates/query.sql", "SELECT 1");
+	assert.deepEqual(await run(), ["alpha", "report"]);
+	write("scripts/templates/query.sql", "SELECT 1 -- one");
+	assert.deepEqual(await run(), ["alpha", "report"]);
+});
+
+test("a stage that records hashes of its source reruns for any edit to it", async () => {
+	const { write, run, stages } = fixture();
+	stages[0]!.keyedOnSource = true;
+	for (const jobs of [1, 2]) {
+		await run(undefined, jobs);
+		write(
+			"lib/transitive.ts",
+			`// Edited ${jobs}.\nexport const value = 1;`,
+		);
+		assert.deepEqual(await run(undefined, jobs), ["alpha", "report"]);
+	}
+});
 
 test("declared runtime configuration invalidates only its stage and dependants", async () => {
 	const { write, run, stages } = fixture();

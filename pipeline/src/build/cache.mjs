@@ -16,7 +16,7 @@ import { sha256FileHexSync, sha256Hex } from "../lib/hash.ts";
 import { readJsonSync } from "../lib/json.ts";
 
 const VERSION = 4;
-export const KEY_VERSION = 1;
+export const KEY_VERSION = 2;
 const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
 // Where the stages write. A stage's outputs are the files here it changes.
@@ -300,13 +300,15 @@ export function createStageCache({
 		return digest;
 	};
 
-	const rememberCode = (name, code, hashes) => {
+	// Imports are keyed by the bundle they make, and only the `hashed` files
+	// by their own text; see code.mjs.
+	const rememberCode = (name, { hashed, ...code }, hashes) => {
 		stageInputs.set(
 			name,
 			sha256Hex(
 				JSON.stringify({
 					...code,
-					files: hashCode(root, code.files, hashes),
+					files: hashCode(root, hashed ?? code.files, hashes),
 				}),
 			),
 		);
