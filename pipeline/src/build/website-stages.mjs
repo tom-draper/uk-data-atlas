@@ -87,6 +87,7 @@ export const websiteStages = [
 			rawInputs: websiteDatasetInputs,
 			// Its manifest records this, so the stage reruns whenever it changes.
 			precompilerFingerprint: true,
+			keyedOnSource: true,
 			codeInputs: [
 				"package.json",
 				"packages/geography",
@@ -96,6 +97,8 @@ export const websiteStages = [
 				"packages/atlas-db/src/buildTiming.ts",
 				"pipeline/src/stages/compile-boundary-tiles.ts",
 				"pipeline/src/lib/args.ts",
+				"pipeline/src/lib/syncWorkerSupervisor.ts",
+				"pipeline/src/storage/areaLocationWorker.ts",
 				"scripts/generate-dataset-registry.ts",
 			],
 		},

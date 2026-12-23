@@ -1,5 +1,5 @@
 import { sourcesMatchRelease } from "../../../scripts/data-release.mjs";
-import { stage, checkStage } from "./stage.mjs";
+import { stage, checkStage, DEFAULT_CODE_INPUTS } from "./stage.mjs";
 import {
 	ceremonialCountyInputs,
 	countyShapeInputs,
@@ -123,9 +123,13 @@ export const apiStages = [
 			writes: ["data/build/datasets"],
 			outputs: ["data/build/datasets"],
 			rawInputs: datasetInputs,
+			// Each dataset's fingerprint hashes its source files and these.
+			keyedOnSource: true,
 			codeInputs: [
-				"pipeline/package.json",
-				"pipeline/tsconfig.json",
+				...DEFAULT_CODE_INPUTS,
+				"package.json",
+				"pnpm-lock.yaml",
+				"tsconfig.json",
 				"pipeline/src/precompile",
 			],
 		},
@@ -185,6 +189,12 @@ export const apiStages = [
 		"verify-dataset-payloads",
 		["datasets", "atlas-sqlite", "assemble-cache"],
 		["pipeline/src/stages/verify-dataset-payloads.ts"],
+		{
+			codeInputs: [
+				...DEFAULT_CODE_INPUTS,
+				"pipeline/src/checks/directPayloadGoldens.json",
+			],
+		},
 	),
 	stage(
 		"api-datasets",
@@ -261,7 +271,11 @@ export const apiStages = [
 				normalBudgetMb: 2048,
 			},
 			rawInputs: geometryStoreInputs,
-			codeInputs: ["pipeline/src/maps/geometryStoreWorker.ts"],
+			codeInputs: [
+				...DEFAULT_CODE_INPUTS,
+				"pipeline/src/maps/geometryStoreWorker.ts",
+				"pipeline/src/lib/syncWorkerSupervisor.ts",
+			],
 			outputs: [`${artifacts}/geometry-store`],
 			requiredOutputs: [`${artifacts}/geometry-store/build-state.json`],
 		},
@@ -470,11 +484,11 @@ export const apiStages = [
 				"data/build/atlas.sqlite",
 				"data/build/atlas-build.sqlite",
 			],
-			// A worker is started by path, not imported, so it is listed here.
+			// Workers are started by path, not imported, so they are listed here.
 			codeInputs: [
-				"pipeline/package.json",
-				"pipeline/tsconfig.json",
+				...DEFAULT_CODE_INPUTS,
 				"pipeline/src/storage/areaLocationWorker.ts",
+				"pipeline/src/lib/syncWorkerSupervisor.ts",
 			],
 		},
 	),
@@ -548,6 +562,10 @@ export const apiStages = [
 				normalBudgetMb: 5120,
 				memoryMb: 1792,
 			},
+			codeInputs: [
+				...DEFAULT_CODE_INPUTS,
+				"pipeline/src/atlas/measureExports.ts",
+			],
 			outputs: [`${artifacts}/exports`],
 			writes: ["data/build/observation-snapshot"],
 			requiredOutputs: [`${artifacts}/export-manifest.json`],

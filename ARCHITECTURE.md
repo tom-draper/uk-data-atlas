@@ -444,7 +444,7 @@ Next.js application using existing data and does not assemble release assets. `p
 complete data build only when that verification fails or a rebuild is forced.
 
 The build skips a stage when its inputs and outputs are unchanged. Its key
-includes its command, local imports, declared `codeInputs`, shared configuration,
+includes its command, its compiled code, declared `codeInputs`, shared configuration,
 the size and mtime of raw files in `data/source/`, and upstream output digests.
 The files it wrote under `data/build/` and `public/data/` must also be
 unchanged. A stage's outputs are the files that changed within its declared
@@ -473,8 +473,17 @@ The skip check on later builds compares size and mtime alone. SQLite files are
 hashed as files. A stage that rewrites identical bytes therefore keeps its
 digest, and its dependants are skipped (early cutoff).
 
-`pipeline/src/build/code.mjs` uses esbuild's dependency metadata to trace local
-imports, including workspace package sources, without executing builders.
+`pipeline/src/build/code.mjs` uses esbuild to bundle each stage's scripts,
+including workspace package sources, without executing builders. The key hashes
+the tree-shaken bundle, without comments or layout, rather than the source
+files, so edits to comments, types, formatting and exports a stage does not use
+leave it cached. A module with top-level side effects stays in every bundle that reaches
+it, so keep shared modules free of them. An esbuild upgrade can change the
+bundles and rerun every stage.
+
+A stage declared `keyedOnSource` hashes the files themselves. `datasets` and
+`website-datasets` are, because they record source fingerprints of their own.
+
 Keys include runtime-affecting root TypeScript compiler options and the versions
 of directly imported external packages resolved from installed manifests. Local
 import resolution tracks path mappings. Transitive package versions and dynamic
@@ -486,7 +495,8 @@ release is tracked for precompile fingerprinting and when imported or declared. 
 documentation and unimported shared code are excluded unless declared.
 Ordinary UI files are excluded unless a builder imports them.
 Builders that read code or templates directly from disk declare those paths in
-`codeInputs` in the build graph. Include worker entry points there too. A stage
+`codeInputs` in the build graph. Include worker entry points there too; scripts
+listed there are bundled like the stage's own, and other files are hashed whole. A stage
 that declares none is keyed on `pipeline/package.json` and
 `pipeline/tsconfig.json`; one that declares a list replaces that default, so it
 names those two files itself when it needs them. Added and

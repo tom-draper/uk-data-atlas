@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { sha256Hex } from "../lib/hash.ts";
 
 const require = createRequire(
 	new URL("../../../services/api/package.json", import.meta.url),
@@ -35,6 +36,8 @@ const runtimeConfig = {
 		"validation-waivers.json",
 	],
 };
+const repoPath = (root, path) =>
+	relative(root, resolve(root, path)).replaceAll("\\", "/");
 const under = (path, directory) =>
 	path === directory || path.startsWith(`${directory}/`);
 
@@ -70,11 +73,17 @@ function bundleOptions(root) {
 			] = [join(path, target)];
 		}
 	}
+	// Modules are strict already. Left in, these only add a directive.
+	const {
+		strict: _,
+		alwaysStrict: __,
+		...compilerOptions
+	} = tsconfig.compilerOptions ?? {};
 	return {
 		tsconfigRaw: {
 			...tsconfig,
 			compilerOptions: {
-				...tsconfig.compilerOptions,
+				...compilerOptions,
 				baseUrl: root,
 				paths,
 			},
@@ -90,8 +99,27 @@ function bundleOptions(root) {
 			join(root, path, "*"),
 		),
 		logLevel: "silent",
+		// The bundle is hashed to key the stage. Dropping comments, types and
+		// layout leaves only what the stage can run, so an edit to any of
+		// those, or to an export the stage never uses, does not rerun it.
+		minifyWhitespace: true,
+		minifySyntax: true,
+		legalComments: "none",
 	};
 }
+
+const OUT_DIRECTORY = ".cache/data-build-code";
+
+/** The bundled text of each entry point, by its index in the build. */
+const bundleHashes = (outputFiles) =>
+	new Map(
+		outputFiles
+			.filter((file) => file.path.endsWith(".js"))
+			.map((file) => [
+				Number(basename(file.path, ".js")),
+				sha256Hex(file.contents),
+			]),
+	);
 
 const SCRIPT = /\.(?:[cm]?[jt]sx?)$/;
 
@@ -105,16 +133,21 @@ function entryPoint(root, stage) {
 // A worker started by path is listed in codeInputs rather than imported, so
 // its own imports are followed as if it were a second entry point. Only a
 // script named on its own counts: a listed directory is hashed, not traced.
-function entryPoints(root, stage, files) {
+function listedScripts(stage, files) {
 	const listed = new Set(stage.codeInputs ?? []);
-	const scripts = files.filter(
+	return files.filter(
 		(path) =>
 			listed.has(path) && SCRIPT.test(path) && !path.endsWith(".d.ts"),
 	);
+}
+
+function entryPoints(root, stage, files) {
 	return [
 		...new Set([
 			entryPoint(root, stage),
-			...scripts.map((path) => resolve(root, path)),
+			...listedScripts(stage, files)
+				.map((path) => resolve(root, path))
+				.sort(),
 		]),
 	];
 }
@@ -127,25 +160,42 @@ function mergeMetafiles(metafiles) {
 	};
 }
 
-function codeInputs(root, stage, files, metafile, options) {
+/** The files whose code is in the bundle, less those only passed through. */
+function bundledFiles(root, outputs) {
+	const bundled = new Set();
+	for (const output of outputs)
+		for (const [path, { bytesInOutput }] of Object.entries(output.inputs))
+			if (bytesInOutput > 0) bundled.add(repoPath(root, path));
+	return bundled;
+}
+
+/**
+ * What a stage's code is. `files` is every file it reaches, and `hashed` the
+ * ones keyed by their own text: the config it reads by path and the
+ * `codeInputs` it lists. Its imports are keyed by `bundle`, the code left
+ * once unused exports, types and comments are gone. A stage that is
+ * `keyedOnSource` records hashes of its source, so all of its files count.
+ */
+function codeInputs(root, stage, files, { metafile, bundle }, options) {
 	const inputs = Object.keys(metafile.inputs).map((path) =>
-		relative(root, resolve(root, path)).replaceAll("\\", "/"),
+		repoPath(root, path),
 	);
-	const runtimeInputs = inputs.includes(
+	const outputs = Array.isArray(metafile.outputs)
+		? metafile.outputs
+		: Object.values(metafile.outputs);
+	const bundled = bundledFiles(root, outputs);
+	const runtimeInputs = bundled.has(
 		"packages/atlas-loader/src/catalogueLoader.ts",
 	)
 		? ["services/api/openapi.yaml"]
 		: [];
-	for (const input of inputs)
+	for (const input of bundled)
 		for (const config of runtimeConfig[input] ?? [])
 			runtimeInputs.push(`services/api/config/${config}`);
-	if (inputs.includes("pipeline/src/precompile/fingerprint.mjs"))
+	if (bundled.has("pipeline/src/precompile/fingerprint.mjs"))
 		runtimeInputs.push("data-release.json");
 	const externalImports = new Set(
-		(Array.isArray(metafile.outputs)
-			? metafile.outputs
-			: Object.values(metafile.outputs)
-		).flatMap((output) =>
+		outputs.flatMap((output) =>
 			output.imports
 				.filter((item) => item.external)
 				.map((item) => item.path),
@@ -205,39 +255,45 @@ function codeInputs(root, stage, files, metafile, options) {
 			.filter((key) => key in options)
 			.map((key) => [key, options[key]]),
 	);
+	const listed = files.filter((path) =>
+		(stage.codeInputs ?? []).some((directory) => under(path, directory)),
+	);
+	const all = [...new Set([...runtimeInputs, ...inputs, ...listed])];
+	const scripts = new Set(listedScripts(stage, files));
 	return {
 		packages: [...packages.keys()].sort(),
 		runtimeOptions,
-		files: [
-			...new Set([
-				...runtimeInputs,
-				...inputs,
-				...files.filter((path) =>
-					(stage.codeInputs ?? []).some((directory) =>
-						under(path, directory),
-					),
-				),
-			]),
-		],
+		bundle,
+		files: all,
+		hashed: stage.keyedOnSource
+			? [...all].sort()
+			: [
+					...new Set([
+						...runtimeInputs,
+						...listed.filter((path) => !scripts.has(path)),
+					]),
+				].sort(),
 	};
 }
 
 /** Resolve local imports without executing builders or reading generated data. */
 export function stageCodeInputs(root, stage, files) {
 	const options = bundleOptions(root);
-	const { metafile } = buildSync({
+	const entries = entryPoints(root, stage, files);
+	const { metafile, outputFiles } = buildSync({
 		...options,
-		entryPoints: entryPoints(root, stage, files).map((entry, index) => ({
+		entryPoints: entries.map((entry, index) => ({
 			in: entry,
 			out: String(index),
 		})),
-		outdir: ".cache/data-build-code",
+		outdir: OUT_DIRECTORY,
 	});
+	const hashes = bundleHashes(outputFiles);
 	return codeInputs(
 		root,
 		stage,
 		files,
-		metafile,
+		{ metafile, bundle: entries.map((_, index) => hashes.get(index)) },
 		options.tsconfigRaw.compilerOptions,
 	);
 }
@@ -267,20 +323,22 @@ function entryMetafile(metafile, output) {
 export async function prepareStageCodeInputs(root, stages, files) {
 	const options = bundleOptions(root);
 	const inputs = new Map();
+	let entries;
 	let metafile;
+	let outputFiles;
 	try {
-		const entries = [
+		entries = [
 			...new Set(
 				stages.flatMap((stage) => entryPoints(root, stage, files)),
 			),
 		];
-		({ metafile } = await build({
+		({ metafile, outputFiles } = await build({
 			...options,
 			entryPoints: entries.map((entry, index) => ({
 				in: entry,
 				out: String(index),
 			})),
-			outdir: ".cache/data-build-code",
+			outdir: OUT_DIRECTORY,
 		}));
 	} catch {
 		// A preceding stage may generate an import before its consumer runs.
@@ -292,8 +350,13 @@ export async function prepareStageCodeInputs(root, stages, files) {
 			.filter((output) => output.entryPoint)
 			.map((output) => [resolve(root, output.entryPoint), output]),
 	);
+	const hashes = bundleHashes(outputFiles);
+	const bundles = new Map(
+		entries.map((path, index) => [path, hashes.get(index)]),
+	);
 	for (const stage of stages) {
-		const parts = entryPoints(root, stage, files).map((path) => {
+		const paths = entryPoints(root, stage, files);
+		const parts = paths.map((path) => {
 			const output = outputs.get(path);
 			return output && entryMetafile(metafile, output);
 		});
@@ -306,7 +369,10 @@ export async function prepareStageCodeInputs(root, stages, files) {
 					root,
 					stage,
 					files,
-					entry,
+					{
+						metafile: entry,
+						bundle: paths.map((path) => bundles.get(path)),
+					},
 					options.tsconfigRaw.compilerOptions,
 				),
 			);

@@ -9,7 +9,7 @@ import {
 import { measureCapability } from "@uk-data-atlas/measures";
 import { relationshipRepairsReport } from "@uk-data-atlas/relationships";
 import { sha256 } from "@uk-data-atlas/artifacts";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readAtlasCatalogues } from "@uk-data-atlas/atlas-loader";
@@ -45,22 +45,21 @@ const directory = artifactDirectory(repositoryRoot);
 const write = (id: string, data: unknown) =>
 	writeEvidenceDocument(directory, id, data);
 
-const graph = await build({
+// The code that writes the documents, by what it runs: a comment or a type can
+// change without making them out of date, as the build itself has it.
+const { outputFiles } = await build({
 	absWorkingDir: repositoryRoot,
 	entryPoints: [fileURLToPath(import.meta.url)],
 	bundle: true,
 	write: false,
-	metafile: true,
+	minifyWhitespace: true,
+	minifySyntax: true,
+	legalComments: "none",
 	platform: "node",
 	format: "esm",
 	target: "node24",
 });
-const compilerHash = sha256(
-	Object.keys(graph.metafile.inputs)
-		.sort()
-		.map((path) => readFileSync(resolve(repositoryRoot, path), "utf8"))
-		.join("\n"),
-);
+const compilerHash = sha256(outputFiles[0]!.text);
 
 const inputsHash = (context: Parameters<typeof evidenceInputsHash>[1]) =>
 	evidenceInputsHash(directory, context);

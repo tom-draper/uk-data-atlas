@@ -3,6 +3,9 @@ import { STAMP_DIRECTORY } from "../storage/stageStamp.ts";
 // What a stage's code includes beyond the files its entry point imports. A
 // stage that declares `codeInputs` replaces this list, so one that does not
 // depend on the pipeline package says so by listing its own.
+// Its imports are keyed by the code they bundle to, so a comment, a type or an
+// export it does not use can change without rerunning it. `keyedOnSource` keys
+// them by their text instead, for a stage that writes hashes of its source.
 const DEFAULT_CODE_INPUTS = ["pipeline/package.json", "pipeline/tsconfig.json"];
 
 const stage = (
@@ -21,6 +24,7 @@ const stage = (
 		outputs = [],
 		requiredOutputs = [],
 		codeInputs = DEFAULT_CODE_INPUTS,
+		keyedOnSource = false,
 		precompilerFingerprint = false,
 		rawInputs,
 		writes = [],
@@ -40,6 +44,7 @@ const stage = (
 	outputs,
 	requiredOutputs,
 	codeInputs,
+	keyedOnSource,
 	precompilerFingerprint,
 	rawInputs,
 	writes,
@@ -64,4 +69,4 @@ const checkStage = (name, dependencies, args, options = {}) =>
 		check: true,
 	});
 
-export { stage, checkStage, stampOf };
+export { stage, checkStage, stampOf, DEFAULT_CODE_INPUTS };
