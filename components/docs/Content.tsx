@@ -268,7 +268,7 @@ export function Step({
 	children: ReactNode;
 }) {
 	return (
-		<li className="relative pb-10 pl-12 [counter-increment:step] before:absolute before:top-0 before:left-0 before:flex before:h-8 before:w-8 before:items-center before:justify-center before:rounded-full before:bg-gradient-to-b before:from-white before:to-slate-100 before:font-mono before:text-[13px] before:font-semibold before:text-slate-700 before:shadow-[inset_0_1px_0_#fff,0_1px_3px_rgba(15,23,42,0.12)] before:ring-1 before:ring-slate-900/10 before:content-[counter(step)] after:absolute after:top-10 after:bottom-2 after:left-[15.5px] after:w-px after:bg-gradient-to-b after:from-slate-300 after:to-transparent last:after:hidden">
+		<li className="relative pb-10 pl-12 [counter-increment:step] before:absolute before:top-0 before:left-0 before:flex before:h-8 before:w-8 before:items-center before:justify-center before:rounded-full before:bg-gradient-to-b before:from-white before:to-slate-100 before:font-mono before:text-[13px] before:font-semibold before:text-slate-700 before:shadow-[inset_0_1px_0_var(--highlight),0_1px_3px_rgba(15,23,42,0.12)] before:ring-1 before:ring-slate-900/10 before:content-[counter(step)] after:absolute after:top-10 after:bottom-2 after:left-[15.5px] after:w-px after:bg-gradient-to-b after:from-slate-300 after:to-transparent last:after:hidden">
 			<h3
 				id={id}
 				className="scroll-mt-24 pt-1 text-[18px] font-semibold text-slate-900"
@@ -350,7 +350,7 @@ export function LinkCard({
 		<Link href={href} className="group block h-full">
 			<Card className="flex h-full flex-col px-4 py-4 transition-[background] group-hover:bg-white/80">
 				{icon && (
-					<span className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-b from-white to-slate-100 text-slate-600 shadow-[inset_0_1px_0_#fff,0_1px_3px_rgba(15,23,42,0.1)] ring-1 ring-slate-900/10">
+					<span className="mb-3 flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-b from-white to-slate-100 text-slate-600 shadow-[inset_0_1px_0_var(--highlight),0_1px_3px_rgba(15,23,42,0.1)] ring-1 ring-slate-900/10">
 						{icon}
 					</span>
 				)}
