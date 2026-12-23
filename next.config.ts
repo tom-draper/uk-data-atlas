@@ -8,6 +8,8 @@ const dataVersion =
 
 const nextConfig: NextConfig = {
 	reactCompiler: true,
+	// Rendered pages are also kept on disk, so few need holding in memory.
+	cacheMaxMemorySize: 16 * 1024 * 1024,
 	env: {
 		NEXT_PUBLIC_DATA_VERSION: dataVersion,
 		NEXT_PUBLIC_DATA_BASE_URL: "",
