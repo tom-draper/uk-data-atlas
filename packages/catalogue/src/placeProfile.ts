@@ -16,6 +16,7 @@ export const PLACE_GEOGRAPHIES = [
 	"constituency",
 	"parish",
 	"majorTownAndCity",
+	"policeForceArea",
 ] as const;
 
 export type PlaceGeography = (typeof PLACE_GEOGRAPHIES)[number];

@@ -25,6 +25,7 @@ export const GEOGRAPHY_COLOURS: Record<string, string> = {
 	ward: "#16a34a",
 	parish: "#9333ea",
 	majorTownAndCity: "#ea580c",
+	policeForceArea: "#0891b2",
 };
 
 /**

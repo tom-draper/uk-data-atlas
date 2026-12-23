@@ -87,6 +87,11 @@ export function buildPlaceProfiles(ROOT: string) {
 			codeField: "TCITY",
 			tier: "medium",
 		},
+		policeForceArea: {
+			folder: "police-force-area",
+			codeField: "PFA",
+			tier: "medium",
+		},
 	};
 	const resolver = readPlaceResolver(
 		ROOT,
@@ -165,7 +170,8 @@ export function buildPlaceProfiles(ROOT: string) {
 
 	/**
 	 * What no crosswalk places: the current wards in each major town and city,
-	 * which are drawn from built-up areas and so cut across wards.
+	 * which are drawn from built-up areas and so cut across wards, and the
+	 * current councils in each police force area, which nest whole.
 	 */
 	const placedByPosition = [
 		{
@@ -175,6 +181,15 @@ export function buildPlaceProfiles(ROOT: string) {
 				shapesOf("majorTownAndCity", "high"),
 				shapesOf("ward", "medium"),
 				"centre",
+			),
+		},
+		{
+			container: "policeForceArea",
+			member: "localAuthority",
+			...areasByPosition(
+				shapesOf("policeForceArea", "high"),
+				shapesOf("localAuthority", "high"),
+				"most",
 			),
 		},
 	].map((placed) => ({

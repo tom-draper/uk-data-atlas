@@ -88,6 +88,9 @@ describe("place labels", () => {
 		expect(
 			areaKindNoun({ geography: "majorTownAndCity", code: "J01000001" }),
 		).toBe("a major town or city");
+		expect(
+			areaKindNoun({ geography: "policeForceArea", code: "E23000001" }),
+		).toBe("a police force area");
 	});
 });
 

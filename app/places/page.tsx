@@ -25,7 +25,7 @@ import { pageMetadata } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
 	subject: "Places",
 	description:
-		"Look up any UK ward, parish, local authority, constituency, major town or city, or named place by code or name: its map, its boundary history, the areas it sits within and the data published for it.",
+		"Look up any UK ward, parish, local authority, constituency, major town or city, police force area, or named place by code or name: its map, its boundary history, the areas it sits within and the data published for it.",
 	path: "/places",
 });
 
@@ -136,6 +136,10 @@ export default async function PlacesPage() {
 	const towns = PLACE_INDEX.areas.filter(
 		([, , geography]) => geography === "majorTownAndCity",
 	);
+	const policeForces = PLACE_INDEX.areas.filter(
+		([, , geography, lastYear]) =>
+			geography === "policeForceArea" && lastYear === null,
+	);
 	const named = NAMED_KINDS.map((kind) => ({
 		kind,
 		entries: PLACE_INDEX.named.filter((entry) => entry[2] === kind),
@@ -175,6 +179,12 @@ export default async function PlacesPage() {
 				{
 					title: "Major towns and cities",
 					links: [{ id: "towns", title: "England and Wales" }],
+				},
+				{
+					title: "Police force areas",
+					links: [
+						{ id: "police-forces", title: "England and Wales" },
+					],
 				},
 				{
 					title: "Wards",
@@ -222,11 +232,11 @@ export default async function PlacesPage() {
 					<p className="mt-4">
 						Every ward, parish, local authority and Westminster
 						constituency published since the archive began, current
-						or abolished, the major towns and cities, and the
-						counties, regions and groupings people know them by.
-						Each has a page with its map, its boundary history, what
-						it sits within and borders, and the data published for
-						it.
+						or abolished, the major towns and cities, the police
+						force areas, and the counties, regions and groupings
+						people know them by. Each has a page with its map, its
+						boundary history, what it sits within and borders, and
+						the data published for it.
 					</p>
 					<div className="mt-8">
 						<PlaceSearch />
@@ -241,6 +251,7 @@ export default async function PlacesPage() {
 								"localAuthority",
 								"constituency",
 								"majorTownAndCity",
+								"policeForceArea",
 							] as const
 						)
 							.map(
@@ -310,6 +321,17 @@ export default async function PlacesPage() {
 				boundaries. Each page lists the wards inside it.
 			</P>
 			<PlaceList entries={towns} />
+
+			<H2 id="police-forces">
+				Police force areas
+				<Count count={policeForces.length} />
+			</H2>
+			<P>
+				The areas of the territorial police forces of England and Wales.
+				Each page lists the local authorities the force covers. Scotland
+				and Northern Ireland each have a single national force.
+			</P>
+			<PlaceList entries={policeForces} />
 
 			<H2 id="wards">Current wards</H2>
 			<P>
