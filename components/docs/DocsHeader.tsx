@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { glassPane } from "@/lib/docs/theme";
+import SiteSearch from "../navigation/SiteSearch";
 import GlassOverlays from "../panels/GlassOverlays";
 
 export default function DocsHeader() {
@@ -101,6 +102,7 @@ export default function DocsHeader() {
 						>
 							Downloads
 						</HeaderLink>
+						<SiteSearch />
 					</nav>
 				</div>
 			</div>

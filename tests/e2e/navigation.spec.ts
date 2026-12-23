@@ -151,3 +151,34 @@ test("the old API docs geography pages redirect to boundaries", async ({
 
 	await expect(page).toHaveURL(/\/docs\/v1\/boundaries\/wards$/);
 });
+
+test("site search finds places, topics and postcodes from any page", async ({
+	page,
+}) => {
+	await page.goto("/fix");
+	await page.getByRole("button", { name: "Search", exact: true }).click();
+
+	const dialog = page.getByRole("dialog", { name: "Search the site" });
+	const box = dialog.getByRole("combobox");
+	const options = dialog.getByRole("option");
+	await expect(box).toBeFocused();
+
+	await box.fill("house prices");
+	await expect(options.first()).toContainText("Topic");
+	await box.fill("Bristol");
+	await expect(
+		options.filter({ hasText: "Major town or city" }),
+	).toBeVisible();
+	await box.fill("SW1A 1AA");
+	await expect(options.first()).toContainText("SW1A 1AA");
+
+	await page.keyboard.press("Escape");
+	await expect(dialog).toBeHidden();
+
+	await page.keyboard.press("Control+k");
+	await box.fill("crime");
+	await expect(options.first()).toContainText("Topic");
+	await box.press("Enter");
+	await expect(page).toHaveURL(/\/topics\/crime$/);
+	await expect(dialog).toBeHidden();
+});

@@ -93,7 +93,7 @@ export default function MobileNav({ items }: { items: NavItem[] }) {
 	);
 
 	return (
-		<div ref={root} className="ml-auto lg:hidden">
+		<div ref={root} className="lg:hidden">
 			<button
 				ref={button}
 				type="button"
