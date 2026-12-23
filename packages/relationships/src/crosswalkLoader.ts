@@ -1,12 +1,17 @@
 import {
 	readSqliteCrosswalkInventory,
 	readSqliteCrosswalk,
+	SqliteCrosswalkEdges,
 } from "./atlasCrosswalks.ts";
 import { requireAtlasPayload } from "@uk-data-atlas/atlas-db";
 import type { CrosswalkArtifact } from "./crosswalkTypes.ts";
 import type { CrosswalkInventory } from "./crosswalkInventory.ts";
 import type { RelationshipPathInventory } from "./relationshipPaths.ts";
-import type { CrosswalkHeader, CrosswalkLookup } from "./translation.ts";
+import type {
+	CrosswalkEdges,
+	CrosswalkHeader,
+	CrosswalkLookup,
+} from "./translation.ts";
 import { atlasDatabasePath } from "@uk-data-atlas/atlas-db";
 
 export const readCrosswalkInventory = readSqliteCrosswalkInventory;
@@ -20,6 +25,7 @@ class LazyCrosswalkLookup implements CrosswalkLookup {
 		{ artifact: CrosswalkArtifact; bytes: number }
 	>();
 	private bytes = 0;
+	readonly edges: CrosswalkEdges;
 
 	private readonly repositoryRoot: string;
 	private readonly maxBytes: number;
@@ -39,6 +45,16 @@ class LazyCrosswalkLookup implements CrosswalkLookup {
 				"Crosswalk cache bytes must be a non-negative safe integer.",
 			);
 		this.entries = inventory.crosswalks;
+		const edges = new SqliteCrosswalkEdges(
+			repositoryRoot,
+			inventory,
+			databasePath,
+		);
+		this.edges = {
+			describe: (predicate) => this.entries.filter(predicate),
+			of: (id, side, code) => edges.of(id, side, code),
+			codes: (id, side) => edges.codes(id, side),
+		};
 	}
 
 	get(id: string): CrosswalkArtifact | undefined {

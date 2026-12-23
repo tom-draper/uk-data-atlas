@@ -11,11 +11,13 @@ import {
 import { type SQLOutputValue } from "@uk-data-atlas/atlas-db";
 import type { CrosswalkArtifact } from "./crosswalkTypes.ts";
 import type { CrosswalkInventory } from "./crosswalkInventory.ts";
+import type { CrosswalkAreaEdge } from "./translation.ts";
 import { atlasDatabasePath } from "@uk-data-atlas/atlas-db";
 import {
 	decodeSql,
 	openBuildMetadata,
 	openReadOnlyDatabase,
+	type ReadOnlyDatabase,
 } from "@uk-data-atlas/atlas-db";
 
 /**
@@ -319,3 +321,146 @@ export const readSqliteCrosswalk = (
 		database.release();
 	}
 };
+
+type StoredCrosswalk = {
+	id: number;
+	basis: string | null;
+	releases: Record<"from" | "to", number>;
+};
+
+/**
+ * Edges of single areas, read by the edge table's indexes on each side. A
+ * whole crosswalk can be tens of megabytes parsed, and an area's relationships
+ * are a few rows of each crosswalk naming its release.
+ */
+export class SqliteCrosswalkEdges {
+	private generation?: number;
+	private readonly stored = new Map<string, StoredCrosswalk>();
+	private readonly entries: Map<
+		string,
+		CrosswalkInventory["crosswalks"][number]
+	>;
+	private readonly databasePath: string;
+
+	constructor(
+		repositoryRoot: string,
+		inventory: CrosswalkInventory,
+		databasePath = atlasDatabasePath(repositoryRoot),
+	) {
+		this.databasePath = databasePath;
+		this.entries = new Map(
+			inventory.crosswalks.map((entry) => [entry.id, entry]),
+		);
+	}
+
+	of(id: string, side: "from" | "to", code: string): CrosswalkAreaEdge[] {
+		const database = openReadOnlyDatabase(this.databasePath);
+		try {
+			const crosswalk = this.crosswalk(database, id);
+			const area = database
+				.prepare(
+					"SELECT v.id FROM area a JOIN area_version v ON v.area_id = a.id AND v.release_id = ?2 WHERE a.code = ?1",
+				)
+				.get(code, crosswalk.releases[side]);
+			if (!area) return [];
+			const other = side === "from" ? "to" : "from";
+			const { basis } = crosswalk;
+			const column = (key: string) => targetColumn(key, basis)!;
+			const rows = database
+				.prepare(
+					`SELECT a.code, v.name, v.aliases,
+						${decodeSql(EDGE_CODES.relation, "e.relation")} AS relation,
+						w.overlap, w.source_share, w.target_share,
+						k.overlap_area_m2, k.check_source_share, k.check_target_share,
+						(SELECT count(*) FROM crosswalk_edge n WHERE n.crosswalk_id = e.crosswalk_id AND n.${side}_version_id = e.${side}_version_id) AS own_count,
+						(SELECT count(*) FROM crosswalk_edge n WHERE n.crosswalk_id = e.crosswalk_id AND n.${other}_version_id = e.${other}_version_id) AS other_count
+					FROM crosswalk_edge e
+					JOIN area_version v ON v.id = e.${other}_version_id
+					JOIN area a ON a.id = v.area_id
+					LEFT JOIN crosswalk_weight w ON w.crosswalk_id = e.crosswalk_id AND w.from_version_id = e.from_version_id AND w.to_version_id = e.to_version_id AND w.basis_id = ?3
+					LEFT JOIN crosswalk_edge_check k ON k.crosswalk_id = e.crosswalk_id AND k.from_version_id = e.from_version_id AND k.to_version_id = e.to_version_id
+					WHERE e.crosswalk_id = ?1 AND e.${side}_version_id = ?2
+					ORDER BY a.code`,
+				)
+				.all(crosswalk.id, area.id as number, basis);
+			return rows.map((row) => {
+				const edge: Record<string, unknown> = {
+					code: row.code,
+					labels: JSON.parse(canonicalLabels(row.name, row.aliases)),
+					sourceTargetCount:
+						side === "from" ? row.own_count : row.other_count,
+					targetSourceCount:
+						side === "from" ? row.other_count : row.own_count,
+				};
+				for (const key of [
+					"relation",
+					"overlapAreaM2",
+					"sourceShare",
+					"targetShare",
+				]) {
+					const value = row[column(key)];
+					if (value !== null) edge[key] = value;
+				}
+				return edge as CrosswalkAreaEdge;
+			});
+		} finally {
+			database.release();
+		}
+	}
+
+	codes(id: string, side: "from" | "to"): string[] {
+		const database = openReadOnlyDatabase(this.databasePath);
+		try {
+			return database
+				.prepare(
+					`SELECT a.code FROM (SELECT DISTINCT ${side}_version_id AS id FROM crosswalk_edge WHERE crosswalk_id = ?) x JOIN area_version v ON v.id = x.id JOIN area a ON a.id = v.area_id`,
+				)
+				.all(this.crosswalk(database, id).id)
+				.map((row) => row.code as string);
+		} finally {
+			database.release();
+		}
+	}
+
+	/** A crosswalk's row, checked once against the inventory for each file read. */
+	private crosswalk(database: ReadOnlyDatabase, id: string): StoredCrosswalk {
+		if (this.generation !== database.generation) {
+			this.stored.clear();
+			this.generation = database.generation;
+		}
+		const known = this.stored.get(id);
+		if (known) return known;
+		const row = database
+			.prepare(
+				"SELECT id, basis_id, from_release_id, to_release_id FROM crosswalk WHERE slug = ?",
+			)
+			.get(id);
+		const build = openBuildMetadata(this.databasePath);
+		let contentHash;
+		try {
+			contentHash = build
+				.prepare(
+					"SELECT content_hash AS contentHash FROM crosswalk_build WHERE slug = ?",
+				)
+				.get(id)?.contentHash;
+		} finally {
+			build.release();
+		}
+		if (
+			!row ||
+			!contentHash ||
+			contentHash !== this.entries.get(id)?.contentHash
+		)
+			throw new Error(`Invalid crosswalk artifact ${id}`);
+		const stored = {
+			id: row.id as number,
+			basis: row.basis_id as string | null,
+			releases: {
+				from: row.from_release_id as number,
+				to: row.to_release_id as number,
+			},
+		};
+		this.stored.set(id, stored);
+		return stored;
+	}
+}

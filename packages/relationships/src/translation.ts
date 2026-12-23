@@ -18,6 +18,37 @@ export type CrosswalkHeader = Pick<
 	"id" | "from" | "to" | "method" | "relationshipPurpose"
 >;
 
+/** A header with what a relationship repeats of its crosswalk. */
+export type CrosswalkDescription = CrosswalkHeader &
+	Pick<CrosswalkInventory["crosswalks"][number], "quality" | "weighting">;
+
+/** One edge of a crosswalk, as the area at one end of it sees the other. */
+export type CrosswalkAreaEdge = {
+	/** The area at the other end. */
+	code: string;
+	labels: string[];
+	/** Target fields that settle a relation or an overlap, where stated. */
+	relation?: string;
+	overlapAreaM2?: number;
+	sourceShare?: number;
+	targetShare?: number;
+	/** How many targets the edge's source has, and sources its target has. */
+	sourceTargetCount: number;
+	targetSourceCount: number;
+};
+
+/** Reads of single areas' edges, which parse no crosswalk. */
+export type CrosswalkEdges = {
+	/** The crosswalks whose header satisfies `predicate`, in inventory order. */
+	describe(
+		predicate: (header: CrosswalkHeader) => boolean,
+	): CrosswalkDescription[];
+	/** The edges of the area with this code on one side, by the other's code. */
+	of(id: string, side: "from" | "to", code: string): CrosswalkAreaEdge[];
+	/** The codes on one side with at least one edge. */
+	codes(id: string, side: "from" | "to"): string[];
+};
+
 /**
  * Crosswalk artifacts by id. A `Map` is one; the server's is read lazily,
  * since the artifacts are most of a gigabyte once parsed and a request touches
@@ -30,6 +61,8 @@ export type CrosswalkLookup = {
 	where?(
 		predicate: (header: CrosswalkHeader) => boolean,
 	): CrosswalkArtifact[];
+	/** One area's edges, for a lookup that can read them without the artifact. */
+	edges?: CrosswalkEdges;
 	/** Artifacts held, and their bytes, for a lookup that bounds them. */
 	stats?(): { entries: number; bytes: number; maxBytes: number };
 };

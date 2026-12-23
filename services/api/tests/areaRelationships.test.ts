@@ -214,13 +214,11 @@ const graph = [containment, overlap, secondContainment, unrelated];
 const countingLookup = (artifacts: typeof graph) => {
 	const handed = new Set<string>();
 	const lookup: CrosswalkLookup = {
-		get: (id) => artifacts.find((artifact) => artifact.id === id),
-		values: () => artifacts,
-		where: (predicate) => {
-			const chosen = artifacts.filter(predicate);
-			for (const artifact of chosen) handed.add(artifact.id);
-			return chosen;
+		get: (id) => {
+			handed.add(id);
+			return artifacts.find((artifact) => artifact.id === id);
 		},
+		values: () => artifacts,
 	};
 	return { lookup, handed };
 };
