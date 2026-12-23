@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { glassPane } from "@/lib/docs/theme";
 import SiteSearch from "../navigation/SiteSearch";
+import ThemeToggle from "../navigation/ThemeToggle";
 import GlassOverlays from "../panels/GlassOverlays";
 
 export default function DocsHeader() {
@@ -23,7 +24,7 @@ export default function DocsHeader() {
 							alt=""
 							width={72}
 							height={36}
-							className="-m-px mr-3 h-9 rounded-r-md opacity-60 scale-x-[-1]"
+							className="-m-px mr-3 h-9 rounded-r-md opacity-60 scale-x-[-1] dark:opacity-15"
 							style={{
 								filter: "contrast(0.2) grayscale(1) brightness(1.8)",
 							}}
@@ -102,7 +103,10 @@ export default function DocsHeader() {
 						>
 							Downloads
 						</HeaderLink>
-						<SiteSearch />
+						<div className="flex">
+							<SiteSearch />
+							<ThemeToggle />
+						</div>
 					</nav>
 				</div>
 			</div>

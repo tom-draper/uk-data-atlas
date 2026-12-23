@@ -182,3 +182,20 @@ test("site search finds places, topics and postcodes from any page", async ({
 	await expect(page).toHaveURL(/\/topics\/crime$/);
 	await expect(dialog).toBeHidden();
 });
+
+test("the theme follows the device until it is switched, then is kept", async ({
+	page,
+}) => {
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto("/fix");
+	const root = page.locator("html");
+	await expect(root).toHaveAttribute("data-theme", "dark");
+
+	await page
+		.getByRole("button", { name: "Switch between light and dark" })
+		.click();
+	await expect(root).not.toHaveAttribute("data-theme", "dark");
+
+	await page.reload();
+	await expect(root).not.toHaveAttribute("data-theme", "dark");
+});

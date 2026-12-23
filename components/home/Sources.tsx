@@ -40,7 +40,7 @@ export async function Sources() {
 					</p>
 					<Link
 						href="/data"
-						className="mt-6 inline-flex items-center rounded-md border border-white/80 bg-white/55 px-4 py-2.5 text-[14px] font-medium text-slate-800 transition-colors hover:bg-white/85"
+						className="mt-6 inline-flex items-center rounded-md border border-white/80 bg-white/55 dark:border-slate-900/10 px-4 py-2.5 text-[14px] font-medium text-slate-800 transition-colors hover:bg-white/85"
 					>
 						Browse the data
 					</Link>
@@ -49,7 +49,7 @@ export async function Sources() {
 					{counts.map(([count, label]) => (
 						<div
 							key={label}
-							className="flex flex-col-reverse justify-end rounded-xl border border-white/80 bg-white/55 p-4 sm:p-6"
+							className="flex flex-col-reverse justify-end rounded-xl border border-white/80 bg-white/55 dark:border-slate-900/10 p-4 sm:p-6"
 						>
 							<dt className="mt-1.5 text-[14.5px] text-slate-600">
 								{label}
