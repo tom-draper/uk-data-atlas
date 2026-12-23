@@ -174,6 +174,18 @@ type ObservationFields = {
 
 type Row = ObservationFields & { period: string };
 
+/** The ids of every series of a measure, whatever members they carry. */
+const measureSeriesIds = (
+	database: SqlReader,
+	selector: Pick<StatisticsSelector, "datasetId" | "measure" | "geography">,
+) =>
+	database
+		.prepare(
+			"SELECT s.id FROM series s JOIN dataset d ON d.id = s.dataset_id JOIN measure m ON m.id = s.measure_id JOIN area_release r ON r.id = s.release_id WHERE d.slug = ? AND m.slug = ? AND r.geography = ? AND s.method = 'published' ORDER BY s.id",
+		)
+		.all(selector.datasetId, selector.measure, selector.geography)
+		.map((row) => Number(row.id));
+
 /** The ids of the series a selector names. */
 export const selectedStatisticsSeries = (
 	database: SqlReader,
@@ -182,12 +194,7 @@ export const selectedStatisticsSeries = (
 		"datasetId" | "measure" | "dimensions" | "geography" | "sum"
 	>,
 ) => {
-	const series = database
-		.prepare(
-			"SELECT s.id FROM series s JOIN dataset d ON d.id = s.dataset_id JOIN measure m ON m.id = s.measure_id JOIN area_release r ON r.id = s.release_id WHERE d.slug = ? AND m.slug = ? AND r.geography = ? AND s.method = 'published' ORDER BY s.id",
-		)
-		.all(selector.datasetId, selector.measure, selector.geography)
-		.map((row) => Number(row.id));
+	const series = measureSeriesIds(database, selector);
 	const members = database.prepare(
 		"SELECT d.slug AS dimension, m.code FROM series_member sm JOIN dimension d ON d.id = sm.dimension_id JOIN dimension_member m ON m.id = sm.member_id WHERE sm.series_id = ?",
 	);
@@ -302,12 +309,7 @@ const periodRows = (
 	areaCodes?: readonly string[],
 ) => {
 	const series = any
-		? database
-				.prepare(
-					"SELECT s.id FROM series s JOIN dataset d ON d.id = s.dataset_id JOIN measure m ON m.id = s.measure_id JOIN area_release r ON r.id = s.release_id WHERE d.slug = ? AND m.slug = ? AND r.geography = ? AND s.method = 'published' ORDER BY s.id",
-				)
-				.all(selector.datasetId, selector.measure, selector.geography)
-				.map((row) => Number(row.id))
+		? measureSeriesIds(database, selector)
 		: selectedStatisticsSeries(database, selector);
 	if (series.length === 0)
 		throw new Error(
@@ -373,6 +375,25 @@ const periodRows = (
 		}
 	}
 	return byPeriod;
+};
+
+/** The codes a geography's releases list, of those asked about. */
+const releaseAreaCodes = (
+	database: SqlReader,
+	geography: string,
+	releases: readonly string[],
+	areaCodes?: readonly string[],
+) => {
+	const statement = database.prepare(
+		`SELECT a.code FROM area_version v JOIN area a ON a.id = v.area_id JOIN area_release r ON r.id = v.release_id WHERE r.geography = ? AND r.release = ?${areaCodes === undefined ? "" : ` AND a.code IN (${areaCodes.map(() => "?").join(", ")})`}`,
+	);
+	return new Set(
+		releases.flatMap((release) =>
+			statement
+				.all(geography, release, ...(areaCodes ?? []))
+				.map((row) => String(row.code)),
+		),
+	);
 };
 
 /**
@@ -517,15 +538,11 @@ export function rebuildStatisticsPeriods(
 		for (const records of byPeriod.values())
 			for (const row of records.values()) row.status = selector.status;
 	if (selector.areasIn) {
-		const statement = database.prepare(
-			`SELECT a.code FROM area_version v JOIN area a ON a.id = v.area_id JOIN area_release r ON r.id = v.release_id WHERE r.geography = ? AND r.release = ?${areaCodes === undefined ? "" : ` AND a.code IN (${areaCodes.map(() => "?").join(", ")})`}`,
-		);
-		const listed = new Set(
-			selector.areasIn.flatMap((release) =>
-				statement
-					.all(selector.geography, release, ...(areaCodes ?? []))
-					.map((row) => String(row.code)),
-			),
+		const listed = releaseAreaCodes(
+			database,
+			selector.geography,
+			selector.areasIn,
+			areaCodes,
 		);
 		for (const records of byPeriod.values())
 			for (const code of records.keys())
