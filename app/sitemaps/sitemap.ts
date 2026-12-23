@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { readingOrder } from "@/lib/docs/navigation";
 import { loadApiContract } from "@/lib/docs/openapi";
 import { ATLAS_LOCATIONS, atlasMapsFor } from "@/lib/atlas/pages";
-import { RANKING_PAGES } from "@/lib/atlas/rankingPages";
+import { isIndexedRanking, RANKING_PAGES } from "@/lib/atlas/rankingPages";
 import { loadPlaceIndex } from "@/lib/places/load";
 import { SITE_URL } from "@/lib/site";
 import dataRelease from "../../data-release.json";
@@ -24,7 +24,10 @@ function docsEntries(): MetadataRoute.Sitemap {
 	}));
 }
 
-/** The browse pages, and each map's page where its data reaches. */
+/**
+ * The browse pages, each map's page where its data reaches, and the ranking
+ * pages long enough to be indexed.
+ */
 function mapEntries(): MetadataRoute.Sitemap {
 	return [
 		{
@@ -47,12 +50,14 @@ function mapEntries(): MetadataRoute.Sitemap {
 				priority: 0.6,
 			})),
 		]),
-		...RANKING_PAGES.map(({ location, map }) => ({
-			url: `${SITE_URL}/maps/${location}/${map}`,
-			...dataUpdated,
-			changeFrequency: "monthly" as const,
-			priority: 0.6,
-		})),
+		...RANKING_PAGES.filter(({ areas }) => isIndexedRanking(areas)).map(
+			({ location, map }) => ({
+				url: `${SITE_URL}/maps/${location}/${map}`,
+				...dataUpdated,
+				changeFrequency: "monthly" as const,
+				priority: 0.6,
+			}),
+		),
 	];
 }
 
