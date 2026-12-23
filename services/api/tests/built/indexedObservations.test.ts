@@ -3,7 +3,9 @@ import { fileURLToPath } from "node:url";
 import { test } from "vitest";
 import {
 	measureSeriesKey,
+	measureSeriesSourceKey,
 	observationsFor,
+	observedAreasFor,
 	readMeasureObservations,
 } from "@uk-data-atlas/measures";
 import { readApiCatalogues } from "../../src/catalogueLoader";
@@ -77,4 +79,42 @@ test("indexed pages preserve row order, exports and cursor validation", () => {
 	assertParity(`${census}&format=csv`);
 	assertParity(`${census}&format=ndjson`);
 	assertParity(`${census}&units=canonical`);
+});
+
+test("the areas listed for a dry run are those the full artifact records", () => {
+	const selectors = indexed.atlasStatistics.readPath.series!;
+	const kinds = new Set<string>();
+	for (const measure of indexed.dataCatalog.measures) {
+		for (const source of measure.sources) {
+			const selector =
+				selectors[measureSeriesSourceKey(measure.series!, source)]!;
+			if ("contest" in selector) continue;
+			const kind =
+				"kind" in selector
+					? "table"
+					: ["areasIn", "absentAsZero", "servedCodes", "sum"]
+							.filter((key) => key in selector)
+							.join("+");
+			if (kinds.has(kind)) continue;
+			kinds.add(kind);
+			const period = source.periods.at(-1)!;
+			const artifacts = {
+				measureObservations: indexed.measureObservations,
+				seriesKey: measureSeriesKey(measure.series!),
+			};
+			const listed = observedAreasFor(source, period, artifacts);
+			const { records } = observationsFor(
+				measure.id,
+				source,
+				period,
+				artifacts,
+			)!;
+			assert.deepEqual(
+				new Set(listed?.codes()),
+				new Set(records.map(({ areaCode }) => areaCode)),
+				`${measure.id} (${kind || "plain"})`,
+			);
+		}
+	}
+	assert.ok(kinds.size > 5);
 });

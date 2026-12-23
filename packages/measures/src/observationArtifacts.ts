@@ -4,6 +4,7 @@ import {
 	type MeasureObservation,
 	type MeasureSource,
 } from "./dataCatalog.ts";
+import type { ObservedAreas } from "./atlasStatisticsObservations.ts";
 import { periodRecordLookup } from "./periodRecordLookup.ts";
 import { measureSeriesKeySourceKey } from "./measureDimensions.ts";
 
@@ -37,6 +38,16 @@ export const registerIndexedPeriods = (
 	artifact: object,
 	read: (period: string) => IndexedObservationPeriod | undefined,
 ) => indexedPeriods.set(artifact, read);
+
+const observedAreas = new WeakMap<
+	object,
+	(period: string) => ObservedAreas | undefined
+>();
+
+export const registerObservedAreas = (
+	artifact: object,
+	read: (period: string) => ObservedAreas | undefined,
+) => observedAreas.set(artifact, read);
 
 export const registerSeriesObservations = (
 	artifacts: AnyMeasureObservationArtifact[],
@@ -107,4 +118,19 @@ export const observationsFor = (
 				? lookup(areaCode)
 				: held.records.find((record) => record.areaCode === areaCode),
 	};
+};
+
+/**
+ * The areas a source has a record for in a period, where the statistics
+ * tables can list them without building the records.
+ */
+export const observedAreasFor = (
+	source: MeasureSource,
+	period: string,
+	{ measureObservations = [], seriesKey }: ObservationArtifacts,
+): ObservedAreas | undefined => {
+	const artifact =
+		seriesKey &&
+		seriesObservationFor(measureObservations, seriesKey, source);
+	return artifact ? observedAreas.get(artifact)?.(period) : undefined;
 };
