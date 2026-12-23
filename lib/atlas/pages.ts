@@ -23,7 +23,7 @@ import type { DatasetCountry } from "@uk-data-atlas/datasets";
  * where; `?period=` names when, and is left off for the newest period.
  */
 
-const ALL_COUNTRIES: readonly DatasetCountry[] = [
+export const ALL_COUNTRIES: readonly DatasetCountry[] = [
 	"GB-ENG",
 	"GB-WLS",
 	"GB-SCT",

@@ -537,4 +537,60 @@ describe("ranking recipes", () => {
 		);
 		expect(rows.map((row) => row.at(-1))).toEqual(["–", "–", "50"]);
 	});
+
+	it("ranks a rate on today's councils, adding up those since merged", () => {
+		const collisions = (count: number) => ({
+			collisions: count,
+			fatal: 1,
+			serious: 2,
+		});
+		const { rows, columns } = table(
+			"road-collisions",
+			{
+				"2024": {
+					year: 2024,
+					data: { E08000016: collisions(6) },
+				},
+				"2025": {
+					year: 2025,
+					data: {
+						E08000038: collisions(9),
+						E07000026: collisions(1),
+						E07000028: collisions(2),
+					},
+				},
+			},
+			{ "population-uk": populationUk("E08000016", "E06000063") },
+		);
+		expect(columns).toEqual([
+			"Collisions",
+			"Fatal",
+			"Serious",
+			"Collisions, change since 2024",
+		]);
+		expect(rows).toEqual([
+			["Barnsley", "1,000.0", "9", "1", "2", "+50.0%"],
+			["Cumberland", "333.3", "3", "2", "4", "–"],
+		]);
+		const { map } = findRanking("road-collisions")!;
+		expect(rankingTitle(map)).toBe(`${map.periods[0]} Road Collision Rate`);
+	});
+
+	it("ranks population growth against ten years before", () => {
+		const latest = findRanking("population-growth")!.map.periods[0]!;
+		const editions: Editions = {
+			[latest - 10]: {
+				year: latest - 10,
+				data: { E08000003: { total: ages(10, 0, 9) } },
+			},
+			[latest]: {
+				year: latest,
+				data: { E08000003: { total: ages(11, 0, 9) } },
+			},
+		};
+		expect(
+			table("population-growth", editions, { "population-uk": editions })
+				.rows,
+		).toEqual([["Manchester", "10.0%", "110", "10"]]);
+	});
 });

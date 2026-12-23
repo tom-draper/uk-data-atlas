@@ -18,8 +18,10 @@ import {
 	SERVER_ROWS,
 } from "@/lib/atlas/rankingRows";
 import {
+	isMapped,
 	LEVEL_NOUNS,
 	rankedValueLabel,
+	rankingNote,
 	rankingTitle,
 } from "@/lib/atlas/rankings";
 import { atlasMapFigure } from "@/lib/atlas/snippets";
@@ -95,6 +97,7 @@ export default async function RankingPage({ params }: { params: Params }) {
 	const shown = long ? SERVER_ROWS : areas.length;
 	const row = (index: number) => rankingRow(resolved, areas[index]!, index);
 	const rows = areas.slice(0, shown).map((_, index) => row(index));
+	const note = rankingNote(map);
 	const positions = summaryPositions(areas.length);
 
 	return (
@@ -158,15 +161,17 @@ export default async function RankingPage({ params }: { params: Params }) {
 							</a>
 							.
 						</p>
-						<Link
-							href={atlasHref(
-								location.name,
-								atlasVizFor(map, period),
-							)}
-							className="mt-6 inline-flex items-center rounded-md bg-slate-900 px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-slate-800"
-						>
-							Open the interactive map
-						</Link>
+						{isMapped(map) && (
+							<Link
+								href={atlasHref(
+									location.name,
+									atlasVizFor(map, period),
+								)}
+								className="mt-6 inline-flex items-center rounded-md bg-slate-900 px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-slate-800"
+							>
+								Open the interactive map
+							</Link>
+						)}
 					</div>
 
 					{positions && (
@@ -224,6 +229,11 @@ export default async function RankingPage({ params }: { params: Params }) {
 						<p className="mt-2 text-[15px] leading-[1.7] text-slate-600">
 							{map.source.description}
 						</p>
+						{note && (
+							<p className="mt-2 text-[15px] leading-[1.7] text-slate-600">
+								{note}
+							</p>
+						)}
 					</section>
 				</Sheet>
 			</main>

@@ -16,7 +16,13 @@ import {
 import { mapCardSentence, rankingExtremes } from "@/lib/atlas/mapCards";
 import { atlasMapSections } from "@/lib/atlas/mapSections";
 import type { RankingRow } from "@/lib/atlas/rankingRows";
-import { rankedAreaNoun, rankedValueLabel } from "@/lib/atlas/rankings";
+import { hasRankingFor } from "@/lib/atlas/rankingPages";
+import {
+	DERIVED_RANKINGS,
+	rankedAreaNoun,
+	rankedValueLabel,
+	rankingTitle,
+} from "@/lib/atlas/rankings";
 import { JsonLd, locationMapsJsonLd } from "@/lib/atlas/structuredData";
 import { placeHrefFor } from "@/lib/places/load";
 import { pageMetadata } from "@/lib/site";
@@ -106,6 +112,9 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 	);
 
 	const sections = atlasMapSections(maps);
+	const moreRankings = DERIVED_RANKINGS.filter((map) =>
+		hasRankingFor(location.slug, map.slug),
+	);
 
 	return (
 		<div className="min-h-screen bg-[#f3f3f1] text-slate-700">
@@ -153,6 +162,14 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 								id: slugify(title),
 								title,
 							})),
+							...(moreRankings.length > 0
+								? [
+										{
+											id: "more-rankings",
+											title: "More rankings",
+										},
+									]
+								: []),
 							{ id: "more-places", title: "More places" },
 						]}
 					/>
@@ -230,6 +247,29 @@ export default async function LocationMapsPage({ params }: { params: Params }) {
 							</div>
 						</section>
 					))}
+
+					{moreRankings.length > 0 && (
+						<section
+							id="more-rankings"
+							className="mt-12 scroll-mt-24"
+						>
+							<SectionHeading id="more-rankings">
+								More rankings
+							</SectionHeading>
+							<ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[14px] text-slate-600">
+								{moreRankings.map((map) => (
+									<li key={map.slug}>
+										<Link
+											href={`/maps/${location.slug}/${map.slug}`}
+											className={linkClass}
+										>
+											{rankingTitle(map)}
+										</Link>
+									</li>
+								))}
+							</ul>
+						</section>
+					)}
 
 					<section id="more-places" className="mt-12 scroll-mt-24">
 						<SectionHeading id="more-places">
