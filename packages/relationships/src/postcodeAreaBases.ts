@@ -25,9 +25,10 @@ export const isPostcodeAreaBasis = (
 export const postcodeAreaBasisId = (
 	id: string,
 ): { id: string; basis: PostcodeAreaBasis } | undefined => {
-	const match = /^(postcode-(?:district|sector)-.+)-by-(postcodes|population)$/.exec(
-		id,
-	);
+	const match =
+		/^(postcode-(?:district|sector)-.+)-by-(postcodes|population)$/.exec(
+			id,
+		);
 	return match
 		? { id: match[1]!, basis: match[2] as PostcodeAreaBasis }
 		: undefined;
@@ -79,7 +80,10 @@ export const postcodeAreaCrosswalkOnBasis = (
 						: {}),
 					coverage: Math.min(
 						1,
-						onBasis.reduce((sum, { sourceShare }) => sum + sourceShare, 0),
+						onBasis.reduce(
+							(sum, { sourceShare }) => sum + sourceShare,
+							0,
+						),
 					),
 				},
 				targets: onBasis,
@@ -93,8 +97,9 @@ export const postcodeAreaCrosswalkOnBasis = (
 		weighting: { ...weighting, basis },
 		validation: {
 			...crosswalk.validation,
-			splitSourceCount: records.filter(({ targets }) => targets.length > 1)
-				.length,
+			splitSourceCount: records.filter(
+				({ targets }) => targets.length > 1,
+			).length,
 		},
 		records,
 	};

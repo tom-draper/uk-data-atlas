@@ -66,7 +66,10 @@ export type PostcodeAreaWeighting = {
 	postcodeVintage: string;
 };
 /** One basis of a postcode area crosswalk, as its old `-by-<basis>` id serves it. */
-export type PostcodeAreaBasisWeighting = Omit<PostcodeAreaWeighting, "bases"> & {
+export type PostcodeAreaBasisWeighting = Omit<
+	PostcodeAreaWeighting,
+	"bases"
+> & {
 	basis: PostcodeAreaBasis;
 };
 

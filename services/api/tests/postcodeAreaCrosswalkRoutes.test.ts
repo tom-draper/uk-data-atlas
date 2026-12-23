@@ -99,7 +99,10 @@ const dataOf = (response: ReturnType<typeof get>) =>
 test("serves a postcode area crosswalk with every basis", () => {
 	const detail = get(`/v1/crosswalks/${merged.id}`);
 	assert.equal(detail.status, 200);
-	assert.deepEqual(dataOf(detail).weighting.bases, ["postcodes", "population"]);
+	assert.deepEqual(dataOf(detail).weighting.bases, [
+		"postcodes",
+		"population",
+	]);
 
 	const records = get(`/v1/crosswalks/${merged.id}/records`);
 	assert.equal(records.status, 200);
