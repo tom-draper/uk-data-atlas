@@ -28,7 +28,10 @@ function change(chart: LineChartData) {
 		.join(" ");
 }
 
-/** One figure over the years: the newest and what it means, beside its chart. */
+/**
+ * One figure over the years: the newest and what it means, beside its chart.
+ * Its title is a link to itself, unless it is the one chart of a page.
+ */
 export function HistoryCard({
 	id,
 	latest,
@@ -37,19 +40,25 @@ export function HistoryCard({
 	source,
 	links = [],
 	chart,
-}: HistoryChart) {
+	alone = false,
+}: HistoryChart & { alone?: boolean }) {
+	const Heading = alone ? "h2" : "h3";
 	const { series } = chart;
 	return (
 		<article className="grid gap-x-12 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
 			<div>
-				<h3
+				<Heading
 					id={id}
 					className="scroll-mt-6 text-[20px] font-semibold tracking-tight text-slate-900"
 				>
-					<a href={`#${id}`} className="hover:underline">
-						{chart.title}
-					</a>
-				</h3>
+					{alone ? (
+						chart.title
+					) : (
+						<a href={`#${id}`} className="hover:underline">
+							{chart.title}
+						</a>
+					)}
+				</Heading>
 				<p className="mt-1 flex flex-wrap items-baseline gap-x-4 text-[14px] text-slate-500">
 					{series.map(({ name }, index) => (
 						<span key={name}>
