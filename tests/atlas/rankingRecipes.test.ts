@@ -190,9 +190,9 @@ describe("ranking recipes", () => {
 		expect(table("pupil-absence", editions)).toEqual({
 			columns: ["Persistently absent", "Unauthorised absence"],
 			rows: [
-				["Medway", "7.5%", "22.0%", "1.9%"],
-				["Hartlepool", "7.0%", "20.0%", "1.8%"],
-				["Kent", "6.0%", "18.0%", "1.5%"],
+				["Medway", "7.50%", "22.0%", "1.9%"],
+				["Hartlepool", "7.00%", "20.0%", "1.8%"],
+				["Kent", "6.00%", "18.0%", "1.5%"],
 			],
 		});
 	});
