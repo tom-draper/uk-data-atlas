@@ -152,8 +152,10 @@ export const validateBatch = (
 		name: area.name,
 	});
 	const firstSeen = new Map<string, number>();
+	// Names this release lacks, to the other releases found to hold them.
+	const releasesNaming = new Map<string, string[]>();
 
-	return values.map((value, index) => {
+	const results = values.map((value, index): ValidatedValue => {
 		const trimmed = value.trim();
 		const upper = trimmed.toUpperCase();
 		const looksLikeCode = CODE_LIKE.test(upper);
@@ -249,23 +251,29 @@ export const validateBatch = (
 							left.code.localeCompare(right.code),
 					),
 			};
-		const prefix = `${geography}/`;
-		return {
-			...base,
-			kind: "name",
-			status: "unmatched",
-			// Keys first, so only this geography's releases are parsed.
-			matchesIn: [...areaLookup.keys()]
-				.filter((key) => {
-					if (!key.startsWith(prefix) || key === requested)
-						return false;
-					const other = areaLookup.get(key);
-					return other !== undefined && nameIndexFor(other).has(name);
-				})
-				.map((key) => key.slice(prefix.length))
-				.sort(),
-		};
+		const matchesIn = releasesNaming.get(name) ?? [];
+		releasesNaming.set(name, matchesIn);
+		return { ...base, kind: "name", status: "unmatched", matchesIn };
 	});
+
+	if (releasesNaming.size > 0) {
+		// Keys first, so only this geography's releases are parsed, and each
+		// once for the whole batch rather than once for every value.
+		const others = [...areaLookup.keys()]
+			.filter(
+				(key) => key.startsWith(`${geography}/`) && key !== requested,
+			)
+			.sort();
+		for (const key of others) {
+			const other = areaLookup.get(key);
+			if (!other) continue;
+			const index = nameIndexFor(other);
+			for (const [name, matchesIn] of releasesNaming)
+				if (index.has(name))
+					matchesIn.push(key.slice(geography.length + 1));
+		}
+	}
+	return results;
 };
 
 /** Counts by status, and whether every value names exactly one area. */
