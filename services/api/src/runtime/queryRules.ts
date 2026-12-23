@@ -323,6 +323,11 @@ export const QUERY_RULES = {
 			default: 25,
 		},
 	},
+	"GET /crosswalks/{crosswalk-id}": {
+		basis: {
+			values: ["postcodes", "population"],
+		},
+	},
 	"POST /crosswalks/{crosswalk-id}:convert": {
 		semantics: {
 			values: ["count"],
@@ -332,6 +337,9 @@ export const QUERY_RULES = {
 		},
 	},
 	"GET /crosswalks/{crosswalk-id}/records": {
+		basis: {
+			values: ["postcodes", "population"],
+		},
 		limit: {
 			minimum: 1,
 			maximum: 500,
