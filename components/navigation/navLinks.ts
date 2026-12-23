@@ -29,7 +29,6 @@ export const NAV_ITEMS: NavItem[] = [
 	},
 	{ href: "/maps", label: "Maps" },
 	{ href: "/history", label: "History" },
-	{ href: "/discover", label: "Discover" },
 	{ href: "/data", label: "Data" },
 	{ href: REPOSITORY_URL, label: "GitHub" },
 ];
