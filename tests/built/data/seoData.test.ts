@@ -20,7 +20,10 @@ describe("map page data; run pnpm data:build --only seo if stale", () => {
 
 	it("rankings match the local datasets", async () => {
 		const { files: expected, pages } = await serialiseRankings();
-		const files = (await readdir(RANKINGS_DIR)).sort();
+		// The website build adds compressed copies beside each file.
+		const files = (await readdir(RANKINGS_DIR))
+			.filter((file) => file.endsWith(".json"))
+			.sort();
 		expect(files).toEqual(
 			[...expected.keys()].map((slug) => `${slug}.json`).sort(),
 		);
