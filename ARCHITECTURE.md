@@ -484,6 +484,15 @@ bundles and rerun every stage.
 A stage declared `keyedOnSource` hashes the files themselves. `datasets` and
 `website-datasets` are, because they record source fingerprints of their own.
 
+Every other stage's key leaves out the code that reads a dataset's sources:
+the modules the declarations in `packages/datasets` load with
+`await import(...)`, listed by `pipeline/src/build/compilerModules.mjs`. Only
+those two stages run it, and the rest are keyed on what `datasets` wrote. The
+build loads `compilerGuard.mjs` into every stage whose key leaves the code out,
+so one that loads it fails rather than reuse a stale result. That includes a
+static import through a barrel: import from a narrower export of
+`@uk-data-atlas/datasets` than `./build`.
+
 Keys include runtime-affecting root TypeScript compiler options and the versions
 of directly imported external packages resolved from installed manifests. Local
 import resolution tracks path mappings. Transitive package versions and dynamic

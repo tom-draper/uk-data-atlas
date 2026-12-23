@@ -16,7 +16,7 @@ import { sha256FileHexSync, sha256Hex } from "../lib/hash.ts";
 import { readJsonSync } from "../lib/json.ts";
 
 const VERSION = 4;
-export const KEY_VERSION = 2;
+export const KEY_VERSION = 3;
 const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
 // Where the stages write. A stage's outputs are the files here it changes.

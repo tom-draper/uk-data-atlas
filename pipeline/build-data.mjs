@@ -15,6 +15,7 @@ import {
 	findCurrentStages,
 } from "./src/build/digests.mjs";
 import { createStageCache } from "./src/build/cache.mjs";
+import { guardEnvironment } from "./src/build/compilerModules.mjs";
 import { buildDataStages } from "./src/build/graph.mjs";
 import { EXPECTED_STAGE_SECONDS } from "./src/build/expected-durations.mjs";
 import {
@@ -258,6 +259,7 @@ function executeStage(
 	delete env.DATA_BUILD_RELAY_PREFIX;
 	delete env[TRIAL_ENVIRONMENT];
 	if (trial) env[TRIAL_ENVIRONMENT] = "1";
+	Object.assign(env, guardEnvironment(repositoryRoot, stage, env));
 	if (verbose) env.DATA_BUILD_VERBOSE = "1";
 	if (prefixed) env.DATA_BUILD_RELAY_PREFIX = `  [${stage.name}] `;
 	return new Promise((resolveStatus, reject) => {
