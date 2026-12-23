@@ -5,7 +5,8 @@ import { chartFigure, type LineChartData } from "@/lib/charts/lineChart";
 import type { HistoryChart } from "@/lib/history/charts";
 
 /** Period names as they read inside a sentence. */
-const inside = (name: string) => name.replace(/^End/, "end");
+const inside = (name: string) =>
+	name.replace(/^(End|Year) /, (word) => word.toLowerCase());
 
 function range(chart: LineChartData) {
 	const ordered = chart.points.toSorted(
