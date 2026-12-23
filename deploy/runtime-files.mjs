@@ -13,6 +13,9 @@ const root = resolve(buildDirectory ?? join(import.meta.dirname, ".."));
 const files = new Set([
 	"data/build/atlas.sqlite",
 	"data/build/atlas-build.sqlite",
+	// The website reads dataset hashes from the cache. Without it, each request
+	// rebuilds them from rows.
+	"data/build/atlas-cache.sqlite",
 	"data/build/artifacts/data-catalog.json",
 ]);
 
@@ -40,7 +43,6 @@ if (target !== "api") {
 
 if (target !== "web") {
 	for (const path of [
-		"atlas-cache.sqlite",
 		"atlas-assets/",
 		"map-resources/",
 		"artifacts/atlas-release.json",

@@ -378,7 +378,8 @@ Deploy `data/build/atlas.sqlite`, `data/build/atlas-build.sqlite` and
 `data/build/atlas-cache.sqlite` from the same build. The pipeline builds and stamps the cache. The API only reads the three
 files. It checks the stamp and required dataset payloads at startup and
 fails readiness if they are missing or
-mismatched. It does not rebuild the cache. None of the three holds the website's
+mismatched. It does not rebuild the cache. The website also reads dataset hashes
+from the cache, and `/atlas` times out without it. None of the three holds the website's
 pages and lookups, which are in `data/build/website-assets.sqlite`.
 
 ### What the servers read
