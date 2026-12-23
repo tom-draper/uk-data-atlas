@@ -12,7 +12,7 @@ import { JsonLd, websiteJsonLd } from "@/lib/atlas/structuredData";
 import { SITE_NAME, siteMetadata } from "@/lib/site";
 
 export const metadata: Metadata = siteMetadata({
-	title: `${SITE_NAME} - Interactive Maps of UK Official Statistics`,
+	title: `${SITE_NAME} - Official UK Statistics by Area, Mapped and Compared`,
 	description:
 		"Interactive maps of the official data that shapes the United Kingdom: elections, population, house prices, crime, deprivation, health and more, for every council.",
 	path: "/",
