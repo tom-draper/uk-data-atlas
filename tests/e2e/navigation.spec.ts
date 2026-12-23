@@ -74,7 +74,6 @@ test("the nav links the pages visitors look for", async ({ page }) => {
 		["Places", "/places"],
 		["Maps", "/maps"],
 		["History", "/history"],
-		["Discover", "/discover"],
 		["Data", "/data"],
 		["GitHub", "https://github.com/tom-draper/uk-data-atlas"],
 	]) {
@@ -85,6 +84,20 @@ test("the nav links the pages visitors look for", async ({ page }) => {
 	await expect(
 		nav.getByRole("link", { name: "Atlas", exact: true }),
 	).toHaveCount(0);
+});
+
+test("the footer links Discover on every page but the atlas", async ({
+	page,
+}) => {
+	const discover = page
+		.getByRole("navigation", { name: "Footer" })
+		.getByRole("link", { name: "Discover" });
+	for (const path of ["/", "/fix", "/docs/v1"]) {
+		await page.goto(path);
+		await expect(discover).toHaveAttribute("href", "/discover");
+	}
+	await page.goto("/atlas");
+	await expect(discover).toHaveCount(0);
 });
 
 test("the data page links the datasets, boundaries, download and API", async ({
