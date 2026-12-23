@@ -7,7 +7,6 @@ import { Sources } from "@/components/home/Sources";
 import { ThenAndNow } from "@/components/home/ThenAndNow";
 import { Tools } from "@/components/home/Tools";
 import { Topics } from "@/components/home/Topics";
-import Footer from "@/components/navigation/Footer";
 import Navigation from "@/components/navigation/Navigation";
 import { JsonLd, websiteJsonLd } from "@/lib/atlas/structuredData";
 import { SITE_NAME, siteMetadata } from "@/lib/site";
@@ -76,7 +75,6 @@ export default function Home() {
 				<Tools />
 				<Sources />
 			</main>
-			<Footer />
 		</>
 	);
 }

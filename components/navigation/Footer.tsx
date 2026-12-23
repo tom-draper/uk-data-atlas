@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink } from "@/components/navigation/IntentLink";
 import type { NavGroup } from "@/components/navigation/navLinks";
 import { REPOSITORY_URL, SITE_NAME } from "@/lib/site";
 
@@ -34,20 +34,22 @@ const GROUPS: NavGroup[] = [
 ];
 
 const licenceClass =
-	"underline decoration-slate-600 underline-offset-[3px] hover:decoration-slate-300";
+	"underline decoration-slate-400/60 underline-offset-[3px] transition-colors hover:text-slate-900 hover:decoration-slate-700";
 
+/** The map that opens the homepage, fading in under a sheet of frosted glass. */
 export default function Footer() {
 	return (
-		<footer className="keep-light border-t border-white/10 bg-slate-900 text-slate-400">
-			<div className="mx-auto w-full max-w-[1240px] px-6 py-12">
+		<footer className="relative px-3 pt-16 pb-3 text-slate-600 sm:px-6 sm:pt-28 sm:pb-6">
+			<div className="footer-map" aria-hidden="true" />
+			<div className="relative mx-auto w-full max-w-[1240px] rounded-xl border border-white/80 bg-white/55 px-5 py-8 backdrop-blur-md sm:px-10 sm:py-10">
 				<div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
 					<div>
-						<Link
+						<IntentLink
 							href="/"
-							className="text-[17px] font-semibold tracking-tight text-white"
+							className="text-[17px] font-semibold tracking-tight text-slate-900"
 						>
 							{SITE_NAME}
-						</Link>
+						</IntentLink>
 						<p className="mt-2 max-w-[320px] text-[14.5px] leading-relaxed">
 							Maps, rankings and charts of official statistics,
 							for places across the UK.
@@ -59,18 +61,18 @@ export default function Footer() {
 					>
 						{GROUPS.map(({ label, links }) => (
 							<div key={label}>
-								<h2 className="text-[13px] font-semibold text-white">
+								<h2 className="text-[13px] font-semibold text-slate-900">
 									{label}
 								</h2>
-								<ul className="mt-2 text-[14.5px]">
+								<ul className="mt-2 -ml-2.5 text-[14.5px]">
 									{links.map(({ href, label }) => (
 										<li key={href}>
-											<Link
+											<IntentLink
 												href={href}
-												className="inline-block py-1 transition-colors hover:text-white"
+												className="inline-block rounded-md px-2.5 py-1 transition-colors hover:bg-white/85 hover:text-slate-900"
 											>
 												{label}
-											</Link>
+											</IntentLink>
 										</li>
 									))}
 								</ul>
@@ -78,7 +80,7 @@ export default function Footer() {
 						))}
 					</nav>
 				</div>
-				<div className="mt-10 space-y-1.5 border-t border-white/10 pt-6 text-[13px] leading-relaxed">
+				<div className="mt-10 space-y-1.5 border-t border-white/80 pt-6 text-[13px] leading-relaxed">
 					<p>
 						Contains public sector information licensed under the{" "}
 						<a
@@ -96,9 +98,9 @@ export default function Footer() {
 						</a>
 						. Contains OS data © Crown copyright and database right.
 						Each{" "}
-						<Link href="/datasets" className={licenceClass}>
+						<IntentLink href="/datasets" className={licenceClass}>
 							dataset
-						</Link>{" "}
+						</IntentLink>{" "}
 						lists its own source and licence.
 					</p>
 					<p>
