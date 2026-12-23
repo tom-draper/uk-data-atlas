@@ -1,7 +1,11 @@
 import type { MetadataRoute } from "next";
 import { readingOrder } from "@/lib/docs/navigation";
 import { loadApiContract } from "@/lib/docs/openapi";
-import { ATLAS_LOCATIONS, atlasMapsFor } from "@/lib/atlas/pages";
+import {
+	ATLAS_LOCATIONS,
+	atlasMapsFor,
+	isIndexedLocation,
+} from "@/lib/atlas/pages";
 import { isIndexedRanking, RANKING_PAGES } from "@/lib/atlas/rankingPages";
 import { loadPlaceIndex } from "@/lib/places/load";
 import { SITE_URL } from "@/lib/site";
@@ -29,6 +33,8 @@ function docsEntries(): MetadataRoute.Sitemap {
  * pages long enough to be indexed.
  */
 function mapEntries(): MetadataRoute.Sitemap {
+	const locations = ATLAS_LOCATIONS.filter(isIndexedLocation);
+	const slugs = new Set(locations.map(({ slug }) => slug));
 	return [
 		{
 			url: `${SITE_URL}/maps`,
@@ -36,7 +42,7 @@ function mapEntries(): MetadataRoute.Sitemap {
 			changeFrequency: "monthly" as const,
 			priority: 0.8,
 		},
-		...ATLAS_LOCATIONS.flatMap((location) => [
+		...locations.flatMap((location) => [
 			{
 				url: `${SITE_URL}/maps/${location.slug}`,
 				...dataUpdated,
@@ -50,14 +56,15 @@ function mapEntries(): MetadataRoute.Sitemap {
 				priority: 0.6,
 			})),
 		]),
-		...RANKING_PAGES.filter(({ areas }) => isIndexedRanking(areas)).map(
-			({ location, map }) => ({
-				url: `${SITE_URL}/maps/${location}/${map}`,
-				...dataUpdated,
-				changeFrequency: "monthly" as const,
-				priority: 0.6,
-			}),
-		),
+		...RANKING_PAGES.filter(
+			({ location, areas }) =>
+				slugs.has(location) && isIndexedRanking(areas),
+		).map(({ location, map }) => ({
+			url: `${SITE_URL}/maps/${location}/${map}`,
+			...dataUpdated,
+			changeFrequency: "monthly" as const,
+			priority: 0.6,
+		})),
 	];
 }
 
