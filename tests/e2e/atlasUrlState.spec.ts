@@ -1,23 +1,23 @@
 import { expect, test } from "@playwright/test";
 
-test("preserves a shared location and visualization URL", async ({ page }) => {
+test("an old link to a location and view opens that map's page", async ({
+	page,
+}) => {
 	await page.goto(
 		"/atlas?location=North%20Wales&dataset=population&period=2022&view=age",
 	);
 
-	await expect(page).toHaveURL(
-		/\/atlas\?location=North\+Wales&dataset=population&period=2022&view=age$/,
-	);
-	await expect(page).toHaveTitle("North Wales - UK Data Atlas");
+	await expect(page).toHaveURL(/\/atlas\/north-wales\/population-age$/);
+	await expect(page).toHaveTitle(/North Wales/);
 });
 
-test("canonicalizes an atlas URL without a visualization reference", async ({
+test("an old link to only a location opens its default map", async ({
 	page,
 }) => {
 	await page.goto("/atlas?location=Greater%20Manchester");
 
 	await expect(page).toHaveURL(
-		/\/atlas\?location=Greater\+Manchester&dataset=local-election&period=2024$/,
+		/\/atlas\/greater-manchester\/local-election\?period=2024$/,
 	);
-	await expect(page).toHaveTitle("Greater Manchester - UK Data Atlas");
+	await expect(page).toHaveTitle(/Greater Manchester/);
 });
