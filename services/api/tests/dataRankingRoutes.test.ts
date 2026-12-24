@@ -68,6 +68,15 @@ test("ranks one source-exact partition with stable cursors", () => {
 	);
 });
 
+test("refuses an empty period as one the partition does not publish", () => {
+	assert.equal(
+		routeWithData(
+			"/v1/data/population/rankings?period=&geography=ward&codeYear=2023",
+		).status,
+		400,
+	);
+});
+
 test("rejects a ranking cursor for another period or operation", () => {
 	const query = "geography=localAuthority&codeYear=2023&limit=1";
 	const first = routeWithData(

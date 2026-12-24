@@ -82,7 +82,7 @@ export const handleDataRankingRoutes = ({
 		context,
 		measure,
 		query: requested,
-		periodsForResolution: (period) => (period ? [period] : []),
+		periodsForResolution: (period) => (period === null ? [] : [period]),
 	});
 	if (
 		partition.kind === "incomplete" ||
