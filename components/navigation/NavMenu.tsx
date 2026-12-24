@@ -92,9 +92,9 @@ export default function NavMenu({
 				<div
 					id={menuId}
 					hidden={!open}
-					className={`inset-x-4 -mt-4 rounded-xl p-5 ${surfaceClass}`}
+					className={`right-4 -mt-4 w-fit rounded-xl p-5 ${surfaceClass}`}
 				>
-					<div className="grid grid-cols-[repeat(5,auto)] gap-x-2 gap-y-4">
+					<div className="grid grid-cols-[repeat(3,auto)] gap-x-8 gap-y-6">
 						{item.groups.map((group) => (
 							<div key={group.label}>
 								<p className="px-3 pb-1 text-[14px] font-semibold text-slate-900">

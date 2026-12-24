@@ -4,7 +4,7 @@ import {
 	LIFE_EXPECTANCY_FINDING,
 } from "@/lib/discover/findings";
 import { historyChart, type HistoryChart } from "@/lib/history/charts";
-import type { TopicSlug } from "./topicList";
+import type { InDepthSlug } from "./topicList";
 
 export type TopicRanking = {
 	/** The ranked map its areas come from. */
@@ -30,7 +30,7 @@ export type Topic = {
 	meanings: readonly { term: string; meaning: string }[];
 };
 
-export const TOPICS: Readonly<Record<TopicSlug, Topic>> = {
+export const TOPICS: Readonly<Record<InDepthSlug, Topic>> = {
 	population: {
 		title: "Population of the UK",
 		description:

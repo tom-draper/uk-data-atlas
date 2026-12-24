@@ -3,11 +3,11 @@ import Link from "next/link";
 import { ChartLines } from "@/components/charts/LineChart";
 import { Eyebrow, Sheet } from "@/components/docs/Page";
 import Navigation from "@/components/navigation/Navigation";
-import { SubjectList } from "@/components/topics/SubjectList";
+import { TopicList } from "@/components/topics/TopicList";
 import { chartFigure } from "@/lib/charts/lineChart";
 import { pageMetadata } from "@/lib/site";
-import { TOPIC_GROUPS, topicPath } from "@/lib/topics/topicList";
-import { TOPICS } from "@/lib/topics/topics";
+import { topicPath } from "@/lib/topics/topicList";
+import { TOPIC_PAGES } from "@/lib/topics/topicPages";
 
 export const metadata: Metadata = pageMetadata({
 	subject: "Topics",
@@ -27,9 +27,10 @@ export default function TopicsPage() {
 						The UK, topic by topic
 					</h1>
 					<div className="mt-8 grid gap-x-10 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
-						{TOPIC_GROUPS.flatMap(({ label: group, topics }) =>
-							topics.map(({ slug, label }) => {
-								const { chart, latest } = TOPICS[slug].chart;
+						{TOPIC_PAGES.flatMap(
+							({ slug, label, group, inDepth }) => {
+								if (!inDepth) return [];
+								const { chart, latest } = inDepth.chart;
 								return (
 									<article key={slug} className="relative">
 										<div className="relative mb-5 h-36">
@@ -64,13 +65,13 @@ export default function TopicsPage() {
 										</p>
 									</article>
 								);
-							}),
+							},
 						)}
 					</div>
 					<h2 className="mt-16 mb-6 text-[24px] font-semibold tracking-tight text-slate-900">
 						All topics
 					</h2>
-					<SubjectList />
+					<TopicList measures />
 				</Sheet>
 			</main>
 		</div>

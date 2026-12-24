@@ -1,5 +1,5 @@
 import { Section } from "@/components/home/Section";
-import { SubjectList } from "@/components/topics/SubjectList";
+import { TopicList } from "@/components/topics/TopicList";
 
 export function Topics() {
 	return (
@@ -10,7 +10,7 @@ export function Topics() {
 			shaded
 		>
 			<div className="mt-9">
-				<SubjectList />
+				<TopicList />
 			</div>
 		</Section>
 	);

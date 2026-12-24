@@ -9,7 +9,8 @@ import {
 import { isIndexedRanking, RANKING_PAGES } from "@/lib/atlas/rankingPages";
 import { FINDINGS, findingPath } from "@/lib/discover/findings";
 import { loadPlaceIndex } from "@/lib/places/load";
-import { TOPIC_SLUGS, topicPath } from "@/lib/topics/topicList";
+import { topicPath } from "@/lib/topics/topicList";
+import { TOPIC_PAGES } from "@/lib/topics/topicPages";
 import { SITE_URL } from "@/lib/site";
 import dataRelease from "../../data-release.json";
 
@@ -147,11 +148,13 @@ export default async function sitemap(props: {
 			changeFrequency: "monthly",
 			priority: 0.7,
 		},
-		...["/topics", ...TOPIC_SLUGS.map(topicPath)].map((path) => ({
-			url: `${SITE_URL}${path}`,
-			changeFrequency: "monthly" as const,
-			priority: 0.8,
-		})),
+		...["/topics", ...TOPIC_PAGES.map(({ slug }) => topicPath(slug))].map(
+			(path) => ({
+				url: `${SITE_URL}${path}`,
+				changeFrequency: "monthly" as const,
+				priority: 0.8,
+			}),
+		),
 		{
 			url: `${SITE_URL}/history`,
 			changeFrequency: "monthly",
