@@ -3,59 +3,23 @@
 import {
 	type KeyboardEvent,
 	type PointerEvent,
-	useEffect,
 	useId,
 	useRef,
 	useState,
 } from "react";
+import { useDrawOnView } from "@/components/charts/useDrawOnView";
 import {
 	chartChange,
 	chartFigure,
 	chartLabel,
 	chartPaths,
 	chartScale,
+	spreadLabels,
 	type LineChartData,
 } from "@/lib/charts/lineChart";
 
-/** Moves labels that would overlap apart, as percentages down the chart. */
-function spread(tops: number[], gap: number) {
-	const order = tops
-		.map((_, index) => index)
-		.sort((a, b) => tops[a]! - tops[b]!);
-	const placed = [...tops];
-	order.slice(1).forEach((index, before) => {
-		const above = order[before]!;
-		const short = gap - (placed[index]! - placed[above]!);
-		if (short <= 0) return;
-		placed[above]! -= short / 2;
-		placed[index]! += short / 2;
-	});
-	return placed;
-}
-
 /** The points being read: one, or two to measure the change between. */
 type Reading = { from: number; to: number };
-
-/** Holds a chart back until it scrolls into view, then lets it draw. */
-function useDrawOnView() {
-	const ref = useRef<HTMLDivElement>(null);
-	const [waiting, setWaiting] = useState(false);
-	useEffect(() => {
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				if (!entry) return;
-				if (entry.isIntersecting) {
-					setWaiting(false);
-					observer.disconnect();
-				} else if (entry.boundingClientRect.top > 0) setWaiting(true);
-			},
-			{ rootMargin: "0px 0px -25% 0px" },
-		);
-		observer.observe(ref.current!);
-		return () => observer.disconnect();
-	}, []);
-	return { ref, waiting };
-}
 
 /**
  * A chart to explore: point at or slide along it to read any period, drag with
@@ -87,7 +51,7 @@ export function ChartPlot({
 	// A fill reads as an amount, so only a scale from nothing has one.
 	const filled = series.length === 1 && ticks[0] === 0;
 
-	const labelTops = spread(
+	const labelTops = spreadLabels(
 		last.values.map(y),
 		named && series.length > 1 ? 15 : 9,
 	);
