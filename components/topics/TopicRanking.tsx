@@ -75,7 +75,9 @@ export async function TopicRanking({ ranking }: { ranking: Ranking }) {
 						className={linkClass}
 					>
 						All {areas.length.toLocaleString("en-GB")} in{" "}
-						{location.name}
+						{location.name === "United Kingdom"
+							? "the UK"
+							: location.name}
 					</Link>
 				))}
 				{isMapped(map) && !isDerived(map) && (
