@@ -20,6 +20,7 @@ export function Section({
 }) {
 	return (
 		<section
+			aria-label={title}
 			className={`border-t border-slate-900/[0.08] py-14 sm:py-20 ${shaded ? "bg-page-deep" : "bg-page"}`}
 		>
 			<div className={homeColumn}>
