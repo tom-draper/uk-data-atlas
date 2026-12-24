@@ -1378,6 +1378,7 @@ export const RANKING_RECIPES: Readonly<Record<string, RankingRecipe>> = {
 		"councilAreaName",
 	),
 	"travel-to-work": {
+		label: "Travel to work by car or van",
 		columns: [
 			breakdownShare("Work from home", "workFromHome"),
 			breakdownShare("Public transport", "publicTransport"),
