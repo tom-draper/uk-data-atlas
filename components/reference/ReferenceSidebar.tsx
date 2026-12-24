@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { SearchIcon } from "@/components/navigation/icons";
 
 interface SectionLink {
 	id: string;
@@ -121,7 +122,7 @@ export default function ReferenceSidebar({
 		<nav aria-label={label} className="flex min-h-0 flex-col">
 			<label className="relative mb-2 block">
 				<span className="sr-only">Search {label.toLowerCase()}</span>
-				<Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+				<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
 				<input
 					type="search"
 					value={query}

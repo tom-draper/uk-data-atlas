@@ -1,6 +1,7 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { Sun } from "lucide-react";
+import { MoonIcon } from "./icons";
 import { toggleTheme } from "@/lib/ui/siteTheme";
 
 /**
@@ -16,8 +17,12 @@ export default function ThemeToggle() {
 			title="Switch between light and dark"
 			className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-white/50 hover:text-slate-900"
 		>
-			<Moon aria-hidden className="h-[18px] w-[18px] dark:hidden" />
-			<Sun aria-hidden className="hidden h-[18px] w-[18px] dark:block" />
+			<MoonIcon className="h-[18px] w-[18px] dark:hidden" />
+			<Sun
+				aria-hidden
+				strokeWidth={1.75}
+				className="hidden h-[18px] w-[18px] dark:block"
+			/>
 		</button>
 	);
 }

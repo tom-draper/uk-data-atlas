@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { SearchIcon } from "./icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -155,7 +155,7 @@ export default function SiteSearch() {
 				aria-haspopup="dialog"
 				className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-white/50 hover:text-slate-900"
 			>
-				<Search aria-hidden className="h-[18px] w-[18px]" />
+				<SearchIcon className="h-[18px] w-[18px]" />
 			</button>
 			{open &&
 				createPortal(
@@ -173,10 +173,7 @@ export default function SiteSearch() {
 					>
 						<div className="flex max-h-[min(560px,calc(100dvh-1.5rem))] flex-col">
 							<div className="flex items-center gap-3 border-b border-slate-900/10 px-4">
-								<Search
-									aria-hidden
-									className="h-5 w-5 shrink-0 text-slate-400"
-								/>
+								<SearchIcon className="h-5 w-5 shrink-0 text-slate-400" />
 								<input
 									type="text"
 									value={query}

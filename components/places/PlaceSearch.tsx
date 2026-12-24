@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { SearchIcon } from "@/components/navigation/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -54,7 +54,7 @@ export default function PlaceSearch({
 	return (
 		<div className="relative">
 			<label className="flex items-center gap-3 rounded-lg border border-slate-900/10 bg-white px-4 py-3 shadow-sm focus-within:border-slate-400">
-				<Search className="h-5 w-5 shrink-0 text-slate-400" />
+				<SearchIcon className="h-5 w-5 shrink-0 text-slate-400" />
 				<span className="sr-only">Search places</span>
 				<input
 					type="search"
