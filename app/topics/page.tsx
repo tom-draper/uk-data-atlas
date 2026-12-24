@@ -47,10 +47,18 @@ export default function TopicsPage() {
 										</h2>
 										<p className="mt-1 text-[14.5px] text-slate-600">
 											{chart.title}:{" "}
-											{chartFigure(
-												latest.values[0]!,
-												chart,
-											)}{" "}
+											{chart.series
+												.map(({ name }, index) => {
+													const figure = chartFigure(
+														latest.values[index]!,
+														chart,
+													);
+													return chart.series.length >
+														1
+														? `${name} ${figure}`
+														: figure;
+												})
+												.join(", ")}{" "}
 											{latest.when}
 										</p>
 									</article>
