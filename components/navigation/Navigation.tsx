@@ -1,5 +1,6 @@
 // components/Navigation.tsx
 import Link from "next/link";
+import GlassFlag from "./GlassFlag";
 import MobileNav from "./MobileNav";
 import NavMenu from "./NavMenu";
 import SiteSearch from "./SiteSearch";
@@ -23,8 +24,9 @@ export default function Navigation({
 				{showName && (
 					<Link
 						href="/"
-						className="mr-auto text-[15px] font-semibold tracking-tight whitespace-nowrap text-slate-900"
+						className="mr-auto flex items-center gap-2.5 text-[15px] font-semibold tracking-tight whitespace-nowrap text-slate-900"
 					>
+						<GlassFlag className="h-[22px] w-9" />
 						{SITE_NAME}
 					</Link>
 				)}
