@@ -22,7 +22,7 @@ export type LineChartData = {
 export const roundedFigure = (value: number, digits: number) =>
 	(Math.round(value * 10 ** digits) / 10 ** digits).toFixed(digits);
 
-type FigureFormat = Pick<LineChartData, "digits" | "prefix" | "suffix">;
+export type FigureFormat = Pick<LineChartData, "digits" | "prefix" | "suffix">;
 
 /** A figure as the chart's text writes it, such as £1,250 or 4.5%. */
 export function chartFigure(
@@ -66,6 +66,22 @@ export function chartScale({ points, ticks }: LineChartData) {
 		x: (at: number) => ((at - x0) / (x1 - x0)) * 100,
 		y: (value: number) => 100 - ((value - y0) / (y1 - y0)) * 100,
 	};
+}
+
+/** Moves labels that would overlap apart, as percentages down the chart. */
+export function spreadLabels(tops: number[], gap: number) {
+	const order = tops
+		.map((_, index) => index)
+		.sort((a, b) => tops[a]! - tops[b]!);
+	const placed = [...tops];
+	order.slice(1).forEach((index, before) => {
+		const above = order[before]!;
+		const short = gap - (placed[index]! - placed[above]!);
+		if (short <= 0) return;
+		placed[above]! -= short / 2;
+		placed[index]! += short / 2;
+	});
+	return placed;
 }
 
 /** Each series as an SVG path, in a drawing of the given size. */

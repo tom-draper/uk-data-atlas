@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ChartPlot } from "@/components/charts/ChartPlot";
 import {
 	chartFigure,
@@ -77,8 +78,14 @@ export function LineChart({ chart }: { chart: LineChartData }) {
 	);
 }
 
-/** Every figure in the chart, newest first. */
-export function LineChartTable({ chart }: { chart: LineChartData }) {
+/** A chart's figures behind a line that opens them. Its cells are the rows. */
+export function FigureTable({
+	columns,
+	children,
+}: {
+	columns: string[];
+	children: ReactNode;
+}) {
 	return (
 		<details className="text-[14px]">
 			<summary className="cursor-pointer text-slate-600 hover:text-slate-900">
@@ -88,10 +95,7 @@ export function LineChartTable({ chart }: { chart: LineChartData }) {
 				<table className="w-full text-right tabular-nums [&_td]:pr-4 [&_td]:py-1.5 [&_th]:pr-4 [&_th]:py-1.5 [&_tr>:first-child]:text-left">
 					<thead>
 						<tr className="border-b border-slate-900/[0.07] text-[12.5px] text-slate-500">
-							<th className="font-semibold">
-								{chart.periodLabel}
-							</th>
-							{chart.series.map(({ name }) => (
+							{columns.map((name) => (
 								<th key={name} className="font-semibold">
 									{name}
 								</th>
@@ -99,24 +103,35 @@ export function LineChartTable({ chart }: { chart: LineChartData }) {
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-slate-900/[0.05] text-slate-900">
-						{chart.points.toReversed().map((point) => (
-							<tr key={point.name}>
-								<th
-									scope="row"
-									className="font-normal text-slate-600"
-								>
-									{point.name}
-								</th>
-								{point.values.map((value, index) => (
-									<td key={chart.series[index]!.name}>
-										{chartFigure(value, chart)}
-									</td>
-								))}
-							</tr>
-						))}
+						{children}
 					</tbody>
 				</table>
 			</div>
 		</details>
+	);
+}
+
+/** Every figure in the chart, newest first. */
+export function LineChartTable({ chart }: { chart: LineChartData }) {
+	return (
+		<FigureTable
+			columns={[
+				chart.periodLabel,
+				...chart.series.map(({ name }) => name),
+			]}
+		>
+			{chart.points.toReversed().map((point) => (
+				<tr key={point.name}>
+					<th scope="row" className="font-normal text-slate-600">
+						{point.name}
+					</th>
+					{point.values.map((value, index) => (
+						<td key={chart.series[index]!.name}>
+							{chartFigure(value, chart)}
+						</td>
+					))}
+				</tr>
+			))}
+		</FigureTable>
 	);
 }
