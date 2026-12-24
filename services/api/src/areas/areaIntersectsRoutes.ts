@@ -134,13 +134,11 @@ export const handleAreaIntersectsRoutes = ({
 				"Catalogue Unavailable",
 				"Build the geometry source registry before box lookup.",
 			);
+		// Every outline is counted before any is simplified, so a box holding
+		// too much is refused without the work of simplifying part of it.
 		const budget = new GeometryBudget();
-		const matches = [];
-		for (const area of found.matches) {
-			if (requestedTier === undefined) {
-				matches.push(area);
-				continue;
-			}
+		const outlines = [];
+		for (const area of requestedTier ? found.matches : []) {
 			const resolved = geographyResolver.geometryFor({
 				geography,
 				boundaryRelease,
@@ -149,26 +147,30 @@ export const handleAreaIntersectsRoutes = ({
 			if (!resolved) continue;
 			if (!budget.add(resolved.geometry))
 				return geometryBudgetProblem(geography, boundaryRelease);
-			const simplified = simplifyGeometry(
-				resolved.geometry,
-				requestedTier,
-			);
-			matches.push(
-				!simplified
-					? area
-					: {
-							...area,
-							generalisation: {
-								vertices: simplified.verticesAfter,
-								verticesAtFullResolution:
-									simplified.verticesBefore,
-								parts: simplified.partsAfter,
-								partsAtFullResolution: simplified.partsBefore,
-							},
-							geometry: simplified.geometry,
-						},
-			);
+			outlines.push({ area, geometry: resolved.geometry });
 		}
+		const matches = requestedTier
+			? outlines.map(({ area, geometry }) => {
+					const simplified = simplifyGeometry(
+						geometry,
+						requestedTier,
+					);
+					return simplified
+						? {
+								...area,
+								generalisation: {
+									vertices: simplified.verticesAfter,
+									verticesAtFullResolution:
+										simplified.verticesBefore,
+									parts: simplified.partsAfter,
+									partsAtFullResolution:
+										simplified.partsBefore,
+								},
+								geometry: simplified.geometry,
+							}
+						: area;
+				})
+			: found.matches;
 		const last = found.matches.at(-1);
 		const nextCursor =
 			found.more && last ? cursorFor(scope, last.code) : null;
