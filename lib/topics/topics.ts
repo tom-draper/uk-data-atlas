@@ -1,4 +1,8 @@
-import { LIFE_EXPECTANCY_FINDING, type Finding } from "@/lib/discover/findings";
+import {
+	type Finding,
+	HOUSE_PRICE_FINDING,
+	LIFE_EXPECTANCY_FINDING,
+} from "@/lib/discover/findings";
 import { historyChart, type HistoryChart } from "@/lib/history/charts";
 import type { TopicSlug } from "./topicList";
 
@@ -116,6 +120,7 @@ export const TOPICS: Readonly<Record<TopicSlug, Topic>> = {
 		description:
 			"The average UK house price since 1968, and the most and least expensive areas in England and Wales, from official figures.",
 		chart: historyChart("house-prices"),
+		findings: [HOUSE_PRICE_FINDING],
 		rankings: [
 			{
 				map: "house-price",

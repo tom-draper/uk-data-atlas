@@ -43,3 +43,30 @@ test("a history chart can be read with the arrow keys", async ({ page }) => {
 	await chart.press("Escape");
 	await expect(reading).toHaveCount(0);
 });
+
+test("a ranked chart reads the council under the mouse, by key and by name", async ({
+	page,
+}) => {
+	await page.goto("/discover/child-poverty-gap");
+	const chart = page.getByRole("slider", { name: /^Children under 16/ });
+	const reading = chart.locator("[data-reading]");
+	await expect(async () => {
+		await chart.press("Home");
+		await expect(reading).toHaveText("1 of 361Pendle 40.6%", {
+			timeout: 200,
+		});
+	}).toPass();
+	await chart.press("End");
+	await expect(reading).toHaveText("361 of 361Richmond upon Thames 5.2%");
+	await chart.press("Escape");
+	await expect(reading).toHaveCount(0);
+
+	const { x, y, height } = (await chart.boundingBox())!;
+	await page.mouse.move(x + 1, y + height / 2);
+	await expect(reading).toContainText("Pendle");
+
+	// A chosen council stays marked once the mouse has left.
+	await page.getByLabel("Find a council").selectOption("Leeds");
+	await page.mouse.move(x, y - 200);
+	await expect(reading).toContainText("Leeds");
+});

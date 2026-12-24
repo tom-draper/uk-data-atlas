@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChartLines } from "@/components/charts/LineChart";
+import { FindingShape } from "@/components/discover/FindingShape";
 import { Eyebrow, Sheet } from "@/components/docs/Page";
 import Navigation from "@/components/navigation/Navigation";
 import { FINDINGS, findingDate, findingPath } from "@/lib/discover/findings";
@@ -8,8 +8,7 @@ import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
 	subject: "Discover",
-	description:
-		"How the UK is changing, one chart at a time, from the official figures.",
+	description: "The UK, one chart at a time, from the official figures.",
 	path: "/discover",
 });
 
@@ -22,7 +21,7 @@ export default function DiscoverPage() {
 					<div className="max-w-[760px]">
 						<Eyebrow>Discover</Eyebrow>
 						<h1 className="text-[32px] leading-[1.15] font-semibold tracking-tight text-slate-900 sm:text-[38px]">
-							How the UK is changing, one chart at a time
+							The UK, one chart at a time
 						</h1>
 					</div>
 					<div className="mt-8 grid gap-x-10 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
@@ -32,7 +31,7 @@ export default function DiscoverPage() {
 								className="relative flex flex-col"
 							>
 								<div className="relative mb-5 h-36">
-									<ChartLines chart={finding.chart} />
+									<FindingShape chart={finding.chart} />
 								</div>
 								<p className="text-[13px] text-slate-500">
 									{finding.topic}, {findingDate(finding)}
