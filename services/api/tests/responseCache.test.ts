@@ -105,7 +105,7 @@ test("shares concurrent fills by key and counts the waits as coalesced misses", 
 	assert.equal(cache.stats().coalesced, 1);
 });
 
-test("releases waiters after a failed or oversized fill and lets the next request retry", async () => {
+test("releases waiters after a failed fill, and shares an answer too big to keep", async () => {
 	const cache = new ResponseCache(1000 * 1024);
 	let reject!: (error: Error) => void;
 	const promise = new Promise<CachedAnswer>((_, fail) => {
@@ -125,11 +125,10 @@ test("releases waiters after a failed or oversized fill and lets the next reques
 	const waiting = cache.getOrFill("/one", async () =>
 		assert.fail("duplicate fill"),
 	);
-	assert.deepEqual(await Promise.all([oversized, waiting]), [
-		undefined,
-		undefined,
-	]);
-	assert.equal(cache.stats().coalesced, 0);
+	assert.ok((await oversized) === tooLarge);
+	assert.ok((await waiting) === tooLarge);
+	assert.equal(cache.stats().coalesced, 1);
+	assert.equal(cache.stats().entries, 0);
 
 	const recovered = answer("recovered");
 	assert.equal(
