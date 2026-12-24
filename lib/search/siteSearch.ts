@@ -31,6 +31,9 @@ const hasWords = (text: string, words: string[]) =>
 function rankOf(entry: SiteEntry, text: string, words: string[]) {
 	const label = normalise(entry.label);
 	if (label === text) return 0;
+	// A topic covers more than one thing, so its first words name it too.
+	if (` ${label} `.startsWith(` ${text} `) && entry.type === "Topic")
+		return 0;
 	if (label.startsWith(text)) return 1;
 	if (hasWords(label, words)) return 2;
 	// A chart's detail is the group it sits in, which would find its neighbours.
