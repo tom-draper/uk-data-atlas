@@ -664,6 +664,39 @@ test("says which parents a named location covers or meets", () => {
 	assert.deepEqual(data.unplaced, []);
 });
 
+test("lists dated locations without reading their geometry", () => {
+	let reads = 0;
+	const location = { ...namedLocationInventory.locations[0]! };
+	Object.defineProperty(location, "geometry", {
+		enumerable: true,
+		get: () => {
+			reads += 1;
+			return undefined;
+		},
+	});
+	const context = testContext({
+		geographyInventory,
+		areaLookup: namedLocationAreaLookup,
+		crosswalkInventory,
+		crosswalkLookup,
+		namedLocationInventory: {
+			...namedLocationInventory,
+			locations: [location],
+		},
+		namedLocationLookup: new Map([[location.id, location]]),
+	});
+	for (const url of ["/v1/locations", "/v1/locations?asOf=2024-01-01"]) {
+		const response = routeRequest("GET", url, context);
+		assert.equal(response.status, 200);
+		const [listed] = (
+			response.body as unknown as { data: Array<{ id: string }> }
+		).data;
+		assert.equal(listed?.id, location.id);
+		assert.ok(!("geometry" in listed!));
+	}
+	assert.equal(reads, 0);
+});
+
 test("refuses comparison dates that carry more than a date", () => {
 	for (const from of ["2020-01-01%26x", "2020-01-01%23x", "2020-02-30"])
 		assert.equal(
