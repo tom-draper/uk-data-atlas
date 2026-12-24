@@ -1998,7 +1998,29 @@ paths:
                                     - normalisation
                                     - population
                                     - date
-                                    - blocks
+                                  additionalProperties: {}
+                                - type: object
+                                  properties:
+                                    status:
+                                      type: string
+                                      const: provided
+                                    bases:
+                                      type: array
+                                      items:
+                                        type: string
+                                        enum:
+                                          - postcodes
+                                          - population
+                                    normalisation:
+                                      type: string
+                                      const: per-source
+                                    postcodeVintage:
+                                      type: string
+                                  required:
+                                    - status
+                                    - bases
+                                    - normalisation
+                                    - postcodeVintage
                                   additionalProperties: {}
                             mapping:
                               type: object

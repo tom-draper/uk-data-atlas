@@ -8975,7 +8975,29 @@ paths:
                                     - normalisation
                                     - population
                                     - date
-                                    - blocks
+                                  additionalProperties: {}
+                                - type: object
+                                  properties:
+                                    status:
+                                      type: string
+                                      const: provided
+                                    bases:
+                                      type: array
+                                      items:
+                                        type: string
+                                        enum:
+                                          - postcodes
+                                          - population
+                                    normalisation:
+                                      type: string
+                                      const: per-source
+                                    postcodeVintage:
+                                      type: string
+                                  required:
+                                    - status
+                                    - bases
+                                    - normalisation
+                                    - postcodeVintage
                                   additionalProperties: {}
                             mapping:
                               type: object
@@ -23456,12 +23478,12 @@ components:
             data:
               $ref: "#/components/schemas/AtlasRelease"
 ",
-    "bytes": 674573,
+    "bytes": 675676,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/yaml",
-      "etag: "sha256-rxsUJ-g8DoM6Kxgr5O0i_qFPx177V7GEsEhM7FW6ogU"",
+      "etag: "sha256-StuVpN0L6QBUcE7B8_QVAMjizAvbgE0OHLEbjLM1RYA"",
       "vary: accept-encoding",
     ],
     "status": 200,
