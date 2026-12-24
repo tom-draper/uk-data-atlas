@@ -33,11 +33,15 @@ import {
 
 type Values = Record<string, SQLOutputValue>;
 
+// Output areas have no names, and a crosswalk can hold 190,000 of them.
+const NO_LABELS: string[] = [];
+Object.freeze(NO_LABELS);
+
 const canonicalLabels = (
 	name: SQLOutputValue,
 	aliases: SQLOutputValue,
 ): string[] => {
-	const names = name ? [name as string] : [];
+	const names = name ? [name as string] : NO_LABELS;
 	return aliases === null
 		? names
 		: names.concat(JSON.parse(aliases as string) as string[]);
@@ -145,21 +149,24 @@ export const readSqliteCrosswalkInventory = (
 	}
 };
 
-/** An endpoint in its crosswalk's field order, leaving out absent fields. */
+/**
+ * An endpoint in its crosswalk's field order, leaving out absent fields. Every
+ * order starts with the code and labels; an endpoint with nothing else is the
+ * shared names object itself.
+ */
 const endpointOf = (
 	order: string[],
 	row: Values,
 	names: { code: string; labels: string[] },
 	column: (key: string) => string | undefined,
-) => {
-	const value: Record<string, unknown> = {};
+): Record<string, unknown> => {
+	let value: Record<string, unknown> = names;
 	for (const key of order) {
-		if (key === "code") value.code = names.code;
-		else if (key === "labels") value.labels = names.labels;
-		else {
-			const field = row[column(key)!];
-			if (field !== null && field !== undefined) value[key] = field;
-		}
+		if (key === "code" || key === "labels") continue;
+		const field = row[column(key)!];
+		if (field === null || field === undefined) continue;
+		if (value === names) value = { ...names };
+		value[key] = field;
 	}
 	return value;
 };
@@ -279,24 +286,23 @@ export const readSqliteCrosswalk = (
 			)
 			.iterate(id, basis)) {
 			const from = target.from_version_id as number;
-			let list = targets.get(from);
-			if (!list) targets.set(from, (list = []));
 			const endpoint = endpointOf(
 				targetOrder,
 				target,
 				namesOf(target.to_version_id as number, target),
 				(key) => targetColumn(key, basis),
 			);
-			list.push(
-				bases
-					? withBases(
-							endpoint,
-							weightsByBasis.get(
-								`${from}:${target.to_version_id}`,
-							),
-						)
-					: endpoint,
-			);
+			const entry = bases
+				? withBases(
+						endpoint,
+						weightsByBasis.get(`${from}:${target.to_version_id}`),
+					)
+				: endpoint;
+			// Most sources have one target. Pushing onto an empty array would
+			// give each of them room for 17.
+			const list = targets.get(from);
+			if (list) list.push(entry);
+			else targets.set(from, [entry]);
 		}
 		const records: object[] = [];
 		for (const source of database
@@ -317,7 +323,8 @@ export const readSqliteCrosswalk = (
 					namesOf(source.id as number, source),
 					(key) => SOURCE_FIELDS[key],
 				),
-				targets: targets.get(source.id as number) ?? [],
+				// Copied to drop the room left by pushing.
+				targets: targets.get(source.id as number)?.slice() ?? [],
 			});
 		if (records.length !== expected.recordCount)
 			throw new Error(`Invalid crosswalk artifact ${expected.id}`);
