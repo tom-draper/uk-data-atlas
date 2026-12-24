@@ -12,7 +12,10 @@ import { SITE_NAME } from "@/lib/site";
 const linkClass =
 	"rounded-md px-2.5 py-1.5 whitespace-nowrap text-[14px] text-slate-600 transition-colors hover:bg-white/50 hover:text-slate-900";
 
-/** The site's menu. The homepage has the name as its title, so hides it here. */
+/**
+ * The site's menu, as wide as the pages below it so their edges line up. The
+ * homepage has the name as its title, so hides it here.
+ */
 export default function Navigation({
 	showName = true,
 }: {
@@ -20,7 +23,7 @@ export default function Navigation({
 }) {
 	return (
 		<nav className="relative">
-			<div className="mx-auto flex w-full items-center px-4 lg:relative py-3 sm:w-[90%] sm:py-6 min-[1301px]:w-[65%]">
+			<div className="mx-auto flex w-full max-w-[1480px] items-center px-4 py-3 sm:px-10 sm:py-6 lg:relative lg:px-14">
 				{showName && (
 					<Link
 						href="/"
@@ -49,7 +52,7 @@ export default function Navigation({
 						),
 					)}
 				</div>
-				<div className="ml-auto flex items-center lg:ml-1">
+				<div className="ml-auto flex items-center lg:-mr-[7px] lg:ml-1">
 					<SiteSearch />
 					<ThemeToggle />
 				</div>
