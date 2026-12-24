@@ -348,6 +348,36 @@ body {
 	background-size: cover;
 }
 
+/*
+ * Keeps the homepage's menu bar on the sea, about half an inch from the land.
+ * The map is drawn from its top left to cover the page, so the coast crosses
+ * the bar at 93.6% of the width or 162dvh, whichever is further right. The 90px
+ * is the half inch plus the coast's slant over the depth of the bar. Measured
+ * from map-background.webp, so measure again if the image changes.
+ */
+.hero-map .nav-bar {
+	--nav-gutter: 1rem;
+	width: auto;
+	max-width: none;
+	margin-right: max(
+		0px,
+		(100% - 1480px) / 2,
+		100% - max(93.6%, 162dvh) + 90px - var(--nav-gutter)
+	);
+}
+
+@media (width >= 40rem) {
+	.hero-map .nav-bar {
+		--nav-gutter: 2.5rem;
+	}
+}
+
+@media (width >= 64rem) {
+	.hero-map .nav-bar {
+		--nav-gutter: 3.5rem;
+	}
+}
+
 /* The same coast at the foot of every page, rising out of the page colour. */
 .footer-map {
 	position: absolute;

@@ -14,7 +14,8 @@ const linkClass =
 
 /**
  * The site's menu, as wide as the pages below it so their edges line up. The
- * homepage has the name as its title, so hides it here.
+ * homepage has the name as its title, so hides it here, and `.nav-bar` keeps the
+ * bar off the land on its map.
  */
 export default function Navigation({
 	showName = true,
@@ -23,7 +24,7 @@ export default function Navigation({
 }) {
 	return (
 		<nav className="relative">
-			<div className="mx-auto flex w-full max-w-[1480px] items-center px-4 py-3 sm:px-10 sm:py-6 lg:relative lg:px-14">
+			<div className="nav-bar mx-auto flex w-full max-w-[1480px] items-center px-4 py-3 sm:px-10 sm:py-6 lg:relative lg:px-14">
 				{showName && (
 					<Link
 						href="/"
