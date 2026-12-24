@@ -32,6 +32,13 @@ export const selectedAsOf = (
 		: invalidQuery("asOf must be a calendar date in YYYY-MM-DD form.");
 };
 
+/** Leaves the geometry out unread: a location may fetch its own from disk. */
+const withoutGeometry = (location: NamedLocation) => {
+	const { geometry: _geometry, ...descriptors } =
+		Object.getOwnPropertyDescriptors(location);
+	return Object.defineProperties({}, descriptors);
+};
+
 /** Discovery endpoints for the Atlas's curated named locations. */
 export const handleLocationRoutes = ({
 	context,
@@ -85,9 +92,7 @@ export const handleLocationRoutes = ({
 			status: 200,
 			body: envelope(
 				releaseId,
-				page.items.map(
-					({ geometry: _geometry, ...location }) => location,
-				),
+				page.items.map(withoutGeometry),
 				page.nextCursor,
 			),
 		};
@@ -225,7 +230,8 @@ export const handleLocationRoutes = ({
 				"Not Found",
 				"No named location matches that identity.",
 			);
-		return location.geometry
+		const { geometry } = location;
+		return geometry
 			? {
 					status: 200,
 					body: envelope(releaseId, {
@@ -235,10 +241,10 @@ export const handleLocationRoutes = ({
 							id: location.id,
 							label: location.label,
 							memberGeography: location.memberGeography,
-							boundaryRelease: location.geometry.boundaryRelease,
-							bbox: location.geometry.bbox,
+							boundaryRelease: geometry.boundaryRelease,
+							bbox: geometry.bbox,
 						},
-						geometry: location.geometry.geometry,
+						geometry: geometry.geometry,
 					}),
 				}
 			: problem(

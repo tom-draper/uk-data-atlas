@@ -40,11 +40,21 @@ export const membersAt = (location: NamedLocation, asOf?: string) =>
 		asOf,
 	);
 
-/** A dated view leaves the full membership audit trail attached to the location. */
+/**
+ * A dated view leaves the full membership audit trail attached to the location.
+ * Descriptors are copied, not values: a location's geometry can be a getter
+ * that reads it from disk.
+ */
 export const selectNamedLocationAt = (
 	location: NamedLocation,
 	asOf?: string,
 ): NamedLocation =>
 	asOf === undefined
 		? location
-		: { ...location, memberCodes: membersAt(location, asOf) };
+		: Object.defineProperties({} as NamedLocation, {
+				...Object.getOwnPropertyDescriptors(location),
+				memberCodes: {
+					value: membersAt(location, asOf),
+					enumerable: true,
+				},
+			});

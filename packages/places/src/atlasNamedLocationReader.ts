@@ -1,4 +1,3 @@
-import { lazyValue } from "@uk-data-atlas/atlas-db";
 import type {
 	NamedLocation,
 	NamedLocationInventory,
@@ -84,7 +83,9 @@ export const readSqliteNamedLocationInventory = (
 					fields.map((key) => [key, values[key]]),
 				);
 				if (fields.includes("geometry")) {
-					const geometry = lazyValue((): NamedLocationGeometry => {
+					// Read afresh each time: the largest are megabytes of
+					// coordinates, and thousands of places would keep theirs.
+					const geometry = (): NamedLocationGeometry => {
 						const connection = openReadOnlyDatabase(path);
 						try {
 							const current = openBuildMetadata(path);
@@ -123,7 +124,7 @@ export const readSqliteNamedLocationInventory = (
 						} finally {
 							connection.release();
 						}
-					});
+					};
 					Object.defineProperty(location, "geometry", {
 						enumerable: true,
 						get: geometry,
