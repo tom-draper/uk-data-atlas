@@ -7,6 +7,9 @@ export const SITE_URL =
 
 export const REPOSITORY_URL = "https://github.com/tom-draper/uk-data-atlas";
 
+/** Where people get in touch, about the site or the data. */
+export const CONTACT_EMAIL = "hello@tomdraper.dev";
+
 /**
  * Where the public API is served. The docs show it in their examples, and
  * browser tools such as /fix call it directly.

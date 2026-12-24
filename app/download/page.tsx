@@ -50,7 +50,7 @@ import {
 	totalSize,
 } from "@/lib/download/selection";
 import { inkPanel } from "@/lib/docs/theme";
-import { pageMetadata } from "@/lib/site";
+import { CONTACT_EMAIL, pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
 	subject: "The atlas database",
@@ -61,7 +61,7 @@ export const metadata: Metadata = pageMetadata({
 
 /** Where data customers get in touch. */
 const CONTACT = {
-	email: "hello@tomdraper.dev",
+	email: CONTACT_EMAIL,
 	issues: `${DELIVERY.repository}/issues`,
 };
 
