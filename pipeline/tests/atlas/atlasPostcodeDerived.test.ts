@@ -33,7 +33,10 @@ import { readAtlasPayload } from "@uk-data-atlas/catalogue/node";
 import { storePostcodeIndex } from "../../src/postcodes/storePostcodeIndex";
 import { assembleAtlas } from "../../src/atlas/assembleAtlas";
 import { distanceFallbacksFromColumns } from "../../src/storage/postcodeDistanceFallbacks";
-import { writeEmptyPostcodeAreas } from "../fixtures/atlasComponentFixtures";
+import {
+	writeEmptyGeographyCatalogues,
+	writeEmptyPostcodeAreas,
+} from "../fixtures/atlasComponentFixtures";
 import { storePostcodeAreas as writePostcodeAreas } from "../../src/postcodes/storePostcodeAreas";
 import { buildDuckdbPostcodeCounts } from "../../src/postcode-counts/buildDuckdbPostcodeCounts";
 import { validateShards } from "../../src/postcode-counts/validatePostcodeCountInputs";
@@ -119,7 +122,7 @@ function fixture(t: TestContext) {
 	writeBuildMetadata(join(root, "data/build/atlas-base.sqlite"), {
 		payload: payloadTable([["existing", "retained"]]),
 	});
-	writeFileSync(join(root, "data/build/geography-payloads.json"), "[]");
+	writeEmptyGeographyCatalogues(root);
 	writeFileSync(
 		join(root, "data/build/statistics-read-path.json"),
 		JSON.stringify({

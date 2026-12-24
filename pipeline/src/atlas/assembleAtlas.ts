@@ -11,7 +11,7 @@ import { statisticsReadPathTables } from "../storage/statisticsReadPathTables.ts
 import { writeSqliteTables } from "@uk-data-atlas/artifacts";
 import type { StatisticsReadPath } from "@uk-data-atlas/measures";
 import { randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -59,7 +59,7 @@ import {
 	readPostcodeAreaDistanceFallbacks,
 } from "../postcodes/storePostcodeAreas.ts";
 import { loadIdRegistries } from "../ids/idRegistries.ts";
-import { geographyCatalogues } from "@uk-data-atlas/areas";
+import { buildArtifactPath, geographyCatalogues } from "@uk-data-atlas/areas";
 import { readJsonSync } from "../lib/json.ts";
 
 /**
@@ -99,9 +99,12 @@ export function assembleAtlas(
 	for (const component of components)
 		if (!existsSync(component))
 			throw new Error(`Missing atlas component ${component}`);
-	const payloads = readJsonSync(
-		join(directory, "geography-payloads.json"),
-	) as Array<{ id: string; payload: string }>;
+	// The geography catalogues are stored as the exact bytes their stages
+	// wrote, read here rather than from a copy collected beforehand.
+	const payloads = geographyCatalogues.map((id) => ({
+		id,
+		payload: readFileSync(buildArtifactPath(root, `${id}.json`), "utf8"),
+	}));
 	const postcodeAreas = readJsonSync(
 		join(postcodeAreasDirectory(root), "manifest.json"),
 	) as PostcodeAreasArtifact;

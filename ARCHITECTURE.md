@@ -652,9 +652,8 @@ historical snapshots or per-resource comparison index.
 Migrated SQLite data is covered by the database hash. JSON used only by the
 SQLite writer is a build intermediate, not a release dependency. Projection
 intermediates live under `data/build/location-projections/`. Geography catalogue
-intermediates live under `data/build/geography/`; the `geography-catalogues` stage
-collects them after analysis compilation and `assemble-atlas` adds them to the
-database. Runtime readers and the
+intermediates live under `data/build/geography/`; `assemble-atlas` reads them
+directly after analysis compilation and adds their exact bytes to the database. Runtime readers and the
 corresponding evidence document endpoints read SQLite. Consumers can keep a
 build id for provenance and use download ETags or export lists for syncing.
 

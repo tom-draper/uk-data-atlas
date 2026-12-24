@@ -277,10 +277,8 @@ the base of this database, with the existing `node:sqlite` library. It replaces 
 a temporary file and atomic rename. Every run writes the base tables. The stage cache requires the database file
 to exist even after the catalogue stage takes ownership of its current bytes.
 `atlas-sqlite` writes `atlas-base.sqlite`; `assemble-atlas` copies it and adds
-what the later stages produced to make `atlas.sqlite`. The `geography-catalogues`
-stage collects the geography catalogue payloads into
-`data/build/geography-payloads.json` after analysis compilation, and
-`assemble-atlas` stores them. Run the complete API or website target to include
+what the later stages produced to make `atlas.sqlite`, including the geography
+catalogues it reads from `data/build/geography/` after analysis compilation. Run the complete API or website target to include
 every stage.
 
 ### Stable ids
@@ -1008,14 +1006,12 @@ already PMTiles: `boundary-tiles` writes them under `data/build/boundaries/`
 ## geography/
 
 Compiler intermediates for boundary releases, geography inventory, relationship
-paths, analysis geographies and analysis validation live here. The
-`geography-catalogues` stage collects their exact JSON bytes into
-`data/build/geography-payloads.json`, and `assemble-atlas` stores them in
-`payloads`, keyed by filename without `.json`. The API reads SQLite only. Two evidence document
+paths, analysis geographies and analysis validation live here. `assemble-atlas`
+reads their exact JSON bytes from these files and stores them in `payloads`, keyed by filename without `.json`. The API reads SQLite only. Two evidence document
 endpoints also serve these stored bytes, preserving their hashes and ETags.
 
-Run `pnpm data:build --only geography-catalogues` to build this group and its
-prerequisites. Run `node --import tsx scripts/verify/geography-catalogues.mts`
+Run `pnpm data:build --only assemble-atlas` to build this group, its
+prerequisites and the database that stores it. Run `node --import tsx scripts/verify/geography-catalogues.mts`
 to compare every payload with its compiler intermediate byte for byte.
 
 Boundary tiles are built in `data/build/boundaries/` for the website and

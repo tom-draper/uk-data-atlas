@@ -466,7 +466,11 @@ export const apiStages = [
 			"geometry-store",
 			"statistics-read-path",
 			"data-catalog",
-			"geography-catalogues",
+			"boundary-registry",
+			"geography-inventory",
+			"relationship-paths",
+			"analysis-geographies",
+			"analysis-geography-validation",
 			"postcode-index",
 			"postcode-areas",
 			"crosswalk-weights",
@@ -723,22 +727,6 @@ export const apiStages = [
 		},
 	),
 	stage(
-		"geography-catalogues",
-		[
-			"boundary-registry",
-			"geography-inventory",
-			"relationship-paths",
-			"analysis-geographies",
-			"analysis-geography-validation",
-		],
-		["pipeline/src/stages/build-geography-catalogues.ts"],
-		{
-			writes: ["data/build/geography-payloads.json"],
-			rawInputs: [],
-			requiredOutputs: ["data/build/geography-payloads.json"],
-		},
-	),
-	stage(
 		"location-projections",
 		["named-locations", "crosswalk-inventory", "area-inventory"],
 		["pipeline/src/stages/build-location-projections.ts"],
@@ -855,7 +843,6 @@ export const apiStages = [
 			"atlas-sqlite",
 			"operations",
 			"geometry-store",
-			"geography-catalogues",
 			"boundary-registry",
 			"derived-boundaries",
 			"area-inventory",
@@ -954,7 +941,8 @@ export const apiStages = [
 	stage(
 		"atlas-pages",
 		[
-			"geography-catalogues",
+			"analysis-geographies",
+			"analysis-geography-validation",
 			"atlas-sqlite",
 			"dataset-cache",
 			"assemble-atlas",

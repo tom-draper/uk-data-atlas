@@ -169,7 +169,6 @@ const apiOrder = [
 	"relationship-paths",
 	"analysis-geographies",
 	"analysis-geography-validation",
-	"geography-catalogues",
 	"postcode-index",
 	"measure-compatibility",
 	"postcode-areas",
@@ -382,7 +381,6 @@ test("crosswalk rebuild refreshes SQLite and downstream consumers", (context) =>
 		"relationship-paths",
 		"analysis-geographies",
 		"analysis-geography-validation",
-		"geography-catalogues",
 		"measure-compatibility",
 		"postcode-areas",
 		"crosswalk-weights",
@@ -437,7 +435,7 @@ test("a plan selects the same stages without executing commands", (context) => {
 	]);
 	assert.match(
 		result.stdout,
-		/documents: would run\n.*\n {2}Depends on: atlas-sqlite, operations, geometry-store, geography-catalogues, /,
+		/documents: would run\n.*\n {2}Depends on: atlas-sqlite, operations, geometry-store, boundary-registry, /,
 	);
 	assert.deepEqual(build.commands(), []);
 	assert.deepEqual(stages(build.run(args)), [

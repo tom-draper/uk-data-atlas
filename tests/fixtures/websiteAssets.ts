@@ -9,6 +9,7 @@ import { buildAtlasAssets as stageAtlasAssets } from "@/pipeline/src/atlas/build
 import { assembleAtlas } from "@/pipeline/src/atlas/assembleAtlas";
 import {
 	writeBaseBuildMetadata,
+	writeEmptyGeographyCatalogues,
 	writeEmptyPostcodeComponent,
 } from "@/services/api/tests/atlasComponentFixtures";
 import type { AtlasAssetKind } from "@uk-data-atlas/atlas-db";
@@ -25,7 +26,7 @@ export function websiteAssetsFixture(pages: Record<string, unknown> = {}) {
 	new DatabaseSync(join(root, "data/build/atlas-base.sqlite")).close();
 	writeBaseBuildMetadata(root, [["fixture", "preserved"]]);
 	writeEmptyPostcodeComponent(root);
-	writeFileSync(join(root, "data/build/geography-payloads.json"), "[]");
+	writeEmptyGeographyCatalogues(root);
 	writeFileSync(
 		join(root, "data/build/statistics-read-path.json"),
 		JSON.stringify({

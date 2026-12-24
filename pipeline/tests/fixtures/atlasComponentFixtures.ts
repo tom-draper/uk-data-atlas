@@ -1,5 +1,5 @@
-import { existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { compilePostcodeAreas } from "../../src/postcodes/postcodeAreaCompiler";
 import { storePostcodeAreas } from "../../src/postcodes/storePostcodeAreas";
@@ -13,6 +13,16 @@ import {
 	readBuildPayload,
 } from "@uk-data-atlas/atlas-db";
 import type { PostcodeIndexArtifact } from "@uk-data-atlas/geography";
+import { buildArtifactPath, geographyCatalogues } from "@uk-data-atlas/areas";
+
+/** Empty geography catalogues where their stages would write them. */
+export function writeEmptyGeographyCatalogues(root: string) {
+	for (const id of geographyCatalogues) {
+		const path = buildArtifactPath(root, `${id}.json`);
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, "{}");
+	}
+}
 
 /** The build metadata of a fixture's base database, with no documents of its own. */
 export function writeBaseBuildMetadata(

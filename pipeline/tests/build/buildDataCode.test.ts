@@ -324,11 +324,6 @@ test("atlas assembly depends on each declared component output", async () => {
 		),
 	);
 	assert.ok(
-		stage("geography-catalogues").requiredOutputs.includes(
-			"data/build/geography-payloads.json",
-		),
-	);
-	assert.ok(
 		stage("postcode-index").requiredOutputs.includes(
 			"data/build/postcode-index.sqlite",
 		),
@@ -376,13 +371,16 @@ test("atlas assembly depends on each declared component output", async () => {
 		stage("export-manifest").dependencies.includes("statistics-read-path"),
 	);
 	assert.deepEqual(stage("postcode-index").dependencies, ["sources"]);
-	assert.ok(
-		!stage("geography-catalogues").dependencies.includes("atlas-sqlite"),
-	);
 	assert.ok(stage("assemble-atlas").dependencies.includes("data-catalog"));
-	assert.ok(
-		stage("assemble-atlas").dependencies.includes("geography-catalogues"),
-	);
+	// It reads each geography catalogue as the stage that compiled it wrote it.
+	for (const name of [
+		"boundary-registry",
+		"geography-inventory",
+		"relationship-paths",
+		"analysis-geographies",
+		"analysis-geography-validation",
+	])
+		assert.ok(stage("assemble-atlas").dependencies.includes(name), name);
 	assert.ok(stage("assemble-atlas").dependencies.includes("postcode-index"));
 	assert.ok(
 		stage("assemble-atlas").requiredOutputs.includes(
@@ -598,14 +596,11 @@ test("production builders resolve without UI code and include declared workers a
 	]) {
 		assert.ok(inputs.get("geometry-source-registry")!.includes(path), path);
 	}
-	for (const path of [
-		"pipeline/src/stages/build-geography-catalogues.ts",
-		"packages/areas/src/geographyBuildPath.ts",
-		"pipeline/package.json",
-		"pipeline/tsconfig.json",
-	]) {
-		assert.ok(inputs.get("geography-catalogues")!.includes(path), path);
-	}
+	assert.ok(
+		inputs
+			.get("assemble-atlas")!
+			.includes("packages/areas/src/geographyBuildPath.ts"),
+	);
 	for (const path of [
 		"pipeline/src/stages/build-relationship-candidates.ts",
 		"pipeline/src/relationships/relationshipCandidates.ts",

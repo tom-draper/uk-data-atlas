@@ -14,7 +14,6 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test, type TestContext } from "vitest";
 
-import { buildGeographyCatalogues } from "./pipelineFixtures";
 import { assembleAtlas } from "./pipelineFixtures";
 import {
 	writeBaseBuildMetadata,
@@ -79,13 +78,6 @@ test("stores exact catalogue bytes, retains existing data and serves without com
 			id,
 			readFileSync(buildArtifactPath(root, `${id}.json`), "utf8"),
 		]),
-	);
-	const before = readFileSync(join(root, "data/build/atlas.sqlite"));
-	buildGeographyCatalogues(root);
-	buildGeographyCatalogues(root);
-	assert.deepEqual(
-		readFileSync(join(root, "data/build/atlas.sqlite")),
-		before,
 	);
 	assembleAtlas(root, { crosswalkWeights: false });
 	for (const [id, payload] of expected) {
@@ -172,11 +164,14 @@ test("stores exact catalogue bytes, retains existing data and serves without com
 	assert.equal(response.representation?.contentHash, "sha256:test");
 });
 
-test("missing compiler inputs leave the database and old public files intact", (t) => {
+test("a missing catalogue leaves the database and old public files intact", (t) => {
 	const { root, apiRoot } = fixture(t);
 	const before = readFileSync(join(root, "data/build/atlas.sqlite"));
 	rmSync(buildArtifactPath(root, "analysis-geographies.json"));
-	assert.throws(() => buildGeographyCatalogues(root), /ENOENT/);
+	assert.throws(
+		() => assembleAtlas(root, { crosswalkWeights: false }),
+		/ENOENT/,
+	);
 	assert.deepEqual(
 		readFileSync(join(root, "data/build/atlas.sqlite")),
 		before,
@@ -191,7 +186,7 @@ test("missing compiler inputs leave the database and old public files intact", (
 		true,
 	);
 	assert.equal(
-		existsSync(join(root, "data/build/atlas.sqlite.geography.tmp")),
+		existsSync(join(root, "data/build/atlas-build.sqlite")),
 		false,
 	);
 });
@@ -207,7 +202,6 @@ test("a failed SQLite update keeps the previous database and removes its tempora
 	);
 	database.close();
 	const before = readFileSync(path);
-	buildGeographyCatalogues(root);
 	assert.throws(
 		() => assembleAtlas(root, { crosswalkWeights: false }),
 		/rejected catalogue/,
@@ -217,7 +211,6 @@ test("a failed SQLite update keeps the previous database and removes its tempora
 		existsSync(join(root, "data/build/atlas-build.sqlite")),
 		false,
 	);
-	assert.equal(existsSync(`${path}.geography.tmp`), false);
 	assert.equal(
 		existsSync(
 			join(

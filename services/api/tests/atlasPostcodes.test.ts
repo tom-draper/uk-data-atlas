@@ -20,6 +20,7 @@ import { storePostcodeIndex as writePostcodeIndex } from "./pipelineFixtures";
 import { assembleAtlas } from "./pipelineFixtures";
 import {
 	writeBaseBuildMetadata,
+	writeEmptyGeographyCatalogues,
 	writeEmptyPostcodeAreas,
 } from "./atlasComponentFixtures";
 import { buildPostcodeIndex } from "./pipelineFixtures";
@@ -74,7 +75,7 @@ function fixture(t: TestContext) {
 		join(root, "data/build/atlas-base.sqlite"),
 	);
 	writeBaseBuildMetadata(root, [["dataset:existing", "retained"]]);
-	writeFileSync(join(root, "data/build/geography-payloads.json"), "[]");
+	writeEmptyGeographyCatalogues(root);
 	writeFileSync(
 		join(root, "data/build/statistics-read-path.json"),
 		JSON.stringify({

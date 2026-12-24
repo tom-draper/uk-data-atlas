@@ -1,6 +1,5 @@
 export { compileAreaOverlapCrosswalk } from "../../../pipeline/src/geographies/areaOverlap";
 export { assembleAtlas } from "../../../pipeline/src/atlas/assembleAtlas";
-export { buildGeographyCatalogues } from "../../../pipeline/src/geographies/buildGeographyCatalogues";
 export { compileOperations } from "../../../pipeline/src/atlas/buildOperations";
 export { buildPostcodeIndex } from "../../../pipeline/src/postcodes/buildPostcodeIndex";
 export { buildTerrainCatalogue } from "../../../pipeline/src/catalog/buildTerrainCatalogue";
