@@ -104,6 +104,26 @@ test("the footer links Discover on every page but the atlas", async ({
 	await expect(discover).toHaveCount(0);
 });
 
+test("the homepage links the latest findings", async ({ page }) => {
+	await page.goto("/");
+	const findings = page.getByRole("region", {
+		name: "What the figures show",
+	});
+	await expect(
+		findings.getByRole("link", { name: "See more in Discover" }),
+	).toHaveAttribute("href", "/discover");
+	for (const [name, href] of [
+		[/^Four in ten children/, "/discover/child-poverty-gap"],
+		[/^A typical home costs/, "/discover/house-price-gap"],
+		[/^Life expectancy/, "/discover/life-expectancy-record"],
+	] as const) {
+		await expect(findings.getByRole("link", { name })).toHaveAttribute(
+			"href",
+			href,
+		);
+	}
+});
+
 test("the data page links the datasets, boundaries, download and API", async ({
 	page,
 }) => {

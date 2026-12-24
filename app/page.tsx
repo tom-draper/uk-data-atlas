@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Extremes } from "@/components/home/Extremes";
+import { Findings } from "@/components/home/Findings";
 import { FindPlace } from "@/components/home/FindPlace";
 import { Glance } from "@/components/home/Glance";
 import { Sources } from "@/components/home/Sources";
@@ -65,6 +66,7 @@ export default function Home() {
 				<Topics />
 				<Glance />
 				<ThenAndNow />
+				<Findings />
 				<Extremes />
 				<Tools />
 				<Sources />
