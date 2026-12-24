@@ -41,6 +41,11 @@ test("the Topics menu shows every topic at once", async ({ page }) => {
 		["Council tax", "/topics/council-tax"],
 		["Life expectancy", "/topics/life-expectancy"],
 		["Crime", "/topics/crime"],
+		["Inflation", "/history#inflation"],
+		["Deprivation in England", "/maps/england/imd"],
+		["Deprivation in Wales", "/maps/wales/wimd"],
+		["General elections", "/maps/united-kingdom/general-election"],
+		["Broadband", "/maps/united-kingdom/broadband"],
 		["All topics", "/topics"],
 	]) {
 		const link = nav.getByRole("link", { name, exact: true });

@@ -11,14 +11,14 @@ import {
 } from "./navLinks";
 
 const surfaceClass =
-	"absolute top-full right-0 z-30 mt-1 rounded-md border border-slate-900/10 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.12)]";
+	"absolute top-full z-30 border border-white/80 bg-white/85 shadow-[0_12px_32px_rgba(15,23,42,0.14)] backdrop-blur-xl dark:border-slate-900/10";
 
 const linkClass =
 	"block px-3 text-left text-[14px] text-slate-600 hover:bg-slate-900/[0.04] hover:text-slate-900";
 
 /**
  * A nav item that opens a short list of links, or a panel of every group of
- * them as wide as the menu, for keyboard, mouse and touch.
+ * them as wide as the page, for keyboard, mouse and touch.
  */
 export default function NavMenu({
 	item,
@@ -54,8 +54,10 @@ export default function NavMenu({
 		<li key={href}>
 			<Link
 				href={href}
+				// Opening the topics would otherwise fetch every one of them.
+				prefetch={isPanel(item) ? false : undefined}
 				onClick={() => setOpen(false)}
-				className={`rounded py-1.5 ${linkClass}`}
+				className={`rounded ${isPanel(item) ? "py-1" : "py-1.5"} ${linkClass}`}
 			>
 				{label}
 			</Link>
@@ -90,15 +92,12 @@ export default function NavMenu({
 				<div
 					id={menuId}
 					hidden={!open}
-					className={`w-full p-3 ${surfaceClass}`}
+					className={`inset-x-4 -mt-4 rounded-xl p-5 ${surfaceClass}`}
 				>
-					<div className="columns-3 gap-2">
+					<div className="grid grid-cols-[repeat(5,auto)] gap-x-2 gap-y-4">
 						{item.groups.map((group) => (
-							<div
-								key={group.label}
-								className="break-inside-avoid pb-3"
-							>
-								<p className="px-3 py-1 text-[13px] font-semibold text-slate-900">
+							<div key={group.label}>
+								<p className="px-3 pb-1 text-[14px] font-semibold text-slate-900">
 									{group.label}
 								</p>
 								<ul>{group.links.map(renderLink)}</ul>
@@ -108,7 +107,7 @@ export default function NavMenu({
 					<Link
 						href={item.all.href}
 						onClick={() => setOpen(false)}
-						className={`border-t border-slate-900/[0.08] pt-3 pb-1 ${linkClass}`}
+						className="mt-4 mr-3 ml-auto block w-fit rounded-md border border-slate-900/10 bg-white/60 px-3 py-1.5 text-[14px] font-medium text-slate-900 hover:bg-white"
 					>
 						{item.all.label}
 					</Link>
@@ -117,7 +116,7 @@ export default function NavMenu({
 				<ul
 					id={menuId}
 					hidden={!open}
-					className={`min-w-40 py-1 whitespace-nowrap ${surfaceClass}`}
+					className={`right-0 mt-1 min-w-40 rounded-lg py-1 whitespace-nowrap ${surfaceClass}`}
 				>
 					{item.links.map(renderLink)}
 				</ul>

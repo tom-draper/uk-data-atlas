@@ -4,7 +4,8 @@ import MobileNav from "./MobileNav";
 import NavMenu from "./NavMenu";
 import SiteSearch from "./SiteSearch";
 import ThemeToggle from "./ThemeToggle";
-import { isGroup, isPanel, NAV_ITEMS } from "./navLinks";
+import { NAV_ITEMS } from "./navItems";
+import { isGroup, isPanel } from "./navLinks";
 import { SITE_NAME } from "@/lib/site";
 
 const linkClass =
@@ -18,7 +19,7 @@ export default function Navigation({
 }) {
 	return (
 		<nav className="relative">
-			<div className="mx-auto flex w-full items-center px-4 py-3 sm:w-[90%] sm:py-6 min-[1301px]:w-[65%]">
+			<div className="mx-auto flex w-full items-center px-4 lg:relative py-3 sm:w-[90%] sm:py-6 min-[1301px]:w-[65%]">
 				{showName && (
 					<Link
 						href="/"
@@ -27,7 +28,7 @@ export default function Navigation({
 						{SITE_NAME}
 					</Link>
 				)}
-				<div className="relative ml-auto hidden items-center justify-end gap-1 lg:flex">
+				<div className="ml-auto hidden items-center justify-end gap-1 lg:flex">
 					{NAV_ITEMS.map((item) =>
 						isGroup(item) || isPanel(item) ? (
 							<NavMenu
