@@ -105,7 +105,8 @@ serve PMTiles downloads but report that individual tiles are unavailable.
 ## Processes and memory
 
 `ATLAS_WORKERS` defaults to two independent worker processes sharing a listening
-port through Node's cluster scheduler. A synchronous request blocks its worker;
+port through Node's cluster scheduler. The systemd unit sets one, to fit a 4 GB
+host beside the web service; systemd then restarts the process if it fails. A synchronous request blocks its worker;
 the other can continue. The primary restarts failed workers after one second.
 Use the deployment supervisor to restart the primary process. Rate limits,
 response caches and metrics are per worker. Multiply rate-limit capacity by the
@@ -119,8 +120,8 @@ aggregation examples.
 
 The systemd unit caps each worker's V8 heap at 640 MB through `NODE_OPTIONS`.
 Without a cap V8 lets garbage grow the heap well past what is live. The unit
-also bounds the service with `MemoryHigh` and `MemoryMax`, so that two workers
-and one download build fit a 4 GB host beside the web service.
+also bounds the service with `MemoryHigh` and `MemoryMax`, so that
+the API and one download build fit a 4 GB host beside the web service.
 
 A map download that is not published is built in a process of its own, which
 exits afterwards and gives back all its memory. Workers share one build slot,
@@ -143,9 +144,9 @@ a sizing guarantee for Linux. Compare them with `systemctl status` and
 `atlas_api_cache_bytes` reports the observation, crosswalk and download caches
 against their 64 MB budgets. Crosswalks are counted by their JSON size and take
 about 1.7 times that once parsed. Lower `ATLAS_CROSSWALK_CACHE_MB` and
-`ATLAS_OBSERVATION_CACHE_MB` first if workers come close to the cap. Set
-`ATLAS_WORKERS=1` to save about 1 GB at peak, at the cost of one slow request
-blocking the rest.
+`ATLAS_OBSERVATION_CACHE_MB` first if workers come close to the cap. A
+second worker costs about 0.8 GB at peak, and keeps one slow request from blocking
+the rest.
 `ATLAS_GEOMETRY_CACHE_RELEASES` and `ATLAS_RESPONSE_CACHE_MB` bound the geometry
 and response caches.
 

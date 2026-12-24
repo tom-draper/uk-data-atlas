@@ -12,7 +12,9 @@ Environment=NODE_ENV=production
 Environment=ATLAS_API_ROOT=/srv/uk-data-atlas/services/api
 Environment=HOST=127.0.0.1
 Environment=PORT=3001
-Environment=ATLAS_WORKERS=2
+# One worker leaves room for the web service on a 4 GB host. A second takes about
+# 0.8 GB more at peak and keeps one slow request from holding up the rest.
+Environment=ATLAS_WORKERS=1
 # Per worker. A mixed load ran out of heap at 512 MB and not at 640. A map
 # download is built in a process of its own, one at a time, with its own cap.
 Environment=NODE_OPTIONS=--max-old-space-size=640
@@ -34,8 +36,8 @@ StateDirectory=uk-data-atlas/usage
 # kill it, not the web service, if it still grows.
 MemoryHigh=2600M
 MemoryMax=3G
-# Killing one worker or download build must not stop the others: the primary
-# replaces a worker, and only the request that wanted the download fails.
+# Killing a download build must not stop the server: only the request that wanted
+# the download fails. With several workers the primary replaces a killed one.
 OOMPolicy=continue
 
 [Install]
