@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ChartHint } from "@/components/charts/ChartPlot";
 import { Breadcrumbs, Sheet } from "@/components/docs/Page";
 import { HistoryCard } from "@/components/history/HistoryCard";
 import Navigation from "@/components/navigation/Navigation";
 import PlaceSearch from "@/components/places/PlaceSearch";
 import { TopicRanking } from "@/components/topics/TopicRanking";
+import { findingPath } from "@/lib/discover/findings";
 import { pageMetadata } from "@/lib/site";
 import { TOPIC_SLUGS, topicPath, type TopicSlug } from "@/lib/topics/topicList";
 import { TOPICS } from "@/lib/topics/topics";
@@ -36,7 +38,7 @@ const headingClass = "text-[20px] font-semibold tracking-tight text-slate-900";
 
 export default async function TopicPage({ params }: { params: Params }) {
 	const { slug } = await params;
-	const { title, chart, rankings, meanings } = TOPICS[slug];
+	const { title, chart, findings, rankings, meanings } = TOPICS[slug];
 	return (
 		<div className="min-h-screen bg-page text-slate-700">
 			<Navigation />
@@ -56,6 +58,16 @@ export default async function TopicPage({ params }: { params: Params }) {
 						<p className="mt-3 text-[13px] text-slate-500">
 							<ChartHint />
 						</p>
+						{findings?.map((finding) => (
+							<p key={finding.slug} className="mt-3 text-[15px]">
+								<Link
+									href={findingPath(finding)}
+									className="font-medium text-slate-900 link-underline"
+								>
+									{finding.title}
+								</Link>
+							</p>
+						))}
 					</div>
 					<section className="mt-14 max-w-[760px]">
 						<h2 className={`mb-3 ${headingClass}`}>

@@ -199,7 +199,7 @@ export const HISTORY: readonly HistorySection[] = [
 				links: [
 					{
 						label: "Council tax by area",
-						href: "/maps/england/council-tax",
+						href: "/topics/council-tax",
 					},
 				],
 				chart: COUNCIL_TAX_CHART,
@@ -220,8 +220,8 @@ export const HISTORY: readonly HistorySection[] = [
 				),
 				links: [
 					{
-						label: "Income by area in England",
-						href: "/maps/england/income",
+						label: "Pay by area",
+						href: "/topics/pay",
 					},
 				],
 				chart: yearlyChart(
@@ -350,7 +350,7 @@ export const HISTORY: readonly HistorySection[] = [
 				links: [
 					{
 						label: "Population by area",
-						href: "/maps/united-kingdom/population",
+						href: "/topics/population",
 					},
 				],
 				chart: yearlyChart(
@@ -387,7 +387,7 @@ export const HISTORY: readonly HistorySection[] = [
 					},
 					{
 						label: "Life expectancy by area",
-						href: "/maps/united-kingdom/life-expectancy",
+						href: "/topics/life-expectancy",
 					},
 				],
 				chart: {

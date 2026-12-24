@@ -38,7 +38,7 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 			{
 				label: "Pay",
 				about: "Typical yearly pay of the people living in each area",
-				page: "income",
+				page: "pay",
 			},
 			{
 				label: "Jobs",
@@ -88,7 +88,7 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 			},
 			{
 				label: "Council tax",
-				about: "The Band D bill in each council area",
+				about: "The bill since 1993, and in each council area",
 				page: "council-tax",
 			},
 			{

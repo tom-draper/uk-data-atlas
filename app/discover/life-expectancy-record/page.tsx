@@ -33,10 +33,10 @@ export default function LifeExpectancyFinding() {
 			<PlaceSearch />
 			<p className="mt-3 text-[15px]">
 				<Link
-					href="/maps/united-kingdom/life-expectancy"
+					href="/topics/life-expectancy"
 					className="text-slate-900 link-underline"
 				>
-					Every council, ranked
+					Life expectancy by area
 				</Link>
 			</p>
 		</FindingPage>
