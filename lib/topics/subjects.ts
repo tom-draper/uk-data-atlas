@@ -4,7 +4,7 @@ import { TOPIC_SLUGS, topicPath } from "@/lib/topics/topicList";
 type Subject = {
 	label: string;
 	about: string;
-	/** Its topic page, or until it has one, its ranked map. */
+	/** Its topic page, its ranked map, or its chart on the history page. */
 	page: string;
 };
 
@@ -25,6 +25,21 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				page: "population-growth",
 			},
 			{
+				label: "Age",
+				about: "Typical age, and the share under 18 or over 65",
+				page: "population-age",
+			},
+			{
+				label: "Women and men",
+				about: "The balance between them in each ward",
+				page: "population-gender",
+			},
+			{
+				label: "Population density",
+				about: "Where people live closest together",
+				page: "population-density",
+			},
+			{
 				label: "Ethnicity",
 				about: "Ethnic groups at the 2021 Census",
 				page: "ethnicity",
@@ -32,8 +47,8 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 		],
 	},
 	{
-		label: "Money and work",
-		about: "What people earn, the jobs they do and what councils spend.",
+		label: "Work and pay",
+		about: "What people earn, and the jobs they do.",
 		subjects: [
 			{
 				label: "Pay",
@@ -41,9 +56,19 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				page: "pay",
 			},
 			{
+				label: "Pay by workplace",
+				about: "Typical yearly pay of the jobs based in each area",
+				page: "workplace-income",
+			},
+			{
 				label: "Jobs",
 				about: "How many jobs there are, and for how many residents",
 				page: "jobs",
+			},
+			{
+				label: "Unemployment",
+				about: "People out of work and looking for it",
+				page: "unemployment",
 			},
 			{
 				label: "Unemployment benefits",
@@ -55,10 +80,36 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				about: "Registered businesses in each area",
 				page: "business-activity",
 			},
+		],
+	},
+	{
+		label: "The economy",
+		about: "Prices, growth and what the country owes.",
+		subjects: [
+			{
+				label: "Inflation",
+				about: "How fast prices have risen since 1950",
+				page: "history#inflation",
+			},
+			{
+				label: "Interest rates",
+				about: "The Bank of England's rate, year by year",
+				page: "history#bank-rate",
+			},
+			{
+				label: "Economic growth",
+				about: "What the UK produces for each person",
+				page: "history#gdp-per-head",
+			},
 			{
 				label: "Local economies",
 				about: "The value of what each area produces (GDP)",
 				page: "regional-gdp",
+			},
+			{
+				label: "Government debt",
+				about: "What is owed, against the size of the economy",
+				page: "history#debt",
 			},
 			{
 				label: "Council spending",
@@ -97,6 +148,11 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				page: "net-additional-dwellings",
 			},
 			{
+				label: "Planning applications",
+				about: "Applications each council receives",
+				page: "planning-applications",
+			},
+			{
 				label: "Homelessness",
 				about: "Households living in temporary accommodation",
 				page: "homelessness",
@@ -116,6 +172,16 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				label: "General health",
 				about: "How people rated their own health at the Census",
 				page: "general-health",
+			},
+			{
+				label: "Healthy weight",
+				about: "Adults and children who are overweight",
+				page: "overweight-adults",
+			},
+			{
+				label: "Smoking",
+				about: "Adults who smoke, by council area",
+				page: "public-health",
 			},
 			{
 				label: "NHS waiting times",
@@ -139,6 +205,11 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				page: "school-performance",
 			},
 			{
+				label: "Disadvantaged pupils",
+				about: "How far their results fall behind",
+				page: "school-performance-disadvantage",
+			},
+			{
 				label: "Pupil absence",
 				about: "How much school is missed",
 				page: "pupil-absence",
@@ -160,14 +231,39 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				page: "crime",
 			},
 			{
-				label: "Deprivation",
-				about: "Where the most deprived neighbourhoods are",
-				page: "imd",
+				label: "Burglary",
+				about: "Burglaries for every 1,000 residents",
+				page: "burglary",
 			},
 			{
 				label: "Child poverty",
 				about: "Children in low-income families",
 				page: "child-poverty",
+			},
+			{
+				label: "Fuel poverty",
+				about: "Homes that struggle to pay for heating",
+				page: "fuel-poverty",
+			},
+			{
+				label: "Deprivation in England",
+				about: "Where the most deprived neighbourhoods are",
+				page: "imd",
+			},
+			{
+				label: "Deprivation in Scotland",
+				about: "Scotland's own index, by council area",
+				page: "simd",
+			},
+			{
+				label: "Deprivation in Wales",
+				about: "Wales's own index, by council area",
+				page: "wimd",
+			},
+			{
+				label: "Deprivation in Northern Ireland",
+				about: "Northern Ireland's own index, by council area",
+				page: "nimdm",
 			},
 		],
 	},
@@ -186,9 +282,19 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				page: "local-election",
 			},
 			{
+				label: "County elections",
+				about: "The latest result in each county division",
+				page: "county-election",
+			},
+			{
 				label: "Brexit vote",
 				about: "How each area voted in 2016",
 				page: "brexit",
+			},
+			{
+				label: "Brexit by constituency",
+				about: "The estimated vote in each seat in England",
+				page: "brexit-constituency",
 			},
 		],
 	},
@@ -212,6 +318,11 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				page: "electricity-consumption",
 			},
 			{
+				label: "Gas use",
+				about: "How much gas each area uses",
+				page: "gas-consumption",
+			},
+			{
 				label: "Waste and recycling",
 				about: "Household waste, and how much is recycled",
 				page: "waste",
@@ -228,6 +339,11 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				page: "travel-to-work",
 			},
 			{
+				label: "Car ownership",
+				about: "Households with and without a car",
+				page: "car-availability",
+			},
+			{
 				label: "Electric car chargers",
 				about: "Public charging points",
 				page: "electric-vehicle-chargers",
@@ -242,6 +358,11 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 				about: "Homes that can get full fibre",
 				page: "broadband",
 			},
+			{
+				label: "Mobile coverage",
+				about: "Premises with 5G from every operator",
+				page: "mobile-coverage",
+			},
 		],
 	},
 ];
@@ -249,9 +370,14 @@ const GROUPS: { label: string; about: string; subjects: Subject[] }[] = [
 function subjectHref(page: string) {
 	const topic = TOPIC_SLUGS.find((slug) => slug === page);
 	if (topic) return topicPath(topic);
-	const place = ["united-kingdom", "england"].find((slug) =>
-		hasRankingFor(slug, page),
-	);
+	if (page.startsWith("history#")) return `/${page}`;
+	const place = [
+		"united-kingdom",
+		"england",
+		"scotland",
+		"wales",
+		"northern-ireland",
+	].find((slug) => hasRankingFor(slug, page));
 	if (!place) throw new Error(`No page for the subject ${page}`);
 	return `/maps/${place}/${page}`;
 }
