@@ -2,7 +2,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { SearchIcon } from "@/components/navigation/icons";
 import type { NavGroup, NavLink } from "@/lib/docs/navigation";
 
 function matches(link: NavLink, needle: string): boolean {
@@ -71,7 +72,7 @@ export default function DocsSidebar({
 		<nav aria-label="Documentation" className="flex min-h-0 flex-col">
 			<label className="relative mb-2 block">
 				<span className="sr-only">Search the docs</span>
-				<Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+				<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
 				<input
 					type="search"
 					value={query}
