@@ -36,22 +36,41 @@ test("the Topics menu shows every topic at once", async ({ page }) => {
 	await nav.getByRole("button", { name: "Topics" }).click();
 	for (const [name, href] of [
 		["Population", "/topics/population"],
-		["Pay", "/topics/pay"],
-		["House prices", "/topics/house-prices"],
-		["Council tax", "/topics/council-tax"],
-		["Life expectancy", "/topics/life-expectancy"],
+		["Ethnicity", "/maps/england/ethnicity"],
+		["Health and care", "/topics/health"],
+		["House prices and affordability", "/topics/house-prices"],
+		["Jobs and unemployment", "/topics/jobs"],
 		["Crime", "/topics/crime"],
-		["Inflation", "/history#inflation"],
-		["Deprivation in England", "/maps/england/imd"],
-		["Deprivation in Wales", "/maps/wales/wimd"],
-		["General elections", "/maps/united-kingdom/general-election"],
-		["Broadband", "/maps/united-kingdom/broadband"],
+		["Elections and referendums", "/topics/elections"],
+		["Energy use", "/topics/energy"],
+		["Broadband and mobile", "/topics/broadband-and-mobile"],
 		["All topics", "/topics"],
 	]) {
 		const link = nav.getByRole("link", { name, exact: true });
 		await expect(link).toBeVisible();
 		await expect(link).toHaveAttribute("href", href);
 	}
+});
+
+test("a topic page links each of its measures to its own page", async ({
+	page,
+}) => {
+	await page.goto("/topics/health");
+
+	const main = page.getByRole("main");
+	for (const [name, href] of [
+		["Life expectancy", "/topics/life-expectancy"],
+		["Smoking", "/maps/england/public-health"],
+	])
+		await expect(
+			main.getByRole("link", { name, exact: true }),
+		).toHaveAttribute("href", href);
+
+	await main.getByRole("link", { name: "Life expectancy" }).click();
+	await expect(page).toHaveURL(/\/topics\/life-expectancy$/);
+	await expect(
+		main.getByRole("link", { name: "Health and care" }),
+	).toHaveAttribute("href", "/topics/health");
 });
 
 test("on a phone, topic groups open one at a time", async ({ page }) => {
@@ -66,7 +85,7 @@ test("on a phone, topic groups open one at a time", async ({ page }) => {
 
 	await nav.getByRole("button", { name: "Menu" }).click();
 	await group("Topics").click();
-	await group("Housing").click();
+	await group("Homes").click();
 	await expect(housePrices).toBeVisible();
 
 	await group("Society").click();

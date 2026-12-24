@@ -11,8 +11,9 @@ import {
 	datasetHref,
 } from "@/lib/reference/entries";
 import type { SiteEntry } from "@/lib/search/siteSearch";
-import { SUBJECT_GROUPS } from "@/lib/topics/subjects";
-import { TOPIC_GROUPS, topicPath } from "@/lib/topics/topicList";
+import { LINKED_TOPICS } from "@/lib/topics/topicLinks";
+import { topicPath } from "@/lib/topics/topicList";
+import { TOPIC_PAGES } from "@/lib/topics/topicPages";
 
 const PAGES: SiteEntry[] = [
 	{
@@ -101,32 +102,34 @@ const PAGES: SiteEntry[] = [
 /** Every page of the site but its places, which have an index of their own. */
 export async function siteIndex(): Promise<SiteEntry[]> {
 	const catalogue = await loadCatalogue();
-	// The plain names the homepage gives a page also find it by search.
-	const subjects = new Map(
-		SUBJECT_GROUPS.flatMap(({ label: group, subjects }) =>
-			subjects.map(
-				({ label, about, href }) =>
-					[href, { about, keywords: `${label} ${group}` }] as const,
+	// The plain names the topics page gives a page also find it by search.
+	const measures = new Map(
+		LINKED_TOPICS.flatMap(({ topics }) =>
+			topics.flatMap(({ label: topic, measures }) =>
+				measures.map(
+					({ label, about, href }) =>
+						[
+							href,
+							{ about, keywords: `${label} ${topic}` },
+						] as const,
+				),
 			),
 		),
 	);
 	const described = (entry: SiteEntry): SiteEntry => {
-		const subject = subjects.get(entry.href);
-		return subject
-			? { ...entry, detail: subject.about, keywords: subject.keywords }
+		const measure = measures.get(entry.href);
+		return measure
+			? { ...entry, detail: measure.about, keywords: measure.keywords }
 			: entry;
 	};
 	const entries: SiteEntry[] = [
-		...TOPIC_GROUPS.flatMap(({ label: group, topics }) =>
-			topics.map(({ slug, label }) =>
-				described({
-					type: "Topic",
-					label,
-					detail: group,
-					href: topicPath(slug),
-				}),
-			),
-		),
+		...TOPIC_PAGES.map(({ slug, label, about, group, measures }) => ({
+			type: "Topic" as const,
+			label,
+			detail: about,
+			href: topicPath(slug),
+			keywords: [group, ...measures.map(({ label }) => label)].join(" "),
+		})),
 		...[...new Set([...ATLAS_MAPS, ...DERIVED_RANKINGS])].map((map) => {
 			const ranked = widestRanked(map);
 			const place = ranked ?? widestLocation(map);

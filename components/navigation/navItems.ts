@@ -1,6 +1,6 @@
 import type { NavItem } from "@/components/navigation/navLinks";
 import { REPOSITORY_URL } from "@/lib/site";
-import { SUBJECT_GROUPS } from "@/lib/topics/subjects";
+import { LINKED_TOPICS } from "@/lib/topics/topicLinks";
 
 /**
  * The menu, built on the server and passed to its client components, so the
@@ -10,9 +10,9 @@ export const NAV_ITEMS: NavItem[] = [
 	{ href: "/places", label: "Places" },
 	{
 		label: "Topics",
-		groups: SUBJECT_GROUPS.map(({ label, subjects }) => ({
+		groups: LINKED_TOPICS.map(({ label, topics }) => ({
 			label,
-			links: subjects.map(({ href, label }) => ({ href, label })),
+			links: topics.map(({ href, label }) => ({ href, label })),
 		})),
 		all: { href: "/topics", label: "All topics" },
 	},
