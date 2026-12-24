@@ -5,6 +5,7 @@ import { createAreaLookup } from "@uk-data-atlas/areas";
 import type { CrosswalkArtifact } from "@uk-data-atlas/relationships";
 import { createGeographyResolver } from "@uk-data-atlas/atlas-loader";
 import { route as routeRequest, routeAsync } from "./boundRoute";
+import { compareBoundary } from "../src/boundaries/boundaryContract";
 import type { RouteContext } from "../src/runtime/index.ts";
 import {
 	route,
@@ -505,6 +506,51 @@ test("summarises published release mappings as directional cardinality evidence"
 		oneToMany: [{ fromCode: "Y", toCodes: ["A", "B"] }],
 		manyToOne: [{ toCode: "A", fromCodes: ["X", "Y"] }],
 	});
+
+	// Crosswalks weighted from postcodes name no blocks the people came from.
+	const postcodeWeightings: CrosswalkArtifact["weighting"][] = [
+		{
+			status: "provided",
+			basis: "population",
+			normalisation: "per-source",
+			population: "Census 2021 usual residents",
+			date: "2021-03-21",
+			minimumShare: 0.001,
+		},
+		{
+			status: "provided",
+			bases: ["postcodes", "population"],
+			normalisation: "per-source",
+			postcodeVintage: "2026-08",
+		},
+	];
+	for (const weighting of postcodeWeightings) {
+		const weighted = routeRequest(
+			"GET",
+			"/v1/boundary-releases:compare?geography=ward&from=2024-05-en-ward&to=2025-05-en-ward",
+			{
+				...context,
+				geographyResolver: createGeographyResolver({
+					boundaryRegistry,
+					areaLookup,
+					crosswalkLookup: new Map([
+						[
+							lookup.id,
+							{ ...lookup, weighting } as CrosswalkArtifact,
+						],
+					]),
+				}),
+			},
+		);
+		assert.equal(weighted.status, 200);
+		const [published] = (weighted.body as { data: any }).data
+			.publishedRelationships;
+		assert.deepEqual(published.weighting, weighting);
+		// The server checks the answer against this schema before sending it.
+		compareBoundary.responses[200].content["application/json"].schema.parse(
+			weighted.body,
+		);
+	}
 });
 
 test("reports published extent continuity findings separately from code-set evidence", () => {

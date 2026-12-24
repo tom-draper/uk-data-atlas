@@ -288,10 +288,19 @@ const comparisonData = z.looseObject({
 					normalisation: z.literal("per-source"),
 					population: z.string(),
 					date: z.string(),
-					blocks: z.looseObject({
-						geography: z.string(),
-						boundaryRelease: z.string(),
-					}),
+					// Absent where postcodes, not blocks, carried the people.
+					blocks: z
+						.looseObject({
+							geography: z.string(),
+							boundaryRelease: z.string(),
+						})
+						.optional(),
+				}),
+				z.looseObject({
+					status: z.literal("provided"),
+					bases: z.array(z.enum(["postcodes", "population"])),
+					normalisation: z.literal("per-source"),
+					postcodeVintage: z.string(),
 				}),
 			]),
 			mapping: z.looseObject({

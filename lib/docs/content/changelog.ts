@@ -29,6 +29,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2026-12-24",
+		title: "Release comparisons weighted from postcodes",
+		changes: [
+			"`GET /v1/boundary-releases:compare` answers for every pair of releases joined by a crosswalk weighted from postcodes, which returned a 500 before. Their `weighting` has no `blocks`, so read `publishedRelationships[].weighting.blocks` as optional.",
+			"`GET /v1/locations/{locationId}/comparison` refuses a `from` or `to` that carries more than a date with a 400, and `bbox` on area intersections refuses an empty part instead of reading it as 0.",
+		],
+		surface: "7df56dec8772",
+	},
+	{
 		date: "2026-12-19",
 		title: "One postcode area crosswalk per pair, on every basis",
 		changes: [
