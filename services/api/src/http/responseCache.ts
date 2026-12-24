@@ -82,7 +82,10 @@ export class ResponseCache {
 			if (shared) this.counts.coalesced += 1;
 			return shared;
 		}
-		const work = fill().then((answer) => answer && this.set(key, answer));
+		// An answer too large to keep is still shared with those waiting for it.
+		const work = fill().then(
+			(answer) => answer && (this.set(key, answer) ?? answer),
+		);
 		if (this.pending.size >= this.maxPending) return work;
 		this.pending.set(key, work);
 		try {
