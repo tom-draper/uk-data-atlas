@@ -260,10 +260,12 @@ systemctl enable --now certbot.timer
 Domain HTTP requests redirect to HTTPS. Direct IP HTTP requests continue to
 serve the website. Certificates and their private keys stay on the host.
 
-The API host writes proxy status, timing and byte counts to
-`/var/log/nginx/atlas-api-access.log`. Its virtual-host error logs are
-discarded because Nginx can include the request line. Consult the API journal
-for operation-level diagnostics.
+The website and API hosts write proxy status, timing and byte counts to
+`/var/log/nginx/atlas-web-access.log` and `/var/log/nginx/atlas-api-access.log`.
+The website log adds the page path without its query. Neither records IP
+addresses, and `/privacy` says so. Their virtual-host error logs are discarded
+because Nginx includes the IP address and request line. Consult the website and
+API journals for diagnostics.
 
 ## Updates and operation
 
