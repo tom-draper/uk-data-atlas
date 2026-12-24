@@ -13,15 +13,21 @@ import { areaKey } from "@uk-data-atlas/geography";
 import type { NamedLocation } from "@uk-data-atlas/places";
 import { cursorScope, paginate } from "../http/pagination";
 
+const isCalendarDate = (value: string | null): value is string => {
+	if (value === null || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+	const date = new Date(`${value}T00:00:00.000Z`);
+	return (
+		!Number.isNaN(date.valueOf()) &&
+		date.toISOString().slice(0, 10) === value
+	);
+};
+
 export const selectedAsOf = (
 	parsedUrl: URL,
 ): string | undefined | ApiResponse => {
 	const asOf = parsedUrl.searchParams.get("asOf");
 	if (asOf === null) return undefined;
-	const date = new Date(`${asOf}T00:00:00.000Z`);
-	return /^\d{4}-\d{2}-\d{2}$/.test(asOf) &&
-		!Number.isNaN(date.valueOf()) &&
-		date.toISOString().slice(0, 10) === asOf
+	return isCalendarDate(asOf)
 		? asOf
 		: invalidQuery("asOf must be a calendar date in YYYY-MM-DD form.");
 };
@@ -130,19 +136,9 @@ export const handleLocationRoutes = ({
 		segments[1] === "locations" &&
 		segments[3] === "comparison"
 	) {
-		const from = selectedAsOf(
-			new URL(
-				`?asOf=${parsedUrl.searchParams.get("from") ?? ""}`,
-				parsedUrl,
-			),
-		);
-		const to = selectedAsOf(
-			new URL(
-				`?asOf=${parsedUrl.searchParams.get("to") ?? ""}`,
-				parsedUrl,
-			),
-		);
-		if (typeof from !== "string" || typeof to !== "string")
+		const from = parsedUrl.searchParams.get("from");
+		const to = parsedUrl.searchParams.get("to");
+		if (!isCalendarDate(from) || !isCalendarDate(to))
 			return invalidQuery(
 				"from and to must be calendar dates in YYYY-MM-DD form.",
 			);

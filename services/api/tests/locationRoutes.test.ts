@@ -663,3 +663,14 @@ test("says which parents a named location covers or meets", () => {
 	assert.equal(data.locationWithin?.id, "region/2025-12-en/E12000002");
 	assert.deepEqual(data.unplaced, []);
 });
+
+test("refuses comparison dates that carry more than a date", () => {
+	for (const from of ["2020-01-01%26x", "2020-01-01%23x", "2020-02-30"])
+		assert.equal(
+			routeWithNamedLocations(
+				`/v1/locations/greater-manchester/comparison?from=${from}&to=2026-01-01`,
+			).status,
+			400,
+			from,
+		);
+});
