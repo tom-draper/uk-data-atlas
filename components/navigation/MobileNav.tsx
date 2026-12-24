@@ -121,7 +121,7 @@ export default function MobileNav({ items }: { items: NavItem[] }) {
 								key={item.label}
 								className="my-1 border-y border-slate-900/5 py-1"
 							>
-								<p className="px-3 pt-2 pb-1 text-[12px] font-medium tracking-wide text-slate-400 uppercase">
+								<p className="px-3 pt-2 pb-1 text-[13px] font-medium text-slate-500">
 									{item.label}
 								</p>
 								<ul>{item.links.map(renderLink)}</ul>
