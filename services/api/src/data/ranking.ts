@@ -1,3 +1,4 @@
+import { WeightedCache } from "@uk-data-atlas/geography";
 import type { PopulationObservation } from "@uk-data-atlas/measures";
 
 export type RankingOrder = "asc" | "desc";
@@ -44,28 +45,27 @@ export type Ranking = {
 	positionOf(areaCode: string): number;
 };
 
-/** Partitions ranked recently. Paging through one ranks it once. */
-const MAX_CACHED_RANKINGS = 32;
-const rankings = new Map<
+/**
+ * Partitions ranked recently, as ranked rows. Paging through one ranks it
+ * once. A partition is a dozen countries or 35,000 neighbourhoods, so the
+ * limit is on rows, which cost around 150 bytes each.
+ */
+const MAX_RANKED_ROWS = 150_000;
+const rankings = new WeightedCache<
 	readonly PopulationObservation[],
 	Partial<Record<RankingOrder, Ranking>>
->();
+>(MAX_RANKED_ROWS);
 
 /**
  * `rankObservations` for a published partition, remembered for the most
  * recently ranked partitions. Keyed by the partition's records array, which
- * a loaded artifact keeps for as long as the server runs.
+ * stays the same array for as long as it is held here.
  */
 export const rankingOf = (
 	records: readonly PopulationObservation[],
 	order: RankingOrder,
 ): Ranking => {
 	const orders = rankings.get(records) ?? {};
-	// Re-inserting keeps the map in least-recently-used order.
-	rankings.delete(records);
-	rankings.set(records, orders);
-	if (rankings.size > MAX_CACHED_RANKINGS)
-		rankings.delete(rankings.keys().next().value!);
 	const cached = orders[order];
 	if (cached) return cached;
 	const ranked = rankObservations(records, order);
@@ -78,5 +78,6 @@ export const rankingOf = (
 		positionOf: (areaCode) => positions.get(areaCode) ?? -1,
 	};
 	orders[order] = ranking;
+	rankings.set(records, orders, records.length * Object.keys(orders).length);
 	return ranking;
 };
