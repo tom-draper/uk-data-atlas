@@ -38,7 +38,7 @@ import { DEFAULT_POSTCODE_GEOGRAPHIES } from "./places/postcodeRoutes";
 import { clientAddress, clientKey, RateLimiter } from "./http/rateLimit";
 import { ResponseCache, type CachedAnswer } from "./http/responseCache";
 import { isStoredFile, problem, type ApiResponse } from "./runtime/index.ts";
-import { routeAsync } from "./routes";
+import { notFound, routeAsync } from "./routes";
 import { dimensionCatalogue } from "@uk-data-atlas/measures";
 import type { RequestBody, RouteContext } from "./runtime/index.ts";
 import {
@@ -443,22 +443,28 @@ export const createApiServer = (
 			result.headers.connection = "close";
 			return result;
 		}
-		const unexpected = unexpectedQueryParameter(
-			pipeline.matched.operation,
-			method,
-			target,
-			dimensionIds,
-		);
-		const queryProblem = unexpected
-			? problem(
-					400,
-					"Unknown Query Parameter",
-					`This operation does not accept the query parameter ${unexpected.parameter}.`,
-					{ code: "unknown_query_parameter", ...unexpected },
+		// `//` and the like read as a host without a name, not as a path.
+		const readable = URL.canParse(target, "http://localhost");
+		const unexpected = readable
+			? unexpectedQueryParameter(
+					pipeline.matched.operation,
+					method,
+					target,
+					dimensionIds,
 				)
 			: undefined;
+		const targetProblem = !readable
+			? notFound()
+			: unexpected
+				? problem(
+						400,
+						"Unknown Query Parameter",
+						`This operation does not accept the query parameter ${unexpected.parameter}.`,
+						{ code: "unknown_query_parameter", ...unexpected },
+					)
+				: undefined;
 		const decision =
-			!queryProblem && limiter && method !== "OPTIONS"
+			!targetProblem && limiter && method !== "OPTIONS"
 				? limiter.take(
 						clientKey(
 							clientAddress(
@@ -470,7 +476,7 @@ export const createApiServer = (
 					)
 				: undefined;
 		if (decision) pipeline.limitHeaders = limiter!.headers(decision);
-		if (queryProblem) return answer(pipeline, () => queryProblem);
+		if (targetProblem) return answer(pipeline, () => targetProblem);
 		if (target.length > maxUrlLength)
 			return answer(pipeline, () =>
 				problem(

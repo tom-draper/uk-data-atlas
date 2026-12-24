@@ -1581,6 +1581,19 @@ test("discovery accepts decoded and repeated-slash paths and refuses POST bodies
 	assert.equal((await post.json()).title, "Method Not Allowed");
 });
 
+test("answers a target that does not read as a path with a 404", async (t) => {
+	const { get, logged } = await serve(t);
+	for (const path of ["//", "//["]) {
+		const response = await get(path);
+		assert.equal(response.status, 404, path);
+		assert.equal((await response.json()).title, "Not Found", path);
+	}
+	assert.deepEqual(
+		logged.filter(({ event }) => event === "request.failed"),
+		[],
+	);
+});
+
 test("Fastify catalogue listings preserve an unavailable catalogue response", async (t) => {
 	const context = testContext({
 		atlasRelease,
