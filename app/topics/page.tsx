@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChartLines } from "@/components/charts/LineChart";
 import { Eyebrow, Sheet } from "@/components/docs/Page";
 import Navigation from "@/components/navigation/Navigation";
+import { SubjectList } from "@/components/topics/SubjectList";
 import { chartFigure } from "@/lib/charts/lineChart";
 import { pageMetadata } from "@/lib/site";
 import { TOPIC_GROUPS, topicPath } from "@/lib/topics/topicList";
@@ -66,6 +67,10 @@ export default function TopicsPage() {
 							}),
 						)}
 					</div>
+					<h2 className="mt-16 mb-6 text-[24px] font-semibold tracking-tight text-slate-900">
+						All topics
+					</h2>
+					<SubjectList />
 				</Sheet>
 			</main>
 		</div>
