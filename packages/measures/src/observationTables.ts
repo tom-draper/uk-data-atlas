@@ -73,9 +73,10 @@ export const observationTableOf = (
 
 /**
  * One measure's observations as a table serves them, shaped like any other
- * observation artifact. The records are built only when first read, so a
- * server holding many tables spends memory only on the measures it is asked
- * for; the content hash is the table's, since that is the artifact read.
+ * observation artifact. The records are built when read and rebuilt once
+ * nothing uses them: a table can serve dozens of measures, each as large as
+ * the table, and the cache counts only the table. The content hash is the
+ * table's, since that is the artifact read.
  */
 export const tableMeasureObservations = (
 	table: MeasureTableArtifact,
@@ -84,23 +85,23 @@ export const tableMeasureObservations = (
 	const column = table.measures.indexOf(measureId);
 	if (column === -1)
 		throw new Error(`${table.id} does not serve ${measureId}`);
-	let records: PopulationObservation[] | undefined;
+	let held: WeakRef<PopulationObservation[]> | undefined;
 	const period = {
 		period: table.period,
 		get records() {
-			if (!records) {
-				const materialised: PopulationObservation[] = [];
-				for (const row of table.records) {
-					const value = row[column + 1];
-					if (typeof value === "number")
-						materialised.push({
-							areaCode: row[0],
-							value,
-							status: "observed",
-						});
-				}
-				records = materialised;
+			const current = held?.deref();
+			if (current) return current;
+			const records: PopulationObservation[] = [];
+			for (const row of table.records) {
+				const value = row[column + 1];
+				if (typeof value === "number")
+					records.push({
+						areaCode: row[0],
+						value,
+						status: "observed",
+					});
 			}
+			held = new WeakRef(records);
 			return records;
 		},
 	};
