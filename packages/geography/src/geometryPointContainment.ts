@@ -1,4 +1,5 @@
 import type { GeoJsonGeometry } from "./geometryTypes.ts";
+import { WeightedCache } from "./weightedCache.ts";
 
 export type Coordinate = [longitude: number, latitude: number];
 import type { GeometryBounds } from "./geometryTypes.ts";
@@ -98,8 +99,12 @@ type PreparedGeometry =
 
 // Keep only a bounded working set: a full API build checks many releases and
 // retaining every prepared ring would duplicate several gigabytes of geometry.
-const preparedGeometries = new Map<GeoJsonGeometry, PreparedGeometry>();
-const MAX_PREPARED_GEOMETRIES = 96;
+// Weighed in positions: a ward has hundreds and a coastline has hundreds of
+// thousands, at some 70 bytes each with the geometry they index.
+const MAX_PREPARED_POSITIONS = 300_000;
+const preparedGeometries = new WeightedCache<GeoJsonGeometry, PreparedGeometry>(
+	MAX_PREPARED_POSITIONS,
+);
 const RING_LATITUDE_BUCKET_DEGREES = 0.025;
 const POLYGON_BAND_DEGREES = 0.1;
 const polygonBand = (latitude: number) =>
@@ -110,7 +115,10 @@ const prepareRing = (
 	bucketDegrees: number | null,
 ): PreparedRing | undefined => {
 	if (!Array.isArray(value)) return undefined;
-	const coordinates = value.filter(isCoordinate);
+	// The ring itself where every position is usable, as nearly all are.
+	const coordinates: Coordinate[] = value.every(isCoordinate)
+		? value
+		: value.filter(isCoordinate);
 	if (coordinates.length < 3) return undefined;
 	let west = Infinity;
 	let south = Infinity;
@@ -212,17 +220,24 @@ const prepareUncached = (
 	return { type: "Other" };
 };
 
+const preparedPositions = (prepared: PreparedGeometry): number => {
+	if (prepared.type === "Other") return 1;
+	if (prepared.type === "GeometryCollection")
+		return prepared.geometries.reduce(
+			(total, part) => total + preparedPositions(part),
+			1,
+		);
+	let positions = 1;
+	for (const { rings } of prepared.polygons)
+		for (const ring of rings) positions += ring.coordinates.length;
+	return positions;
+};
+
 const prepareGeometry = (geometry: GeoJsonGeometry): PreparedGeometry => {
 	const cached = preparedGeometries.get(geometry);
-	if (cached) {
-		preparedGeometries.delete(geometry);
-		preparedGeometries.set(geometry, cached);
-		return cached;
-	}
+	if (cached) return cached;
 	const prepared = prepareUncached(geometry);
-	preparedGeometries.set(geometry, prepared);
-	if (preparedGeometries.size > MAX_PREPARED_GEOMETRIES)
-		preparedGeometries.delete(preparedGeometries.keys().next().value!);
+	preparedGeometries.set(geometry, prepared, preparedPositions(prepared));
 	return prepared;
 };
 
@@ -419,5 +434,8 @@ export const geometryMeetsBounds = (
 			if (segmentMeetsBounds(ring[j]!, ring[i]!, bounds)) return true;
 		}
 	}
-	return containPoint([bounds[0], bounds[1]], geometry) !== "outside";
+	// One corner of one box, so an index would cost more than it saves.
+	return (
+		pointContainment(geometry, null)([bounds[0], bounds[1]]) !== "outside"
+	);
 };
