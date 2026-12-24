@@ -12,15 +12,19 @@ import { tileId } from "../../pmtiles.ts";
  * directory is a small fraction of its archive.
  */
 
-type Entry = {
-	tileId: number;
-	offset: number;
-	length: number;
-	/** How many consecutive ids the entry answers; 0 means it points at a leaf. */
-	runLength: number;
+/**
+ * A directory's entries by column. Every open archive keeps its root, and an
+ * object per entry takes several times the memory of the numbers in it.
+ */
+type Directory = {
+	tileIds: Float64Array;
+	offsets: Float64Array;
+	lengths: Uint32Array;
+	/** How many consecutive ids an entry answers; 0 means it points at a leaf. */
+	runLengths: Uint32Array;
 };
 
-const readDirectory = (block: Buffer): Entry[] => {
+const readDirectory = (block: Buffer): Directory => {
 	let at = 0;
 	const varint = () => {
 		let value = 0;
@@ -34,39 +38,36 @@ const readDirectory = (block: Buffer): Entry[] => {
 		}
 	};
 	const count = varint();
-	const entries: Entry[] = Array.from({ length: count }, () => ({
-		tileId: 0,
-		offset: 0,
-		length: 0,
-		runLength: 0,
-	}));
+	const tileIds = new Float64Array(count);
+	const offsets = new Float64Array(count);
+	const lengths = new Uint32Array(count);
+	const runLengths = new Uint32Array(count);
 	let id = 0;
-	for (const entry of entries) {
+	for (let index = 0; index < count; index += 1) {
 		id += varint();
-		entry.tileId = id;
+		tileIds[index] = id;
 	}
-	for (const entry of entries) entry.runLength = varint();
-	for (const entry of entries) entry.length = varint();
-	for (const [index, entry] of entries.entries()) {
+	for (let index = 0; index < count; index += 1) runLengths[index] = varint();
+	for (let index = 0; index < count; index += 1) lengths[index] = varint();
+	for (let index = 0; index < count; index += 1) {
 		const value = varint();
-		const previous = entries[index - 1];
-		entry.offset =
-			value === 0 && previous
-				? previous.offset + previous.length
+		offsets[index] =
+			value === 0 && index > 0
+				? offsets[index - 1]! + lengths[index - 1]!
 				: value - 1;
 	}
-	return entries;
+	return { tileIds, offsets, lengths, runLengths };
 };
 
 /** The last entry starting at or before the wanted id, by bisection. */
-const covering = (entries: Entry[], wanted: number) => {
+const covering = ({ tileIds }: Directory, wanted: number) => {
 	let low = 0;
-	let high = entries.length - 1;
-	let found: Entry | undefined;
+	let high = tileIds.length - 1;
+	let found = -1;
 	while (low <= high) {
 		const middle = (low + high) >> 1;
-		if (entries[middle]!.tileId <= wanted) {
-			found = entries[middle];
+		if (tileIds[middle]! <= wanted) {
+			found = middle;
 			low = middle + 1;
 		} else high = middle - 1;
 	}
@@ -105,7 +106,7 @@ export const openArchive = (path: string): MapArchive => {
 	const maxZoom = header.readUInt8(101);
 
 	const root = readDirectory(gunzipSync(read(rootOffset, rootLength)));
-	const leaves = new Map<number, Entry[]>();
+	const leaves = new Map<number, Directory>();
 
 	const tile = (z: number, x: number, y: number) => {
 		if (z < minZoom || z > maxZoom) return undefined;
@@ -115,24 +116,27 @@ export const openArchive = (path: string): MapArchive => {
 		} catch {
 			return undefined;
 		}
-		let entries = root;
+		let directory = root;
 		// A root entry may point at a leaf directory, which may not point at
 		// another: two levels is all the archive is ever built with.
 		for (let depth = 0; depth < 3; depth += 1) {
-			const found = covering(entries, wanted);
-			if (!found) return undefined;
-			if (found.runLength > 0)
-				return wanted < found.tileId + found.runLength
-					? read(dataOffset + found.offset, found.length)
+			const found = covering(directory, wanted);
+			if (found < 0) return undefined;
+			const start = directory.offsets[found]!;
+			const length = directory.lengths[found]!;
+			const runLength = directory.runLengths[found]!;
+			if (runLength > 0)
+				return wanted < directory.tileIds[found]! + runLength
+					? read(dataOffset + start, length)
 					: undefined;
-			let leaf = leaves.get(found.offset);
+			let leaf = leaves.get(start);
 			if (!leaf) {
 				leaf = readDirectory(
-					gunzipSync(read(leafOffset + found.offset, found.length)),
+					gunzipSync(read(leafOffset + start, length)),
 				);
-				leaves.set(found.offset, leaf);
+				leaves.set(start, leaf);
 			}
-			entries = leaf;
+			directory = leaf;
 		}
 		return undefined;
 	};
