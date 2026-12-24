@@ -882,7 +882,7 @@ compile and write it read it, and no website or API code reads it at run time.
 | JSON                                     | Read by                                                                                                                                                                                                                                            |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `areas/<geography>/<release>.json` (115) | `geometry-source-registry`, `crosswalk-inventory` (and each of its workers), `named-locations`, `location-projections`, `atlas-sqlite`, `map-resource`, `lookup-manifest`, `relationship-candidates`, `measure-compatibility`, `validation-report` |
-| `crosswalks/*.json.gz` (181)             | `crosswalk-inventory` (its own output, when reusing), `location-projections`, `atlas-sqlite`, `lookup-manifest`, `validation-report`, `analysis-geography-validation`                                                                              |
+| `crosswalks/*.json.gz` (181)             | `crosswalk-inventory` (its own output, when reusing), `location-projections`, `atlas-sqlite`, `validation-report`, `analysis-geography-validation`                                                                                                 |
 | `named-locations.json`                   | `location-projections`, `atlas-sqlite`, `lookup-manifest`                                                                                                                                                                                          |
 
 Reading from SQLite is not always cheaper, so each stage reads what suits its
@@ -912,7 +912,14 @@ once, not parsing more than they needed.
 - `lookup-manifest` builds and renders one lookup table at a time
   (`compileLookupManifest` takes an iterable of tables), where it held all 181
   crosswalk tables and 115 area tables. It was 22 to 53 s and 1.8 GB, and is 13
-  to 18 s and 0.79 GB, with a byte for byte identical manifest.
+  to 18 s and 0.79 GB, with a byte for byte identical manifest. It now reads
+  crosswalks from `atlas-base.sqlite`, not their JSON, and depends on
+  `atlas-sqlite`. The API renders a crosswalk from SQLite, where labels are the
+  names of the area versions, and refuses a download whose bytes differ from
+  the manifest's hash. Hashing the JSON, whose labels are those of the source
+  file, left 226 of the 470 crosswalk lookups listed but answering 503. It is
+  30 s and 1.1 GB with 470 crosswalks, where the JSON took 15 s and 1.3 GB
+  without a heap limit.
 - `analysis-geography-validation` and `validation-report` read crosswalks
   through `createCrosswalkArtifacts` (`pipeline/src/storage/crosswalkArtifacts.ts`),
   which parses a file when first asked for and holds at most 64 MB of JSON

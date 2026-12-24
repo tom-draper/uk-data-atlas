@@ -774,9 +774,15 @@ export const apiStages = [
 	),
 	stage(
 		"lookup-manifest",
-		["area-inventory", "crosswalk-inventory", "named-locations"],
-		["pipeline/src/stages/build-lookup-manifest.ts"],
+		["area-inventory", "atlas-sqlite", "named-locations"],
+		[
+			"--max-old-space-size=896",
+			"pipeline/src/stages/build-lookup-manifest.ts",
+		],
 		{
+			dependencyOutputs: {
+				"atlas-sqlite": [atlasBase, atlasBaseMetadata],
+			},
 			memoryMb: 1152,
 			rawInputs: [],
 			writes: [`${artifacts}/lookup-manifest.json`],
