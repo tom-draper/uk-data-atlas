@@ -424,7 +424,7 @@ export default function ModuleSelector({
 					</div>
 					{groups.map((group) => (
 						<fieldset key={group.id} className="mb-6 min-w-0">
-							<legend className="mb-1 text-[13px] font-semibold tracking-wide text-slate-500 uppercase">
+							<legend className="mb-1 text-[14px] font-semibold text-slate-900">
 								{group.title}
 							</legend>
 							<p className="mb-2.5 text-[13px] text-slate-500">
