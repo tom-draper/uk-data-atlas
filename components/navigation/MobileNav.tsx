@@ -112,7 +112,7 @@ export default function MobileNav({ items }: { items: NavItem[] }) {
 			<div
 				id={panelId}
 				hidden={!open}
-				className="absolute inset-x-4 top-full z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-lg border border-slate-900/10 bg-white p-2 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
+				className="absolute inset-x-4 top-full sm:inset-x-10 z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-lg border border-slate-900/10 bg-white p-2 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
 			>
 				<ul>
 					{items.map((item) =>
