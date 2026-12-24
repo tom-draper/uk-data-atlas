@@ -121,6 +121,24 @@ export const readCrosswalkLookup = (
 ): CrosswalkLookup =>
 	new LazyCrosswalkLookup(repositoryRoot, inventory, maxBytes, databasePath);
 
+/**
+ * Points equal strings at one copy. The paths name a few thousand crosswalks
+ * and releases hundreds of thousands of times, and parsing makes a string of
+ * each.
+ */
+const shareStrings = (value: object, known = new Map<string, string>()) => {
+	const fields = value as Record<string, unknown>;
+	for (const key in fields) {
+		const field = fields[key];
+		if (typeof field === "string") {
+			const shared = known.get(field);
+			if (shared === undefined) known.set(field, field);
+			else fields[key] = shared;
+		} else if (typeof field === "object" && field !== null)
+			shareStrings(field, known);
+	}
+};
+
 export const readRelationshipPathInventory = (
 	repositoryRoot: string,
 	crosswalks: CrosswalkInventory,
@@ -136,5 +154,6 @@ export const readRelationshipPathInventory = (
 	) {
 		throw new Error(`Invalid relationship path inventory at ${path}`);
 	}
+	shareStrings(inventory.paths);
 	return inventory;
 };
