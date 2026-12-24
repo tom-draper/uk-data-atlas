@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ATLAS_MAPS, findAtlasLocation, findAtlasMap } from "@/lib/atlas/pages";
 import { hasRankingFor, loadRanking } from "@/lib/atlas/rankingPages";
-import RANKING_PAGES_BY_MAP from "@/public/data/datasets/ranking-pages.json";
+import rankingPages from "@/public/data/datasets/ranking-pages.json";
 import {
 	areasWithin,
 	formatColumnValue,
@@ -14,6 +14,9 @@ import {
 	medianAge,
 	successorCouncil,
 } from "@/lib/atlas/rankingRecipes";
+
+// Generated data, so its type is unknown on a checkout without it.
+const RANKING_PAGES_BY_MAP = rankingPages as object;
 
 const london = findAtlasLocation("london")!;
 
