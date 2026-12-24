@@ -1,4 +1,5 @@
 import type { SqlReader } from "@uk-data-atlas/atlas-db";
+import { WeightedCache } from "@uk-data-atlas/geography";
 import {
 	cachedPublishedOf,
 	convertedReleases,
@@ -296,8 +297,16 @@ export const readReleaseConversions = (
 	});
 };
 
-/** Every area's series on one release, read once per generation. */
-const areaSeriesCache = new WeakMap<object, Map<string, ReleaseSeries[]>>();
+/**
+ * Every area's series on one release, read once per generation. Neighbourhood
+ * releases have a hundred times the areas of council ones, so what is kept is
+ * limited by the values and gaps it holds rather than by releases.
+ */
+const MAX_AREA_SERIES_ENTRIES = 200_000;
+const areaSeriesCache = new WeakMap<
+	object,
+	WeightedCache<string, ReleaseSeries[]>
+>();
 
 const readAreaSeries = (
 	database: SqlReader,
@@ -336,10 +345,19 @@ const readAreaSeries = (
 		});
 	if (cacheKey) {
 		let map = areaSeriesCache.get(cacheKey);
-		if (!map) areaSeriesCache.set(cacheKey, (map = new Map()));
-		// A whole release is large, so only the latest few are kept.
-		if (map.size >= 8) map.delete(map.keys().next().value!);
-		map.set(key, series);
+		if (!map)
+			areaSeriesCache.set(
+				cacheKey,
+				(map = new WeightedCache(MAX_AREA_SERIES_ENTRIES)),
+			);
+		map.set(
+			key,
+			series,
+			series.reduce(
+				(total, one) => total + 1 + one.values.length + one.gaps.length,
+				0,
+			),
+		);
 	}
 	return series;
 };
