@@ -1,5 +1,5 @@
 import { readFile, readdir, stat } from "fs/promises";
-import { join, relative } from "path";
+import { dirname, join, relative } from "path";
 import type { SourceArtifact } from "@uk-data-atlas/datasets";
 import { sha256FileHex, sha256Hex } from "../lib/hash.ts";
 import { withFingerprints } from "./datasetManifest.ts";
@@ -288,16 +288,14 @@ export const NO_REUSE: ReuseContext = {
 
 /** The previous manifest, when the build allows reuse. */
 const readExistingManifest = async (
-	directory: string,
+	path: string,
 ): Promise<ExistingManifest> => {
 	if (process.env.DATA_BUILD_NO_CACHE === "1") return {};
 	try {
-		const manifest: ExistingManifest = await readJson(
-			join(directory, "dataset-manifest.json"),
-		);
+		const manifest: ExistingManifest = await readJson(path);
 		return {
 			...manifest,
-			datasets: withFingerprints(manifest.datasets ?? [], directory),
+			datasets: withFingerprints(manifest.datasets ?? [], dirname(path)),
 		};
 	} catch {
 		return {};
@@ -315,7 +313,9 @@ const byType = (manifest: ExistingManifest) =>
  * unchanged, which its own fingerprint says.
  */
 export const loadDatasetReuseContext = async (): Promise<ReuseContext> => {
-	const existingManifest = await readExistingManifest(COMPILED_DATASETS);
+	const existingManifest = await readExistingManifest(
+		join(COMPILED_DATASETS, "dataset-manifest.json"),
+	);
 	return {
 		canReuse: false,
 		datasetFingerprints: await datasetFingerprints(ROOT),
@@ -330,9 +330,9 @@ export const loadDatasetReuseContext = async (): Promise<ReuseContext> => {
  * output can be reused. Its artifacts share the pipeline's fingerprint.
  */
 export const loadReuseContext = async (
-	directory: string,
+	manifestPath: string,
 ): Promise<ReuseContext & { compilerFingerprint: string }> => {
-	const existingManifest = await readExistingManifest(directory);
+	const existingManifest = await readExistingManifest(manifestPath);
 	const { pipeline: compilerFingerprint, datasets: datasetFingerprints } =
 		await precompileFingerprints(ROOT);
 	const sourceRelease = await readSourceRelease();

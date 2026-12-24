@@ -365,8 +365,11 @@ pages and the compiled release must deploy together.
 
 The website data build still reads `data/build/datasets/` to cut regional chunks. It
 does not copy catalogue payloads into `public/data/datasets/`. That directory
-still holds generated gazetteer, road-safety, regional chunk and SEO assets,
-plus the website build manifest. The graph compiles shared datasets and SQLite
+still holds generated gazetteer, road-safety, regional chunk and SEO assets.
+What the website run compiled from, which the next run reuses and
+`pnpm data:verify` checks, is `data/build/website-build-manifest.json`. It is
+kept out of `public/` because it is a build record, and it does not repeat the
+dataset list, which `datasets/dataset-manifest.json` holds. The graph compiles shared datasets and SQLite
 before running the website compilation stage. `pnpm data:build --from datasets`
 rebuilds shared datasets, SQLite and their downstream consumers. `pnpm data:verify` checks the website manifest and assets,
 including catalogue payload hashes in SQLite, and then runs the parity checks

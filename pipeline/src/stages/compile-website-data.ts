@@ -22,7 +22,7 @@ import { buildDataCatalog } from "../catalog/buildDataCatalog.ts";
  * the cache that lets a run skip unchanged work is pipeline/src/precompile/cache.ts, and each
  * stage of the pipeline has its own module in precompile/.
  */
-import { mkdir, stat, utimes } from "fs/promises";
+import { mkdir, rm, stat } from "fs/promises";
 import { join } from "path";
 import { parseBoundaryWardToLad } from "@uk-data-atlas/geography";
 
@@ -34,13 +34,17 @@ import {
 import { writeDatasetRegionChunks } from "../precompile/datasetRegionChunks.ts";
 import { compileCatalogueDatasets } from "../precompile/compileCatalogueDatasets.ts";
 import {
-	mergeManifestEntries,
 	parseOnlyArgument,
 	selectDefinitions,
 } from "../precompile/selection.ts";
 import { compileAtlasAssets } from "../precompile/atlasAssets.ts";
 import { fileSnapshots } from "../precompile/cache.ts";
-import { OUT_DIR, loadReuseContext, out } from "../precompile/websiteOutput.ts";
+import {
+	OUT_DIR,
+	WEBSITE_MANIFEST,
+	loadReuseContext,
+	writeWebsiteManifest,
+} from "../precompile/websiteOutput.ts";
 import { publishDatasets } from "../precompile/publishDatasets.ts";
 import { chunksResult } from "../precompile/output.ts";
 import { readAtlasLookup } from "../atlas/atlasLookups.ts";
@@ -82,9 +86,9 @@ async function verifyDescribedFiles(
 }
 
 /**
- * Recompiles only the named datasets and folds them into the existing
- * manifest. The boundary assets, gazetteer and mappings are read as a full run
- * last wrote them rather than rebuilt, which is what makes this quick.
+ * Recompiles only the named datasets. The boundary assets, gazetteer and
+ * mappings are read as a full run last wrote them rather than rebuilt, which
+ * is what makes this quick.
  */
 async function compileSelected(names: readonly string[]) {
 	const startedAt = performance.now();
@@ -92,17 +96,10 @@ async function compileSelected(names: readonly string[]) {
 	buildLog.info(
 		`Compiling ${selected.map((definition) => definition.type).join(", ")}`,
 	);
-	const manifestPath = join(OUT_DIR, "dataset-manifest.json");
-	let manifest: { datasets: { type: string }[] };
-	let manifestTimes: { atime: Date; mtime: Date };
-	try {
-		manifest = await readJson(manifestPath);
-		manifestTimes = await stat(manifestPath);
-	} catch {
+	if (!(await stat(WEBSITE_MANIFEST).catch(() => undefined)))
 		throw new Error(
-			"No dataset manifest to update. Run a full pnpm data:build first.",
+			"No website build manifest. Run a full pnpm data:build first.",
 		);
-	}
 
 	await compileCatalogueDatasets(names);
 	buildAtlasSqlite(ROOT, { direct: loadDirectPartsFor(ROOT) });
@@ -112,11 +109,7 @@ async function compileSelected(names: readonly string[]) {
 	const { datasets: datasetFingerprints } =
 		await precompileFingerprints(ROOT);
 	const compiledDatasets: CompiledDatasets = new Map();
-	const results = await publishDatasets(
-		selected,
-		compiledDatasets,
-		datasetFingerprints,
-	);
+	await publishDatasets(selected, compiledDatasets, datasetFingerprints);
 
 	const needsRegionChunks = selected.some(
 		(definition) => definition.payload?.regionChunks?.kind === "regional",
@@ -144,18 +137,9 @@ async function compileSelected(names: readonly string[]) {
 		);
 	}
 
-	await out("dataset-manifest", {
-		...manifest,
-		datasets: mergeManifestEntries(
-			manifest.datasets,
-			results,
-			CATALOGUE_DATASET_DEFINITIONS.map((definition) => definition.type),
-		),
-	});
-	// the dev data check treats a manifest newer than data/ as proof that
-	// everything is current. Only some datasets were rebuilt here, so keep the
-	// manifest's old timestamp and leave that judgement as a full run left it.
-	await utimes(manifestPath, manifestTimes.atime, manifestTimes.mtime);
+	// The website build manifest is left as the full run wrote it, so the dev
+	// data check still dates the website data from that run. The datasets
+	// recompiled here are recorded in data/build/datasets.
 	buildLog.info(`Compiled website data in ${elapsedSince(startedAt)}`);
 }
 
@@ -243,7 +227,7 @@ async function main() {
 		gazetteerCore: await gazetteerCore,
 		boundaryMappings: await boundaryMappings,
 	});
-	await out("dataset-manifest", {
+	await writeWebsiteManifest({
 		version: 1,
 		precompiler: { fingerprint: compilerFingerprint },
 		artifacts: {
@@ -263,8 +247,13 @@ async function main() {
 				outputs: recordedChunkOutputs,
 			},
 		},
-		datasets: chartResults,
 	});
+	// Earlier runs kept this record, and a copy of the dataset list, in the
+	// served folder.
+	for (const suffix of ["", ".gz", ".br"])
+		await rm(join(OUT_DIR, `dataset-manifest.json${suffix}`), {
+			force: true,
+		});
 
 	buildLog.info(`Compiled website data in ${elapsedSince(startedAt)}`);
 }

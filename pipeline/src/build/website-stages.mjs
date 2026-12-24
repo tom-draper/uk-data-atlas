@@ -83,8 +83,14 @@ export const websiteStages = [
 			"pipeline/src/stages/compile-website-data.ts",
 		],
 		{
-			writes: ["public/data/datasets"],
-			outputs: ["public/data/datasets"],
+			writes: [
+				"public/data/datasets",
+				"data/build/website-build-manifest.json",
+			],
+			outputs: [
+				"public/data/datasets",
+				"data/build/website-build-manifest.json",
+			],
 			rawInputs: websiteDatasetInputs,
 			// Its manifest records this, so the stage reruns whenever it changes.
 			precompilerFingerprint: true,

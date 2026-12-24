@@ -121,7 +121,8 @@ measure's value kind, unit and dimensions. It reads `data-catalog.json` and
 
 The website data build reads `data/build/datasets/` when cutting regional chunks,
 without copying the catalogue payloads. `public/data/datasets/` retains
-gazetteer, road-safety, chunk and SEO assets and the website build manifest.
+gazetteer, road-safety, chunk and SEO assets. The website build manifest is
+`data/build/website-build-manifest.json`, outside `public/`.
 
 The atlas's containment lookups (`boundary-mappings`, `parish-lad-mappings`,
 `lsoa-lad-mappings-{year}` and `constituency-lad-overlaps`) are not in the
