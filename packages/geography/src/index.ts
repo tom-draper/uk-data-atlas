@@ -21,6 +21,7 @@ export * from "./boundaryReleaseOrder.ts";
 export * from "./boundaryReleaseDeprecations.ts";
 export * from "./plannedBoundaryReleases.ts";
 export * from "./geometryPositions.ts";
+export * from "./weightedCache.ts";
 export * from "./geometryPointContainment.ts";
 export * from "./geometryTypes.ts";
 export * from "./areaDistance.ts";

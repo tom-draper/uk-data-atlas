@@ -1,4 +1,5 @@
 import type { GeoJsonGeometry } from "./geometryTypes.ts";
+import { WeightedCache } from "./weightedCache.ts";
 import {
 	boundsIntersect,
 	containPoint,
@@ -74,18 +75,17 @@ type BoundaryIndex = {
 	longSegments: number[];
 };
 
-const boundaryIndexes = new Map<GeoJsonGeometry, BoundaryIndex>();
-const MAX_BOUNDARY_INDEXES = 48;
+// Weighed in segments, at some 200 bytes each.
+const MAX_BOUNDARY_SEGMENTS = 100_000;
+const boundaryIndexes = new WeightedCache<GeoJsonGeometry, BoundaryIndex>(
+	MAX_BOUNDARY_SEGMENTS,
+);
 const DISTANCE_CELL_DEGREES = 0.025;
 const MAX_SEGMENT_CELLS = 64;
 
 const boundaryIndexFor = (geometry: GeoJsonGeometry): BoundaryIndex => {
 	const cached = boundaryIndexes.get(geometry);
-	if (cached) {
-		boundaryIndexes.delete(geometry);
-		boundaryIndexes.set(geometry, cached);
-		return cached;
-	}
+	if (cached) return cached;
 	const index: BoundaryIndex = {
 		segments: [],
 		cells: new Map(),
@@ -132,9 +132,7 @@ const boundaryIndexFor = (geometry: GeoJsonGeometry): BoundaryIndex => {
 				}
 		}
 	}
-	boundaryIndexes.set(geometry, index);
-	if (boundaryIndexes.size > MAX_BOUNDARY_INDEXES)
-		boundaryIndexes.delete(boundaryIndexes.keys().next().value!);
+	boundaryIndexes.set(geometry, index, index.segments.length + 1);
 	return index;
 };
 
