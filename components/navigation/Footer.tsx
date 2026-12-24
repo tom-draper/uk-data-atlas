@@ -1,3 +1,4 @@
+import GlassFlag from "@/components/navigation/GlassFlag";
 import { IntentLink } from "@/components/navigation/IntentLink";
 import type { NavGroup } from "@/components/navigation/navLinks";
 import { REPOSITORY_URL, SITE_NAME } from "@/lib/site";
@@ -47,11 +48,12 @@ export default function Footer() {
 						<div>
 							<IntentLink
 								href="/"
-								className="text-[17px] font-semibold tracking-tight text-slate-900"
+								className="inline-flex items-center gap-3 text-[17px] font-semibold tracking-tight text-slate-900"
 							>
+								<GlassFlag className="h-8 w-[52px]" />
 								{SITE_NAME}
 							</IntentLink>
-							<p className="mt-2 max-w-[320px] text-[14.5px] leading-relaxed">
+							<p className="mt-3 max-w-[320px] text-[14.5px] leading-relaxed">
 								Maps, rankings and charts of official
 								statistics, for places across the UK.
 							</p>
