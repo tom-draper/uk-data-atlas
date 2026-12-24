@@ -35,7 +35,11 @@ test("the Topics menu shows every topic at once", async ({ page }) => {
 	const nav = page.getByRole("navigation").first();
 	await nav.getByRole("button", { name: "Topics" }).click();
 	for (const [name, href] of [
+		["Population", "/topics/population"],
+		["Pay", "/topics/pay"],
 		["House prices", "/topics/house-prices"],
+		["Council tax", "/topics/council-tax"],
+		["Life expectancy", "/topics/life-expectancy"],
 		["Crime", "/topics/crime"],
 		["All topics", "/topics"],
 	]) {

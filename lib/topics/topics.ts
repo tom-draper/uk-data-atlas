@@ -1,3 +1,4 @@
+import { LIFE_EXPECTANCY_FINDING, type Finding } from "@/lib/discover/findings";
 import { historyChart, type HistoryChart } from "@/lib/history/charts";
 import type { TopicSlug } from "./topicList";
 
@@ -18,12 +19,98 @@ export type Topic = {
 	/** What a search result says about the page. */
 	description: string;
 	chart: HistoryChart;
+	/** What Discover has found in its figures. */
+	findings?: readonly Finding[];
 	rankings: readonly TopicRanking[];
 	/** What the words on the page mean, in plain English. */
 	meanings: readonly { term: string; meaning: string }[];
 };
 
 export const TOPICS: Readonly<Record<TopicSlug, Topic>> = {
+	population: {
+		title: "Population of the UK",
+		description:
+			"The UK population since 1971, and the council areas that are biggest, smallest, growing and shrinking, from official figures.",
+		chart: historyChart("population"),
+		rankings: [
+			{
+				map: "population-growth",
+				title: "Population growth, by council",
+				about: "How much the number of residents changed between mid-2014 and mid-2024.",
+				places: ["united-kingdom"],
+			},
+			{
+				map: "population",
+				title: "Residents, by council",
+				about: "People living in each area in mid-2024.",
+				places: ["united-kingdom"],
+			},
+		],
+		meanings: [
+			{
+				term: "Population",
+				meaning:
+					"Everyone who usually lives in a place, whatever their age or nationality. Short-term visitors are not counted.",
+			},
+			{
+				term: "Mid-year estimate",
+				meaning:
+					"The number of residents on 30 June. It starts from a census, then adds births and people moving in, and takes off deaths and people moving out.",
+			},
+			{
+				term: "Growth",
+				meaning:
+					"The change as a share of the people who lived there at the start. A place with few residents can grow by a large percentage by adding a few thousand people.",
+			},
+			{
+				term: "Different years",
+				meaning:
+					"The UK figure is newer than the figures for council areas, which take longer to work out.",
+			},
+		],
+	},
+	pay: {
+		title: "Pay in the UK",
+		description:
+			"Average weekly pay since 2000, before and after inflation, and the areas of Great Britain with the highest and lowest pay, from official figures.",
+		chart: historyChart("pay"),
+		rankings: [
+			{
+				map: "income",
+				title: "Pay, by where people live",
+				about: "Middle yearly pay before tax of employees living in each area, in 2025.",
+				places: ["england", "wales", "scotland"],
+			},
+			{
+				map: "workplace-income",
+				title: "Pay, by where people work",
+				about: "Middle yearly pay before tax of jobs based in each area, in 2025.",
+				places: ["england", "wales", "scotland"],
+			},
+		],
+		meanings: [
+			{
+				term: "Average weekly pay",
+				meaning:
+					"All the pay in Great Britain divided by the number of employees, full time and part time. High earners pull it up.",
+			},
+			{
+				term: "Real pay",
+				meaning:
+					"Pay with inflation taken out. If pay and prices both go up by 5%, real pay stays the same.",
+			},
+			{
+				term: "Middle pay (median)",
+				meaning:
+					"Half of employees earn more and half earn less. Part-time jobs are included, so areas with more of them come out lower.",
+			},
+			{
+				term: "Who is counted",
+				meaning:
+					"Employees only. People who work for themselves are not included.",
+			},
+		],
+	},
 	"house-prices": {
 		title: "House prices in the UK",
 		description:
@@ -63,6 +150,79 @@ export const TOPICS: Readonly<Record<TopicSlug, Topic>> = {
 				term: "Ward",
 				meaning:
 					"The area that elects a few local councillors, usually several thousand people. The newest prices we have for wards are for the year to March 2023.",
+			},
+		],
+	},
+	"council-tax": {
+		title: "Council tax in England",
+		description:
+			"The average council tax bill in England since 1993, and the areas with the highest and lowest bills, from official figures.",
+		chart: historyChart("council-tax"),
+		rankings: [
+			{
+				map: "council-tax",
+				title: "Council tax, by council",
+				about: "The average Band D bill in 2026-27, with police, fire and parish charges included.",
+				places: ["england"],
+			},
+		],
+		meanings: [
+			{
+				term: "Council tax band",
+				meaning:
+					"Each home in England is in a band from A to H, based on what it would have sold for in April 1991.",
+			},
+			{
+				term: "Band D",
+				meaning:
+					"Homes worth £68,001 to £88,000 in 1991. Every other band is a fixed share of the Band D bill, from two thirds of it in Band A to double in Band H, so Band D is used to compare areas.",
+			},
+			{
+				term: "Your bill",
+				meaning:
+					"It depends on your band, and on any discount. Someone living alone gets 25% off.",
+			},
+			{
+				term: "Rest of the UK",
+				meaning:
+					"Wales has its own bands and Scotland sets its own rates, so they are not compared here. Northern Ireland has domestic rates in place of council tax.",
+			},
+		],
+	},
+	"life-expectancy": {
+		title: "Life expectancy in the UK",
+		description:
+			"Life expectancy in the UK since the 1980s for men and women, and the areas where it is highest and lowest, from official figures.",
+		chart: historyChart("life-expectancy"),
+		findings: [LIFE_EXPECTANCY_FINDING],
+		rankings: [
+			{
+				map: "life-expectancy",
+				title: "Life expectancy, by council",
+				about: "At birth, in years, halfway between the figures for men and women, in 2022 to 2024.",
+				places: ["united-kingdom"],
+			},
+		],
+		meanings: [
+			{
+				term: "Life expectancy at birth",
+				meaning:
+					"How long a baby would live, on average, if death rates stayed as they are now. It is not a prediction for anyone alive today.",
+			},
+			{
+				term: "Three years together",
+				meaning:
+					"Deaths are counted over three years, so that one unusual year does not move the figure as much.",
+			},
+			{
+				term: "By council",
+				meaning:
+					"Based on the people living in an area now, not those who were born there.",
+			},
+			{
+				term: "Different years",
+				meaning:
+					"The UK figure is newer than the figures for council areas, which cover 2022 to 2024. City of London and Isles of Scilly have too few residents for a figure of their own.",
 			},
 		],
 	},
