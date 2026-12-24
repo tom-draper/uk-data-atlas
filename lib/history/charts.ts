@@ -4,6 +4,11 @@ import {
 	LIFE_EXPECTANCY_CHART,
 	LIFE_TABLES,
 } from "@/lib/discover/lifeExpectancy";
+import {
+	COUNCIL_TAX_CHART,
+	COUNCIL_TAX_LATEST,
+	COUNCIL_TAX_SOURCE,
+} from "./councilTax";
 import { CRIME_CHART, CRIME_LATEST, CRIME_SOURCE } from "./crime";
 import file from "./series.json";
 import type { HistoryFile, HistorySeries } from "./types";
@@ -184,6 +189,20 @@ export const HISTORY: readonly HistorySection[] = [
 						years: [1970, 1980, 1990, 2000, 2010, 2020],
 					},
 				),
+			},
+			{
+				id: "council-tax",
+				latest: COUNCIL_TAX_LATEST,
+				summary: "change",
+				note: "The average yearly bill in England for a home in Band D, with police, fire and parish charges included. It does not take out inflation, so part of the rise is money being worth less.",
+				source: COUNCIL_TAX_SOURCE,
+				links: [
+					{
+						label: "Council tax by area",
+						href: "/maps/england/council-tax",
+					},
+				],
+				chart: COUNCIL_TAX_CHART,
 			},
 		],
 	},
