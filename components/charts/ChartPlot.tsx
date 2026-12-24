@@ -148,7 +148,7 @@ export function ChartPlot({
 		<>
 			<div
 				ref={ref}
-				className={`relative mr-14 touch-pan-y rounded-sm outline-offset-8 select-none sm:mr-18 ${className}`}
+				className={`relative mr-17 touch-pan-y rounded-sm outline-offset-8 select-none sm:mr-18 ${className}`}
 				style={{ marginLeft }}
 				role="slider"
 				tabIndex={0}
@@ -354,7 +354,7 @@ export function ChartPlot({
 			</div>
 			<div
 				aria-hidden
-				className="relative mt-2 mr-14 h-4 text-[12px] text-slate-500 tabular-nums sm:mr-18"
+				className="relative mt-2 mr-17 h-4 text-[12px] text-slate-500 tabular-nums sm:mr-18"
 				style={{ marginLeft }}
 			>
 				{chart.years.map((year) => (
