@@ -52,17 +52,10 @@ export default function PrivacyPage() {
 								Server logs
 							</SectionHeading>
 							<p>
-								The website&apos;s server logs each request:
-								your IP address, the page, the time and your
-								browser type. The logs are used to keep the site
-								secure and fix faults, which is a legitimate
-								interest under UK data protection law.
-							</p>
-							<p className="mt-4">
-								The API&apos;s request log leaves out IP
-								addresses and what was asked for. The API uses
-								your IP address to limit how many requests one
-								person can make, and holds it only in memory.
+								Our request logs leave out IP addresses and are
+								deleted after 14 days. The API uses your IP
+								address to limit how many requests one person
+								can make, and holds it only in memory.
 							</p>
 						</section>
 
