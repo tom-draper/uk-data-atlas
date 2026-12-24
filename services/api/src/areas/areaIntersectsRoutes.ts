@@ -18,7 +18,11 @@ import {
 	problem,
 	type ApiResponse,
 } from "../runtime/index.ts";
-import { readChoice, readWholeNumber } from "../runtime/index.ts";
+import {
+	readChoice,
+	readFiniteNumber,
+	readWholeNumber,
+} from "../runtime/index.ts";
 import { QUERY_RULES } from "../runtime/queryRules";
 
 /**
@@ -51,14 +55,14 @@ export const handleAreaIntersectsRoutes = ({
 		return undefined;
 	const geographyResolver = context.geographyResolver;
 	const raw = parsedUrl.searchParams.get("bbox");
-	const parts = (raw ?? "").split(",").map((part) => Number(part.trim()));
+	const parts = (raw ?? "").split(",").map(readFiniteNumber);
 	const [west, south, east, north] = parts;
 	const geography = parsedUrl.searchParams.get("geography");
 	const requestedRelease = parsedUrl.searchParams.get("release") ?? "latest";
 	if (
 		raw === null ||
 		parts.length !== 4 ||
-		!parts.every((part) => Number.isFinite(part)) ||
+		parts.includes(undefined) ||
 		west! < -180 ||
 		east! > 180 ||
 		south! < -90 ||
