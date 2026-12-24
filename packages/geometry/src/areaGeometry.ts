@@ -24,6 +24,7 @@ import {
 	packGeometry,
 	roundPacked,
 	unpackGeometry,
+	WeightedCache,
 	type PackedGeometry,
 } from "@uk-data-atlas/geography";
 import {
@@ -105,7 +106,24 @@ type SpatialIndex = {
 /** An area holds one cache slot whether it is packed or materialised. */
 type RecentGeometry =
 	{ geometry: GeoJsonGeometry } | { packed: PackedGeometry };
-const RECENT_AREAS = 256;
+/**
+ * What the recent areas may hold, in bytes. A position is a pair of doubles
+ * packed, and an array object with its own elements once materialised.
+ */
+const RECENT_BYTES = 32 * 1024 * 1024;
+const PACKED_POSITION_BYTES = 16;
+const POSITION_BYTES = 64;
+const RECENT_OVERHEAD_BYTES = 512;
+
+const positionsIn = (packed: PackedGeometry): number =>
+	packed.kind === "packed"
+		? packed.positions.length / Math.max(1, packed.stride)
+		: packed.kind === "collection"
+			? packed.geometries.reduce(
+					(total, part) => total + positionsIn(part),
+					0,
+				)
+			: 0;
 
 /**
  * Geometry cache activity. Compiled releases retain metadata and indexes,
@@ -171,7 +189,9 @@ export class AreaGeometryCache {
 	private readonly releases = new Map<string, CachedRelease>();
 	private readonly offsets = new Map<string, GridOffset>();
 	/** Recently read areas, least recently used first. */
-	private readonly recent = new Map<string, RecentGeometry>();
+	private readonly recent = new WeightedCache<string, RecentGeometry>(
+		RECENT_BYTES,
+	);
 	private readonly counts = {
 		reads: 0,
 		loads: 0,
@@ -306,19 +326,20 @@ export class AreaGeometryCache {
 		return reprojected;
 	}
 
-	private recentGeometry(key: string): RecentGeometry | undefined {
-		const held = this.recent.get(key);
-		if (held) {
-			this.recent.delete(key);
-			this.recent.set(key, held);
-		}
-		return held;
-	}
-
-	private rememberGeometry(key: string, entry: RecentGeometry): void {
-		this.recent.set(key, entry);
-		if (this.recent.size > RECENT_AREAS)
-			this.recent.delete(this.recent.keys().next().value!);
+	private rememberGeometry(
+		key: string,
+		entry: RecentGeometry,
+		packed: PackedGeometry,
+	): void {
+		this.recent.set(
+			key,
+			entry,
+			RECENT_OVERHEAD_BYTES +
+				positionsIn(packed) *
+					("packed" in entry
+						? PACKED_POSITION_BYTES
+						: POSITION_BYTES),
+		);
 	}
 
 	/**
@@ -333,14 +354,14 @@ export class AreaGeometryCache {
 		cache: boolean,
 	): GeoJsonGeometry | undefined {
 		const key = `${release.identity}\u0000${code}`;
-		const held = this.recentGeometry(key);
+		const held = this.recent.get(key);
 		if (held && "geometry" in held) return held.geometry;
 		const packed =
 			held?.packed ??
 			this.wgs84Packed(release, geography, boundaryRelease, code);
 		if (!packed) return undefined;
 		const geometry = unpackGeometry(packed);
-		if (cache) this.rememberGeometry(key, { geometry });
+		if (cache) this.rememberGeometry(key, { geometry }, packed);
 		return geometry;
 	}
 
@@ -351,7 +372,7 @@ export class AreaGeometryCache {
 		code: string,
 	): PackedGeometry | GeoJsonGeometry | undefined {
 		const key = `${release.identity}\u0000${code}`;
-		const held = this.recentGeometry(key);
+		const held = this.recent.get(key);
 		if (held) return "packed" in held ? held.packed : held.geometry;
 		const packed = this.wgs84Packed(
 			release,
@@ -359,7 +380,7 @@ export class AreaGeometryCache {
 			boundaryRelease,
 			code,
 		);
-		if (packed) this.rememberGeometry(key, { packed });
+		if (packed) this.rememberGeometry(key, { packed }, packed);
 		return packed;
 	}
 
