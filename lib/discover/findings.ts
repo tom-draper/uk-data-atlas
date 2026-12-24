@@ -1,4 +1,7 @@
 import type { LineChartData } from "@/lib/charts/lineChart";
+import type { RankedChartData } from "@/lib/charts/rankedChart";
+import { CHILD_POVERTY_CHART } from "@/lib/discover/childPoverty";
+import { HOUSE_PRICE_GAP_CHART } from "@/lib/discover/housePrices";
 import { LIFE_EXPECTANCY_CHART } from "@/lib/discover/lifeExpectancy";
 
 export type Finding = {
@@ -7,14 +10,16 @@ export type Finding = {
 	title: string;
 	/** The figures behind the title, in a sentence or two below it. */
 	standfirst: string;
-	/** The periods worth setting side by side, by their name in the chart. */
-	keyPeriods: readonly string[];
 	/** What the words and marks on the page mean, in plain English. */
 	meanings: readonly { term: string; meaning: string }[];
 	/** The day it was published, and last rewritten, as YYYY-MM-DD. */
 	published: string;
-	chart: LineChartData;
+	chart: FindingChart;
+	/** For a line chart, the periods worth setting side by side, by name. */
+	keyPeriods?: readonly string[];
 };
+
+export type FindingChart = LineChartData | RankedChartData;
 
 export const LIFE_EXPECTANCY_FINDING: Finding = {
 	slug: "life-expectancy-record",
@@ -39,8 +44,61 @@ export const LIFE_EXPECTANCY_FINDING: Finding = {
 	chart: LIFE_EXPECTANCY_CHART,
 };
 
+export const HOUSE_PRICE_FINDING: Finding = {
+	slug: "house-price-gap",
+	topic: "Housing",
+	title: "A typical home costs £1.13 million in Kensington and £125,000 in Burnley",
+	standfirst:
+		"Kensington and Chelsea is the most expensive council area in England and Wales, and Burnley the least. The gap is nine times, down from 16 times in 2017.",
+	keyPeriods: ["2002", "2017", "2025"],
+	meanings: [
+		{
+			term: "Typical price",
+			meaning:
+				"The middle one (median): half of homes sold for more and half for less. New builds are not counted.",
+		},
+		{
+			term: "Average",
+			meaning: "The same middle price for all of England and Wales.",
+		},
+		{
+			term: "Year to September",
+			meaning:
+				"Each figure covers homes sold in the 12 months to that September. Prices are not adjusted for inflation.",
+		},
+	],
+	published: "2026-12-24",
+	chart: HOUSE_PRICE_GAP_CHART,
+};
+
+export const CHILD_POVERTY_FINDING: Finding = {
+	slug: "child-poverty-gap",
+	topic: "Poverty",
+	title: "Four in ten children in Pendle live in low-income families. In Richmond upon Thames it is one in 20",
+	standfirst:
+		"They are the highest and lowest of the UK's 361 council areas. Across the UK it is 19.3%, or 2.4 million children.",
+	meanings: [
+		{
+			term: "Low-income family",
+			meaning:
+				"One with less than 60% of the UK's middle (median) income, before housing costs, that also claimed Child Benefit and another benefit such as Universal Credit in the year.",
+		},
+		{
+			term: "Children",
+			meaning:
+				"Everyone under 16. The figures are provisional and cover the year to March 2025.",
+		},
+	],
+	published: "2026-12-24",
+	chart: CHILD_POVERTY_CHART,
+};
+
 /** Newest first. */
-export const FINDINGS: readonly Finding[] = [LIFE_EXPECTANCY_FINDING];
+export const FINDINGS: readonly Finding[] = [
+	CHILD_POVERTY_FINDING,
+	HOUSE_PRICE_FINDING,
+	LIFE_EXPECTANCY_FINDING,
+];
 
 export const findingPath = ({ slug }: Finding) => `/discover/${slug}`;
 

@@ -46,6 +46,8 @@ describe("sitemap", () => {
 				"/topics/crime",
 				"/discover",
 				"/discover/life-expectancy-record",
+				"/discover/house-price-gap",
+				"/discover/child-poverty-gap",
 				"/docs/v1",
 				"/docs/v1/datasets/population",
 				"/docs/v1/boundaries/local-authorities",
