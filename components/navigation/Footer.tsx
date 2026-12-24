@@ -8,8 +8,7 @@ const GROUPS: NavGroup[] = [
 		label: "Explore",
 		links: [
 			{ href: "/places", label: "Places" },
-			{ href: "/topics", label: "Topics" },
-			{ href: "/maps", label: "Maps" },
+			{ href: "/topics", label: "All topics" },
 			{ href: "/history", label: "History" },
 			{ href: "/discover", label: "Discover" },
 		],
@@ -18,6 +17,7 @@ const GROUPS: NavGroup[] = [
 		label: "Tools",
 		links: [
 			{ href: "/atlas", label: "Interactive map" },
+			{ href: "/maps", label: "Maps and rankings" },
 			{ href: "/places/compare", label: "Compare places" },
 			{ href: "/fix", label: "Fix your data" },
 		],
@@ -29,6 +29,14 @@ const GROUPS: NavGroup[] = [
 			{ href: "/boundaries", label: "Boundaries" },
 			{ href: "/download", label: "Download" },
 			{ href: "/docs/v1", label: "API" },
+		],
+	},
+	{
+		label: "About",
+		links: [
+			{ href: "/about", label: "About" },
+			{ href: "/about#contact", label: "Contact" },
+			{ href: "/privacy", label: "Privacy" },
 			{ href: REPOSITORY_URL, label: "GitHub" },
 		],
 	},
@@ -44,7 +52,7 @@ export default function Footer() {
 			<div className="footer-map" aria-hidden="true" />
 			<div className="relative border-t border-white/80 bg-white/55 backdrop-blur-md dark:border-slate-900/10">
 				<div className="mx-auto w-full max-w-[1240px] px-6 py-10 sm:py-12">
-					<div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+					<div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]">
 						<div>
 							<IntentLink
 								href="/"
@@ -60,7 +68,7 @@ export default function Footer() {
 						</div>
 						<nav
 							aria-label="Footer"
-							className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3"
+							className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-4"
 						>
 							{GROUPS.map(({ label, links }) => (
 								<div key={label}>

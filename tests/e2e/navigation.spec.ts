@@ -128,6 +128,22 @@ test("the footer links Discover on every page but the atlas", async ({
 	await expect(discover).toHaveCount(0);
 });
 
+test("the footer's About links open pages with content", async ({ page }) => {
+	const footer = page.getByRole("navigation", { name: "Footer" });
+	for (const [name, path, heading] of [
+		["About", "/about", "About"],
+		["Contact", "/about#contact", "Contact"],
+		["Privacy", "/privacy", "Privacy"],
+	] as const) {
+		await page.goto("/fix");
+		await footer.getByRole("link", { name, exact: true }).click();
+		await expect(page).toHaveURL(path);
+		await expect(
+			page.getByRole("heading", { name: heading, exact: true }).first(),
+		).toBeVisible();
+	}
+});
+
 test("the homepage links the latest findings", async ({ page }) => {
 	await page.goto("/");
 	const findings = page.getByRole("region", {
