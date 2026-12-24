@@ -28,7 +28,8 @@ describe("ranking tables read from dataset declarations", () => {
 		);
 		expect(rankedValueLabel(map("population-age"))).toBe("Median age");
 		expect(rankedValueLabel(map("travel-to-work"))).toBe(
-			map("travel-to-work").name,
+			"Travel to work by car or van",
 		);
+		expect(rankedValueLabel(map("unemployment"))).toBe("Unemployment");
 	});
 });
