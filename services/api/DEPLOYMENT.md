@@ -143,7 +143,7 @@ a sizing guarantee for Linux. Compare them with `systemctl status` and
 
 `atlas_api_cache_bytes` reports the observation, crosswalk and download caches
 against their 64 MB budgets. Crosswalks are counted by their JSON size and take
-about 1.7 times that once parsed. Lower `ATLAS_CROSSWALK_CACHE_MB` and
+between about 0.8 and 1.8 times that once parsed. Lower `ATLAS_CROSSWALK_CACHE_MB` and
 `ATLAS_OBSERVATION_CACHE_MB` first if workers come close to the cap. A
 second worker costs about 0.8 GB at peak, and keeps one slow request from blocking
 the rest.
