@@ -205,6 +205,7 @@ test("bounds a box query by result count and rejects a malformed one", () => {
 			`bbox=1,2,3&${where}`, // three numbers
 			`bbox=1,2,3,4,5&${where}`,
 			`bbox=a,b,c,d&${where}`,
+			`bbox=,,1,55&${where}`, // empty numbers are not zero
 			`bbox=0,54,-1,55&${where}`, // west east of east
 			`bbox=-2,55,-1,54&${where}`, // south north of north
 			`bbox=-200,54,-1,55&${where}`, // off the globe
