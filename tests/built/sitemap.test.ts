@@ -50,6 +50,8 @@ describe("sitemap", () => {
 				"/discover/child-poverty-gap",
 				"/docs/v1",
 				"/docs/v1/datasets/population",
+				"/about",
+				"/privacy",
 				"/docs/v1/boundaries/local-authorities",
 				"/docs/v1/reference/map/measure-observations",
 			]),
@@ -58,7 +60,6 @@ describe("sitemap", () => {
 
 	it("omits redirects, noindex pages and maps outside their coverage", () => {
 		for (const path of [
-			"/about",
 			"/sources",
 			"/docs",
 			"/atlas/england",

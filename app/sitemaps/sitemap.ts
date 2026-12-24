@@ -190,6 +190,16 @@ export default async function sitemap(props: {
 			changeFrequency: "monthly",
 			priority: 0.6,
 		},
+		{
+			url: `${SITE_URL}/about`,
+			changeFrequency: "yearly",
+			priority: 0.3,
+		},
+		{
+			url: `${SITE_URL}/privacy`,
+			changeFrequency: "yearly",
+			priority: 0.1,
+		},
 		...mapEntries(),
 		...(await placeEntries("site")),
 		...docsEntries(),
