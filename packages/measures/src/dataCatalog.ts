@@ -163,7 +163,7 @@ export type DataCatalog = {
 	schemaVersion: 1;
 	contentHash: string;
 	source: {
-		artifact: "data/datasets/dataset-manifest.json";
+		artifact: "data/build/datasets/dataset-manifest.json";
 		manifestVersion: number;
 	};
 	datasets: DatasetCatalogueEntry[];

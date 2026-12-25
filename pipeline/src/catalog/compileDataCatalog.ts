@@ -204,7 +204,7 @@ export const compileDataCatalog = ({
 	const catalogContent = JSON.stringify({
 		schemaVersion: 1,
 		source: {
-			artifact: "data/datasets/dataset-manifest.json",
+			artifact: "data/build/datasets/dataset-manifest.json",
 			manifestVersion: manifest.version,
 		},
 		datasets,
@@ -215,7 +215,7 @@ export const compileDataCatalog = ({
 			schemaVersion: 1,
 			contentHash: sha256(catalogContent),
 			source: {
-				artifact: "data/datasets/dataset-manifest.json",
+				artifact: "data/build/datasets/dataset-manifest.json",
 				manifestVersion: manifest.version,
 			},
 			datasets,

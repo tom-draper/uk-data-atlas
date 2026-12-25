@@ -262,7 +262,7 @@ export const fixtureCatalog = (): DataCatalog =>
 		schemaVersion: 1,
 		contentHash: "fixture-catalogue",
 		source: {
-			artifact: "data/datasets/dataset-manifest.json",
+			artifact: "data/build/datasets/dataset-manifest.json",
 			manifestVersion: 1,
 		},
 		datasets: [],

@@ -111,7 +111,7 @@ test("stores exact catalogue bytes, retains existing data and serves without com
 		schemaVersion: 1,
 		contentHash: "catalogue",
 		source: {
-			artifact: "data/datasets/dataset-manifest.json",
+			artifact: "data/build/datasets/dataset-manifest.json",
 			manifestVersion: 1,
 		},
 		datasets: [],
