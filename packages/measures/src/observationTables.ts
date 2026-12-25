@@ -15,6 +15,7 @@ import {
 	databaseGeneration,
 	openReadOnlyDatabase,
 } from "@uk-data-atlas/atlas-db";
+import { WeightedCache } from "@uk-data-atlas/geography";
 import { measureSeriesSourceKey } from "./measureDimensions.ts";
 import type {
 	DataCatalog,
@@ -72,11 +73,21 @@ export const observationTableOf = (
 	tableOfView.get(loaderOfView.get(artifact)?.() ?? artifact);
 
 /**
+ * Records built from tables, by the period that serves them. A table can serve
+ * dozens of measures, each as large as the table, so what is kept is limited
+ * by the records it holds, at some 70 bytes each. A WeakRef would not do: it
+ * keeps its target until the running job ends, and a build stage is one job.
+ */
+const MAX_TABLE_RECORDS = 500_000;
+const recordsOfPeriod = new WeightedCache<object, PopulationObservation[]>(
+	MAX_TABLE_RECORDS,
+);
+
+/**
  * One measure's observations as a table serves them, shaped like any other
- * observation artifact. The records are built when read and rebuilt once
- * nothing uses them: a table can serve dozens of measures, each as large as
- * the table, and the cache counts only the table. The content hash is the
- * table's, since that is the artifact read.
+ * observation artifact. The records are built when read, and rebuilt if they
+ * have since been dropped. The content hash is the table's, since that is the
+ * artifact read.
  */
 export const tableMeasureObservations = (
 	table: MeasureTableArtifact,
@@ -85,12 +96,11 @@ export const tableMeasureObservations = (
 	const column = table.measures.indexOf(measureId);
 	if (column === -1)
 		throw new Error(`${table.id} does not serve ${measureId}`);
-	let held: WeakRef<PopulationObservation[]> | undefined;
 	const period = {
 		period: table.period,
-		get records() {
-			const current = held?.deref();
-			if (current) return current;
+		get records(): PopulationObservation[] {
+			const kept = recordsOfPeriod.get(period);
+			if (kept) return kept;
 			const records: PopulationObservation[] = [];
 			for (const row of table.records) {
 				const value = row[column + 1];
@@ -101,7 +111,7 @@ export const tableMeasureObservations = (
 						status: "observed",
 					});
 			}
-			held = new WeakRef(records);
+			recordsOfPeriod.set(period, records, records.length + 1);
 			return records;
 		},
 	};
