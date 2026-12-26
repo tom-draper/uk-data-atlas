@@ -433,6 +433,26 @@ const localElectionLocationSummaries = (
 	);
 };
 
+/** A map keyed by local authority, split into its authorities' regions. */
+const splitByAuthorityRegion = (
+	gazetteer: Gazetteer,
+	values: Record<string, unknown>,
+	name: string,
+) => {
+	const regions = new Map<RegionChunkKey, Record<string, unknown>>();
+	for (const [lad, value] of Object.entries(values)) {
+		const region = regionForLad(gazetteer, lad);
+		if (!region)
+			throw new Error(
+				`${name}: authority ${lad} has no region, so no chunk would carry it`,
+			);
+		const regionValues = regions.get(region) ?? {};
+		regionValues[lad] = value;
+		regions.set(region, regionValues);
+	}
+	return regions;
+};
+
 const writeAtomically = async (path: string, contents: string) => {
 	await mkdir(dirname(path), { recursive: true });
 	const temporaryPath = `${path}.${process.pid}.tmp`;
@@ -541,6 +561,26 @@ export async function writeDatasetRegionChunks({
 			recordsByDataset.set(datasetId, records);
 		}
 
+		const authorityFields = new Map(
+			Object.entries(encoded).map(([datasetId, dataset]) => [
+				datasetId,
+				(chunkLayout.localAuthorityFields ?? []).flatMap((field) => {
+					const values = dataset[field];
+					if (!values || typeof values !== "object") return [];
+					return [
+						{
+							field,
+							regions: splitByAuthorityRegion(
+								gazetteer,
+								values as Record<string, unknown>,
+								`${file} ${datasetId} ${field}`,
+							),
+						},
+					];
+				}),
+			]),
+		);
+
 		for (const region of REGION_CHUNK_KEYS) {
 			const chunk: DatasetPayload = {};
 			for (const [datasetId, dataset] of Object.entries(encoded)) {
@@ -585,6 +625,14 @@ export async function writeDatasetRegionChunks({
 						locationAggregates: regionalAggregates,
 					}),
 					...codeKeyedFields,
+					...Object.fromEntries(
+						(authorityFields.get(datasetId) ?? []).map(
+							({ field, regions }) => [
+								field,
+								regions.get(region) ?? {},
+							],
+						),
+					),
 					data,
 				};
 			}
