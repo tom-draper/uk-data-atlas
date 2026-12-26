@@ -1,13 +1,21 @@
 import type { BoundaryData, BoundaryGeojson } from "@lib/types";
 import {
+	BOUNDARY_PROPERTY_ALL,
 	BOUNDARY_PROPERTY_UNPLACED,
-	boundaryPropertyRegionPath,
+	boundaryPropertyPartPath,
+	boundaryPropertyRelease,
 	isBoundaryPropertyRegionType,
 	REGION_CHUNK_KEYS,
+	type BoundaryPropertyRegionType,
 	type RegionChunkKey,
 } from "@uk-data-atlas/datasets";
+import { withCDN } from "../cdn";
 import { regionChunksForLocation } from "../datasetRegionChunks";
-import { fetchBoundaryProperties } from "./boundaries";
+import {
+	fetchBoundaryProperties,
+	fetchBoundaryPropertyPart,
+	type BoundaryPropertyReleases,
+} from "./boundaries";
 import {
 	BOUNDARY_CATALOG,
 	BOUNDARY_TYPES,
@@ -29,11 +37,12 @@ export type BoundaryGroupLoad = {
 };
 
 type PropertiesFetcher = (path: string) => Promise<BoundaryGeojson>;
+type PartFetcher = (path: string) => Promise<BoundaryPropertyReleases>;
 
 /**
- * The regions whose properties a location view needs, or null to read whole
- * releases: for the UK, an unknown location, or one spanning so many regions
- * that one file per release beats a request per region.
+ * The regions whose properties a location view needs, or null to read every
+ * region: for the UK, an unknown location, or one spanning so many regions
+ * that one file of them all beats a request per region.
  */
 export const boundaryPropertyRegionsFor = (
 	location: string | null | undefined,
@@ -47,64 +56,67 @@ export const boundaryPropertyRegionsFor = (
 };
 
 /**
- * One release read region by region, with the features nobody could place.
- * Features are renumbered, as each file numbers its own from one. A region
- * that cannot be read falls back to the whole release.
+ * Every release read from the files that hold them together: one for the whole
+ * UK, or one per region beside the features nobody could place. Features
+ * joined from several files are renumbered, as each numbers its own from one.
  */
-const fetchPropertyRegions = async (
-	path: string,
-	regions: readonly RegionChunkKey[],
-	fetchProperties: PropertiesFetcher,
-): Promise<BoundaryGeojson> => {
-	try {
-		const parts = await Promise.all(
-			[...regions, BOUNDARY_PROPERTY_UNPLACED].map((region) =>
-				fetchProperties(boundaryPropertyRegionPath(path, region)),
-			),
-		);
-		let id = 0;
-		return {
-			...parts[0]!,
-			features: parts.flatMap((part) =>
-				part.features.map((feature) => ({ ...feature, id: ++id })),
-			),
-		};
-	} catch (error) {
-		console.warn(
-			`[boundaries] Reading the whole of ${path} after a region failed:`,
-			error,
-		);
-		return fetchProperties(path);
-	}
+const fetchPropertyParts = async (
+	type: BoundaryPropertyRegionType,
+	regions: readonly RegionChunkKey[] | null,
+	fetchPart: PartFetcher,
+): Promise<Record<number, BoundaryGeojson>> => {
+	const keys = regions
+		? [...regions, BOUNDARY_PROPERTY_UNPLACED]
+		: [BOUNDARY_PROPERTY_ALL];
+	const parts = await Promise.all(
+		keys.map((part) =>
+			fetchPart(withCDN(boundaryPropertyPartPath(type, part))),
+		),
+	);
+	return Object.fromEntries(
+		Object.entries(BOUNDARY_CATALOG[type].propertyVintages).map(
+			([year, path]) => {
+				const release = boundaryPropertyRelease(path);
+				const held = parts.map((part) => {
+					const collection = part[release];
+					if (!collection)
+						throw new Error(`No ${type} properties for ${release}`);
+					return collection;
+				});
+				if (held.length === 1) return [year, held[0]!];
+				let id = 0;
+				return [
+					year,
+					{
+						...held[0]!,
+						features: held.flatMap(({ features }) =>
+							features.map((feature) => ({
+								...feature,
+								id: ++id,
+							})),
+						),
+					},
+				];
+			},
+		),
+	);
 };
 
-/**
- * Fetch every vintage of a geography as properties rather than geometry.
- *
- * Charts aggregate over codes and attributes, not coordinates. Geometry for
- * the one vintage being drawn is fetched separately by the map, avoiding the
- * cost of retaining every boundary release in memory. Given regions, a
- * geography split by region reads only those, which must cover every local
- * authority its location filter will keep.
- */
-export const fetchBoundaryPropertyGroup = async (
+/** Every vintage of a geography read from its own whole properties file. */
+const fetchWholeReleases = async (
 	type: BoundaryType,
-	regions: readonly RegionChunkKey[] | null = null,
-	fetchProperties: PropertiesFetcher = fetchBoundaryProperties,
+	fetchProperties: PropertiesFetcher,
 ): Promise<BoundaryGroupLoad> => {
 	const paths = BOUNDARY_CATALOG[type].propertyVintages;
 	const years = Object.keys(paths).map(Number);
-	const byRegion = regions && isBoundaryPropertyRegionType(type);
 	const settled = await Promise.allSettled(
-		years.map(async (year) => {
-			const path = paths[year as keyof typeof paths];
-			return [
-				year,
-				byRegion
-					? await fetchPropertyRegions(path, regions, fetchProperties)
-					: await fetchProperties(path),
-			] as const;
-		}),
+		years.map(
+			async (year) =>
+				[
+					year,
+					await fetchProperties(paths[year as keyof typeof paths]),
+				] as const,
+		),
 	);
 	const data = Object.fromEntries(
 		settled
@@ -130,4 +142,36 @@ export const fetchBoundaryPropertyGroup = async (
 	});
 
 	return { data, failures };
+};
+
+/**
+ * Fetch every vintage of a geography as properties rather than geometry.
+ *
+ * Charts aggregate over codes and attributes, not coordinates. Geometry for
+ * the one vintage being drawn is fetched separately by the map, avoiding the
+ * cost of retaining every boundary release in memory. Given regions, a
+ * geography split by region reads only those, which must cover every local
+ * authority its location filter will keep. If the files holding its releases
+ * together cannot be read, each release is read whole instead.
+ */
+export const fetchBoundaryPropertyGroup = async (
+	type: BoundaryType,
+	regions: readonly RegionChunkKey[] | null = null,
+	fetchProperties: PropertiesFetcher = fetchBoundaryProperties,
+	fetchPart: PartFetcher = fetchBoundaryPropertyPart,
+): Promise<BoundaryGroupLoad> => {
+	if (isBoundaryPropertyRegionType(type)) {
+		try {
+			return {
+				data: await fetchPropertyParts(type, regions, fetchPart),
+				failures: [],
+			};
+		} catch (error) {
+			console.warn(
+				`[boundaries] Reading ${type} releases whole after their combined file failed:`,
+				error,
+			);
+		}
+	}
+	return fetchWholeReleases(type, fetchProperties);
 };

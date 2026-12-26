@@ -1,6 +1,7 @@
 /**
- * Ward and LSOA properties sidecars are also served split by region, so a
- * location view reads only the regions it falls in. The build writes them
+ * Ward and LSOA properties are also served with every release together, split
+ * by region, so a location view reads only the regions it falls in and a
+ * release's names and codes compress against its neighbours'. The build writes them
  * (`pipeline/src/precompile/boundaryPropertyRegions.ts`) and the browser reads
  * them (`lib/data/boundaries/propertyLoader.ts`) through these paths.
  */
@@ -46,15 +47,67 @@ export const BOUNDARY_PROPERTY_UNPLACED = "unplaced" as const;
 
 export const BOUNDARY_PROPERTY_REGION_ROOT = "/data/boundary-regions";
 
+/** Every feature of the family in one file, for views across the UK. */
+export const BOUNDARY_PROPERTY_ALL = "all" as const;
+
+export type BoundaryPropertyPart =
+	| RegionChunkKey
+	| typeof BOUNDARY_PROPERTY_UNPLACED
+	| typeof BOUNDARY_PROPERTY_ALL;
+
+/** Where one part of a family's properties is served, across its releases. */
+export const boundaryPropertyPartPath = (
+	type: BoundaryPropertyRegionType,
+	part: BoundaryPropertyPart,
+) => `${BOUNDARY_PROPERTY_REGION_ROOT}/${type}/${part}.json`;
+
 /**
- * Where one region of a release's properties is served, derived from the
- * release's properties path (which may carry a host or a version query).
- * Kept outside `/data/boundaries/`, which the tile linker prunes.
+ * The release a properties path belongs to, as a part file keys it. The path
+ * may carry a host or a version query.
  */
-export const boundaryPropertyRegionPath = (
-	propertiesPath: string,
-	region: RegionChunkKey | typeof BOUNDARY_PROPERTY_UNPLACED,
-) =>
-	propertiesPath
-		.replace("/data/boundaries/", `${BOUNDARY_PROPERTY_REGION_ROOT}/`)
-		.replace("/properties.json", `/${region}.json`);
+export const boundaryPropertyRelease = (propertiesPath: string): string => {
+	const release = /\/data\/boundaries\/[^/]+\/([^/]+)\/properties\.json/.exec(
+		propertiesPath,
+	)?.[1];
+	if (!release)
+		throw new Error(`${propertiesPath} is not a boundary properties path`);
+	return release;
+};
+
+type Properties = Record<string, unknown>;
+
+/** One release's features as a column of values per property. */
+export type BoundaryPropertyColumns = {
+	fields: string[];
+	/** Per field, a value per feature, null where a feature has none. */
+	values: unknown[][];
+};
+
+export type BoundaryPropertyPartFile = {
+	releases: Record<string, BoundaryPropertyColumns>;
+};
+
+export const encodeBoundaryProperties = (
+	features: readonly Properties[],
+): BoundaryPropertyColumns => {
+	const fields = [...new Set(features.flatMap(Object.keys))];
+	return {
+		fields,
+		values: fields.map((field) =>
+			features.map((properties) => properties[field] ?? null),
+		),
+	};
+};
+
+export const decodeBoundaryProperties = ({
+	fields,
+	values,
+}: BoundaryPropertyColumns): Properties[] =>
+	Array.from({ length: values[0]?.length ?? 0 }, (_, row) => {
+		const properties: Properties = {};
+		for (let column = 0; column < fields.length; column++) {
+			const value = values[column]![row];
+			if (value !== null) properties[fields[column]!] = value;
+		}
+		return properties;
+	});

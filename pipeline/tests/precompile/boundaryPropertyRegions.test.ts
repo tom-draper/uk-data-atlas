@@ -1,27 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { boundaryPropertyRegionPath } from "@uk-data-atlas/datasets";
+import {
+	boundaryPropertyPartPath,
+	boundaryPropertyRelease,
+	decodeBoundaryProperties,
+	encodeBoundaryProperties,
+} from "@uk-data-atlas/datasets";
 import {
 	ladForFeature,
 	splitPropertiesByRegion,
 } from "../../src/precompile/boundaryPropertyRegions.ts";
 
 describe("boundary property regions", () => {
-	it("serves a release's regions beside its path, keeping a host and version", () => {
-		expect(
-			boundaryPropertyRegionPath(
-				"/data/boundaries/ward/2024-05-uk-bgc/properties.json",
-				"Northern Ireland",
-			),
-		).toBe(
-			"/data/boundary-regions/ward/2024-05-uk-bgc/Northern Ireland.json",
+	it("serves one file per region, keyed inside by release", () => {
+		expect(boundaryPropertyPartPath("ward", "Northern Ireland")).toBe(
+			"/data/boundary-regions/ward/Northern Ireland.json",
 		);
 		expect(
-			boundaryPropertyRegionPath(
+			boundaryPropertyRelease(
 				"https://cdn.example/data/boundaries/lsoa/2021/properties.json?v=abc",
-				"unplaced",
 			),
-		).toBe(
-			"https://cdn.example/data/boundary-regions/lsoa/2021/unplaced.json?v=abc",
+		).toBe("2021");
+		expect(() => boundaryPropertyRelease("/data/other.json")).toThrow(
+			"not a boundary properties path",
+		);
+	});
+
+	it("restores features from columns, leaving out what they lacked", () => {
+		const features = [
+			{ code: "a", name: "A", areaSqKm: 0 },
+			{ code: "b", parent: "P" },
+		];
+		const columns = encodeBoundaryProperties(features);
+		expect(columns.fields).toEqual(["code", "name", "areaSqKm", "parent"]);
+		expect(
+			decodeBoundaryProperties(JSON.parse(JSON.stringify(columns))),
+		).toEqual(features);
+		expect(decodeBoundaryProperties(encodeBoundaryProperties([]))).toEqual(
+			[],
 		);
 	});
 
@@ -61,23 +76,14 @@ describe("boundary property regions", () => {
 			{ code: "e", region: "not a region" },
 		];
 		const regions = splitPropertiesByRegion(
-			{ release: "2024", features },
+			features,
 			(feature) => feature.region as string | null,
 		);
 
 		expect(regions.size).toBe(13);
-		expect(regions.get("E12000002")).toEqual({
-			release: "2024",
-			features: [features[0], features[3]],
-		});
-		expect(regions.get("Wales")!.features).toEqual([features[1]]);
-		expect(regions.get("unplaced")!.features).toEqual([
-			features[2],
-			features[4],
-		]);
-		expect(regions.get("Scotland")).toEqual({
-			release: "2024",
-			features: [],
-		});
+		expect(regions.get("E12000002")).toEqual([features[0], features[3]]);
+		expect(regions.get("Wales")).toEqual([features[1]]);
+		expect(regions.get("unplaced")).toEqual([features[2], features[4]]);
+		expect(regions.get("Scotland")).toEqual([]);
 	});
 });

@@ -1,11 +1,12 @@
 /**
- * Splits the ward and LSOA properties sidecars by region, so a location view
- * reads the regions it falls in rather than every area in the UK.
+ * Joins the ward and LSOA properties sidecars into one file per region, so a
+ * location view reads the regions it falls in rather than every area in the
+ * UK, and one more file holding every region for UK views.
  *
- * A ward release is ~760 KB of JSON and the site holds thirteen of them; an
- * LSOA release is ~4 MB. The browser parses each whole file and then filters
- * it down to the location's local authorities, so nearly all of that parsing
- * is thrown away. Each feature here is placed by the same local authority the
+ * Charts read every release of a geography at once: thirteen for wards, three
+ * for LSOAs. Neighbouring releases mostly repeat the same codes and names, so
+ * held together, a column per property, they compress to a fraction of what
+ * they do apart, and take one request rather than one each. Each feature here is placed by the same local authority the
  * browser filter would test it against, so the regions a location touches
  * hold every feature the filter could keep. A feature that cannot be placed
  * goes in `unplaced`, which the browser always reads beside the regions.
@@ -15,12 +16,17 @@ import { dirname, join } from "node:path";
 import { Gazetteer } from "@uk-data-atlas/places";
 import {
 	BOUNDARY_CATALOG,
+	BOUNDARY_PROPERTY_ALL,
 	BOUNDARY_PROPERTY_REGION_ROOT,
 	BOUNDARY_PROPERTY_REGION_TYPES,
 	BOUNDARY_PROPERTY_UNPLACED,
-	boundaryPropertyRegionPath,
+	boundaryPropertyPartPath,
+	boundaryPropertyRelease,
+	encodeBoundaryProperties,
 	getProp,
 	REGION_CHUNK_KEYS,
+	type BoundaryPropertyColumns,
+	type BoundaryPropertyPart,
 	type BoundaryPropertyRegionType,
 	type GazetteerCore,
 	type RegionChunkKey,
@@ -31,10 +37,7 @@ import {
 } from "@uk-data-atlas/geography";
 import { readAtlasLookup } from "../atlas/atlasLookups.ts";
 
-type PropertiesFile = { features: Record<string, unknown>[] } & Record<
-	string,
-	unknown
->;
+type Properties = Record<string, unknown>;
 
 const COUNTRY_BY_PREFIX: Readonly<Record<string, RegionChunkKey>> = {
 	S: "Scotland",
@@ -78,18 +81,19 @@ export const ladForFeature = (
 };
 
 /**
- * One file's features by region, every region present even when empty so the
- * browser never has to tell a missing region from a failed fetch. The order
- * of features within each region is the order of the whole file.
+ * One release's features by region, every region present even when empty so
+ * the browser never has to tell a missing region from a failed fetch. The
+ * order of features within each region is the order of the whole release.
  */
 export const splitPropertiesByRegion = (
-	file: PropertiesFile,
-	placeFeature: (properties: Record<string, unknown>) => string | null,
-): Map<RegionChunkKey | typeof BOUNDARY_PROPERTY_UNPLACED, PropertiesFile> => {
-	const { features, ...rest } = file;
-	const keys = [...REGION_CHUNK_KEYS, BOUNDARY_PROPERTY_UNPLACED] as const;
+	features: readonly Properties[],
+	placeFeature: (properties: Properties) => string | null,
+): Map<RegionChunkKey | typeof BOUNDARY_PROPERTY_UNPLACED, Properties[]> => {
 	const byRegion = new Map(
-		keys.map((key) => [key, [] as Record<string, unknown>[]]),
+		[...REGION_CHUNK_KEYS, BOUNDARY_PROPERTY_UNPLACED].map((key) => [
+			key,
+			[] as Properties[],
+		]),
 	);
 	for (const feature of features) {
 		const region = placeFeature(feature);
@@ -98,9 +102,7 @@ export const splitPropertiesByRegion = (
 			byRegion.get(BOUNDARY_PROPERTY_UNPLACED)!;
 		bucket.push(feature);
 	}
-	return new Map(
-		keys.map((key) => [key, { ...rest, features: byRegion.get(key)! }]),
-	);
+	return byRegion;
 };
 
 const writeAtomically = async (path: string, contents: string) => {
@@ -130,8 +132,8 @@ export type BoundaryPropertyRegionSummary = {
 };
 
 /**
- * Write every ward and LSOA release's region files under `public/`, read from
- * the properties sidecars already published there. Returns, per release, how
+ * Write the ward and LSOA region files under `public/`, read from the
+ * properties sidecars already published there. Returns, per release, how
  * many features it held and how many could not be placed.
  */
 export async function writeBoundaryPropertyRegions({
@@ -154,37 +156,52 @@ export async function writeBoundaryPropertyRegions({
 	);
 	const summaries: BoundaryPropertyRegionSummary[] = [];
 	for (const type of BOUNDARY_PROPERTY_REGION_TYPES) {
-		// Years another release serves share its path, and so its regions.
-		const written = new Set<string>();
+		const parts = new Map<
+			BoundaryPropertyPart,
+			Record<string, BoundaryPropertyColumns>
+		>();
+		const add = (
+			part: BoundaryPropertyPart,
+			release: string,
+			features: readonly Properties[],
+		) => {
+			const releases = parts.get(part) ?? {};
+			releases[release] = encodeBoundaryProperties(features);
+			parts.set(part, releases);
+		};
+		// Years another release serves share its path, and so its features.
+		const read = new Set<string>();
 		for (const [year, path] of Object.entries(
 			BOUNDARY_CATALOG[type].propertyVintages,
 		)) {
-			if (written.has(path)) continue;
-			written.add(path);
+			if (read.has(path)) continue;
+			read.add(path);
+			const release = boundaryPropertyRelease(path);
 			const lsoaToLad =
 				type === "lsoa" ? readLsoaToLad(root, Number(year)) : undefined;
-			const file = JSON.parse(
+			const { features } = JSON.parse(
 				await readFile(join(publicRoot, path), "utf8"),
-			) as PropertiesFile;
-			const regions = splitPropertiesByRegion(file, (properties) => {
+			) as { features: Properties[] };
+			const regions = splitPropertiesByRegion(features, (properties) => {
 				const lad = ladForFeature(type, properties, {
 					wardToLad,
 					lsoaToLad,
 				});
 				return lad ? regionForLad(gazetteer, lad) : null;
 			});
-			for (const [region, contents] of regions)
-				await writeAtomically(
-					join(publicRoot, boundaryPropertyRegionPath(path, region)),
-					JSON.stringify(contents),
-				);
+			for (const [region, held] of regions) add(region, release, held);
+			add(BOUNDARY_PROPERTY_ALL, release, features);
 			summaries.push({
 				path,
-				features: file.features.length,
-				unplaced: regions.get(BOUNDARY_PROPERTY_UNPLACED)!.features
-					.length,
+				features: features.length,
+				unplaced: regions.get(BOUNDARY_PROPERTY_UNPLACED)!.length,
 			});
 		}
+		for (const [part, releases] of parts)
+			await writeAtomically(
+				join(publicRoot, boundaryPropertyPartPath(type, part)),
+				JSON.stringify({ releases }),
+			);
 	}
 	return summaries;
 }
