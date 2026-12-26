@@ -53,4 +53,27 @@ describe("mergeDatasetPayloads", () => {
 			summaries: { E1: "A", E2: "B" },
 		});
 	});
+
+	it("joins maps keyed by local authority that the chunks split", () => {
+		const chunk = (lsoa: string, lad: string) => ({
+			"2025": {
+				data: { [lsoa]: { imdDecile: 1 } },
+				ladStats: { [lad]: { areaCount: 1 } },
+			},
+		});
+		const merged = mergeDatasetPayloads(
+			[chunk("E01000001", "E08000035"), chunk("E01000002", "E08000003")],
+			{
+				regionChunks: {
+					kind: "regional",
+					localAuthorityFields: ["ladStats"],
+				},
+			},
+		);
+
+		expect(merged["2025"]!.ladStats).toEqual({
+			E08000035: { areaCount: 1 },
+			E08000003: { areaCount: 1 },
+		});
+	});
 });

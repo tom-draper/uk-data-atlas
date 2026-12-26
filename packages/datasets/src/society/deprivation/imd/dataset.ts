@@ -128,7 +128,13 @@ export const imd = defineDataset<IMDDataset>({
 		cadence: "irregular",
 		notes: [],
 	},
-	layout: { regionChunks: { kind: "regional", lsoaToLad: true } },
+	layout: {
+		regionChunks: {
+			kind: "regional",
+			lsoaToLad: true,
+			localAuthorityFields: ["ladStats"],
+		},
+	},
 	placeHeadline: {
 		places: ["localAuthority"],
 		order: 40,

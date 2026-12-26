@@ -104,3 +104,58 @@ it("loads regional payloads only when writing their chunks", async () => {
 		await rm(root, { recursive: true, force: true });
 	}
 });
+
+it("gives each chunk only its own region's authority summaries", async () => {
+	const root = await mkdtemp(join(tmpdir(), "precompile-chunks-"));
+	const write = (ladStats: Record<string, unknown>) =>
+		writeDatasetRegionChunks({
+			root,
+			core: { version: 1, byCode: {}, nameIndex: {}, namedLocations: {} },
+			datasets: new Map([
+				[
+					"index",
+					{
+						layout: {
+							regionChunks: {
+								kind: "regional" as const,
+								localAuthorityFields: ["ladStats"],
+							},
+						},
+						load: async () => ({
+							"2025": {
+								data: { W01: { ladCode: "W06000001" } },
+								ladStats,
+							},
+						}),
+					},
+				],
+			]),
+		});
+	const statsIn = async (region: string) =>
+		JSON.parse(
+			await readFile(
+				join(
+					root,
+					"public/data/datasets/chunks/index",
+					`${region}.json`,
+				),
+				"utf8",
+			),
+		)["2025"].ladStats;
+	try {
+		await write({
+			S12000001: { areaCount: 1 },
+			W06000001: { areaCount: 2 },
+		});
+		expect(await statsIn("Scotland")).toEqual({
+			S12000001: { areaCount: 1 },
+		});
+		expect(await statsIn("Wales")).toEqual({ W06000001: { areaCount: 2 } });
+		expect(await statsIn("Northern Ireland")).toEqual({});
+		await expect(write({ E99999999: { areaCount: 1 } })).rejects.toThrow(
+			"authority E99999999 has no region",
+		);
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});
