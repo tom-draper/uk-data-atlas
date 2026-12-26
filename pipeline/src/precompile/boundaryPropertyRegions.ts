@@ -81,6 +81,24 @@ export const ladForFeature = (
 };
 
 /**
+ * The properties charts read, which for an LSOA are its code and name. The
+ * extent only serves the location filter when it has no LSOA lookup, and the
+ * browser then reads whole releases instead. The area is random digits that
+ * barely compress, and only a dataset converted to the newest LSOAs divides
+ * by it.
+ */
+export const servedProperties = (
+	type: BoundaryPropertyRegionType,
+	newestRelease: boolean,
+	features: readonly Properties[],
+): Properties[] => {
+	if (type !== "lsoa") return [...features];
+	return features.map(({ bbox: _bbox, areaSqKm, ...properties }) =>
+		newestRelease ? { ...properties, areaSqKm } : properties,
+	);
+};
+
+/**
  * One release's features by region, every region present even when empty so
  * the browser never has to tell a missing region from a failed fetch. The
  * order of features within each region is the order of the whole release.
@@ -171,17 +189,23 @@ export async function writeBoundaryPropertyRegions({
 		};
 		// Years another release serves share its path, and so its features.
 		const read = new Set<string>();
-		for (const [year, path] of Object.entries(
-			BOUNDARY_CATALOG[type].propertyVintages,
-		)) {
+		const vintages = BOUNDARY_CATALOG[type].propertyVintages;
+		const newestPath =
+			vintages[Math.max(...Object.keys(vintages).map(Number))];
+		for (const [year, path] of Object.entries(vintages)) {
 			if (read.has(path)) continue;
 			read.add(path);
 			const release = boundaryPropertyRelease(path);
 			const lsoaToLad =
 				type === "lsoa" ? readLsoaToLad(root, Number(year)) : undefined;
-			const { features } = JSON.parse(
+			const file = JSON.parse(
 				await readFile(join(publicRoot, path), "utf8"),
 			) as { features: Properties[] };
+			const features = servedProperties(
+				type,
+				path === newestPath,
+				file.features,
+			);
 			const regions = splitPropertiesByRegion(features, (properties) => {
 				const lad = ladForFeature(type, properties, {
 					wardToLad,

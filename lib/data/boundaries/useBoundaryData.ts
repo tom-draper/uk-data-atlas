@@ -17,6 +17,7 @@ import {
 	boundaryPropertyRegionsFor,
 	EMPTY_BOUNDARY_DATA,
 	fetchBoundaryPropertyGroup,
+	fetchWholeReleases,
 } from "./propertyLoader";
 import {
 	boundaryCoverageToLoad,
@@ -157,19 +158,19 @@ export function useBoundaryData(
 				precompiledMappings,
 				Promise.all(
 					plans.map(async ([type, load]) => {
-						let byRegion = load === "all" ? null : load;
-						// Without its lookup the LSOA filter falls back to a
-						// box, which can reach into regions not read.
-						if (
-							type === "lsoa" &&
-							byRegion &&
-							!(await lsoaMappings)
-						)
-							byRegion = null;
+						const byRegion = load === "all" ? null : load;
 						const group = await fetchBoundaryPropertyGroup(
 							type,
 							byRegion,
 						);
+						// Without its lookup the LSOA filter falls back to
+						// extents, which only the whole releases hold.
+						if (type === "lsoa" && !(await lsoaMappings))
+							return [
+								type,
+								await fetchWholeReleases(type),
+								"all",
+							] as const;
 						return [type, group, byRegion ?? "all"] as const;
 					}),
 				),
