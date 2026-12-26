@@ -127,7 +127,7 @@ const openExported = (name: string, sha256: string) => {
 	try {
 		return openSync(
 			join(
-				buildDirectory(process.cwd()),
+				/* turbopackIgnore: true */ buildDirectory(process.cwd()),
 				"website-static/data/catalogue",
 				sha256,
 				`${name}.json`,
@@ -161,7 +161,9 @@ export function readPayloadEntries(
 	}
 	try {
 		return joinPayloadEntries(
-			entriesOf(sha256, () => readFileSync(file)),
+			entriesOf(sha256, () =>
+				readFileSync(/* turbopackIgnore: true */ file),
+			),
 			keys,
 			(start, end) => {
 				const bytes = Buffer.allocUnsafe(end - start);
