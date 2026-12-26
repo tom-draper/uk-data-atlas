@@ -7,6 +7,7 @@ import {
 } from "@uk-data-atlas/datasets";
 import {
 	ladForFeature,
+	servedProperties,
 	splitPropertiesByRegion,
 } from "../../src/precompile/boundaryPropertyRegions.ts";
 
@@ -65,6 +66,18 @@ describe("boundary property regions", () => {
 		expect(ladForFeature("lsoa", { LSOA21CD: "E01000001" }, {})).toBe(
 			undefined,
 		);
+	});
+
+	it("serves an LSOA without its extent, and its area only when newest", () => {
+		const lsoa = { LSOA21CD: "E01", areaSqKm: 1.5, bbox: [0, 1, 2, 3] };
+		expect(servedProperties("lsoa", true, [lsoa])).toEqual([
+			{ LSOA21CD: "E01", areaSqKm: 1.5 },
+		]);
+		expect(servedProperties("lsoa", false, [lsoa])).toEqual([
+			{ LSOA21CD: "E01" },
+		]);
+		const ward = { WD24CD: "E05", areaSqKm: 1.5 };
+		expect(servedProperties("ward", false, [ward])).toEqual([ward]);
 	});
 
 	it("splits every feature into exactly one region, in file order", () => {

@@ -102,10 +102,13 @@ const fetchPropertyParts = async (
 	);
 };
 
-/** Every vintage of a geography read from its own whole properties file. */
-const fetchWholeReleases = async (
+/**
+ * Every vintage of a geography read from its own whole properties file, which
+ * holds what the combined files leave out: the extent and area of every LSOA.
+ */
+export const fetchWholeReleases = async (
 	type: BoundaryType,
-	fetchProperties: PropertiesFetcher,
+	fetchProperties: PropertiesFetcher = fetchBoundaryProperties,
 ): Promise<BoundaryGroupLoad> => {
 	const paths = BOUNDARY_CATALOG[type].propertyVintages;
 	const years = Object.keys(paths).map(Number);

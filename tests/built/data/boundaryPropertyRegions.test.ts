@@ -21,6 +21,7 @@ import {
 import { BOUNDARY_CATALOG } from "@/lib/data/boundaries/catalog";
 import { filterFeatures } from "@/lib/data/boundaries/filter";
 import { boundaryPropertyRegionsFor } from "@/lib/data/boundaries/propertyLoader";
+import { SCALE_TARGETS } from "@/lib/conversion/types";
 import type { BoundaryGeojson } from "@/lib/types";
 import { readAtlasLookup } from "@/scripts/atlas-lookups";
 
@@ -67,9 +68,19 @@ const releases = BOUNDARY_PROPERTY_REGION_TYPES.flatMap((type) =>
 // filters them exactly as it would have filtered the release.
 describe.each(releases)("%s %i properties by region", (type, year, path) => {
 	const release = boundaryPropertyRelease(path);
-	const whole = readJson<{ features: Record<string, unknown>[] }>(
+	const published = readJson<{ features: Record<string, unknown>[] }>(
 		path,
 	).features;
+	// Charts read an LSOA's area only on the release conversions land on, and
+	// its extent only from the whole release.
+	const whole =
+		type === "lsoa"
+			? published.map(({ bbox: _bbox, areaSqKm, ...properties }) =>
+					release === SCALE_TARGETS.lsoa.release
+						? { ...properties, areaSqKm }
+						: properties,
+				)
+			: published;
 	const keys = [...REGION_CHUNK_KEYS, BOUNDARY_PROPERTY_UNPLACED] as const;
 	const byRegion = new Map(
 		keys.map((region) => [region, readPart(type, region, release)]),
@@ -77,7 +88,7 @@ describe.each(releases)("%s %i properties by region", (type, year, path) => {
 	const codeOf = (properties: Record<string, unknown>) =>
 		getProp(properties, BOUNDARY_CATALOG[type].properties.code);
 
-	it("holds the release unchanged in the file of every region", () => {
+	it("holds what charts read of the release in the file of every region", () => {
 		expect(readPart(type, BOUNDARY_PROPERTY_ALL, release)).toEqual(whole);
 	});
 
