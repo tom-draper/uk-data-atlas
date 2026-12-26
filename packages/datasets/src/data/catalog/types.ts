@@ -118,6 +118,12 @@ export interface RegionalChunkLayout {
 	 * when it has one, is used only for an LSOA the lookup does not list.
 	 */
 	lsoaToLad?: boolean;
+	/**
+	 * Maps keyed by local authority rather than by record code, such as a
+	 * summary of each authority's records. A chunk holds its own region's
+	 * authorities, and the location filter leaves them as they are.
+	 */
+	localAuthorityFields?: readonly string[];
 	/** Include the compact all-location population totals in every chunk. */
 	populationSummary?: boolean;
 	/** Precompute the card aggregate this payload needs for each named location. */

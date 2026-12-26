@@ -140,6 +140,25 @@ describe("dataset region chunks", () => {
 					expect(
 						isDeepStrictEqual(record, whole[edition]!.data[code]),
 					).toBe(true);
+			for (const field of layout?.regionChunks?.localAuthorityFields ??
+				[])
+				for (const edition of Object.keys(whole)) {
+					const fieldOf = (payload: typeof whole) =>
+						(payload[edition] as Record<string, unknown>)[
+							field
+						] as Record<string, unknown>;
+					expect(fieldOf(merged)).toEqual(fieldOf(whole));
+					// Held once: the chunks' entries add up to the whole.
+					expect(
+						chunks.reduce(
+							(total, chunk) =>
+								total +
+								Object.keys(fieldOf(chunk as typeof whole))
+									.length,
+							0,
+						),
+					).toBe(Object.keys(fieldOf(whole)).length);
+				}
 		},
 		15_000,
 	);
