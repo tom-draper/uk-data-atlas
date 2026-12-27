@@ -114,7 +114,7 @@ syncs the directory. A stale `.tmp` from a build that stopped is removed first,
 and a failure leaves the published file as it was. `VACUUM INTO` writes the
 compact file once, where an in-place `VACUUM` writes a temporary copy and then
 the file again. On `atlas.sqlite` it takes 4 to 9 seconds and brings the file
-from 2,100 to 1,917 MB. It needs that much free disk while it runs, and its
+from 2,100 to 1,910 MB. It needs that much free disk while it runs, and its
 output is byte for byte the same on every run.
 
 - `atlas.sqlite`: `assemble-atlas` copies `atlas-base.sqlite` to a private file
