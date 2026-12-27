@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	buildModuleManifests,
+	compressedBuild,
+	type CompressedFile,
 	type ModuleBuild,
 	type ModuleLicenceInput,
 } from "@uk-data-atlas/datasets/registry";
@@ -13,6 +15,11 @@ const ROOT = process.cwd();
 const BUILD_FILE = join(
 	/* turbopackIgnore: true */ ROOT,
 	"data/build/modules/build.json",
+);
+/** Compressed database sizes, written by `pnpm data:dist`. */
+const DOWNLOADS_RECORD = join(
+	/* turbopackIgnore: true */ ROOT,
+	"data/build/module-downloads.json",
 );
 const SOURCE = join(/* turbopackIgnore: true */ ROOT, "data/source");
 const RELEASE_FILE = join(
@@ -34,6 +41,11 @@ export interface DownloadCatalogue {
 	release: ReleaseInfo;
 	/** True when the sizes come from a module build on this machine. */
 	measured: boolean;
+	/**
+	 * Size of every database once unpacked, or null when the sizes are of the
+	 * plain files because this build has not been compressed.
+	 */
+	unpackedBytes: number | null;
 }
 
 const readJson = (path: string): unknown => {
@@ -49,6 +61,38 @@ const readBuilds = (): Record<string, ModuleBuild> | null => {
 		modules?: Record<string, ModuleBuild>;
 	} | null;
 	return file?.modules ?? null;
+};
+
+const databasesOf = (builds: Record<string, ModuleBuild>) =>
+	Object.values(builds).flatMap((build) =>
+		build.status === "built"
+			? build.files.filter(({ format }) => format === "sqlite")
+			: [],
+	);
+
+/**
+ * The builds as the release lists them, or null when any database is not in
+ * the record, as after a build that `pnpm data:dist` has not followed.
+ */
+const compressBuilds = (
+	builds: Record<string, ModuleBuild>,
+): Record<string, ModuleBuild> | null => {
+	const files = (
+		readJson(DOWNLOADS_RECORD) as {
+			files?: Record<string, CompressedFile>;
+		} | null
+	)?.files;
+	if (!files) return null;
+	const compressed = Object.fromEntries(
+		Object.entries(builds).map(([id, build]) => [
+			id,
+			compressedBuild(build, files),
+		]),
+	);
+	const databases = databasesOf(compressed);
+	return databases.length > 0 && databases.every(({ unpacked }) => unpacked)
+		? compressed
+		: null;
 };
 
 const readRelease = (): ReleaseInfo => {
@@ -107,7 +151,9 @@ const boundaryBytes = (): Record<DownloadFormat, number | null> => {
 
 /** Every module a download can hold, with its licences and measured sizes. */
 export const loadDownloadCatalogue = async (): Promise<DownloadCatalogue> => {
-	const builds = readBuilds();
+	const plain = readBuilds();
+	const compressed = plain && compressBuilds(plain);
+	const builds = compressed ?? plain;
 	const manifests = buildModuleManifests(await licenceInput());
 	const modules = manifests.map((manifest): DownloadModule => ({
 		id: manifest.id,
@@ -137,5 +183,15 @@ export const loadDownloadCatalogue = async (): Promise<DownloadCatalogue> => {
 	const rank = (module: DownloadModule) =>
 		module.alwaysIncluded ? 0 : module.kind === "foundation" ? 1 : 2;
 	modules.sort((a, b) => rank(a) - rank(b));
-	return { modules, release: readRelease(), measured: builds !== null };
+	return {
+		modules,
+		release: readRelease(),
+		measured: builds !== null,
+		unpackedBytes:
+			compressed &&
+			databasesOf(compressed).reduce(
+				(total, { unpacked }) => total + (unpacked?.bytes ?? 0),
+				0,
+			),
+	};
 };
