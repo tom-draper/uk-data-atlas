@@ -34,6 +34,7 @@ describe("data cache headers", () => {
 		"/data/catalogue/abc/output.json",
 		"/data/atlas-pages/england.json",
 		"/data/atlas-lookups/england.json",
+		"/data/atlas-lookups/abc/england.json",
 	])("leave %s to its route", async (path) => {
 		expect(await configuredCacheControl(path)).toBeUndefined();
 	});

@@ -5,11 +5,13 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readAtlasLookupHashes } from "@/lib/data/atlasLookupHashes.server";
 import { GET as page } from "@/app/data/atlas-pages/[file]/route";
-import { GET as lookup } from "@/app/data/atlas-lookups/[file]/route";
+import { GET as lookup } from "@/app/data/atlas-lookups/[...path]/route";
 import { buildAtlasAssets as stageAtlasAssets } from "@/pipeline/src/atlas/buildAtlasAssets";
 import { assembleAtlas } from "@/pipeline/src/atlas/assembleAtlas";
 import { readAtlasAssetText } from "@uk-data-atlas/atlas-db";
@@ -54,7 +56,7 @@ describe("SQLite website assets", () => {
 			"public, max-age=0, must-revalidate",
 		);
 		const mapping = await lookup(new Request("http://localhost"), {
-			params: Promise.resolve({ file: "boundary-mappings.json" }),
+			params: Promise.resolve({ path: ["boundary-mappings.json"] }),
 		});
 		expect(await mapping.json()).toEqual({
 			lookup: "boundary-mappings.json",
@@ -91,6 +93,34 @@ describe("SQLite website assets", () => {
 		const response = await request(file);
 		expect(response.status).toBe(404);
 		expect(response.headers.get("Cache-Control")).toBe("no-store");
+	});
+	it("lets browsers keep a lookup asked for by its content hash", async () => {
+		const get = (...path: string[]) =>
+			lookup(new Request("http://localhost"), {
+				params: Promise.resolve({ path }),
+			});
+		const hash = readAtlasLookupHashes(fixture.root)["boundary-mappings"]!;
+		const response = await get(hash, "boundary-mappings.json");
+		expect(response.headers.get("Cache-Control")).toBe(
+			"public, max-age=31536000, immutable",
+		);
+		expect(
+			createHash("sha256")
+				.update(await response.text())
+				.digest("hex"),
+		).toBe(hash);
+		expect(
+			(await get("boundary-mappings.json")).headers.get("Cache-Control"),
+		).toBe("public, max-age=0, must-revalidate");
+		for (const path of [
+			["0".repeat(64), "boundary-mappings.json"],
+			[hash, "area-lineage.json"],
+			["x", hash, "boundary-mappings.json"],
+		]) {
+			const missing = await get(...path);
+			expect(missing.status).toBe(404);
+			expect(missing.headers.get("Cache-Control")).toBe("no-store");
+		}
 	});
 	it("stages assets without changing the database", () => {
 		const path = join(fixture.root, "data/build/atlas.sqlite");

@@ -81,7 +81,7 @@ export const websiteStaticTree = (root: string): PrecompressedTree => ({
 	patterns: [
 		/^data\/catalogue\/[a-f0-9]{64}\/[a-z0-9-]+\.json$/,
 		/^data\/atlas-pages\/[A-Za-z0-9-]+\.json$/,
-		/^data\/atlas-lookups\/[A-Za-z0-9-]+\.json$/,
+		/^data\/atlas-lookups\/(?:[a-f0-9]{64}\/)?[A-Za-z0-9-]+\.json$/,
 		/^data\/conversion-manifests\/[a-z0-9-]+\.json$/,
 	],
 	manifestPath: join(root, "data/build/precompressed-website-static.json"),
