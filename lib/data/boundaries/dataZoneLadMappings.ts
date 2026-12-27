@@ -1,4 +1,4 @@
-import { atlasLookupUrl } from "../atlasData";
+import { fetchAtlasLookup } from "../atlasData";
 
 /** The data zones of one release, listed under the council holding each. */
 export type DataZoneRelease = {
@@ -70,7 +70,7 @@ let pending: Promise<DataZoneRelease[]> | undefined;
  */
 export const fetchDataZoneLadMappings = (): Promise<DataZoneRelease[]> => {
 	if (pending) return pending;
-	const request = fetch(atlasLookupUrl("data-zone-lad-mappings"))
+	const request = fetchAtlasLookup("data-zone-lad-mappings")
 		.then(async (response) => {
 			if (!response.ok)
 				throw new Error(

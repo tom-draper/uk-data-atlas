@@ -5,7 +5,7 @@ import type { Crosswalk } from "@uk-data-atlas/datasets";
 import { BOUNDARY_CATALOG, type BoundaryType } from "./boundaries/catalog";
 import { boundaryCapabilityFor } from "@uk-data-atlas/datasets";
 import { getProp, countryPrefixForBoundaryCode } from "@uk-data-atlas/datasets";
-import { atlasLookupUrl } from "./atlasData";
+import { fetchAtlasLookup } from "./atlasData";
 import {
 	codeKeyedFieldsFor,
 	type DatasetPayloadLayout,
@@ -111,10 +111,6 @@ const locationPopulationSummary = (data: Record<string, unknown>) => {
 		}),
 	);
 };
-const BOUNDARY_MAPPINGS_URL = atlasLookupUrl("boundary-mappings");
-const CONSTITUENCY_LAD_OVERLAPS_URL = atlasLookupUrl(
-	"constituency-lad-overlaps",
-);
 
 let wardToLadPending: Promise<Record<string, string>> | null = null;
 let constituencyOverlapsPending: Promise<Record<string, Crosswalk>> | null =
@@ -123,7 +119,7 @@ const bboxMatcherPending = new Map<string, Promise<CodeMatcher | null>>();
 
 const fetchWardToLad = () => {
 	if (!wardToLadPending) {
-		wardToLadPending = fetch(BOUNDARY_MAPPINGS_URL)
+		wardToLadPending = fetchAtlasLookup("boundary-mappings")
 			.then(async (response) => {
 				if (!response.ok)
 					throw new Error(
@@ -141,7 +137,9 @@ const fetchWardToLad = () => {
 
 const fetchConstituencyOverlaps = () => {
 	if (!constituencyOverlapsPending) {
-		constituencyOverlapsPending = fetch(CONSTITUENCY_LAD_OVERLAPS_URL)
+		constituencyOverlapsPending = fetchAtlasLookup(
+			"constituency-lad-overlaps",
+		)
 			.then(async (response) => {
 				if (!response.ok)
 					throw new Error(

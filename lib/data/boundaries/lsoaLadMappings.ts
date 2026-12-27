@@ -1,4 +1,4 @@
-import { atlasLookupUrl } from "../atlasData";
+import { fetchAtlasLookup } from "../atlasData";
 import { BOUNDARY_CATALOG } from "./catalog";
 
 export type LsoaLadMapping = {
@@ -31,9 +31,6 @@ const parseLsoaLadMapping = (value: unknown, year: number): LsoaLadMapping => {
 
 const pending = new Map<number, Promise<Record<string, string>>>();
 
-const lsoaLadMappingUrl = (year: number) =>
-	atlasLookupUrl(`lsoa-lad-mappings-${year}`);
-
 /**
  * The small-area releases do not carry a local-authority parent in their
  * properties. This build-time lookup supplies that clean nesting relation
@@ -45,7 +42,7 @@ export const fetchLsoaToLad = (
 	const cached = pending.get(year);
 	if (cached) return cached;
 
-	const request = fetch(lsoaLadMappingUrl(year))
+	const request = fetchAtlasLookup(`lsoa-lad-mappings-${year}`)
 		.then(async (response) => {
 			if (!response.ok) {
 				throw new Error(

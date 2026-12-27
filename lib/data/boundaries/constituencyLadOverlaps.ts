@@ -1,5 +1,5 @@
 import { BOUNDARY_CATALOG } from "./catalog";
-import { atlasLookupUrl } from "@/lib/data/atlasData";
+import { fetchAtlasLookup } from "@/lib/data/atlasData";
 import type { Crosswalk } from "@uk-data-atlas/datasets";
 
 /**
@@ -55,7 +55,6 @@ const parseConstituencyLadOverlaps = (
 	};
 };
 
-const URL = atlasLookupUrl("constituency-lad-overlaps");
 let cached: ConstituencyLadOverlaps | null = null;
 let pending: Promise<ConstituencyLadOverlaps> | null = null;
 
@@ -71,7 +70,7 @@ export const fetchConstituencyLadOverlaps =
 		if (cached) return Promise.resolve(cached);
 		if (pending) return pending;
 
-		pending = fetch(URL)
+		pending = fetchAtlasLookup("constituency-lad-overlaps")
 			.then(async (response) => {
 				if (!response.ok) {
 					throw new Error(

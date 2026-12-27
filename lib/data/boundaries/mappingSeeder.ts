@@ -3,11 +3,8 @@ import {
 	type AreaLineage,
 	type PrecompiledBoundaryMappings,
 } from "@uk-data-atlas/geography";
-import { atlasLookupUrl } from "../atlasData";
+import { fetchAtlasLookup } from "../atlasData";
 import { LINEAGE_TYPES, type LineageType, type YearCode } from "./codeMapper";
-
-const BOUNDARY_MAPPINGS_URL = atlasLookupUrl("boundary-mappings");
-const AREA_LINEAGE_URL = atlasLookupUrl("area-lineage");
 
 /** The mutable boundary-code lookup populated from precompiled mappings. */
 export type BoundaryMappingTarget = {
@@ -35,8 +32,8 @@ export const applyAreaLineage = (
 	}
 };
 
-const fetchJson = async (url: string, what: string) => {
-	const response = await fetch(url);
+const fetchLookup = async (id: string, what: string) => {
+	const response = await fetchAtlasLookup(id);
 	if (!response.ok)
 		throw new Error(
 			`Failed to fetch ${what}: ${response.status} ${response.statusText}`,
@@ -70,8 +67,8 @@ export const seedBoundaryMappings = (
 	if (seeded) return seeded;
 
 	const seeding = Promise.all([
-		fetchJson(BOUNDARY_MAPPINGS_URL, "boundary mappings"),
-		fetchJson(AREA_LINEAGE_URL, "area lineage"),
+		fetchLookup("boundary-mappings", "boundary mappings"),
+		fetchLookup("area-lineage", "area lineage"),
 	])
 		.then(([mappings, lineages]) => {
 			applyBoundaryMappings(
@@ -82,8 +79,8 @@ export const seedBoundaryMappings = (
 			return true;
 		})
 		.catch((error) => {
-			// The file ships with the code (its URL carries the deploy's data
-			// version), so this is a failed fetch; the next load retries.
+			// The file ships with the code, so this is a failed fetch; the next
+			// load retries.
 			console.warn(
 				"[boundaries] Boundary mappings unavailable; area filters will be incomplete:",
 				error,
