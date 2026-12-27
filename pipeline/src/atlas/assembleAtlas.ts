@@ -25,7 +25,6 @@ import {
 } from "@uk-data-atlas/atlas-db";
 import {
 	legalDateRates,
-	publishPreparedDatabase,
 	publishVacuumed,
 	writeAreaChangeEvents,
 	writeAreaChangeExtent,
@@ -391,10 +390,10 @@ export function assembleAtlas(
 		} finally {
 			hasMeta.close();
 		}
-		// Assembly already writes a private file beside the destination.
-		// Publish it directly after collecting statistics and validating it.
+		// The build's one vacuum of atlas.sqlite. Dropping and rewriting tables
+		// during assembly leaves about 9% of the file unused.
 		const publicationMmapBytes = 1024 ** 3;
-		publishPreparedDatabase(temporary, path, {
+		publishVacuumed(temporary, path, {
 			check: "integrity_check",
 			checkMmapBytes: publicationMmapBytes,
 			// Ship planner statistics for ad-hoc queries and bound mapped

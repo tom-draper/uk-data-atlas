@@ -84,7 +84,7 @@ export function publishVacuumed(
 }
 
 /** Finish, validate and atomically publish a private database beside its destination. */
-export function publishPreparedDatabase(
+function publishPreparedDatabase(
 	workPath: string,
 	publishedPath: string,
 	{
