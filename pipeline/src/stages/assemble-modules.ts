@@ -9,8 +9,8 @@ import { AssembleError, assembleModules } from "../modules/assembleModules.ts";
  *   pnpm data:assemble --modules economy,health --out my-atlas.sqlite
  *     [--release dev | --from <release folder>] [--allow-licence-conflict]
  *
- * It reads `sqlite/atlas-<id>.sqlite` and the manifests from a release tree,
- * `data/dist/uk-data-atlas-<release>` by default.
+ * It reads `sqlite/atlas-<id>.sqlite.zst` (or the plain `.sqlite`) and the
+ * manifests from a release tree, `data/dist/uk-data-atlas-<release>` by default.
  */
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 

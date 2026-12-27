@@ -287,6 +287,17 @@ splits it into `data/build/modules/`:
   into the release tree, fill each manifest's size, files and SHA-256 and
   regenerate the READMEs.
 
+A release holds each database compressed, as `sqlite/atlas-<module>.sqlite.zst`;
+the plain files stay in `data/build/modules/`. `pnpm data:dist` compresses them
+at zstd level 19, which brings all modules from about 1,900 MB to 350 MB and takes
+a few minutes. The results are kept in `.cache/module-downloads/` by the
+SHA-256 of the plain file, so only a database that changed is compressed again.
+In a manifest, `path`, `bytes` and `sha256` describe the compressed file and
+`unpacked` gives the size and SHA-256 of the plain one; `build.bytes` is the
+unpacked size. `data/build/module-downloads.json` records the compressed sizes
+for the download page, which shows plain sizes when the record does not cover the
+current build. The Parquet files are already compressed inside.
+
 Views over module tables are stored in core's `module_view` table (SQL, order,
 and the tables each needs) because a view in an attached database cannot read
 another database. The assembler creates a view only when its tables are present.
@@ -300,7 +311,9 @@ one file, not attached. It refuses a module that is not built, whose manifest or
 database names a different core compatibility key, or whose manifest carries a
 licence conflict (`politics`) unless the flag is given. Modules are applied in id
 order and the file is vacuumed, so the same inputs give the same bytes whatever
-order the modules are named in.
+order the modules are named in. It reads `.sqlite.zst` files as they are,
+unpacking them into a temporary folder beside the output, and prefers a plain
+`.sqlite` when both are there.
 
 Where the two documents differ, the roadmap's technical detail won:
 
@@ -494,7 +507,7 @@ uk-data-atlas-<release>/
     README.md  dataset.json              measures, geographies, periods, source
     <measure>.parquet  <measure>.csv.gz
   sqlite/
-    atlas-<module>.sqlite  atlas-<module>.manifest.json
+    atlas-<module>.sqlite.zst  atlas-<module>.manifest.json
 ```
 
 A download is a set of modules. It contains `core/`, the theme and topic

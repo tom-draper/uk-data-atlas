@@ -177,6 +177,8 @@ export interface ModuleBuildFile {
 	readonly bytes: number;
 	/** Lower-case hex SHA-256 of the file. */
 	readonly sha256: string;
+	/** The file once unpacked, when `path` is compressed, as databases are in a release. */
+	readonly unpacked?: { readonly bytes: number; readonly sha256: string };
 }
 
 /** What the per-module build (task 13) records. */
@@ -188,13 +190,49 @@ export type ModuleBuild =
 	  }
 	| {
 			readonly status: "built";
-			/** Size of the module's SQLite file in bytes. */
+			/** Size of the module's SQLite file in bytes, unpacked. */
 			readonly bytes: number;
 			/** Every file in the module with its size and SHA-256. */
 			readonly files: readonly ModuleBuildFile[];
 			/** Rows per table in the module's SQLite file, by table name. */
 			readonly rows: Readonly<Record<string, number>>;
 	  };
+
+/** Added to the name of a database in a release, where each is compressed. */
+export const COMPRESSED_SUFFIX = ".zst";
+
+/** What a database came to once compressed. */
+export interface CompressedFile {
+	readonly bytes: number;
+	/** SHA-256 of the compressed file. */
+	readonly sha256: string;
+}
+
+/**
+ * A build as a release lists it: each database under its compressed name, size
+ * and checksum, with those of the plain file in `unpacked`. A database that
+ * has not been compressed is left as it is.
+ */
+export const compressedBuild = (
+	build: ModuleBuild,
+	compressed: Readonly<Record<string, CompressedFile>>,
+): ModuleBuild =>
+	build.status !== "built"
+		? build
+		: {
+				...build,
+				files: build.files.map((file) => {
+					const packed = compressed[file.sha256];
+					if (file.format !== "sqlite" || !packed) return file;
+					return {
+						...file,
+						path: `${file.path}${COMPRESSED_SUFFIX}`,
+						bytes: packed.bytes,
+						sha256: packed.sha256,
+						unpacked: { bytes: file.bytes, sha256: file.sha256 },
+					};
+				}),
+			};
 
 export interface ModuleManifest {
 	readonly schemaVersion: typeof MODULE_MANIFEST_SCHEMA_VERSION;

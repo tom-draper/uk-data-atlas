@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildModuleManifests } from "@uk-data-atlas/datasets/registry";
+import {
+	buildModuleManifests,
+	compressedBuild,
+	type ModuleBuild,
+} from "@uk-data-atlas/datasets/registry";
 import {
 	formatBytes,
 	licenceInputOf,
@@ -172,6 +176,47 @@ describe("planDist with built modules", () => {
 
 	it("uses no em dashes", () => {
 		for (const [path, text] of plan)
+			expect(text.includes("—"), path).toBe(false);
+	});
+
+	it("lists a compressed database under its download name and size", () => {
+		const sha256 = "c".repeat(64);
+		const packed = planDist(facts(), "test", {
+			transport: compressedBuild(builds.transport as ModuleBuild, {
+				["a".repeat(64)]: { bytes: 512, sha256 },
+			}),
+		});
+		const manifest = JSON.parse(
+			packed.get("sqlite/atlas-transport.manifest.json")!,
+		);
+		expect(manifest.build.bytes).toBe(2048);
+		expect(manifest.build.files).toEqual([
+			{
+				path: "sqlite/atlas-transport.sqlite.zst",
+				format: "sqlite",
+				bytes: 512,
+				sha256,
+				unpacked: { bytes: 2048, sha256: "a".repeat(64) },
+			},
+			builds.transport.files[1],
+		]);
+		const { modules } = JSON.parse(packed.get("catalogue.json")!);
+		expect(
+			modules.find(({ id }: { id: string }) => id === "transport")
+				.database,
+		).toEqual({
+			path: "sqlite/atlas-transport.sqlite.zst",
+			status: "built",
+			bytes: 512,
+			unpackedBytes: 2048,
+		});
+		const readme = packed.get("transport/README.md")!;
+		expect(readme).toContain("512 B download, 2.0 KB once unpacked");
+		expect(readme).toContain("zstd -d sqlite/atlas-transport.sqlite.zst");
+		expect(packed.get("README.md")).toContain(
+			"`sqlite/atlas-transport.sqlite.zst` (512 B, 2.0 KB unpacked)",
+		);
+		for (const [path, text] of packed)
 			expect(text.includes("—"), path).toBe(false);
 	});
 

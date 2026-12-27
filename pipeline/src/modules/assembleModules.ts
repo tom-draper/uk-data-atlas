@@ -1,9 +1,11 @@
 import { copyFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { COMPRESSED_SUFFIX } from "@uk-data-atlas/datasets/registry";
 import { publishVacuumed } from "../storage/publishVacuumed.ts";
 import { MODULE_INFO_TABLE, readSchema } from "./moduleTables.ts";
 import { sha256OfFile, sqlitePath } from "./buildModules.ts";
+import { unpackFile } from "./moduleDownloads.ts";
 
 /**
  * Joins core and the chosen modules into one self-contained SQLite file
@@ -13,7 +15,7 @@ import { sha256OfFile, sqlitePath } from "./buildModules.ts";
  *
  * The result is a function of the files: the modules are applied in id order,
  * no time or path is written, and the file is vacuumed. The same inputs give
- * the same bytes.
+ * the same bytes, whether or not the databases are compressed.
  */
 
 /** The parts of a published module manifest the assembler reads. */
@@ -27,7 +29,10 @@ interface ManifestFacts {
 }
 
 export interface AssembleModulesOptions {
-	/** A release tree or build output holding `sqlite/atlas-<id>.sqlite` and manifests. */
+	/**
+	 * A release tree or build output holding manifests and
+	 * `sqlite/atlas-<id>.sqlite`, plain or compressed as `.sqlite.zst`.
+	 */
 	root: string;
 	/** Module ids to add to core. Core is always included. */
 	modules: readonly string[];
@@ -77,18 +82,56 @@ const infoOf = (database: DatabaseSync, schema = "main") =>
 
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
-export const assembleModules = async ({
-	root,
-	modules,
-	out,
-	allowLicenceConflict = false,
-}: AssembleModulesOptions): Promise<AssembledModules> => {
+/**
+ * The plain database of a module, or null when the release has none. A
+ * compressed one is unpacked into `scratch`.
+ */
+const plainDatabase = async (root: string, id: string, scratch: string) => {
+	const plain = join(root, sqlitePath(id));
+	if (existsSync(plain)) return plain;
+	const packed = `${plain}${COMPRESSED_SUFFIX}`;
+	if (!existsSync(packed)) return null;
+	const unpacked = join(scratch, sqlitePath(id));
+	try {
+		await unpackFile(packed, unpacked);
+	} catch (error) {
+		throw new AssembleError(
+			`${packed} cannot be unpacked. Download it again. (${error instanceof Error ? error.message : String(error)})`,
+		);
+	}
+	return unpacked;
+};
+
+export const assembleModules = async (
+	options: AssembleModulesOptions,
+): Promise<AssembledModules> => {
+	// Beside the output, which needs room for the same data anyway.
+	const scratch = `${options.out}.parts`;
+	rmSync(scratch, { recursive: true, force: true });
+	try {
+		return await assembleFrom(options, scratch);
+	} finally {
+		rmSync(scratch, { recursive: true, force: true });
+	}
+};
+
+const assembleFrom = async (
+	{
+		root,
+		modules,
+		out,
+		allowLicenceConflict = false,
+	}: AssembleModulesOptions,
+	scratch: string,
+): Promise<AssembledModules> => {
 	const ids = [...new Set(modules.filter((id) => id !== "core"))].sort();
 	if (ids.length === 0)
 		throw new AssembleError("Name at least one module to add to core.");
-	const corePath = join(root, sqlitePath("core"));
-	if (!existsSync(corePath))
-		throw new AssembleError(`Core is not built: ${corePath} is missing.`);
+	const corePath = await plainDatabase(root, "core", scratch);
+	if (corePath === null)
+		throw new AssembleError(
+			`Core is not built: ${join(root, sqlitePath("core"))} is missing.`,
+		);
 
 	const core = new DatabaseSync(corePath, { readOnly: true });
 	let coreKey: string | undefined;
@@ -100,12 +143,16 @@ export const assembleModules = async ({
 	const problems: string[] = [];
 	const licences = new Set<string>();
 	const conflicted: string[] = [];
+	const files = new Map<string, string>();
 	for (const id of ids) {
-		const file = join(root, sqlitePath(id));
-		if (!existsSync(file)) {
-			problems.push(`${id}: ${file} is missing (not built).`);
+		const file = await plainDatabase(root, id, scratch);
+		if (file === null) {
+			problems.push(
+				`${id}: ${join(root, sqlitePath(id))} is missing (not built).`,
+			);
 			continue;
 		}
+		files.set(id, file);
 		const manifest = readManifest(root, id);
 		const database = new DatabaseSync(file, { readOnly: true });
 		let fileKey: string | undefined;
@@ -153,7 +200,7 @@ export const assembleModules = async ({
 		const created = new Set<string>();
 		const indexes: string[] = [];
 		for (const id of ids) {
-			const file = join(root, sqlitePath(id));
+			const file = files.get(id)!;
 			hashes[id] = await sha256OfFile(file);
 			database.prepare("ATTACH DATABASE ? AS part").run(file);
 			database.exec("BEGIN");
