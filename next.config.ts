@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import packageJson from "./package.json";
+import { readAtlasLookupHashes } from "./lib/data/atlasLookupHashes.server";
 import { LEGACY_DATA_PAGES } from "./lib/docs/legacyDataPages";
 import { DATASET_ALIASES } from "./packages/datasets/src/declaration/datasetAliases";
 
@@ -13,6 +14,11 @@ const nextConfig: NextConfig = {
 	env: {
 		NEXT_PUBLIC_DATA_VERSION: dataVersion,
 		NEXT_PUBLIC_DATA_BASE_URL: "",
+		// Compiled into the browser code and its workers, which name each
+		// lookup's content in its URL (see lib/data/atlasData.ts).
+		NEXT_PUBLIC_ATLAS_LOOKUP_HASHES: JSON.stringify(
+			readAtlasLookupHashes(import.meta.dirname),
+		),
 	},
 	async redirects() {
 		// The datasets page used to live at /sources, and the boundaries page

@@ -135,8 +135,11 @@ it with the other lookups.
 The `pipeline/` workspace runs `pnpm data:build --only website-lookups` to import them
 from `data/build/atlas-assets/` into the shared database. Page and lookup compiler
 entry points still live in API scripts until their shared readers are extracted. The browser fetches them at
-`/data/atlas-lookups/{id}.json`, and the precompiler reads the same database rows
-when cutting regional chunks. The import also stores place profiles, facts, ward
+`/data/atlas-lookups/{sha256}/{id}.json`, which it keeps for a year. `next.config.ts`
+compiles the hashes into the website, so build the data before the website. The
+address without a hash serves the current lookup and is rechecked on every use;
+`next dev` uses it, and so does a page whose hash has been retired. The
+precompiler reads the same database rows when cutting regional chunks. The import also stores place profiles, facts, ward
 areas and the docs catalogue. It validates source hashes before replacing rows
 in one transaction, leaves unchanged imports untouched, and removes old public
 copies after success. The final API release manifest hashes the database after

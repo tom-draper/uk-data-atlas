@@ -64,7 +64,7 @@ shared dataset package. The data build writes lookup artifacts under
 `data/build/atlas-assets/atlas-lookups/`. The pipeline stage
 `pnpm data:build --only website-lookups` stores their gzip bytes in
 `data/build/website-assets.sqlite` (`website_asset`, kind `lookups`); the
-website serves those rows at `/data/atlas-lookups/{id}.json`. Sizes as of
+website serves those rows at `/data/atlas-lookups/{sha256}/{id}.json`. Sizes as of
 2026-09-27, except the gzip sizes of the two lookups, which are from the
 2026-11-29 build.
 
