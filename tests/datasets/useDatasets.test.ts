@@ -111,6 +111,17 @@ describe("datasetPayloadKeys", () => {
 		]);
 	});
 
+	// Its history comes from `/data/measures`, not from the payload.
+	it("fetches only a history card's year", () => {
+		expect(datasetPayloadKeys(definitionFor("income"))).toEqual(["2025"]);
+		expect(
+			datasetPayloadKeys(definitionFor("income"), {
+				datasetType: "income",
+				datasetYear: 2018,
+			}),
+		).toEqual(["2018", "2025"]);
+	});
+
 	// A shared link can name any year, and the map reads it by that key.
 	it("adds the year the map is drawing", () => {
 		expect(
@@ -140,7 +151,7 @@ describe("datasetPayloadKeys", () => {
 	});
 
 	it("fetches every year for charts that may read them", () => {
-		for (const type of ["house-price", "unemployment", "general-election"])
+		for (const type of ["house-price", "ethnicity", "general-election"])
 			expect(datasetPayloadKeys(definitionFor(type))).toBeNull();
 	});
 

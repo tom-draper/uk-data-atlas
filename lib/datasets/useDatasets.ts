@@ -83,11 +83,12 @@ export function datasetLoadPriority(
 /**
  * The payload keys a dataset's view reads, or `null` to fetch them all.
  *
- * A value card reads one year, yet a payload can carry decades of them, so a
- * dataset drawn only by value cards fetches its cards' years, plus the year the
- * map is drawing when it is another (a shared link can name any year). Other
- * charts, such as series and breakdowns, may read every year, and region
- * chunks are already split another way, so both keep the whole payload.
+ * A value card reads one year, yet a payload can carry decades of them. So does
+ * a history card, whose series comes from `/data/measures`. A dataset drawn
+ * only by those fetches its cards' years, plus the year the map is drawing when
+ * it is another (a shared link can name any year). Other charts, such as
+ * breakdowns, may read every year, and region chunks are already split another
+ * way, so both keep the whole payload.
  */
 export function datasetPayloadKeys(
 	definition: (typeof CHART_DATASET_DEFINITIONS)[number],
@@ -95,7 +96,12 @@ export function datasetPayloadKeys(
 ): string[] | null {
 	if (definition.payload?.regionChunks) return null;
 	const charts = getChartDefinitions(definition);
-	if (!charts.every((chart) => chart.card || chart.cardForOptions))
+	if (
+		!charts.every(
+			(chart) =>
+				chart.card || chart.cardForOptions || chart.seriesForOptions,
+		)
+	)
 		return null;
 	const keys = charts.map((chart) => chart.datasetId ?? String(chart.year));
 	if (activeViz?.datasetType === definition.type) {
