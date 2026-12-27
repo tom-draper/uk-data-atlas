@@ -16,6 +16,7 @@ import {
 	ShieldCheck,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { COMPRESSED_SUFFIX } from "@uk-data-atlas/datasets/registry";
 import Navigation from "@/components/navigation/Navigation";
 import SunlitBackdrop from "@/components/docs/SunlitBackdrop";
 import {
@@ -277,7 +278,7 @@ const LAYOUT = (release: string) => `uk-data-atlas-${release}/
   <module>/README.md          sources and licences
   sqlite/
     atlas-<module>.manifest.json   files, rows, SHA-256
-    atlas-<module>.sqlite     core, or a module that attaches to it
+    atlas-<module>.sqlite.zst  core, or a module that attaches to it
   <module>/parquet/<table>.parquet
   duckdb-views.sql            one DuckDB view per table`;
 
@@ -458,10 +459,15 @@ function CrosswalkExample() {
 function ReleaseListing({
 	modules,
 	release,
+	unpackedBytes,
 }: {
 	modules: readonly DownloadModule[];
 	release: string;
+	/** Null when the sizes are of databases not yet compressed. */
+	unpackedBytes: number | null;
 }) {
+	const extension =
+		unpackedBytes === null ? ".sqlite" : `.sqlite${COMPRESSED_SUFFIX}`;
 	const all = modules.map((module) => ({
 		id: module.id,
 		label: module.label,
@@ -496,7 +502,8 @@ function ReleaseListing({
 						className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-[5px] sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_4.5rem]"
 					>
 						<span className="truncate text-slate-200">
-							atlas-{id}.sqlite
+							atlas-{id}
+							{extension}
 						</span>
 						<span
 							aria-hidden
@@ -520,10 +527,15 @@ function ReleaseListing({
 				))}
 			</ul>
 			{total.bytes > 0 && (
-				<p className="flex justify-between border-t border-white/[0.07] px-4 py-3 font-mono text-[12px] text-slate-300">
+				<p className="flex justify-between gap-3 border-t border-white/[0.07] px-4 py-3 font-mono text-[12px] text-slate-300">
 					<span>Total</span>
-					<span className="tabular-nums">
+					<span className="text-right tabular-nums">
 						{formatSize(total.bytes)}
+						{unpackedBytes !== null && (
+							<span className="text-slate-500">
+								, {formatSize(unpackedBytes)} unpacked
+							</span>
+						)}
 					</span>
 				</p>
 			)}
@@ -566,7 +578,8 @@ function ScaleStrip({ scale }: { scale: ReleaseScale }) {
 }
 
 export default async function DownloadPage() {
-	const { modules, release, measured } = await loadDownloadCatalogue();
+	const { modules, release, measured, unpackedBytes } =
+		await loadDownloadCatalogue();
 	const scale = readReleaseScale();
 	const boundaryFiles = readBoundaryFiles();
 	const datasets = modules
@@ -655,6 +668,7 @@ export default async function DownloadPage() {
 								<ReleaseListing
 									modules={modules}
 									release={release.name}
+									unpackedBytes={unpackedBytes}
 								/>
 							</div>
 							{scale && <ScaleStrip scale={scale} />}

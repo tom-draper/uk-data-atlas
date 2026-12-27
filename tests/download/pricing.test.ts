@@ -129,7 +129,7 @@ describe("createCheckout", () => {
 	it("lists the release indexes and the chosen databases", () => {
 		const files = releaseFiles(selection);
 		expect(files).toContain("licences.json");
-		expect(files).toContain("sqlite/atlas-politics-sharealike.sqlite");
+		expect(files).toContain("sqlite/atlas-politics-sharealike.sqlite.zst");
 		expect(files).not.toContain("duckdb-views.sql");
 	});
 });

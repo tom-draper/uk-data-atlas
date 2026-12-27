@@ -55,7 +55,10 @@ export const releaseFiles = (selection: CheckoutSelection): string[] => [
 	...selection.modules.flatMap((id) => [
 		`${id}/README.md`,
 		...(selection.formats.includes("sqlite")
-			? [`sqlite/atlas-${id}.sqlite`, `sqlite/atlas-${id}.manifest.json`]
+			? [
+					`sqlite/atlas-${id}.sqlite.zst`,
+					`sqlite/atlas-${id}.manifest.json`,
+				]
 			: []),
 	]),
 	...(selection.formats.includes("parquet") ? ["duckdb-views.sql"] : []),

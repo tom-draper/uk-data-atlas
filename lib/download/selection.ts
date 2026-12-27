@@ -23,7 +23,7 @@ export const DOWNLOAD_FORMATS: readonly {
 	{
 		id: "sqlite",
 		label: "SQLite",
-		detail: "One database file per module, joined with core by code.",
+		detail: "One database file per module, compressed with zstd, joined with core by code.",
 	},
 	{
 		id: "parquet",
