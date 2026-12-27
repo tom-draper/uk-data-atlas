@@ -13,6 +13,7 @@ import {
 	DATASET_SOURCES,
 	CORE_COMPATIBILITY_KEY,
 	buildModuleManifests,
+	compressedBuild,
 	type DatasetFoundationPart,
 } from "@uk-data-atlas/datasets/registry";
 import { BUILD_FILE } from "../pipeline/src/modules/buildFile.ts";
@@ -29,6 +30,8 @@ import {
  * READMEs and the indexes (docs/data-organisation.md, task 12). The tree is
  * the product layout and is not in git; only this code is. It reads the
  * `meta.json` of every source folder, so it needs `pnpm data:download` first.
+ * Module databases are compressed with zstd. The results are kept in
+ * `.cache/module-downloads`, so only a database that changed is compressed again.
  *
  *   pnpm data:dist [--release <name>]
  */
@@ -147,17 +150,52 @@ export const readBuilds = (dir = BUILT): DistBuilds => {
 	return modules;
 };
 
-/** Hard links the built files into the release (a copy across file systems). */
+/** Compressed databases, and the record of them the download page reads. */
+const DOWNLOAD_CACHE = join(
+	/* turbopackIgnore: true */ ROOT,
+	".cache/module-downloads",
+);
+const DOWNLOADS_RECORD = join(
+	/* turbopackIgnore: true */ ROOT,
+	"data/build/module-downloads.json",
+);
+
+/** Compresses the databases of `builds`, and lists them as the release does. */
+const compressBuilds = async (builds: DistBuilds): Promise<DistBuilds> => {
+	// Loaded here, as the site imports this file only for the source facts.
+	const { compressModules } =
+		await import("../pipeline/src/modules/moduleDownloads.ts");
+	const compressed = await compressModules({
+		builds,
+		built: BUILT,
+		cache: DOWNLOAD_CACHE,
+		record: DOWNLOADS_RECORD,
+		onCompress: (path) => console.log(`Compressing ${path}`),
+	});
+	return Object.fromEntries(
+		Object.entries(builds).map(([id, build]) => [
+			id,
+			compressedBuild(build, compressed),
+		]),
+	);
+};
+
+/** Hard links the files into the release (a copy across file systems). */
 const placeBuilt = async (builds: DistBuilds, root: string) => {
+	const { cachedDownload } =
+		await import("../pipeline/src/modules/moduleDownloads.ts");
 	for (const build of Object.values(builds)) {
 		if (build.status !== "built") continue;
-		for (const { path } of build.files) {
+		for (const { path, unpacked } of build.files) {
+			const from = unpacked
+				? cachedDownload(DOWNLOAD_CACHE, unpacked.sha256)
+				: join(/* turbopackIgnore: true */ BUILT, path);
 			const to = join(root, path);
 			await mkdir(dirname(to), { recursive: true });
 			try {
-				linkSync(join(/* turbopackIgnore: true */ BUILT, path), to);
+				linkSync(from, to);
 			} catch {
-				copyFileSync(join(/* turbopackIgnore: true */ BUILT, path), to);
+				copyFileSync(from, to);
 			}
 		}
 	}
@@ -178,8 +216,8 @@ const main = async () => {
 	if (problems.length > 0)
 		throw new Error(`Cannot describe the modules:\n${problems.join("\n")}`);
 	const root = join(DIST, `uk-data-atlas-${release}`);
+	const builds = await compressBuilds(readBuilds());
 	await rm(root, { recursive: true, force: true });
-	const builds = readBuilds();
 	await placeBuilt(builds, root);
 	for (const [path, text] of planDist(facts, release, builds)) {
 		await mkdir(dirname(join(root, path)), { recursive: true });

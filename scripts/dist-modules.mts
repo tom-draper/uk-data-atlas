@@ -1,4 +1,5 @@
 import {
+	COMPRESSED_SUFFIX,
 	CORE_COMPATIBILITY_KEY,
 	MODULE_LICENCES,
 	buildModuleManifests,
@@ -55,6 +56,12 @@ export const databasePath = (moduleId: string) =>
 	`sqlite/atlas-${moduleId}.sqlite`;
 export const manifestPath = (moduleId: string) =>
 	`sqlite/atlas-${moduleId}.manifest.json`;
+
+/** The database of a module as the release holds it, or null when not built. */
+const databaseFile = ({ build }: ModuleManifest) =>
+	build.status === "built"
+		? (build.files.find(({ format }) => format === "sqlite") ?? null)
+		: null;
 
 /** The results of the module build, by module id. */
 export type DistBuilds = Readonly<Record<string, ModuleBuild>>;
@@ -143,14 +150,25 @@ const usageSection = (manifest: ModuleManifest) => {
 	const parquet = manifest.build.files.some(
 		({ format }) => format === "parquet",
 	);
+	const packed = databaseFile(manifest);
 	return [
 		"## Using this module",
 		"",
+		...(packed?.unpacked
+			? [
+					`The module database is compressed with [zstd](https://facebook.github.io/zstd/). Unpack it to open it (${formatBytes(packed.unpacked.bytes)}):`,
+					"",
+					"```",
+					`zstd -d ${packed.path}`,
+					"```",
+					"",
+				]
+			: []),
 		`The module database is \`${file}\`. It holds the module's own datasets, series and observations and refers to core by id, so attach it to a connection that already has core:`,
 		"",
 		...attach,
 		"",
-		"To use several modules, join core and the modules you choose into one self-contained file. From a clone of the repository:",
+		"To use several modules, join core and the modules you choose into one self-contained file. The assembler reads compressed databases as they are. From a clone of the repository:",
 		"",
 		"```",
 		`pnpm data:assemble --from <release folder> --modules ${manifest.id === "core" ? "<module>,<module>" : [...manifest.requires, manifest.id].join(",")} --out atlas.sqlite`,
@@ -179,8 +197,11 @@ const statusSection = (manifest: ModuleManifest): string[] => {
 			`Not built yet. The module database \`${databasePath(manifest.id)}\`, its Parquet files and their checksums come from the per-module build, and until it covers this module the manifest records the size and checksums as null.`,
 		];
 	const rows = Object.entries(build.rows).filter(([, count]) => count > 0);
+	const packed = databaseFile(manifest);
 	return [
-		`Built. The module database is ${formatBytes(build.bytes)}.`,
+		packed?.unpacked
+			? `Built. The module database is a ${formatBytes(packed.bytes)} download, ${formatBytes(packed.unpacked.bytes)} once unpacked. The unpacked file has SHA-256 \`${packed.unpacked.sha256}\`.`
+			: `Built. The module database is ${formatBytes(build.bytes)}.`,
 		"",
 		table(
 			["File", "Format", "Size", "SHA-256"],
@@ -378,20 +399,27 @@ export const renderIndexReadme = (
 		"",
 		table(
 			["Module", "Label", "Datasets", "Requires", "Licences", "Database"],
-			manifests.map((manifest) => [
-				`[\`${manifest.id}\`](${manifest.id}/README.md)`,
-				manifest.label,
-				manifest.kind === "foundation"
-					? "None of its own"
-					: String(manifest.datasets.length),
-				manifest.requires.length > 0 ? code(manifest.requires) : "None",
-				manifest.licences === null
-					? "Not derived"
-					: manifest.licences.map(({ id }) => `\`${id}\``).join(", "),
-				manifest.build.status === "not-built"
-					? "Not built yet"
-					: `\`${databasePath(manifest.id)}\` (${formatBytes(manifest.build.bytes)})`,
-			]),
+			manifests.map((manifest) => {
+				const database = databaseFile(manifest);
+				return [
+					`[\`${manifest.id}\`](${manifest.id}/README.md)`,
+					manifest.label,
+					manifest.kind === "foundation"
+						? "None of its own"
+						: String(manifest.datasets.length),
+					manifest.requires.length > 0
+						? code(manifest.requires)
+						: "None",
+					manifest.licences === null
+						? "Not derived"
+						: manifest.licences
+								.map(({ id }) => `\`${id}\``)
+								.join(", "),
+					database === null
+						? "Not built yet"
+						: `\`${database.path}\` (${formatBytes(database.bytes)}${database.unpacked ? `, ${formatBytes(database.unpacked.bytes)} unpacked` : ""})`,
+				];
+			}),
 		),
 		"",
 		...(conflicts.length > 0
@@ -413,12 +441,16 @@ export const renderIndexReadme = (
 		"  <module>/README.md          what the module holds, its sources and licences",
 		"  sqlite/",
 		"    atlas-<module>.manifest.json",
-		"    atlas-<module>.sqlite     core, or a module that attaches to it",
+		"    atlas-<module>.sqlite.zst  core, or a module that attaches to it",
 		"  <module>/parquet/<table>.parquet",
 		"  duckdb-views.sql            one DuckDB view per table, over the files present",
 		"```",
 		"",
 		"Modules marked not built have no database yet. Dataset folders and GeoParquet boundaries are not part of this tree yet.",
+		"",
+		"## Unpacking",
+		"",
+		"Module databases are compressed with [zstd](https://facebook.github.io/zstd/). `zstd -d sqlite/*.sqlite.zst` unpacks them beside the compressed files. `pnpm data:assemble` reads them as they are.",
 		"",
 		"## Using several modules",
 		"",
@@ -437,6 +469,7 @@ export const renderChangelog = (release: string): string =>
 		"- Module manifests and READMEs generated from the registry.",
 		"- `population-detail` holds the heavy population datasets.",
 		"- Module databases and Parquet files are built per module where the build covers them.",
+		"- Module databases are compressed with zstd. Unpack one with `zstd -d`.",
 		"",
 	].join("\n");
 
@@ -453,23 +486,29 @@ export const renderCatalogueJson = (
 		{
 			release,
 			core: CORE_COMPATIBILITY_KEY,
-			modules: manifests.map((manifest) => ({
-				id: manifest.id,
-				label: manifest.label,
-				kind: manifest.kind,
-				alwaysIncluded: manifest.alwaysIncluded,
-				readme: `${manifest.id}/README.md`,
-				manifest: manifestPath(manifest.id),
-				database: {
-					path: databasePath(manifest.id),
-					status: manifest.build.status,
-					bytes: manifest.build.bytes,
-				},
-				requires: manifest.requires,
-				addOns: manifest.addOns,
-				topics: manifest.topics.map(({ id }) => id),
-				datasets: manifest.datasets.map(({ id }) => id),
-			})),
+			modules: manifests.map((manifest) => {
+				const database = databaseFile(manifest);
+				return {
+					id: manifest.id,
+					label: manifest.label,
+					kind: manifest.kind,
+					alwaysIncluded: manifest.alwaysIncluded,
+					readme: `${manifest.id}/README.md`,
+					manifest: manifestPath(manifest.id),
+					database: {
+						path:
+							database?.path ??
+							`${databasePath(manifest.id)}${COMPRESSED_SUFFIX}`,
+						status: manifest.build.status,
+						bytes: database?.bytes ?? null,
+						unpackedBytes: manifest.build.bytes,
+					},
+					requires: manifest.requires,
+					addOns: manifest.addOns,
+					topics: manifest.topics.map(({ id }) => id),
+					datasets: manifest.datasets.map(({ id }) => id),
+				};
+			}),
 			// Each dataset once, in the module it is homed in. An add-on lists the
 			// datasets it adds rows to under `addOns` of the module they are in.
 			datasets: manifests.flatMap((manifest) =>
