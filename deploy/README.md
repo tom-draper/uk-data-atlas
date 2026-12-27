@@ -224,7 +224,8 @@ brotli and gzip copies `pnpm build` writes beside each file, and passes files
 it cannot find to Next.js. It also serves the catalogue, atlas-pages and
 atlas-lookups payloads the build exports from SQLite to
 `data/build/website-static/`, and the boundary scale manifests
-`scripts/build-conversion-manifests.mts` precomputes. Catalogue requests with `?keys=` still go to
+`scripts/build-conversion-manifests.mts` precomputes. Lookups at a
+content-hashed URL are sent as immutable. Catalogue requests with `?keys=` still go to
 Next.js, which trims the payload. It needs the brotli static module. Adjust
 its `root` paths if the checkout lives elsewhere.
 

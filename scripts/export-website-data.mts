@@ -48,15 +48,19 @@ async function exportWebsiteData(root: string) {
 	const database = openReadOnlyDatabase(websiteAssetsPath(root));
 	try {
 		for (const row of database
-			.prepare("SELECT kind, id, gzip FROM website_asset")
+			.prepare("SELECT kind, id, sha256, gzip FROM website_asset")
 			.all()) {
 			const kind = String(row.kind);
 			if (kind !== "pages" && kind !== "lookups")
 				throw new Error(`Unknown website asset kind ${kind}`);
-			files.set(
-				`data/atlas-${kind}/${String(row.id)}.json`,
-				gunzipSync(row.gzip as Uint8Array),
-			);
+			const body = gunzipSync(row.gzip as Uint8Array);
+			files.set(`data/atlas-${kind}/${String(row.id)}.json`, body);
+			// Browsers ask for lookups by content hash (lib/data/atlasData.ts).
+			if (kind === "lookups")
+				files.set(
+					`data/atlas-lookups/${String(row.sha256)}/${String(row.id)}.json`,
+					body,
+				);
 		}
 	} finally {
 		database.release();
@@ -93,11 +97,16 @@ async function exportWebsiteData(root: string) {
 			removed++;
 		}
 	}
-	// Retired catalogue versions leave empty directories behind.
-	const catalogue = join(directory, "data/catalogue");
-	for (const entry of await readdir(catalogue))
-		if ((await readdir(join(catalogue, entry))).length === 0)
-			await rm(join(catalogue, entry), { recursive: true });
+	// Retired catalogue and lookup versions leave empty directories behind.
+	for (const versioned of ["data/catalogue", "data/atlas-lookups"]) {
+		const parent = join(directory, versioned);
+		for (const entry of await readdir(parent, { withFileTypes: true }))
+			if (
+				entry.isDirectory() &&
+				(await readdir(join(parent, entry.name))).length === 0
+			)
+				await rm(join(parent, entry.name), { recursive: true });
+	}
 
 	buildLog.info(
 		`Exported website data: ${formatCount(files.size)} files, ${formatCount(written)} written, ${formatCount(removed)} removed.`,
