@@ -452,6 +452,24 @@ export const buildModuleDatabase = (
 		manifest.id === "crosswalk-checks",
 	);
 
+/**
+ * Fails when a core table has a foreign key to a table of a module. Its rows
+ * would point at nothing in an assembly without that module.
+ */
+const checkCoreSelfContained = (database: DatabaseSync) => {
+	const stray = database
+		.prepare(
+			`SELECT t.name AS name, k."table" AS target FROM main.sqlite_schema t, pragma_foreign_key_list(t.name) k
+			WHERE t.type = 'table' ORDER BY t.name, k.id`,
+		)
+		.all()
+		.find(({ target }) => tableOwner(String(target)) !== "core");
+	if (stray)
+		throw new Error(
+			`Core table ${String(stray.name)} points at ${String(stray.target)}, which is a module's table. Add it to DATASET_TABLES.`,
+		);
+};
+
 /** Builds the core file: foundation tables, the module catalogue and denominators. */
 export const buildCoreDatabase = (
 	atlasPath: string,
@@ -463,6 +481,7 @@ export const buildCoreDatabase = (
 		const schema = readSchema(database, "src");
 		const keep = (table: string) => tableOwner(table) === "core";
 		createSchema(database, schema, keep);
+		checkCoreSelfContained(database);
 		for (const row of schema)
 			if (row.type === "table" && keep(row.name))
 				copyTable(
