@@ -245,7 +245,7 @@ names recorded for each dataset, so a split such as task 16's is one entry in
 `SPLIT_MODULE_DEFINITIONS` (`packages/datasets/src/declaration/taxonomy.ts`).
 It carries the id, label, description, themes, topics,
 datasets, resolved licences, a `licenceConflict`, the core compatibility key
-(`atlas-core-2`, bumped when a change to core breaks modules built before it),
+(`atlas-core-3`, bumped when a change to core breaks modules built before it),
 the manifest `schemaVersion`, and a `build` block whose size and file checksums
 are null until task 13 fills them. Licences resolve to ids (`ogl-3.0`,
 `open-parliament`, `cc-by-4.0`) from the `meta.json` licence name; a name
@@ -274,12 +274,14 @@ splits it into `data/build/modules/`:
   datasets, series, observations and the metadata bound to them
   (`series_input`, `series_gap`, `series_not_carried`, `series_estimate`,
   `series_conversion`, `series_crosswalk`, `conversion_skip`,
-  `area_relationship`, area keys and names, elections). The `not_carried_set`
+  `area_relationship`, `dataset_coverage_gap`, area keys and names, elections
+  and their licences). The `not_carried_set`
   sets those rows name are in core, since series of several modules share
   them.
   `postcodes` holds the `postcode*` tables and the postcode payloads. Rows point
   at core by the stable ids from `pipeline/ids`, which core assigns. A module
-  that points at another module's series fails the build.
+  that points at another module's series fails the build, and so does a core
+  table with a foreign key to a module's table.
 - `<module>/parquet/<table>.parquet`: the same tables as ZSTD Parquet, written
   with DuckDB, and `duckdb-views.sql`, which creates one view per table over
   these files.

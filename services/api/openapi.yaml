@@ -4540,7 +4540,7 @@ paths:
                     requires: []
                     addOns: []
                     compatibility:
-                      core: atlas-core-2
+                      core: atlas-core-3
                     licences:
                       - id: ogl-3.0
                         name: Open Government Licence v3.0
@@ -4569,7 +4569,7 @@ paths:
                     schemaVersion: 1
                     alwaysIncluded: true
                     compatibility:
-                      core: atlas-core-2
+                      core: atlas-core-3
                     licences: null
                     licenceConflict: null
                     datasets: []

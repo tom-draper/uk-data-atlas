@@ -32,7 +32,7 @@ import { REGISTERED_DATASETS } from "./tree.ts";
  * a change to core would break a module built before it; the assembler (task
  * 13) refuses to combine modules whose keys differ from core's.
  */
-export const CORE_COMPATIBILITY_KEY = "atlas-core-2";
+export const CORE_COMPATIBILITY_KEY = "atlas-core-3";
 
 /** The shape of a manifest. Bump when a field is removed or changes meaning. */
 export const MODULE_MANIFEST_SCHEMA_VERSION = 1;

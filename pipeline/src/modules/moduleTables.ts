@@ -112,12 +112,20 @@ export const DATASET_TABLES: readonly ModuleTable[] = [
 		where: "dataset_id IN (SELECT id FROM temp.owned_dataset)",
 	},
 	{
+		table: "dataset_coverage_gap",
+		where: "dataset_id IN (SELECT id FROM temp.owned_dataset)",
+	},
+	{
 		table: "area_relationship",
 		where: "dataset_id IN (SELECT id FROM temp.owned_dataset)",
 	},
 	{
 		table: "election",
 		where: "dataset_id IN (SELECT id FROM temp.owned_dataset)",
+	},
+	{
+		table: "election_licence",
+		where: "election_id IN (SELECT id FROM temp.owned_election)",
 	},
 	{
 		table: "contest",
@@ -133,7 +141,7 @@ export const DATASET_TABLES: readonly ModuleTable[] = [
  * The tables whose rows a `licensed-rows` split can take out of the module a
  * dataset stays in. `where` selects the rows under
  * the split's licence, from the temp tables `markLicensed` fills: the
- * elections polled in the split's date range, their contests
+ * elections polled in the split's date range, their licences, contests
  * and candidacies, and the observations, coverage rows, gaps (both tables), period
  * changes (either end licensed) and area relationships of the split's datasets in those elections' periods. A period is labelled with the
  * election date, which is how the period-keyed rows are told apart. The
@@ -146,6 +154,10 @@ export const LICENSED_ROW_TABLES: readonly ModuleTable[] = [
 	{
 		table: "election",
 		where: "id IN (SELECT id FROM temp.licensed_election)",
+	},
+	{
+		table: "election_licence",
+		where: "election_id IN (SELECT id FROM temp.licensed_election)",
 	},
 	{
 		table: "contest",

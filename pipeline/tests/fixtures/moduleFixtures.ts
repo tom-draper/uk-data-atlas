@@ -68,6 +68,8 @@ CREATE TABLE series_conversion (series_id INTEGER PRIMARY KEY REFERENCES series(
 CREATE TABLE series_crosswalk (series_id INTEGER NOT NULL REFERENCES series(id), position INTEGER NOT NULL, crosswalk_id INTEGER NOT NULL REFERENCES crosswalk(id), reversed INTEGER NOT NULL, PRIMARY KEY (series_id, position)) WITHOUT ROWID;
 CREATE TABLE area_relationship (dataset_id INTEGER NOT NULL REFERENCES dataset(id), relation TEXT NOT NULL, period_id INTEGER NOT NULL REFERENCES period(id), child_version_id INTEGER NOT NULL REFERENCES area_version(id), parent_version_id INTEGER NOT NULL REFERENCES area_version(id), PRIMARY KEY (dataset_id, relation, period_id, child_version_id, parent_version_id)) WITHOUT ROWID;
 CREATE TABLE election (id INTEGER NOT NULL PRIMARY KEY, dataset_id INTEGER NOT NULL REFERENCES dataset(id), label TEXT NOT NULL, date TEXT NOT NULL, release_id INTEGER NOT NULL REFERENCES area_release(id));
+CREATE TABLE election_licence (election_id INTEGER NOT NULL REFERENCES election(id), licence_id TEXT NOT NULL, PRIMARY KEY (election_id, licence_id)) WITHOUT ROWID;
+CREATE TABLE dataset_coverage_gap (dataset_id INTEGER NOT NULL REFERENCES dataset(id), edition TEXT NOT NULL, kind TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY (dataset_id, edition, kind, position)) WITHOUT ROWID;
 CREATE TABLE contest (id INTEGER NOT NULL PRIMARY KEY, election_id INTEGER NOT NULL REFERENCES election(id), area_version_id INTEGER NOT NULL REFERENCES area_version(id), winner_party_id INTEGER REFERENCES party(id));
 CREATE TABLE candidacy (contest_id INTEGER NOT NULL REFERENCES contest(id), position INTEGER NOT NULL, family_name TEXT, PRIMARY KEY (contest_id, position)) WITHOUT ROWID;
 CREATE TABLE model (id TEXT PRIMARY KEY, label TEXT NOT NULL, licence_id TEXT, bound_factor REAL NOT NULL, about TEXT NOT NULL) STRICT;
@@ -153,6 +155,8 @@ INSERT INTO series_conversion VALUES (1, 'sum', 'pop', 1), (4, 'rebuild', 'pop',
 INSERT INTO series_crosswalk VALUES (1, 1, 1, 0), (4, 1, 1, 1);
 INSERT INTO area_relationship VALUES (1, 'parent', 1, 1, 2), (3, 'parent', 1, 2, 3), (5, 'parent', 3, 1, 2), (5, 'parent', 4, 1, 2);
 INSERT INTO election VALUES (1, 4, 'GE 2024', '2024-07-04', 1), (2, 5, 'Local 2016', '2016-05-05', 1), (3, 5, 'Local 2021', '2021-05-06', 1);
+INSERT INTO election_licence VALUES (1, 'open-parliament'), (2, 'cc-by-4.0'), (3, 'cc-by-4.0');
+INSERT INTO dataset_coverage_gap VALUES (3, '2022', 'collision-area', 0), (5, '2016', 'election-ward', 0), (5, '2016', 'election-ward', 1);
 INSERT INTO contest VALUES (1, 1, 1, 1), (2, 1, 2, 2), (3, 2, 1, 1), (4, 3, 2, 2);
 INSERT INTO candidacy VALUES (1, 1, 'Smith'), (1, 2, 'Jones'), (2, 1, 'Khan'), (3, 1, 'Cooper'), (4, 1, 'Dean');
 INSERT INTO postcode_unit VALUES (1, 'AA1 1AA', 1), (2, 'AA1 1AB', 2);

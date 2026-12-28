@@ -85,6 +85,7 @@ test("a module file holds only the rows of its datasets", async (t) => {
 				series_coverage: 3,
 				series_gap: 1,
 				conversion_skip: 1,
+				dataset_coverage_gap: 1,
 				area_period_change: 1,
 			},
 		],
@@ -102,7 +103,9 @@ test("a module file holds only the rows of its datasets", async (t) => {
 				series_gap: 2,
 				series_not_carried: 2,
 				area_relationship: 2,
+				dataset_coverage_gap: 2,
 				election: 3,
+				election_licence: 3,
 				contest: 4,
 				candidacy: 5,
 				area_period_change: 1,
@@ -198,6 +201,8 @@ test("core holds the foundation tables, the catalogue and the denominators", asy
 			"series_gap",
 			"series_input",
 			"conversion_skip",
+			"dataset_coverage_gap",
+			"election_licence",
 		])
 			assert.ok(!tables.includes(name), `${name} should not be in core`);
 		assert.equal(
@@ -325,6 +330,8 @@ test("an assembled file answers like atlas.sqlite", async (t) => {
 			"SELECT count(*) AS n FROM candidacy",
 			"SELECT count(*) AS n FROM contest",
 			"SELECT count(*) AS n FROM election",
+			"SELECT count(*) AS n FROM election_licence",
+			"SELECT count(*) AS n FROM dataset_coverage_gap",
 			"SELECT count(*) AS n FROM postcode_unit",
 			"SELECT total AS n FROM observation_totals WHERE measure = 'population'",
 		])
@@ -566,6 +573,27 @@ test("a module that would ship a share-alike model no add-on takes is not built"
 			manifests: fixtureManifests(),
 		}),
 		/Module politics: modelled series are under cc-by-sa-4.0, which no add-on takes out of it/,
+	);
+});
+
+test("core is not built with a table that points into a module", async (t) => {
+	const root = scratch(t);
+	const atlas = join(root, "atlas.sqlite");
+	writeFixtureAtlas(atlas);
+	const database = new DatabaseSync(atlas);
+	database.exec(
+		"CREATE TABLE stray_note (dataset_id INTEGER REFERENCES dataset(id))",
+	);
+	database.close();
+	const { buildModules } = await import("../../src/modules/buildModules");
+	const { fixtureManifests } = await import("../fixtures/moduleFixtures");
+	await assert.rejects(
+		buildModules({
+			atlasPath: atlas,
+			outDir: join(root, "release"),
+			manifests: fixtureManifests(),
+		}),
+		/Core table stray_note points at dataset/,
 	);
 });
 
