@@ -17,7 +17,6 @@
 		"typescript": "^7.0.2"
 	},
 	"dependencies": {
-		"polygon-clipping": "0.15.7",
 		"proj4": "^2.23.0"
 	}
 }

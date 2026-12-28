@@ -1,4 +1,4 @@
-import type { MultiPolygon, Pair, Polygon } from "polygon-clipping";
+import type { MultiPolygon, Pair, Polygon } from "./geometryTypes.ts";
 
 export type Bounds = [number, number, number, number];
 

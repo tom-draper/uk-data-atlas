@@ -1,6 +1,10 @@
 import { CrosswalkSpatialIndex } from "@uk-data-atlas/geography";
 import { sha256 } from "@uk-data-atlas/artifacts";
-import polygonClipping from "polygon-clipping";
+import {
+	CLIPPING_VERSION,
+	intersectWithin,
+	union,
+} from "@uk-data-atlas/clipping";
 import type { GeometrySourceLookup } from "@uk-data-atlas/geometry";
 import {
 	areaBoundsIntersect as boundsIntersect,
@@ -20,11 +24,7 @@ import {
 	polygonWidthM,
 } from "@uk-data-atlas/geometry/tiles";
 import { releaseKey } from "@uk-data-atlas/geography";
-import {
-	ENCLOSED_HOLES_VERSION,
-	CLIPPING_VERSION,
-	intersectWithin,
-} from "@uk-data-atlas/geography";
+import { ENCLOSED_HOLES_VERSION } from "@uk-data-atlas/geography";
 import { readGeometries } from "@uk-data-atlas/areas";
 
 export const round = (value: number, places: number) =>
@@ -179,7 +179,7 @@ export const compileAreaOverlapCrosswalk = (
 			// sliver check still evaluates the complete source/target overlap.
 			const intersection =
 				intersectionPieces.length > 1
-					? polygonClipping.union(
+					? union(
 							intersectionPieces[0]!,
 							...intersectionPieces.slice(1),
 						)

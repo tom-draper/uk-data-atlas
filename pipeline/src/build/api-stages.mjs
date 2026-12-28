@@ -685,6 +685,7 @@ export const apiStages = [
 			],
 			rawInputs: crosswalkInputs,
 			codeInputs: [
+				"packages/geometry/src/clipWorker.ts",
 				"pipeline/src/relationships/crosswalk-worker.ts",
 				"pipeline/package.json",
 				"pipeline/tsconfig.json",

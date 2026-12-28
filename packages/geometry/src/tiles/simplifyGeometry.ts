@@ -1,4 +1,4 @@
-import type { Pair, Polygon } from "polygon-clipping";
+import type { Pair, Polygon } from "@uk-data-atlas/geography";
 import { polygonAreaM2, projectEqualArea } from "./equalAreaProjection.ts";
 import type { GeoJsonGeometry } from "./types.ts";
 import { MinHeap } from "./minHeap.ts";

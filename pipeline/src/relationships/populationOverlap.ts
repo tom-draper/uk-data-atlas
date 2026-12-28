@@ -2,7 +2,8 @@ import { sourceInput } from "@uk-data-atlas/datasets";
 import { CrosswalkSpatialIndex } from "@uk-data-atlas/geography";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { MultiPolygon } from "polygon-clipping";
+import { CLIPPING_VERSION } from "@uk-data-atlas/clipping";
+import type { MultiPolygon } from "@uk-data-atlas/geography";
 import type { GeometrySourceLookup } from "@uk-data-atlas/geometry";
 import type { AreaLookup } from "@uk-data-atlas/areas";
 import {
@@ -14,10 +15,7 @@ import {
 	roundedMultiPolygon,
 } from "@uk-data-atlas/geography";
 import { labelsFor, round } from "../geographies/areaOverlap.ts";
-import {
-	ENCLOSED_HOLES_VERSION,
-	CLIPPING_VERSION,
-} from "@uk-data-atlas/geography";
+import { ENCLOSED_HOLES_VERSION } from "@uk-data-atlas/geography";
 import { readGeometries } from "@uk-data-atlas/areas";
 import { multiPolygonAreaM2 } from "@uk-data-atlas/geometry/tiles";
 import {

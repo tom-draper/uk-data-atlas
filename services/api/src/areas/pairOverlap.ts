@@ -1,4 +1,7 @@
-import polygonClipping from "polygon-clipping";
+import {
+	CLIPPING_VERSION,
+	intersection as intersect,
+} from "@uk-data-atlas/clipping";
 import {
 	areaBoundsIntersect as boundsIntersect,
 	boundsOf,
@@ -8,7 +11,6 @@ import {
 	multiPolygonAreaM2,
 	polygonWidthM,
 } from "@uk-data-atlas/geometry/tiles";
-import { CLIPPING_VERSION } from "@uk-data-atlas/geography";
 
 /**
  * The thresholds the published area-overlap crosswalks are compiled with, and
@@ -72,7 +74,7 @@ export const measurePairOverlap = (
 		boundsOf(firstGeometry),
 		boundsOf(secondGeometry),
 	)
-		? polygonClipping.intersection(firstGeometry, secondGeometry)
+		? intersect(firstGeometry, secondGeometry)
 		: [];
 	const overlapAreaM2 = multiPolygonAreaM2(intersection);
 	const widestPieceWidthM =

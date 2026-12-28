@@ -244,7 +244,6 @@ describe("shared packages", () => {
 						"@uk-data-atlas/geography",
 						"@uk-data-atlas/datasets",
 						"@noble/hashes",
-						"polygon-clipping",
 						"papaparse",
 						"topojson-client",
 						"topojson-specification",

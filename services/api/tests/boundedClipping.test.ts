@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
-import polygonClipping, { type MultiPolygon } from "polygon-clipping";
+import * as clipping from "@uk-data-atlas/clipping";
+import type { MultiPolygon } from "@uk-data-atlas/geography";
 import {
 	BoundedClipper,
 	type ClipTask,
@@ -178,7 +179,7 @@ test("trims a large operand to the small one's box without changing the result",
 			const trimmed = clipper.clip(operation, block, "strip", [
 				...bounds,
 			]);
-			const untrimmed = polygonClipping[operation](block, strip);
+			const untrimmed = clipping[operation](block, strip);
 			assert.equal(trimmed.status, "clipped");
 			if (trimmed.status !== "clipped") continue;
 			assert.ok(
@@ -282,4 +283,51 @@ test("a clip can carry its own timeout in place of the clipper's", () => {
 		clipper.close();
 	}
 	assert.deepEqual(results, ["Clipping did not finish within 1 ms."]);
+});
+
+test("replaces a worker that a large clip has swollen", async () => {
+	let started = 0;
+	const count = () => started++;
+	const settle = () => new Promise((resolve) => setImmediate(resolve));
+	const clipper = new BoundedClipper(60_000);
+	// Finely toothed along its top, so the sweep holds every tooth.
+	const teeth = 200_000;
+	const toothed: MultiPolygon = [
+		[
+			[
+				[0, 0],
+				[1, 0],
+				...Array.from(
+					{ length: teeth },
+					(_, index): [number, number] => [
+						1 - index / teeth,
+						index % 2 ? 1 : 2,
+					],
+				),
+				[0, 0],
+			],
+		],
+	];
+	try {
+		clipper.register("fixed", square(0, 2));
+		const overlap = () =>
+			clipper.clip("intersection", square(1, 3), "fixed");
+		const expected = { status: "clipped", geometry: square(1, 2) };
+		assert.deepEqual(overlap(), expected);
+		// Workers are announced late, so let those so far go by.
+		await settle();
+		process.on("worker", count);
+		assert.equal(
+			clipper.clip("union", toothed, square(3, 4)).status,
+			"clipped",
+		);
+		// The new worker is given the registered geometry again.
+		assert.deepEqual(overlap(), expected);
+		assert.deepEqual(overlap(), expected);
+		await settle();
+		assert.equal(started, 1);
+	} finally {
+		clipper.close();
+		process.off("worker", count);
+	}
 });

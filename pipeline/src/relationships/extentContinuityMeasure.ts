@@ -1,9 +1,9 @@
-import type { MultiPolygon } from "polygon-clipping";
+import type { ClippingOperation } from "@uk-data-atlas/clipping";
+import type { MultiPolygon } from "@uk-data-atlas/geography";
 import {
 	type BoundedClip,
 	type ClipRequest,
 	type ClipTask,
-	type ClippingOperation,
 } from "@uk-data-atlas/geometry";
 import {
 	type AreaGeometry,

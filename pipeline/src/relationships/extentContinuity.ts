@@ -1,3 +1,4 @@
+import { CLIPPING_VERSION } from "@uk-data-atlas/clipping";
 import { sha256 } from "@uk-data-atlas/artifacts";
 import type { GeometrySourceLookup } from "@uk-data-atlas/geometry";
 import type { AreaLookup } from "@uk-data-atlas/areas";
@@ -11,10 +12,7 @@ import {
 	type AreaGeometry,
 } from "@uk-data-atlas/geography";
 import { labelsFor } from "../geographies/areaOverlap.ts";
-import {
-	ENCLOSED_HOLES_VERSION,
-	CLIPPING_VERSION,
-} from "@uk-data-atlas/geography";
+import { ENCLOSED_HOLES_VERSION } from "@uk-data-atlas/geography";
 import { readGeometries } from "@uk-data-atlas/areas";
 import type { ExtentContinuityCrosswalkAdapter } from "@uk-data-atlas/relationships";
 import type { ExtentContinuityCrosswalkArtifact } from "@uk-data-atlas/relationships";
