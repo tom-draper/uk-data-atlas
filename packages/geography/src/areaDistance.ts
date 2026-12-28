@@ -161,71 +161,64 @@ export const distanceToBoundaryM = (
 	return nearest;
 };
 
-type SegmentTree = {
-	bounds: GeometryBounds;
-} & (
-	{ left: SegmentTree; right: SegmentTree } | { start: number; end: number }
-);
+// Runs of boundary edges this short are searched one by one.
+const LEAF_EDGES = 8;
 
 /**
- * Index consecutive runs of boundary segments by their bounding rectangles.
- * Segments adjacent in a ring tend to be close together, so most branches
- * cover a small part of the outline.
+ * Every boundary edge as start and end coordinates, four numbers each, under
+ * a binary tree of envelopes. Edges adjacent in a ring tend to be close
+ * together, so most branches cover a small part of the outline. Node `n` has
+ * children `2n + 1` and `2n + 2`, which halve its run of edges.
  */
-const segmentTree = (
-	segments: readonly BoundarySegment[],
-	start: number,
-	end: number,
-): SegmentTree => {
-	if (end - start <= 8) {
-		const bounds: [number, number, number, number] = [
-			Infinity,
-			Infinity,
-			-Infinity,
-			-Infinity,
-		];
-		for (let at = start; at < end; at += 1) {
-			const box = segments[at]!.bounds;
-			bounds[0] = Math.min(bounds[0], box[0]);
-			bounds[1] = Math.min(bounds[1], box[1]);
-			bounds[2] = Math.max(bounds[2], box[2]);
-			bounds[3] = Math.max(bounds[3], box[3]);
-		}
-		return { bounds, start, end };
-	}
-	const middle = start + Math.floor((end - start) / 2);
-	const left = segmentTree(segments, start, middle);
-	const right = segmentTree(segments, middle, end);
-	return {
-		bounds: [
-			Math.min(left.bounds[0], right.bounds[0]),
-			Math.min(left.bounds[1], right.bounds[1]),
-			Math.max(left.bounds[2], right.bounds[2]),
-			Math.max(left.bounds[3], right.bounds[3]),
-		],
-		left,
-		right,
-	};
-};
-
 const indexBoundary = (geometry: GeoJsonGeometry) => {
-	const segments: BoundarySegment[] = [];
-	for (const ring of ringsOf(geometry))
-		for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-			const start = ring[j]!;
-			const end = ring[i]!;
-			segments.push({
-				start,
-				end,
-				bounds: [
-					Math.min(start[0], end[0]),
-					Math.min(start[1], end[1]),
-					Math.max(start[0], end[0]),
-					Math.max(start[1], end[1]),
-				],
-			});
+	const rings = ringsOf(geometry);
+	const count = rings.reduce((total, ring) => total + ring.length, 0);
+	const edges = new Float64Array(count * 4);
+	let cursor = 0;
+	for (const ring of rings) {
+		let previous = ring[ring.length - 1]!;
+		for (const point of ring) {
+			edges[cursor++] = previous[0];
+			edges[cursor++] = previous[1];
+			edges[cursor++] = point[0];
+			edges[cursor++] = point[1];
+			previous = point;
 		}
-	return { segments, root: segmentTree(segments, 0, segments.length) };
+	}
+	let nodes = 1;
+	for (let run = count; run > LEAF_EDGES; run = Math.ceil(run / 2))
+		nodes = nodes * 2 + 1;
+	const envelopes = new Float64Array(nodes * 4);
+	const enclose = (node: number, start: number, end: number) => {
+		let west = Infinity;
+		let south = Infinity;
+		let east = -Infinity;
+		let north = -Infinity;
+		if (end - start <= LEAF_EDGES) {
+			for (let at = start * 4; at < end * 4; at += 2) {
+				west = Math.min(west, edges[at]!);
+				south = Math.min(south, edges[at + 1]!);
+				east = Math.max(east, edges[at]!);
+				north = Math.max(north, edges[at + 1]!);
+			}
+		} else {
+			const middle = (start + end) >> 1;
+			enclose(node * 2 + 1, start, middle);
+			enclose(node * 2 + 2, middle, end);
+			const left = (node * 2 + 1) * 4;
+			const right = left + 4;
+			west = Math.min(envelopes[left]!, envelopes[right]!);
+			south = Math.min(envelopes[left + 1]!, envelopes[right + 1]!);
+			east = Math.max(envelopes[left + 2]!, envelopes[right + 2]!);
+			north = Math.max(envelopes[left + 3]!, envelopes[right + 3]!);
+		}
+		envelopes[node * 4] = west;
+		envelopes[node * 4 + 1] = south;
+		envelopes[node * 4 + 2] = east;
+		envelopes[node * 4 + 3] = north;
+	};
+	enclose(0, 0, count);
+	return { count, edges, envelopes };
 };
 
 /**
@@ -233,18 +226,42 @@ const indexBoundary = (geometry: GeoJsonGeometry) => {
  * any segment envelope, including a hole or a whole island, needs clipping.
  */
 export const boxContainment = (geometry: GeoJsonGeometry) => {
-	const { segments, root } = indexBoundary(geometry);
-	const contain = pointContainment(geometry, 0.0025);
+	const { count, edges, envelopes } = indexBoundary(geometry);
+	const contain = pointContainment(geometry, "fitted");
 	return (bounds: GeometryBounds): PointContainment => {
-		const reaches = (node: SegmentTree): boolean => {
-			if (!boundsIntersect(bounds, node.bounds)) return false;
-			if ("left" in node)
-				return reaches(node.left) || reaches(node.right);
-			for (let at = node.start; at < node.end; at += 1)
-				if (boundsIntersect(bounds, segments[at]!.bounds)) return true;
+		const reaches = (node: number, start: number, end: number): boolean => {
+			const at = node * 4;
+			if (
+				!boundsIntersect(bounds, [
+					envelopes[at]!,
+					envelopes[at + 1]!,
+					envelopes[at + 2]!,
+					envelopes[at + 3]!,
+				])
+			)
+				return false;
+			if (end - start > LEAF_EDGES) {
+				const middle = (start + end) >> 1;
+				return (
+					reaches(node * 2 + 1, start, middle) ||
+					reaches(node * 2 + 2, middle, end)
+				);
+			}
+			for (let edge = start * 4; edge < end * 4; edge += 4)
+				if (
+					boundsIntersect(bounds, [
+						Math.min(edges[edge]!, edges[edge + 2]!),
+						Math.min(edges[edge + 1]!, edges[edge + 3]!),
+						Math.max(edges[edge]!, edges[edge + 2]!),
+						Math.max(edges[edge + 1]!, edges[edge + 3]!),
+					])
+				)
+					return true;
 			return false;
 		};
-		return reaches(root) ? "boundary" : contain([bounds[0], bounds[1]]);
+		return reaches(0, 0, count)
+			? "boundary"
+			: contain([bounds[0], bounds[1]]);
 	};
 };
 
@@ -255,51 +272,72 @@ export const boxContainment = (geometry: GeoJsonGeometry) => {
  * arithmetic as the unindexed calculation.
  */
 export const boundaryDistanceFinder = (geometry: GeoJsonGeometry) => {
-	const { segments, root } = indexBoundary(geometry);
-	return (point: Coordinate): number => {
-		const longitude = point[0];
-		const latitude = point[1];
+	const { count, edges, envelopes } = indexBoundary(geometry);
+	return ([longitude, latitude]: Coordinate): number => {
 		const scale = metresPerDegree(latitude);
-		const gapSquared = (bounds: GeometryBounds) => {
+		const gapSquared = (node: number) => {
+			const at = node * 4;
 			const x =
-				Math.max(0, bounds[0] - point[0], point[0] - bounds[2]) *
-				scale.longitude;
+				Math.max(
+					0,
+					envelopes[at]! - longitude,
+					longitude - envelopes[at + 2]!,
+				) * scale.longitude;
 			const y =
-				Math.max(0, bounds[1] - point[1], point[1] - bounds[3]) *
-				scale.latitude;
+				Math.max(
+					0,
+					envelopes[at + 1]! - latitude,
+					latitude - envelopes[at + 3]!,
+				) * scale.latitude;
 			return x * x + y * y;
 		};
 		let nearest = Infinity;
 		let limitSquared = Infinity;
-		const visit = (node: SegmentTree, gap: number) => {
+		const visit = (
+			node: number,
+			start: number,
+			end: number,
+			gap: number,
+		) => {
 			if (gap > limitSquared) return;
-			if ("start" in node) {
-				for (let at = node.start; at < node.end; at += 1) {
-					const segment = segments[at]!;
-					if (gapSquared(segment.bounds) > limitSquared) continue;
-					const distance = segmentDistance(
-						(segment.start[0] - longitude) * scale.longitude,
-						(segment.start[1] - latitude) * scale.latitude,
-						(segment.end[0] - longitude) * scale.longitude,
-						(segment.end[1] - latitude) * scale.latitude,
-					);
-					if (distance >= nearest) continue;
-					nearest = distance;
-					limitSquared = (nearest + 1e-6) ** 2;
+			if (end - start > LEAF_EDGES) {
+				const middle = (start + end) >> 1;
+				const left = node * 2 + 1;
+				const right = left + 1;
+				const leftGap = gapSquared(left);
+				const rightGap = gapSquared(right);
+				if (leftGap <= rightGap) {
+					visit(left, start, middle, leftGap);
+					visit(right, middle, end, rightGap);
+				} else {
+					visit(right, middle, end, rightGap);
+					visit(left, start, middle, leftGap);
 				}
 				return;
 			}
-			const leftGap = gapSquared(node.left.bounds);
-			const rightGap = gapSquared(node.right.bounds);
-			if (leftGap <= rightGap) {
-				visit(node.left, leftGap);
-				visit(node.right, rightGap);
-			} else {
-				visit(node.right, rightGap);
-				visit(node.left, leftGap);
+			for (let edge = start * 4; edge < end * 4; edge += 4) {
+				const startX = (edges[edge]! - longitude) * scale.longitude;
+				const startY = (edges[edge + 1]! - latitude) * scale.latitude;
+				const endX = (edges[edge + 2]! - longitude) * scale.longitude;
+				const endY = (edges[edge + 3]! - latitude) * scale.latitude;
+				const x = Math.max(
+					0,
+					Math.min(startX, endX),
+					-Math.max(startX, endX),
+				);
+				const y = Math.max(
+					0,
+					Math.min(startY, endY),
+					-Math.max(startY, endY),
+				);
+				if (x * x + y * y > limitSquared) continue;
+				const distance = segmentDistance(startX, startY, endX, endY);
+				if (distance >= nearest) continue;
+				nearest = distance;
+				limitSquared = (nearest + 1e-6) ** 2;
 			}
 		};
-		visit(root, 0);
+		visit(0, 0, count, 0);
 		return nearest;
 	};
 };
