@@ -151,6 +151,24 @@ describe("trimTo", () => {
 	});
 });
 
+it("clips shapes whose edges nearly all cross", () => {
+	// 330 points become 1,600 squares, which is many splits but no runaway.
+	const teeth = 40;
+	const comb: Ring = [[0, -1]];
+	for (let tooth = 0; tooth < teeth; tooth++)
+		comb.push(
+			[tooth + 0.2, -1],
+			[tooth + 0.2, teeth + 1],
+			[tooth + 0.7, teeth + 1],
+			[tooth + 0.7, -1],
+		);
+	comb.push([teeth, -1], [teeth, -2], [0, -2], [0, -1]);
+	const turned: Ring = comb.map(([x, y]) => [y, x]);
+	const squares = clipping.intersection([comb], [turned]);
+	expect(squares).toHaveLength(teeth * teeth);
+	expect(squares).toEqual(polygonClipping.intersection([comb], [turned]));
+});
+
 it("stops a sweep that splits near-coincident edges without end", () => {
 	// polygon-clipping fails on these too, after half a million segments.
 	const triangle: Ring = [

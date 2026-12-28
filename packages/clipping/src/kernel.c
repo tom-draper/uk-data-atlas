@@ -44,11 +44,11 @@ enum { UNION, INTERSECTION, XOR, DIFFERENCE };
 
 #define MAX_QUEUE_SIZE 1000000
 #define MAX_SWEEPLINE_SEGMENTS 1000000
-// A sweep over near-coincident edges can split them without end. Left to
-// reach the limits above, it takes seconds and a gigabyte to fail. Boundaries
-// that clip end with under a third more segments than they came with, and
-// those that run away were bound for hundreds of thousands, so a clip that
-// has multiplied its segments is stopped here.
+// A sweep over near-coincident edges can split them without end, and takes
+// hundreds of megabytes to reach the limits above. Where every edge crosses
+// every other, each splits the other once, so a sound clip can end with about
+// the square of the segments it came with. One that has made more than that,
+// with some slack for rounding, is stopped here.
 #define RUNAWAY_FACTOR 8
 #define RUNAWAY_ALLOWANCE 10000
 
@@ -1623,7 +1623,8 @@ EXPORT(clip) double *clip(i32 operation, const double *input, u32 geometries,
 		}
 	}
 
-	const u32 runaway = segmentsCount * RUNAWAY_FACTOR + RUNAWAY_ALLOWANCE;
+	const u64 runaway = (u64)segmentsCount * (segmentsCount + RUNAWAY_FACTOR) +
+						RUNAWAY_ALLOWANCE;
 	sweptReserve(segmentsCount + (segmentsCount >> 3) + 16);
 	for (u32 event = popEvent(); event; event = popEvent()) {
 		if (queue.size > MAX_QUEUE_SIZE) fail(FAIL_QUEUE_SWEEP, 0, 0, 0, 0);
