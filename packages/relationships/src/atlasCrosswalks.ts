@@ -397,9 +397,11 @@ export class SqliteCrosswalkEdges {
 		const database = openReadOnlyDatabase(this.databasePath);
 		try {
 			const crosswalk = this.crosswalk(database, id);
+			// CROSS JOIN reads the code's index first. Left to choose, SQLite
+			// walks every area of the release.
 			const area = database
 				.prepare(
-					"SELECT v.id FROM area a JOIN area_version v ON v.area_id = a.id AND v.release_id = ?2 WHERE a.code = ?1",
+					"SELECT v.id FROM area a CROSS JOIN area_version v ON v.area_id = a.id AND v.release_id = ?2 WHERE a.code = ?1",
 				)
 				.get(code, crosswalk.releases[side]);
 			if (!area) return [];
@@ -412,7 +414,6 @@ export class SqliteCrosswalkEdges {
 						${decodeSql(EDGE_CODES.relation, "e.relation")} AS relation,
 						w.overlap, w.source_share, w.target_share,
 						k.overlap_area_m2, k.check_source_share, k.check_target_share,
-						(SELECT count(*) FROM crosswalk_edge n WHERE n.crosswalk_id = e.crosswalk_id AND n.${side}_version_id = e.${side}_version_id) AS own_count,
 						(SELECT count(*) FROM crosswalk_edge n WHERE n.crosswalk_id = e.crosswalk_id AND n.${other}_version_id = e.${other}_version_id) AS other_count
 					FROM crosswalk_edge e
 					JOIN area_version v ON v.id = e.${other}_version_id
@@ -424,13 +425,14 @@ export class SqliteCrosswalkEdges {
 				)
 				.all(crosswalk.id, area.id as number, basis);
 			return rows.map((row) => {
+				// The rows are the area's own edges, so their number is its count.
 				const edge: Record<string, unknown> = {
 					code: row.code,
 					labels: canonicalLabels(row.name, row.aliases),
 					sourceTargetCount:
-						side === "from" ? row.own_count : row.other_count,
+						side === "from" ? rows.length : row.other_count,
 					targetSourceCount:
-						side === "from" ? row.other_count : row.own_count,
+						side === "from" ? row.other_count : rows.length,
 				};
 				for (const key of [
 					"relation",
