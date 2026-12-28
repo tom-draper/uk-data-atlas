@@ -785,9 +785,11 @@ export const readReleaseSeries = (
 		id: Number(release.id),
 		key: `${target.geography}:${target.release}`,
 	};
+	// CROSS JOIN reads the code's index first. Left to choose, SQLite walks
+	// every area of the release.
 	const areaRow = database
 		.prepare(
-			"SELECT v.id, v.area_id AS areaId, v.name FROM area_version v JOIN area a ON a.id = v.area_id WHERE a.code = ? AND v.release_id = ?",
+			"SELECT v.id, v.area_id AS areaId, v.name FROM area a CROSS JOIN area_version v ON v.area_id = a.id WHERE a.code = ? AND v.release_id = ?",
 		)
 		.get(areaCode, targetRelease.id);
 	if (!areaRow) return undefined;
