@@ -132,4 +132,17 @@ describe("createCheckout", () => {
 		expect(files).toContain("sqlite/atlas-politics-sharealike.sqlite.zst");
 		expect(files).not.toContain("duckdb-views.sql");
 	});
+
+	it("never offers a database for boundaries, which have none", () => {
+		const withBoundaries = {
+			...selection,
+			modules: ["core", "boundaries", "politics"],
+		};
+		expect(releaseFiles(withBoundaries)).not.toContain(
+			"sqlite/atlas-boundaries.sqlite.zst",
+		);
+		expect(buildCommands(withBoundaries).at(-1)).toContain(
+			"--modules politics --out",
+		);
+	});
 });

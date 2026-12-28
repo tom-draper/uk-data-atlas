@@ -45,7 +45,11 @@ import {
 	listPrice,
 	tierOf,
 } from "@/lib/download/pricing";
-import { type DownloadModule, formatSize } from "@/lib/download/selection";
+import {
+	type DownloadModule,
+	formatSize,
+	hasDatabase,
+} from "@/lib/download/selection";
 import { inkPanel } from "@/lib/docs/theme";
 import { CONTACT_EMAIL, pageMetadata } from "@/lib/site";
 
@@ -466,7 +470,7 @@ function ReleaseListing({
 		unpackedBytes === null ? ".sqlite" : `.sqlite${COMPRESSED_SUFFIX}`;
 	// Boundaries are GeoParquet files whichever format is chosen, not a database.
 	const all = modules
-		.filter(({ id }) => id !== "boundaries")
+		.filter(({ id }) => hasDatabase(id))
 		.map((module) => ({
 			id: module.id,
 			label: module.label,
