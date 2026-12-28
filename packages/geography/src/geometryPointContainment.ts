@@ -58,29 +58,6 @@ export const pointInBounds = (point: Coordinate, bounds: GeometryBounds) =>
 	point[1] >= bounds[1] - EPSILON &&
 	point[1] <= bounds[3] + EPSILON;
 
-const pointOnSegment = (
-	point: Coordinate,
-	start: Coordinate,
-	end: Coordinate,
-) => {
-	const longitude = point[0];
-	const latitude = point[1];
-	const startLongitude = start[0];
-	const startLatitude = start[1];
-	const endLongitude = end[0];
-	const endLatitude = end[1];
-	const cross =
-		(longitude - startLongitude) * (endLatitude - startLatitude) -
-		(latitude - startLatitude) * (endLongitude - startLongitude);
-	if (Math.abs(cross) > EPSILON) return false;
-	return (
-		longitude >= Math.min(startLongitude, endLongitude) - EPSILON &&
-		longitude <= Math.max(startLongitude, endLongitude) + EPSILON &&
-		latitude >= Math.min(startLatitude, endLatitude) - EPSILON &&
-		latitude <= Math.max(startLatitude, endLatitude) + EPSILON
-	);
-};
-
 type PreparedRing = {
 	coordinates: Coordinate[];
 	bounds: GeometryBounds;
@@ -106,13 +83,31 @@ const preparedGeometries = new WeightedCache<GeoJsonGeometry, PreparedGeometry>(
 	MAX_PREPARED_POSITIONS,
 );
 const RING_LATITUDE_BUCKET_DEGREES = 0.025;
+// Bands fitted to a ring are no taller than this, and no shorter than leaves
+// this many edges to a band were each edge in only one.
+const MAX_FITTED_BUCKET_DEGREES = 0.0025;
+const EDGES_PER_FITTED_BUCKET = 4;
+/** Bands of a given height, bands fitted to each ring's detail, or none. */
+type Buckets = number | "fitted" | null;
 const POLYGON_BAND_DEGREES = 0.1;
 const polygonBand = (latitude: number) =>
 	Math.floor(latitude / POLYGON_BAND_DEGREES);
 
+const fittedBucketDegrees = (ring: Coordinate[]) => {
+	let south = Infinity;
+	let north = -Infinity;
+	for (const point of ring) {
+		south = Math.min(south, point[1]);
+		north = Math.max(north, point[1]);
+	}
+	const fitted = ((north - south) * EDGES_PER_FITTED_BUCKET) / ring.length;
+	// Far above EPSILON, by which edges are widened as they are banded.
+	return Math.min(MAX_FITTED_BUCKET_DEGREES, Math.max(fitted, 1e-6));
+};
+
 const prepareRing = (
 	value: unknown,
-	bucketDegrees: number | null,
+	buckets: Buckets,
 ): PreparedRing | undefined => {
 	if (!Array.isArray(value)) return undefined;
 	// The ring itself where every position is usable, as nearly all are.
@@ -120,6 +115,8 @@ const prepareRing = (
 		? value
 		: value.filter(isCoordinate);
 	if (coordinates.length < 3) return undefined;
+	const bucketDegrees =
+		buckets === "fitted" ? fittedBucketDegrees(coordinates) : buckets;
 	let west = Infinity;
 	let south = Infinity;
 	let east = -Infinity;
@@ -161,11 +158,11 @@ const prepareRing = (
 
 const preparePolygon = (
 	value: unknown,
-	bucketDegrees: number | null,
+	buckets: Buckets,
 ): PreparedPolygon | undefined => {
 	if (!Array.isArray(value)) return undefined;
 	const rings = value.flatMap((ring) => {
-		const prepared = prepareRing(ring, bucketDegrees);
+		const prepared = prepareRing(ring, buckets);
 		return prepared ? [prepared] : [];
 	});
 	return rings.length ? { rings } : undefined;
@@ -189,16 +186,16 @@ const indexPolygonBands = (polygons: PreparedPolygon[]) => {
 
 const prepareUncached = (
 	geometry: GeoJsonGeometry,
-	bucketDegrees: number | null = RING_LATITUDE_BUCKET_DEGREES,
+	buckets: Buckets = RING_LATITUDE_BUCKET_DEGREES,
 ): PreparedGeometry => {
 	if (geometry.type === "Polygon") {
-		const polygon = preparePolygon(geometry.coordinates, bucketDegrees);
+		const polygon = preparePolygon(geometry.coordinates, buckets);
 		return { type: "Polygon", polygons: polygon ? [polygon] : [] };
 	}
 	if (geometry.type === "MultiPolygon") {
 		const polygons = Array.isArray(geometry.coordinates)
 			? geometry.coordinates.flatMap((polygon) => {
-					const result = preparePolygon(polygon, bucketDegrees);
+					const result = preparePolygon(polygon, buckets);
 					return result ? [result] : [];
 				})
 			: [];
@@ -214,7 +211,7 @@ const prepareUncached = (
 		return {
 			type: "GeometryCollection",
 			geometries: (geometry.geometries ?? []).map((part) =>
-				prepareUncached(part, bucketDegrees),
+				prepareUncached(part, buckets),
 			),
 		};
 	return { type: "Other" };
@@ -254,23 +251,45 @@ const pointInRing = (
 					Math.floor(point[1] / ring.bucketDegrees),
 				) ?? []);
 	const length = candidates?.length ?? coordinates.length;
+	const longitude = point[0];
+	const latitude = point[1];
 	let inside = false;
 	for (let at = 0; at < length; at++) {
 		const index = candidates?.[at] ?? at;
-		const previous = index === 0 ? coordinates.length - 1 : index - 1;
-		const start = coordinates[previous] as Coordinate;
+		const start = coordinates[
+			index === 0 ? coordinates.length - 1 : index - 1
+		] as Coordinate;
 		const end = coordinates[index] as Coordinate;
-		if (pointOnSegment(point, start, end)) return "boundary";
-		const crossesLatitude = start[1] > point[1] !== end[1] > point[1];
+		const startLatitude = start[1];
+		const endLatitude = end[1];
+		// Most edges in a band pass wholly above or below the point.
 		if (
-			crossesLatitude &&
-			point[0] <
-				((end[0] - start[0]) * (point[1] - start[1])) /
-					(end[1] - start[1]) +
-					start[0]
-		) {
+			startLatitude < endLatitude
+				? latitude < startLatitude - EPSILON ||
+					latitude > endLatitude + EPSILON
+				: latitude < endLatitude - EPSILON ||
+					latitude > startLatitude + EPSILON
+		)
+			continue;
+		const startLongitude = start[0];
+		const endLongitude = end[0];
+		const cross =
+			(longitude - startLongitude) * (endLatitude - startLatitude) -
+			(latitude - startLatitude) * (endLongitude - startLongitude);
+		if (
+			Math.abs(cross) <= EPSILON &&
+			longitude >= Math.min(startLongitude, endLongitude) - EPSILON &&
+			longitude <= Math.max(startLongitude, endLongitude) + EPSILON
+		)
+			return "boundary";
+		if (
+			startLatitude > latitude !== endLatitude > latitude &&
+			longitude <
+				((endLongitude - startLongitude) * (latitude - startLatitude)) /
+					(endLatitude - startLatitude) +
+					startLongitude
+		)
 			inside = !inside;
-		}
 	}
 	return inside ? "interior" : "outside";
 };
@@ -338,16 +357,16 @@ export const containPoint = (
 /**
  * `containPoint` for one geometry tested again and again, prepared once and
  * held by the caller rather than in the shared, bounded working set, where a
- * stream of other geometries would push it out between tests. Finer latitude
- * bands suit a detailed outline tested at many points: each test then walks
- * the edges near its point rather than all those across a wide band.
- * Pass null for the bucket size when only a few points will be tested.
+ * stream of other geometries would push it out between tests. Bands fitted
+ * to the outline suit a detailed one tested at many points: each test then
+ * walks the few edges level with its point. Pass null for the buckets when
+ * only a few points will be tested.
  */
 export const pointContainment = (
 	geometry: GeoJsonGeometry,
-	bucketDegrees: number | null = RING_LATITUDE_BUCKET_DEGREES,
+	buckets: Buckets = RING_LATITUDE_BUCKET_DEGREES,
 ) => {
-	const prepared = prepareUncached(geometry, bucketDegrees);
+	const prepared = prepareUncached(geometry, buckets);
 	return (point: Coordinate): PointContainment =>
 		containPreparedPoint(point, prepared);
 };

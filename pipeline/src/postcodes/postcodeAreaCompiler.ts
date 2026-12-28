@@ -78,7 +78,7 @@ export const placePoints = (
 		const east = cellOf(bounds[2] + BOUNDS_SLACK_DEGREES, 180);
 		const south = cellOf(bounds[1] - BOUNDS_SLACK_DEGREES, 90);
 		const north = cellOf(bounds[3] + BOUNDS_SLACK_DEGREES, 90);
-		const containsPoint = pointContainment(geometry, 0.0025);
+		const containsPoint = pointContainment(geometry, "fitted");
 		let nearestEdgeM: ((point: Coordinate) => number) | undefined;
 		for (let x = west; x <= east; x += 1)
 			for (let y = south; y <= north; y += 1) {

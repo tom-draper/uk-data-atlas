@@ -181,7 +181,7 @@ export const validateGeometryContainment = (
 		}
 		let parentIndex = prepared.get(parent);
 		if (!parentIndex) {
-			parentIndex = { contains: pointContainment(parent, 0.0025) };
+			parentIndex = { contains: pointContainment(parent, "fitted") };
 			prepared.set(parent, parentIndex);
 		}
 		const rings = ringsOf(child);
