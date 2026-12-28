@@ -1,0 +1,24 @@
+{
+	"name": "@uk-data-atlas/clipping",
+	"description": "Intersects, unites and subtracts polygons in WebAssembly.",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"version": "0.0.0",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"build:kernel": "node scripts/buildKernel.ts",
+		"typecheck": "tsc --noEmit -p tsconfig.json"
+	},
+	"dependencies": {
+		"@uk-data-atlas/geography": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.11",
+		"polygon-clipping": "0.15.7",
+		"typescript": "^7.0.2"
+	}
+}
