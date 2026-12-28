@@ -448,6 +448,22 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  packages/clipping:
+    dependencies:
+      '@uk-data-atlas/geography':
+        specifier: workspace:*
+        version: link:../geography
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      polygon-clipping:
+        specifier: 0.15.7
+        version: 0.15.7(patch_hash=30129f8719437909a33fee7c4421efc85744c586f3e185235d754b16f75c33bb)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   packages/datasets:
     dependencies:
       papaparse:

@@ -14,6 +14,7 @@ const LAYERS: Record<string, number> = {
 	artifacts: 0,
 	datasets: 0,
 	"atlas-db": 1,
+	clipping: 1,
 	geometry: 2,
 	areas: 3,
 	relationships: 4,

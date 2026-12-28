@@ -17,6 +17,7 @@ each source import.
 | L0    | `artifacts`     | Content hashing and CSV, Parquet and SQLite file formats.        | Node                 |
 | L0    | `datasets`      | Declares datasets and compiles their contents.                   | Browser and Node     |
 | L1    | `atlas-db`      | Opens atlas.sqlite, resolves data file locations, search indexes | Node, `./search` too |
+| L1    | `clipping`      | Intersects, unites and subtracts polygons in WebAssembly.        | Node                 |
 | L2    | `geometry`      | Stores, loads and queries area geometry, tiles and terrain.      | Node, tiles in both  |
 | L3    | `areas`         | Looks up, resolves, searches and loads boundaries for areas.     | Node                 |
 | L4    | `relationships` | Crosswalks between areas and translation of values across them.  | Node                 |
