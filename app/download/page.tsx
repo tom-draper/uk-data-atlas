@@ -45,11 +45,7 @@ import {
 	listPrice,
 	tierOf,
 } from "@/lib/download/pricing";
-import {
-	type DownloadModule,
-	formatSize,
-	totalSize,
-} from "@/lib/download/selection";
+import { type DownloadModule, formatSize } from "@/lib/download/selection";
 import { inkPanel } from "@/lib/docs/theme";
 import { CONTACT_EMAIL, pageMetadata } from "@/lib/site";
 
@@ -468,21 +464,20 @@ function ReleaseListing({
 }) {
 	const extension =
 		unpackedBytes === null ? ".sqlite" : `.sqlite${COMPRESSED_SUFFIX}`;
-	const all = modules.map((module) => ({
-		id: module.id,
-		label: module.label,
-		bytes: module.bytes.sqlite,
-	}));
-	// A module not built as SQLite, such as boundaries, is left out. Without
-	// a build on this machine every row shows, unmeasured.
+	// Boundaries are GeoParquet files whichever format is chosen, not a database.
+	const all = modules
+		.filter(({ id }) => id !== "boundaries")
+		.map((module) => ({
+			id: module.id,
+			label: module.label,
+			bytes: module.bytes.sqlite,
+		}));
+	// A module not built as SQLite is left out. Without a build on this
+	// machine every row shows, unmeasured.
 	const built = all.filter(({ bytes }) => bytes !== null);
 	const files = built.length > 0 ? built : all;
 	const largest = Math.max(1, ...files.map(({ bytes }) => bytes ?? 0));
-	const total = totalSize(
-		modules,
-		modules.map(({ id }) => id),
-		["sqlite"],
-	);
+	const total = files.reduce((sum, { bytes }) => sum + (bytes ?? 0), 0);
 	return (
 		<figure
 			className="docs-code min-w-0 overflow-hidden rounded-lg"
@@ -526,11 +521,11 @@ function ReleaseListing({
 					</li>
 				))}
 			</ul>
-			{total.bytes > 0 && (
+			{total > 0 && (
 				<p className="flex justify-between gap-3 border-t border-white/[0.07] px-4 py-3 font-mono text-[12px] text-slate-300">
 					<span>Total</span>
 					<span className="text-right tabular-nums">
-						{formatSize(total.bytes)}
+						{formatSize(total)}
 						{unpackedBytes !== null && (
 							<span className="text-slate-500">
 								, {formatSize(unpackedBytes)} unpacked
