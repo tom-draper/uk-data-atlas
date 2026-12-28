@@ -1,5 +1,5 @@
 import { PRICING, quote, type PricingConfig, type Quote } from "./pricing";
-import type { DownloadFormat } from "./selection";
+import { hasDatabase, type DownloadFormat } from "./selection";
 
 /**
  * How a finished order reaches the buyer.
@@ -54,7 +54,7 @@ export const releaseFiles = (selection: CheckoutSelection): string[] => [
 	"CHANGELOG.md",
 	...selection.modules.flatMap((id) => [
 		`${id}/README.md`,
-		...(selection.formats.includes("sqlite")
+		...(selection.formats.includes("sqlite") && hasDatabase(id)
 			? [
 					`sqlite/atlas-${id}.sqlite.zst`,
 					`sqlite/atlas-${id}.manifest.json`,
@@ -69,7 +69,9 @@ export const buildCommands = (
 	selection: CheckoutSelection,
 	config: DeliveryConfig = DELIVERY,
 ): string[] => {
-	const extra = selection.modules.filter((id) => id !== "core");
+	const extra = selection.modules.filter(
+		(id) => id !== "core" && hasDatabase(id),
+	);
 	return [
 		`git clone ${config.repository}.git && cd uk-data-atlas`,
 		"pnpm install",

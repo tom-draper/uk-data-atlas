@@ -48,6 +48,9 @@ export interface DownloadModule {
 	bytes: Readonly<Record<DownloadFormat, number | null>>;
 }
 
+/** Boundaries ship as GeoParquet only; every other module has a database. */
+export const hasDatabase = (id: string): boolean => id !== "boundaries";
+
 const byId = (modules: readonly DownloadModule[]) =>
 	new Map(modules.map((module) => [module.id, module]));
 
