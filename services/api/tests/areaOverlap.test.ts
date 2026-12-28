@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "vitest";
-import type { Polygon } from "polygon-clipping";
+import type { Polygon } from "@uk-data-atlas/geography";
 import { compileAreaOverlapCrosswalk } from "./pipelineFixtures";
 import { measurePairOverlap } from "../src/areas/pairOverlap";
 import {

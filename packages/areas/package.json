@@ -19,8 +19,7 @@
 		"@uk-data-atlas/atlas-db": "workspace:*",
 		"@uk-data-atlas/datasets": "workspace:*",
 		"@uk-data-atlas/geography": "workspace:*",
-		"@uk-data-atlas/geometry": "workspace:*",
-		"polygon-clipping": "0.15.7"
+		"@uk-data-atlas/geometry": "workspace:*"
 	},
 	"devDependencies": {
 		"@types/node": "^26.6.11",

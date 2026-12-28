@@ -43,7 +43,6 @@ export type {
 	AreaGeometry,
 } from "./areaGeometryPieces.ts";
 export * from "./crosswalkSpatialIndex.ts";
-export * from "./pieceIntersection.ts";
 export { NONE, SEVERAL } from "./postcodeAreaTypes.ts";
 export type {
 	PostcodeAreasArtifact,

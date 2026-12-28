@@ -244,9 +244,6 @@ importers:
       pmtiles:
         specifier: ^4.5.0
         version: 4.5.0
-      polygon-clipping:
-        specifier: 0.15.7
-        version: 0.15.7(patch_hash=30129f8719437909a33fee7c4421efc85744c586f3e185235d754b16f75c33bb)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -347,9 +344,6 @@ importers:
       '@uk-data-atlas/geometry':
         specifier: workspace:*
         version: link:../geometry
-      polygon-clipping:
-        specifier: 0.15.7
-        version: 0.15.7(patch_hash=30129f8719437909a33fee7c4421efc85744c586f3e185235d754b16f75c33bb)
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
@@ -494,9 +488,6 @@ importers:
 
   packages/geography:
     dependencies:
-      polygon-clipping:
-        specifier: 0.15.7
-        version: 0.15.7(patch_hash=30129f8719437909a33fee7c4421efc85744c586f3e185235d754b16f75c33bb)
       proj4:
         specifier: ^2.23.0
         version: 2.23.0
@@ -516,15 +507,15 @@ importers:
       '@uk-data-atlas/atlas-db':
         specifier: workspace:*
         version: link:../atlas-db
+      '@uk-data-atlas/clipping':
+        specifier: workspace:*
+        version: link:../clipping
       '@uk-data-atlas/datasets':
         specifier: workspace:*
         version: link:../datasets
       '@uk-data-atlas/geography':
         specifier: workspace:*
         version: link:../geography
-      polygon-clipping:
-        specifier: 0.15.7
-        version: 0.15.7(patch_hash=30129f8719437909a33fee7c4421efc85744c586f3e185235d754b16f75c33bb)
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
@@ -575,6 +566,9 @@ importers:
       '@uk-data-atlas/catalogue':
         specifier: workspace:*
         version: link:../catalogue
+      '@uk-data-atlas/clipping':
+        specifier: workspace:*
+        version: link:../clipping
       '@uk-data-atlas/datasets':
         specifier: workspace:*
         version: link:../datasets
@@ -587,9 +581,6 @@ importers:
       '@uk-data-atlas/relationships':
         specifier: workspace:*
         version: link:../relationships
-      polygon-clipping:
-        specifier: 0.15.7
-        version: 0.15.7(patch_hash=30129f8719437909a33fee7c4421efc85744c586f3e185235d754b16f75c33bb)
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
@@ -646,6 +637,9 @@ importers:
       '@uk-data-atlas/catalogue':
         specifier: workspace:*
         version: link:../packages/catalogue
+      '@uk-data-atlas/clipping':
+        specifier: workspace:*
+        version: link:../packages/clipping
       '@uk-data-atlas/datasets':
         specifier: workspace:*
         version: link:../packages/datasets
@@ -673,9 +667,6 @@ importers:
       papaparse:
         specifier: ^5.7.1
         version: 5.7.1
-      polygon-clipping:
-        specifier: 0.15.7
-        version: 0.15.7(patch_hash=30129f8719437909a33fee7c4421efc85744c586f3e185235d754b16f75c33bb)
       prettier:
         specifier: 3.10.2
         version: 3.10.2
@@ -728,6 +719,9 @@ importers:
       '@uk-data-atlas/catalogue':
         specifier: workspace:*
         version: link:../../packages/catalogue
+      '@uk-data-atlas/clipping':
+        specifier: workspace:*
+        version: link:../../packages/clipping
       '@uk-data-atlas/datasets':
         specifier: workspace:*
         version: link:../../packages/datasets
@@ -749,9 +743,6 @@ importers:
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
-      polygon-clipping:
-        specifier: 0.15.7
-        version: 0.15.7(patch_hash=30129f8719437909a33fee7c4421efc85744c586f3e185235d754b16f75c33bb)
       proj4:
         specifier: 2.22.0
         version: 2.22.0

@@ -1,9 +1,9 @@
-import polygonClipping, { type MultiPolygon } from "polygon-clipping";
+import { union } from "@uk-data-atlas/clipping";
 import type {
 	AreaGeometryCache,
 	GeoJsonGeometry,
 } from "@uk-data-atlas/geometry";
-import { geometryBounds } from "@uk-data-atlas/geography";
+import { geometryBounds, type MultiPolygon } from "@uk-data-atlas/geography";
 
 import type { NamedLocationGeometry } from "@uk-data-atlas/geography";
 export type { NamedLocationGeometry } from "@uk-data-atlas/geography";
@@ -31,7 +31,7 @@ export const compileNamedLocationGeometry = (
 	if (parts.length === 0) return undefined;
 	const [first, ...rest] = parts;
 	if (!first) return undefined;
-	const coordinates = polygonClipping.union(first, ...rest);
+	const coordinates = union(first, ...rest);
 	const geometry: GeoJsonGeometry = { type: "MultiPolygon", coordinates };
 	const bbox = geometryBounds(geometry);
 	return bbox ? { boundaryRelease, bbox, geometry } : undefined;

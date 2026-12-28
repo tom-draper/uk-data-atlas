@@ -21,12 +21,13 @@ await build({
 	},
 });
 
+// The clipper starts this as a worker, from beside the bundle that uses it.
 await build({
-	absWorkingDir: resolve(import.meta.dirname, ".."),
-	entryPoints: ["polygon-clipping"],
-	outfile: "dist/polygon-clipping.cjs",
+	absWorkingDir: resolve(import.meta.dirname, "../../.."),
+	entryPoints: ["packages/geometry/src/clipWorker.ts"],
+	outfile: "services/api/dist/clip-worker.mjs",
 	bundle: true,
 	platform: "node",
 	target: "node24",
-	format: "cjs",
+	format: "esm",
 });

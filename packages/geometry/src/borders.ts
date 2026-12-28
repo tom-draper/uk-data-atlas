@@ -1,4 +1,4 @@
-import type { Pair } from "polygon-clipping";
+import type { Pair } from "@uk-data-atlas/geography";
 import { edgeLengthM } from "./tiles/index.ts";
 import type { GeoJsonGeometry } from "@uk-data-atlas/geography";
 import type { Coordinate, PackedGeometry } from "@uk-data-atlas/geography";

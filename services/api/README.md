@@ -3479,8 +3479,8 @@ by under 50 m. Within a factor of two of the bound the pair is
 as repair evidence for a later area overlap or official lookup, and never
 treated as identity. A code the clipper cannot measure, even retried at a
 millimetre's precision, is listed as `unmeasured`. The clip runs in a worker
-under a 30-second deadline, because polygon-clipping can loop forever on
-near-coincident edges; one Northern Ireland constituency does. Only codes
+under a 30-second deadline and stops early where near-coincident edges would
+have it split them without end; one Northern Ireland constituency's do. Only codes
 both releases identify are compared: the Welsh 2011 LSOA geometry file also
 holds English features. The crosswalks are `derived`, declare
 `relationshipPurpose: identity`, and relate their records as successor and
