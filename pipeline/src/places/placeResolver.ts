@@ -62,6 +62,19 @@ export const readPlaceResolver = (
 		repositoryRoot,
 		databasePath,
 	);
+	const crosswalkLookup = readCrosswalkLookup(
+		repositoryRoot,
+		{
+			...crosswalkInventory,
+			// Postcode allocations are used for conversions. Place profiles
+			// only use lineage, containment and mapped overlaps.
+			crosswalks: crosswalkInventory.crosswalks.filter(
+				({ method }) => method !== "postcode-area-overlap",
+			),
+		},
+		crosswalkCacheBytes,
+		databasePath,
+	);
 	return createPlaceResolver({
 		areaInventory,
 		areaLookup: readAreaLookup(
@@ -70,19 +83,14 @@ export const readPlaceResolver = (
 			undefined,
 			databasePath,
 		),
-		crosswalkLookup: readCrosswalkLookup(
-			repositoryRoot,
-			{
-				...crosswalkInventory,
-				// Postcode allocations are used for conversions. Place
-				// profiles only use lineage, containment and mapped overlaps.
-				crosswalks: crosswalkInventory.crosswalks.filter(
-					({ method }) => method !== "postcode-area-overlap",
-				),
-			},
-			crosswalkCacheBytes,
-			databasePath,
-		),
+		// Without `edges`, which reads one area at a time and suits a server
+		// answering for one. Profiles ask about every area of every release,
+		// so they read each crosswalk whole.
+		crosswalkLookup: {
+			get: (id) => crosswalkLookup.get(id),
+			values: () => crosswalkLookup.values(),
+			where: (predicate) => crosswalkLookup.where!(predicate),
+		},
 		areaGeometryCache: createAreaGeometryCache(repositoryRoot),
 		namedLocationInventory: readNamedLocationInventory(
 			repositoryRoot,
