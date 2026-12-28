@@ -1,5 +1,6 @@
-// The sweep-line clipping of polygon-clipping 0.15.7 (MIT, Mike Fogel), as
-// this repository patches it, over flat arrays instead of linked objects.
+// The sweep-line clipping of polygon-clipping 0.15.7 (MIT, Mike Fogel and
+// Alexander Milevski, in ../LICENSE-polygon-clipping.md), as this repository
+// patches it, over flat arrays instead of linked objects.
 //
 // It is a port, not a new algorithm: every comparison, every tree rotation
 // and every floating-point operation happens in the same order, so a clip's
