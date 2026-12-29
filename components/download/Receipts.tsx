@@ -1,12 +1,9 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import ReceiptGlass from "@/components/download/ReceiptGlass";
 import ShowSql from "@/components/download/ShowSql";
 import type { Receipt } from "@/lib/download/receipts.server";
-
-/** Teeth along the bottom edge, as a till leaves them. */
-const TORN =
-	"conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% / 14px 51% repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat";
 
 /** A label and its value, joined by a dotted line where they share one. */
 function Line({ label, children }: { label: string; children: string }) {
@@ -86,65 +83,49 @@ export default function Receipts({
 				<p className="mt-4 text-[14px] text-slate-500">{children}</p>
 			</div>
 			<div className="mx-auto w-full max-w-[400px] min-w-0">
-				<div className="overflow-hidden border-t-4 border-slate-900/20 px-1.5 pb-3">
-					<div
-						key={receipt.measure}
-						aria-live="polite"
-						className="motion-safe:animate-[receipt-print_600ms_cubic-bezier(0.2,0.7,0.3,1)]"
-						style={{
-							filter: "drop-shadow(0 6px 10px rgba(15,23,42,0.13))",
-						}}
-					>
-						<div
-							className="bg-white px-6 pt-7 pb-9 font-[ui-monospace,SFMono-Regular,Menlo,Consolas,monospace] text-[12.5px] leading-[1.55]"
-							style={{
-								mask: TORN,
-								WebkitMask: TORN,
-							}}
-						>
-							<p className="text-center text-slate-500">
-								UK DATA ATLAS
-								<span className="block">{release}</span>
-							</p>
-							<p className="mt-6 text-center text-slate-700">
-								{receipt.label}, {place}
-							</p>
-							<p className="mt-2 text-center text-[42px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
-								{receipt.value}
-							</p>
-							<p className="mt-2 text-center text-slate-500">
-								{receipt.unit}
-							</p>
-							<dl className="mt-6 grid gap-2 border-t border-dashed border-slate-900/25 pt-5">
-								<Line label="Period">{receipt.period}</Line>
-								<Line label="Method">{receipt.method}</Line>
-								<Line label="Licence">OGL v3.0</Line>
-								<Line label="Commercial use">Yes</Line>
-							</dl>
-							<dl className="mt-5 grid gap-4 border-t border-dashed border-slate-900/25 pt-5">
-								<div>
-									<dt className="text-slate-500">
-										How it got here
-									</dt>
-									<dd className="text-slate-900">
-										{receipt.working}
-									</dd>
-								</div>
-								<div>
-									<dt className="text-slate-500">
-										Credit to print
-									</dt>
-									<dd className="text-[11.5px] text-slate-700">
-										{receipt.credit}
-									</dd>
-								</div>
-							</dl>
-						</div>
+				<ReceiptGlass id={receipt.measure}>
+					<div className="px-7 pt-8 pb-10 text-[13.5px] leading-[1.5] tabular-nums">
+						<p className="text-center text-slate-500">
+							UK Data Atlas
+							<span className="block">{release}</span>
+						</p>
+						<p className="mt-6 text-center text-slate-700">
+							{receipt.label}, {place}
+						</p>
+						<p className="mt-2 text-center text-[48px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
+							{receipt.value}
+						</p>
+						<p className="mt-2 text-center text-slate-500">
+							{receipt.unit}
+						</p>
+						<dl className="mt-6 grid gap-2 border-t border-dashed border-slate-900/25 pt-5">
+							<Line label="Period">{receipt.period}</Line>
+							<Line label="Method">{receipt.method}</Line>
+							<Line label="Licence">OGL v3.0</Line>
+							<Line label="Commercial use">Yes</Line>
+						</dl>
+						<dl className="mt-5 grid gap-4 border-t border-dashed border-slate-900/25 pt-5">
+							<div>
+								<dt className="text-slate-500">
+									How it got here
+								</dt>
+								<dd className="text-slate-900">
+									{receipt.working}
+								</dd>
+							</div>
+							<div>
+								<dt className="text-slate-500">
+									Credit to print
+								</dt>
+								<dd className="text-[12.5px] text-slate-700">
+									{receipt.credit}
+								</dd>
+							</div>
+						</dl>
 					</div>
-				</div>
+				</ReceiptGlass>
 				<ShowSql sql={receipt.sql} />
 			</div>
-			<style>{`@keyframes receipt-print{from{transform:translateY(-100%)}}`}</style>
 		</div>
 	);
 }
