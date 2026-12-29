@@ -60,7 +60,12 @@ export type RankedArea = {
 	within?: string[];
 	/** The extra columns' values, in the order of `MapRanking.columns`. */
 	extra?: (number | string | null)[];
+	/** Its boundary: an index into `MapRanking.tiles`, and its id there. */
+	shape?: [tiles: number, id: number];
 };
+
+/** A boundary release's map tiles. */
+export type RankingTiles = { href: string; minZoom: number; maxZoom: number };
 
 export type RankedColumn = { label: string; format: ColumnFormat };
 
@@ -70,6 +75,8 @@ export type MapRanking = {
 	period?: number;
 	level: RankingLevel;
 	columns?: RankedColumn[];
+	/** The boundaries its areas are drawn from, the main one first. */
+	tiles?: RankingTiles[];
 	areas: RankedArea[];
 };
 
