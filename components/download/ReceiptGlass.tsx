@@ -11,27 +11,6 @@ const EDGE: CSSProperties = {
 	mask: "radial-gradient(circle at 50% 0, #0000 6.5px, #000 7px 7.5px, #0000 8px) 50% 0 / 16px 8px repeat-x",
 };
 
-/** The site's flag, large and soft, to give the glass something to bend. */
-function Flag() {
-	return (
-		<svg
-			aria-hidden
-			viewBox="0 0 500 300"
-			preserveAspectRatio="xMidYMid slice"
-			className="absolute -left-4 top-0 h-[500px] w-[calc(100%+32px)] sm:-left-12 sm:w-[calc(100%+96px)] [mask:radial-gradient(closest-side,#000_35%,#0000)]"
-		>
-			<g className="fill-sky-600/25 dark:fill-sky-600/20">
-				<path d="M100 0H383L100 170Z" />
-				<path d="M500 70V200H283Z" />
-			</g>
-			<path
-				className="fill-emerald-600/20 dark:fill-emerald-600/15"
-				d="M500 0V46L244 200H167Z"
-			/>
-		</svg>
-	);
-}
-
 /** A slip of clear glass that slides out of a slot. A new `id` prints again. */
 export default function ReceiptGlass({
 	id,
@@ -45,7 +24,6 @@ export default function ReceiptGlass({
 			<div className="relative z-10 h-2 rounded-full border border-white/90 bg-linear-to-b from-slate-900/15 to-slate-900/[0.06] shadow-[0_2px_6px_-1px_rgb(15_23_42/0.2)] dark:border-white/15 dark:from-slate-900/25 dark:to-slate-900/10" />
 			{/* Hides the slip above the slot, and leaves its shadow whole. */}
 			<div className="relative -mt-px px-3 pb-4 [clip-path:inset(0_-60px_-60px)]">
-				<Flag />
 				<div
 					key={id}
 					aria-live="polite"
