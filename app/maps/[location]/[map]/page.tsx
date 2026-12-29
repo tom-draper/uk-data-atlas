@@ -176,17 +176,21 @@ export default async function RankingPage({ params }: { params: Params }) {
 							</a>
 							.
 						</p>
-						{isMapped(map) && (
-							<Link
-								href={atlasHref(
-									location.name,
-									atlasVizFor(map, period),
-								)}
-								className="mt-6 inline-flex items-center rounded-md bg-slate-900 px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-slate-800"
-							>
-								Explore in the atlas
-							</Link>
-						)}
+						<Link
+							href={
+								isMapped(map)
+									? atlasHref(
+											location.name,
+											atlasVizFor(map, period),
+										)
+									: `/atlas/${location.slug}`
+							}
+							className="mt-6 inline-flex items-center rounded-md bg-slate-900 px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-slate-800"
+						>
+							{isMapped(map)
+								? "Explore in the atlas"
+								: "Open the atlas"}
+						</Link>
 					</div>
 
 					<div
