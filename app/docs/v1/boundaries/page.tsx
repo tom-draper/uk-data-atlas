@@ -11,7 +11,7 @@ import { docsMetadata } from "@/lib/docs/metadata";
 import { geographyHref } from "@/lib/docs/navigation";
 
 export const metadata = docsMetadata(
-	"Boundaries",
+	"Boundaries in the API",
 	"Boundaries for every kind of UK area in the UK Data Atlas API: local authorities, wards, constituencies, LSOAs, regions, health boards and more, as GeoJSON and vector tiles.",
 	"/docs/v1/boundaries",
 );
@@ -22,7 +22,7 @@ export default async function BoundariesPage() {
 		<DocPage
 			href="/docs/v1/boundaries"
 			eyebrow="Boundaries"
-			title="Boundaries"
+			title="Boundaries in the API"
 			lede="Every kind of area the Atlas holds boundaries for, from countries down to small neighbourhoods. Each page lists its boundary releases, how many areas they contain, and what data is published on them. The years on each card are the span of releases the Atlas holds."
 			toc={GEOGRAPHY_GROUPS.map((group) => ({
 				id: group.id,
@@ -31,7 +31,8 @@ export default async function BoundariesPage() {
 		>
 			<P>
 				New to boundaries and releases? Start with [Areas and
-				boundaries](/docs/v1/concepts/areas).
+				boundaries](/docs/v1/concepts/areas). To browse or download them
+				without the API, see [Boundaries](/boundaries).
 			</P>
 			{GEOGRAPHY_GROUPS.map((group) => (
 				<section key={group.id}>
