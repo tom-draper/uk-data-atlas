@@ -89,33 +89,6 @@ WHERE case_id = 'chain-ward-constituency-2019-2024'
 	rows: [[530, 0.17, 0.92, 3.24]],
 };
 
-/** Five postcodes matched to their areas and to figures for those areas. */
-export const POSTCODES: Query = {
-	sql: `SELECT p.postcode, w.name AS ward, h.area_name AS council,
-  d.value AS deprivation_decile, h.value AS price_to_earnings
-FROM postcode_decoded p
-JOIN v_area_version w
-  ON w.code = p.ward_2026_05_uk_bgc_code
- AND w.geography = 'ward' AND w.release = '2026-05-uk-bgc'
-JOIN v_observation_default d
-  ON d.area_code = p.lsoa_2021_12_ew_bgc_v5_code
- AND d.measure = 'imd-decile' AND d.period = '2025'
- AND d.geography = 'lsoa' AND d.release = '2021-12-ew-bgc-v5'
-JOIN v_observation_default h
-  ON h.area_code = p.local_authority_2026_05_uk_bgc_code
- AND h.measure = 'house-price-to-earnings-ratio' AND h.period = '2025'
- AND h.geography = 'localAuthority' AND h.release = '2026-05-uk-bgc'
-WHERE p.postcode IN ('BN11EE', 'CB23QZ', 'LS11UR', 'M11AE', 'PL12AA')
-ORDER BY p.postcode;`,
-	rows: [
-		["BN11EE", "West Hill & North Laine", "Brighton and Hove", 2, 10.55],
-		["CB23QZ", "Market", "Cambridge", 8, 11.23],
-		["LS11UR", "Little London & Woodhouse", "Leeds", 3, 6.54],
-		["M11AE", "Piccadilly", "Manchester", 5, 6.75],
-		["PL12AA", "St Peter and the Waterfront", "Plymouth", 3, 6.39],
-	],
-};
-
 /** One converted figure with the terms and credit stored beside it. */
 export const SOURCED: Query = {
 	sql: `SELECT round(o.value, 1) AS value, o.method, o.dataset,
@@ -278,7 +251,3 @@ ORDER BY value LIMIT 5;`,
 /** What to type into an assistant that can open a local file. */
 export const STARTER_PROMPT =
 	"Open the SQLite database atlas.sqlite, read only. Read the schema_guide and schema_example tables first, then answer my questions with SQL and show the query you used.";
-
-/** "M11AE" as it is written on an envelope: "M1 1AE". */
-export const spacedPostcode = (postcode: string): string =>
-	`${postcode.slice(0, -3)} ${postcode.slice(-3)}`;
