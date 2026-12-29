@@ -2,14 +2,26 @@ import { DatabaseSync } from "node:sqlite";
 import { afterAll, describe, expect, it } from "vitest";
 import { GOALS, finderSql, passes } from "@/lib/download/finder";
 import { readShowcase } from "@/lib/download/showcase.server";
+import {
+	SUBJECTS,
+	SUBJECT_IDS,
+	connectionSql,
+	figureOf,
+	fingerprintsOf,
+	fitOf,
+	matchSql,
+	matchesOf,
+	pointsOf,
+} from "@/lib/download/subjects";
 
 const db = new DatabaseSync("data/build/atlas.sqlite", { readOnly: true });
 afterAll(() => db.close());
 
-const { councils, places, elections } = readShowcase()!;
+const { finder, councils, places, elections } = readShowcase()!;
 
 describe("download page showcase", () => {
 	it("has every council in England", () => {
+		expect(finder).toHaveLength(296);
 		expect(councils).toHaveLength(296);
 	});
 
@@ -17,12 +29,47 @@ describe("download page showcase", () => {
 		const rows = db.prepare(finderSql(limits)).all() as {
 			area_code: string;
 		}[];
-		const shortlist = councils.filter((council) => passes(council, limits));
+		const shortlist = finder.filter((council) => passes(council, limits));
 		expect(rows.length).toBeGreaterThan(0);
 		expect(rows.map((row) => row.area_code).sort()).toEqual(
 			shortlist.map(({ code }) => code).sort(),
 		);
 	});
+
+	it.each(SUBJECT_IDS)(
+		"has a figure for almost every council on %s",
+		(id) => {
+			const held = councils.filter(
+				(council) => figureOf(council, id) !== null,
+			);
+			expect(held.length).toBeGreaterThanOrEqual(294);
+			expect(SUBJECTS[id].format(figureOf(held[0], id)!)).not.toContain(
+				"NaN",
+			);
+		},
+	);
+
+	it("plots the councils its connection SQL returns", () => {
+		const rows = db.prepare(connectionSql("degree", "homes")).all();
+		const points = pointsOf(councils, "degree", "homes");
+		expect(points).toHaveLength(rows.length);
+		expect(fitOf(points).r).toBeGreaterThan(0.3);
+	});
+
+	it.each(["E06000009", "E08000003"])(
+		"matches %s as its SQL does",
+		(code) => {
+			const rows = db.prepare(matchSql(code)).all() as {
+				area_code: string;
+				gap: number;
+			}[];
+			const matches = matchesOf(fingerprintsOf(councils), code);
+			expect(matches.map((match) => match.code)).toEqual(
+				rows.map((row) => row.area_code),
+			);
+			expect(matches[0].gap).toBeCloseTo(rows[0].gap, 3);
+		},
+	);
 
 	it.each(places)("$name covers the periods its tiles name", (place) => {
 		const span = (series: readonly (readonly [string, number])[]) => {
