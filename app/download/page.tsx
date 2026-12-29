@@ -14,6 +14,7 @@ import {
 } from "@/components/docs/Page";
 import { TextLink } from "@/components/docs/Prose";
 import AskExample from "@/components/download/AskExample";
+import BringYourData from "@/components/download/BringYourData";
 import ConnectionPlot from "@/components/download/ConnectionPlot";
 import CouncilFinder from "@/components/download/CouncilFinder";
 import ElectionRibbon from "@/components/download/ElectionRibbon";
@@ -22,7 +23,6 @@ import {
 	CrosswalkSplit,
 	Feature,
 	Latest,
-	PostcodeProfiles,
 	SeatTrend,
 	SourcedFigure,
 } from "@/components/download/Features";
@@ -494,11 +494,11 @@ export default async function DownloadPage() {
 							</Feature>
 
 							<Feature
-								id="postcodes"
-								title="Turn a list of postcodes into a profile"
-								lede="Match customers, patients or sites to their areas, then add any figure held for them. Retired postcodes work too."
+								id="own-data"
+								title="Bring your own data"
+								lede="Start with a file of postcodes. Add their councils, wards and any figure held for them, all on your own computer with nothing uploaded."
 							>
-								<PostcodeProfiles />
+								<BringYourData />
 							</Feature>
 
 							{latest && (

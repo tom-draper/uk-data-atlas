@@ -3,7 +3,6 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
 	CONVERSATIONS,
 	ESTIMATE_TEST,
-	POSTCODES,
 	SEAT,
 	SOURCED,
 	type Query,
@@ -15,7 +14,6 @@ afterAll(() => db.close());
 
 const queries: [string, Query][] = [
 	["seat", SEAT],
-	["postcodes", POSTCODES],
 	["sourced", SOURCED],
 	["zoom", ZOOM_FIGURES],
 	["estimate test", ESTIMATE_TEST],

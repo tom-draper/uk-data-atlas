@@ -2,12 +2,7 @@ import type { ReactNode } from "react";
 import ShowSql from "@/components/download/ShowSql";
 import { Card } from "@/components/docs/Page";
 import { paperCard } from "@/lib/docs/theme";
-import {
-	POSTCODES,
-	SEAT,
-	SOURCED,
-	spacedPostcode,
-} from "@/lib/download/examples";
+import { SEAT, SOURCED } from "@/lib/download/examples";
 import type { LatestFigures } from "@/lib/download/freshness.server";
 
 /** One feature of the database: a claim, a line or two, and the evidence. */
@@ -160,77 +155,6 @@ export function CrosswalkSplit() {
 				))}
 			</ul>
 		</figure>
-	);
-}
-
-/** Postcodes on the left, what the database adds to each on the right. */
-export function PostcodeProfiles() {
-	const added = "px-4 py-2.5";
-	return (
-		<>
-			<Card className="docs-scroll overflow-x-auto">
-				<table className="w-full min-w-[720px] text-left text-[14px]">
-					<thead>
-						<tr className="border-b border-slate-900/[0.07] text-[13px] text-slate-500">
-							<th scope="col" className="px-5 py-3 font-medium">
-								Your postcode
-							</th>
-							<th scope="col" className={`${added} font-medium`}>
-								Ward
-							</th>
-							<th scope="col" className={`${added} font-medium`}>
-								Council
-							</th>
-							<th
-								scope="col"
-								className={`${added} text-right font-medium`}
-							>
-								Deprivation decile
-							</th>
-							<th
-								scope="col"
-								className="px-5 py-3 text-right font-medium"
-							>
-								House price to pay
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{POSTCODES.rows.map(
-							([postcode, ward, council, decile, ratio]) => (
-								<tr
-									key={postcode}
-									className="border-b border-slate-900/[0.05] last:border-0"
-								>
-									<th
-										scope="row"
-										className="bg-slate-900/[0.03] px-5 py-2.5 font-mono text-[13px] font-medium text-slate-900"
-									>
-										{spacedPostcode(String(postcode))}
-									</th>
-									<td className={added}>{ward}</td>
-									<td className={added}>{council}</td>
-									<td
-										className={`${added} text-right tabular-nums`}
-									>
-										{decile}
-									</td>
-									<td className="px-5 py-2.5 text-right tabular-nums">
-										{Number(ratio).toFixed(1)}×
-									</td>
-								</tr>
-							),
-						)}
-					</tbody>
-				</table>
-			</Card>
-			<p className="mt-3 text-[13px] text-slate-500">
-				2025 figures. Decile 1 is the most deprived tenth of
-				neighbourhoods in England. House price to pay is for the
-				council.
-			</p>
-			<ShowSql sql={POSTCODES.sql} />
-		</>
 	);
 }
 
