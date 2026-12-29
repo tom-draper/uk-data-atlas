@@ -7,6 +7,7 @@ import {
 import { datasetSlug } from "@/lib/datasets";
 import { GEOGRAPHIES, GEOGRAPHY_GROUPS } from "@/lib/docs/content/geographies";
 import { BOUNDARY_DETAILS } from "@/lib/reference/boundaries";
+import { OFFICIAL_NAMES } from "@/lib/reference/officialNames";
 
 const slugs = REGISTERED_DATASETS.map(({ id }) => id);
 
@@ -33,6 +34,14 @@ describe("dataset guides", () => {
 				"about-datasets",
 				"all-datasets",
 			]),
+		).toEqual([]);
+	});
+});
+
+describe("official names", () => {
+	it("name datasets in the registry", () => {
+		expect(
+			Object.keys(OFFICIAL_NAMES).filter((id) => !slugs.includes(id)),
 		).toEqual([]);
 	});
 });

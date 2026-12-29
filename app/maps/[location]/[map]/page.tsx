@@ -34,6 +34,7 @@ import {
 } from "@/lib/atlas/rankings";
 import { atlasMapFigure } from "@/lib/atlas/snippets";
 import { JsonLd, rankingJsonLd } from "@/lib/atlas/structuredData";
+import { OFFICIAL_NAMES } from "@/lib/reference/officialNames";
 import { pageMetadata, titleCase } from "@/lib/site";
 
 type Params = Promise<{ location: string; map: string }>;
@@ -110,6 +111,7 @@ export default async function RankingPage({ params }: { params: Params }) {
 	const row = (index: number) => rankingRow(resolved, areas[index]!, index);
 	const rows = areas.slice(0, shown).map((_, index) => row(index));
 	const note = rankingNote(map);
+	const officialName = OFFICIAL_NAMES[map.dataset];
 	const positions = summaryPositions(areas.length);
 	const undrawn = areas.filter(({ shape }) => !shape).length;
 	const mapped = ranking.tiles !== undefined && undrawn < areas.length;
@@ -163,9 +165,10 @@ export default async function RankingPage({ params }: { params: Params }) {
 								rel="noopener noreferrer"
 								className={rankingLinkClass}
 							>
-								{map.source.source}
-							</a>{" "}
-							({map.source.year}),{" "}
+								{officialName ?? map.source.source}
+							</a>
+							{officialName && `, ${map.source.source}`} (
+							{map.source.year}),{" "}
 							<a
 								href={map.source.licenceUrl}
 								target="_blank"
