@@ -508,7 +508,7 @@ export default async function DownloadPage() {
 								>
 									<Receipts
 										receipts={receipts}
-										place={RECEIPT_PLACE}
+										place={RECEIPT_PLACE.name}
 										release={`Release ${releaseLabel}`}
 									>
 										{receipts.length} of {datasets}{" "}
