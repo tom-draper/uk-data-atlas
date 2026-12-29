@@ -50,10 +50,15 @@ export const OFFICIAL_NAMES: Readonly<Record<string, string>> = {
 	"nhs-waiting": "Referral to Treatment (RTT) Waiting Times",
 	nimdm: "Northern Ireland Multiple Deprivation Measure 2017 (NIMDM2017)",
 	"planning-applications": "Live tables on planning application statistics",
+	population:
+		"Ward-level population estimates (official statistics in development)",
+	"population-uk":
+		"Estimates of the population for the UK, England, Wales, Scotland, and Northern Ireland",
 	"public-health": "Public Health Outcomes Framework",
 	"pupil-absence": "Pupil absence in schools in England",
 	qualification: "Highest level of qualification (TS067)",
 	"regional-gdp": "Regional gross domestic product: all ITL regions",
+	"road-collisions": "Road safety open data",
 	"school-performance": "Key stage 4 performance",
 	"school-performance-disadvantage": "Key stage 4 performance",
 	simd: "Scottish Index of Multiple Deprivation 2020",
