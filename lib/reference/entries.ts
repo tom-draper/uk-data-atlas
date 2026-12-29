@@ -1,8 +1,5 @@
-import {
-	ATLAS_LOCATIONS,
-	ATLAS_MAPS,
-	atlasLocationsFor,
-} from "@/lib/atlas/pages";
+import { ATLAS_MAPS } from "@/lib/atlas/pages";
+import { widestLocation, widestRanked } from "@/lib/atlas/widest";
 import {
 	CATALOGUE_DATASET_DEFINITIONS,
 	DATASET_TREE,
@@ -54,12 +51,13 @@ export function datasetEntries(catalogue: Catalogue) {
 			definition?.boundaryType ?? sources[0]?.geography ?? null;
 		const maps = ATLAS_MAPS.filter((map) => map.dataset === slug).map(
 			(map) => {
-				// The widest place the map has a page for.
-				const location =
-					atlasLocationsFor(map)[0] ?? ATLAS_LOCATIONS[0];
+				// The widest place with a page showing the map and its
+				// figures, or else the widest the atlas opens it on.
+				const shown = widestRanked(map);
+				const location = shown ?? widestLocation(map);
 				return {
 					name: map.name,
-					href: `/atlas/${location.slug}/${map.slug}`,
+					href: `/${shown ? "maps" : "atlas"}/${location.slug}/${map.slug}`,
 				};
 			},
 		);
