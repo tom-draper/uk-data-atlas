@@ -7,7 +7,7 @@ import { docsMetadata } from "@/lib/docs/metadata";
 import { DATASETS_HREF, themeHref, topicHref } from "@/lib/docs/navigation";
 
 export const metadata = docsMetadata(
-	"Datasets by area",
+	"Datasets in the API",
 	"Browse the official UK statistics available through the UK Data Atlas API: population, pay, house prices, deprivation, elections, broadband, air quality, crime and more.",
 	DATASETS_HREF,
 );
@@ -18,7 +18,7 @@ export default async function DataPage() {
 		<DocPage
 			href={DATASETS_HREF}
 			eyebrow="Datasets"
-			title="Datasets by area"
+			title="Datasets in the API"
 			lede="Every dataset in the Atlas, grouped by theme and topic. Each page explains what the data covers, which areas and years it's published for, and how to request it."
 			toc={DATASET_TREE.map(({ theme }) => ({
 				id: theme.id,
@@ -28,6 +28,7 @@ export default async function DataPage() {
 			<P>
 				All of it comes from official publishers such as the Office for
 				National Statistics, and is served exactly as they released it.
+				For sources and licences, see [Public datasets](/datasets).
 			</P>
 			{DATASET_TREE.map(({ theme, topics }) => (
 				<section key={theme.id}>
