@@ -455,12 +455,13 @@ export function hasRankingPage(
 	);
 }
 
-/** A ranking page's title for its map: "2024 General Election Results". */
+/**
+ * A ranking page's title for its map: "Child Poverty", or with its year where
+ * several are ranked, "2024 General Election Results".
+ */
 export const rankingTitle = (map: AtlasMap, period?: number) =>
-	isMapped(map)
-		? (isLatest(map, period) && RANKING_RECIPES[map.slug]?.title) ||
-			atlasMapTitle(map, period)
-		: `${period ?? map.periods[0]} ${map.name}`;
+	(isLatest(map, period) && RANKING_RECIPES[map.slug]?.title) ||
+	(rankedPeriods(map).length > 1 ? atlasMapTitle(map, period) : map.name);
 
 /** A ranking of its own label and format, not the dataset's declared ones. */
 export const isDerived = (map: AtlasMap) => DERIVED_MAPS.has(map.slug);

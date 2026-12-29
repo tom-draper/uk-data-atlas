@@ -454,6 +454,9 @@ describe("ranking recipes", () => {
 		expect(findRanking("general-election-1997")).toBeNull();
 		expect(findRanking("local-election-2019")).toBeNull();
 		expect(rankingTitle(map, 2019)).toBe("2019 General Election Results");
+		expect(rankingTitle(map)).toBe("2024 General Election Results");
+		// The atlas has 2015 too, but only the latest is ranked.
+		expect(rankingTitle(findRanking("imd")!.map)).toBe("Deprivation (IMD)");
 	});
 
 	it("adds census neighbourhoods up into their councils", () => {
@@ -573,7 +576,7 @@ describe("ranking recipes", () => {
 			["Cumberland", "333.3", "3", "2", "4", "–"],
 		]);
 		const { map } = findRanking("road-collisions")!;
-		expect(rankingTitle(map)).toBe(`${map.periods[0]} Road Collision Rate`);
+		expect(rankingTitle(map)).toBe("Road Collision Rate");
 	});
 
 	it("ranks population growth against ten years before", () => {
