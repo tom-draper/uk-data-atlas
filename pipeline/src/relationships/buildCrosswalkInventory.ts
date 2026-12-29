@@ -9,6 +9,7 @@ import {
 	CrosswalkWorkerMemoryError,
 } from "./crosswalkWorkers.ts";
 import { readCompiledAreaLookup } from "./crosswalkBuildInputs.ts";
+import { withCurrentAreas } from "./currentCrosswalkAreas.ts";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -191,14 +192,15 @@ const reusableGeometryCrosswalk = (
 /**
  * A population overlap is reusable only while everything it was computed
  * from is unchanged: its rules, the area overlap it reweights (which must
- * itself be reused, and by hash), and the block geometry and counts.
+ * itself be reused, and by the hash it had before any rename), and the block
+ * geometry and counts.
  */
 const reusablePopulationOverlap = (
 	repositoryRoot: string,
 	outputDirectory: string,
 	adapter: PopulationOverlapCrosswalkAdapter,
 	geometrySources: ReturnType<typeof readGeometrySourceLookup>,
-	pairs: CrosswalkArtifact | undefined,
+	pairs: { id: string; contentHash: string } | undefined,
 ): CrosswalkArtifact | undefined => {
 	const path = join(outputDirectory, "crosswalks", `${adapter.id}.json`);
 	if (!pairs || !storedTextExists(path)) return undefined;
@@ -375,40 +377,74 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 	};
 	const reusableAdapters =
 		process.env.DATA_BUILD_NO_CACHE === "1" ? [] : adapters;
-	for (const adapter of reusableAdapters) {
-		let artifact: CrosswalkArtifact | undefined;
-		if (adapter.method === "clean-containment") {
-			artifact = reusableCleanContainment(
+	// Names come from the compiled areas, which no geometry input covers, so
+	// each reused artifact is brought up to them. The lookup is bounded, and
+	// dropped before the workers start, to leave them its memory.
+	let renamedCount = 0;
+	const reuse = (
+		artifact: CrosswalkArtifact,
+		areas: ReturnType<typeof readCompiledAreaLookup>["areaLookup"],
+		pairsHash?: string,
+	) => {
+		const current = withCurrentAreas(artifact, areas, pairsHash);
+		if (!current) return;
+		if (current !== artifact) {
+			writeCrosswalkArtifact(outputDirectory, current);
+			renamedCount += 1;
+		}
+		keep(current, true);
+	};
+	const reuseCrosswalks = () => {
+		const { areaLookup: areas } = readCompiledAreaLookup(
+			outputDirectory,
+			100_000,
+		);
+		// The hash each area overlap was stored with, which a population
+		// overlap computed from it still names.
+		const storedPairs = new Map<
+			string,
+			{ id: string; contentHash: string }
+		>();
+		for (const adapter of reusableAdapters) {
+			let artifact: CrosswalkArtifact | undefined;
+			if (adapter.method === "clean-containment") {
+				artifact = reusableCleanContainment(
+					repositoryRoot,
+					outputDirectory,
+					adapter as CleanContainmentAdapter,
+					geometrySources,
+				);
+			} else if (
+				adapter.method === "area-overlap" ||
+				adapter.method === "extent-continuity" ||
+				adapter.method === "geometric-containment" ||
+				adapter.method === "best-fit"
+			) {
+				artifact = reusableGeometryCrosswalk(
+					outputDirectory,
+					adapter,
+					geometrySources,
+				);
+			}
+			if (!artifact) continue;
+			const { id, contentHash } = artifact;
+			reuse(artifact, areas);
+			if (pairs.has(id)) storedPairs.set(id, { id, contentHash });
+		}
+		for (const adapter of reusableAdapters) {
+			if (adapter.method !== "population-overlap") continue;
+			const artifact = reusablePopulationOverlap(
 				repositoryRoot,
-				outputDirectory,
-				adapter as CleanContainmentAdapter,
-				geometrySources,
-			);
-		} else if (
-			adapter.method === "area-overlap" ||
-			adapter.method === "extent-continuity" ||
-			adapter.method === "geometric-containment" ||
-			adapter.method === "best-fit"
-		) {
-			artifact = reusableGeometryCrosswalk(
 				outputDirectory,
 				adapter,
 				geometrySources,
+				storedPairs.get(adapter.pairs),
 			);
+			if (artifact)
+				reuse(artifact, areas, pairs.get(adapter.pairs)!.contentHash);
 		}
-		if (artifact) keep(artifact, true);
-	}
-	for (const adapter of reusableAdapters) {
-		if (adapter.method !== "population-overlap") continue;
-		const artifact = reusablePopulationOverlap(
-			repositoryRoot,
-			outputDirectory,
-			adapter,
-			geometrySources,
-			pairs.get(adapter.pairs),
-		);
-		if (artifact) keep(artifact, true);
-	}
+	};
+	if (reusableAdapters.length > 0) reuseCrosswalks();
 	const pending = adapters.filter((adapter) => !entries.has(adapter.id));
 	const compactWorkers = Number(process.env.ATLAS_COMPACT_CROSSWALK_JOBS);
 	const crosswalkMemoryMb = Number(process.env.ATLAS_CROSSWALK_MEMORY_MB);
@@ -449,10 +485,15 @@ export const buildCrosswalkInventory = async (repositoryRoot: string) => {
 		`Reusing ${formatCount(entries.size)} validated crosswalks and compiling ${formatCount(pending.length)} changed or uncached crosswalks`,
 	);
 
+	if (renamedCount > 0)
+		buildLog.info(
+			`Updated area names in ${formatCount(renamedCount)} reused crosswalks`,
+		);
+
 	// Geometry crosswalks take minutes each, so each is written as it compiles:
 	// a build stopped part way reuses those on its next run, which revalidates
 	// every one against its inputs before trusting it. Reused artifacts are
-	// already on disk as they were checked, so they are not written again.
+	// already on disk as they were checked, or as they were renamed.
 	const report = (
 		artifact: CrosswalkArtifact,
 		seconds: number,
