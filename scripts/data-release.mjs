@@ -325,7 +325,7 @@ async function publish(tag, targetRef = "HEAD") {
 		tag.slice("data-".length),
 		"--notes",
 		`Immutable source-data snapshot for UK Data Atlas, dated ${tag.slice("data-".length)}.`,
-		"--latest=false",
+		"--latest",
 	]);
 
 	const config = {
