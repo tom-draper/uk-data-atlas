@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
 import ShowSql from "@/components/download/ShowSql";
-import { Card } from "@/components/docs/Page";
 import { paperCard } from "@/lib/docs/theme";
-import { SEAT, SOURCED } from "@/lib/download/examples";
-import type { LatestFigures } from "@/lib/download/freshness.server";
+import { SEAT } from "@/lib/download/examples";
 
 /** One feature of the database: a claim, a line or two, and the evidence. */
 export function Feature({
@@ -155,68 +153,5 @@ export function CrosswalkSplit() {
 				))}
 			</ul>
 		</figure>
-	);
-}
-
-/** The newest period held for datasets readers know. */
-export function Latest({ figures }: { figures: readonly LatestFigures[] }) {
-	return (
-		<Card className="px-5 py-2">
-			<ul className="divide-y divide-slate-900/[0.06]">
-				{figures.map(({ dataset, label, publisher, period }) => (
-					<li
-						key={dataset}
-						className="flex items-baseline justify-between gap-5 py-2.5"
-					>
-						<span className="min-w-0">
-							<span className="block text-[14.5px] font-medium text-slate-900">
-								{label}
-							</span>
-							<span className="block truncate text-[12.5px] text-slate-500">
-								{publisher}
-							</span>
-						</span>
-						<span className="shrink-0 text-right text-[13.5px] text-slate-700 tabular-nums">
-							{period}
-						</span>
-					</li>
-				))}
-			</ul>
-		</Card>
-	);
-}
-
-/** One converted figure with its working and the credit to print with it. */
-export function SourcedFigure() {
-	const [value, , , , , attribution] = SOURCED.rows[0];
-	const facts: [string, string][] = [
-		["Published as", "Counts for small neighbourhoods (LSOAs)"],
-		["Converted by", "Adding up the counts, then dividing again"],
-		["Licence", "Open Government Licence v3.0, commercial use allowed"],
-		["Credit to print", String(attribution)],
-	];
-	return (
-		<div className="min-w-0">
-			<Card className="p-5 sm:p-6">
-				<p className="text-[13.5px] text-slate-500">
-					Households in fuel poverty, Manchester Central, 2024
-				</p>
-				<p className="mt-1.5 text-[40px] leading-none font-semibold tracking-tight text-slate-900 tabular-nums">
-					{value}%
-				</p>
-				<dl className="mt-5 divide-y divide-slate-900/[0.06] border-t border-slate-900/[0.06] text-[13.5px] leading-[1.55]">
-					{facts.map(([label, fact]) => (
-						<div
-							key={label}
-							className="grid gap-x-4 py-2.5 sm:grid-cols-[7.5rem_minmax(0,1fr)]"
-						>
-							<dt className="text-slate-500">{label}</dt>
-							<dd className="text-slate-800">{fact}</dd>
-						</div>
-					))}
-				</dl>
-			</Card>
-			<ShowSql sql={SOURCED.sql} />
-		</div>
 	);
 }

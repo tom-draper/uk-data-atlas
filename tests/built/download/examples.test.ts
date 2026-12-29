@@ -4,7 +4,6 @@ import {
 	CONVERSATIONS,
 	ESTIMATE_TEST,
 	SEAT,
-	SOURCED,
 	type Query,
 	ZOOM_FIGURES,
 } from "@/lib/download/examples";
@@ -14,7 +13,6 @@ afterAll(() => db.close());
 
 const queries: [string, Query][] = [
 	["seat", SEAT],
-	["sourced", SOURCED],
 	["zoom", ZOOM_FIGURES],
 	["estimate test", ESTIMATE_TEST],
 	...CONVERSATIONS.flatMap(({ id, queries }) =>

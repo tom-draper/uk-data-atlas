@@ -22,18 +22,17 @@ import EstimateCheck from "@/components/download/EstimateCheck";
 import {
 	CrosswalkSplit,
 	Feature,
-	Latest,
 	SeatTrend,
-	SourcedFigure,
 } from "@/components/download/Features";
 import PlaceMosaic from "@/components/download/PlaceMosaic";
 import PlaceTwins from "@/components/download/PlaceTwins";
 import PlaceZoom from "@/components/download/PlaceZoom";
+import Receipts from "@/components/download/Receipts";
 import SchemaExplorer from "@/components/download/SchemaExplorer";
 import ModuleSelector from "@/components/download/ModuleSelector";
 import { DELIVERY } from "@/lib/download/checkout";
 import { buildDiagram } from "@/lib/download/diagram";
-import { readLatestFigures } from "@/lib/download/freshness.server";
+import { RECEIPT_PLACE, readReceipts } from "@/lib/download/receipts.server";
 import { readSchema, summarise } from "@/lib/download/schema.server";
 import { readShowcase } from "@/lib/download/showcase.server";
 import { loadDownloadCatalogue } from "@/lib/download/modules.server";
@@ -285,7 +284,7 @@ export default async function DownloadPage() {
 	const { modules, release, measured, unpackedBytes } =
 		await loadDownloadCatalogue();
 	const scale = readReleaseScale();
-	const latest = readLatestFigures();
+	const receipts = readReceipts();
 	const showcase = readShowcase();
 	const schema = readSchema();
 	const firstTable = schema?.find(({ name }) => name === FIRST_TABLE);
@@ -501,30 +500,26 @@ export default async function DownloadPage() {
 								<BringYourData />
 							</Feature>
 
-							{latest && (
+							{receipts && (
 								<Feature
-									id="updated"
-									title="Kept up to date for you"
-									lede="When a publisher releases new figures, they are loaded, checked and moved onto today's boundaries, and a new dated release follows."
-									aside={<Latest figures={latest} />}
+									id="sources"
+									title="Up to date, with receipts"
+									lede="New figures are loaded and checked as publishers release them. Each one keeps its source, its working and the credit to print."
 								>
-									<p className="mt-4 text-[14px] text-slate-500">
-										The newest figures in this release for
-										some of its {datasets} datasets.{" "}
+									<Receipts
+										receipts={receipts}
+										place={RECEIPT_PLACE.name}
+										release={`Release ${releaseLabel}`}
+									>
+										{receipts.length} of {datasets}{" "}
+										datasets.{" "}
 										<TextLink href="/datasets">
 											See them all
 										</TextLink>
 										.
-									</p>
+									</Receipts>
 								</Feature>
 							)}
-
-							<Feature
-								id="sources"
-								title="Every figure shows its working"
-								lede="Look up where any number came from, how it was converted and the credit to print beside it. Every source allows commercial use."
-								aside={<SourcedFigure />}
-							/>
 
 							<Section
 								id="modules"
