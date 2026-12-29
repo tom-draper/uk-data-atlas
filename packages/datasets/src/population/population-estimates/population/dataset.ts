@@ -26,7 +26,8 @@ export const population = defineDataset<PopulationDataset>({
 	source: {
 		name: "Population",
 		publisher: "Office for National Statistics",
-		sourceUrl: "https://www.ons.gov.uk/",
+		sourceUrl:
+			"https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/datasets/wardlevelmidyearpopulationestimatesexperimental",
 		year: "2022",
 		...CENSUS_LICENCE,
 		description:

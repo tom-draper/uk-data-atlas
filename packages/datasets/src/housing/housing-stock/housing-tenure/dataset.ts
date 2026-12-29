@@ -19,7 +19,8 @@ export const housingTenure = defineDataset<IndicatorDataset<"housing-tenure">>({
 	source: {
 		name: "Housing tenure",
 		publisher: "Office for National Statistics",
-		sourceUrl: "https://www.ons.gov.uk/datasets/ts054",
+		sourceUrl:
+			"https://www.ons.gov.uk/datasets/TS054/editions/2021/versions/4",
 		year: "2021",
 		licence: "Open Government Licence v3.0",
 		licenceUrl:

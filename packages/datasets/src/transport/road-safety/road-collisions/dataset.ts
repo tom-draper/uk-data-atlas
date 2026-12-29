@@ -18,7 +18,7 @@ export const roadCollisions = defineDataset<RoadCollisionsDataset>({
 		name: "Road Collisions by Local Authority",
 		publisher: "Department for Transport",
 		sourceUrl:
-			"https://www.gov.uk/government/statistical-data-sets/road-accidents-and-safety-statistics",
+			"https://www.gov.uk/government/statistical-data-sets/road-safety-open-data",
 		year: "2024-2025 (final annual editions)",
 		licence: "Open Government Licence v3.0",
 		licenceUrl:

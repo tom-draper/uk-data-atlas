@@ -19,7 +19,8 @@ export const generalHealth = defineDataset<IndicatorDataset<"general-health">>({
 	source: {
 		name: "General health",
 		publisher: "Office for National Statistics",
-		sourceUrl: "https://www.ons.gov.uk/datasets/ts037",
+		sourceUrl:
+			"https://www.ons.gov.uk/datasets/TS037/editions/2021/versions/3",
 		year: "2021",
 		licence: "Open Government Licence v3.0",
 		licenceUrl:
