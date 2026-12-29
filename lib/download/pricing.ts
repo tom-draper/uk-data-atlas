@@ -66,7 +66,6 @@ export const PRICING: PricingConfig = {
 			includes: [
 				"Everything in one release",
 				"New releases as sources update",
-				"Changelog of what moved between releases",
 			],
 		},
 	],

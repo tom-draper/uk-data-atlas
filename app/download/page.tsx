@@ -1,20 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-	Bot,
-	CalendarDays,
-	ChartColumn,
-	Check,
-	Database,
-	FileCheck2,
-	GitBranch,
-	History,
-	LayoutDashboard,
-	Map as MapIcon,
-	MapPin,
-	ScrollText,
-	ShieldCheck,
-} from "lucide-react";
+import Corrections from "@/components/download/Corrections";
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { COMPRESSED_SUFFIX } from "@uk-data-atlas/datasets/registry";
 import Navigation from "@/components/navigation/Navigation";
@@ -27,12 +13,27 @@ import {
 	Sheet,
 } from "@/components/docs/Page";
 import { TextLink } from "@/components/docs/Prose";
-import ModuleSelector from "@/components/download/ModuleSelector";
+import AskExample from "@/components/download/AskExample";
+import CouncilFinder from "@/components/download/CouncilFinder";
+import ElectionRibbon from "@/components/download/ElectionRibbon";
+import EstimateCheck from "@/components/download/EstimateCheck";
 import {
-	type BoundaryFiles,
-	readBoundaryFiles,
-} from "@/lib/download/boundaries.server";
+	CrosswalkSplit,
+	Feature,
+	Latest,
+	PostcodeProfiles,
+	SeatTrend,
+	SourcedFigure,
+} from "@/components/download/Features";
+import PlaceMosaic from "@/components/download/PlaceMosaic";
+import PlaceZoom from "@/components/download/PlaceZoom";
+import SchemaExplorer from "@/components/download/SchemaExplorer";
+import ModuleSelector from "@/components/download/ModuleSelector";
 import { DELIVERY } from "@/lib/download/checkout";
+import { buildDiagram } from "@/lib/download/diagram";
+import { readLatestFigures } from "@/lib/download/freshness.server";
+import { readSchema, summarise } from "@/lib/download/schema.server";
+import { readShowcase } from "@/lib/download/showcase.server";
 import { loadDownloadCatalogue } from "@/lib/download/modules.server";
 import {
 	type ReleaseScale,
@@ -50,7 +51,7 @@ import {
 	formatSize,
 	hasDatabase,
 } from "@/lib/download/selection";
-import { inkPanel } from "@/lib/docs/theme";
+import { paperCard } from "@/lib/docs/theme";
 import { CONTACT_EMAIL, pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -66,175 +67,17 @@ const CONTACT = {
 	issues: `${DELIVERY.repository}/issues`,
 };
 
-/** The preparation done before a release ships, so buyers skip it. */
-const PREPARED = [
-	"Cleaned and repaired, not raw files",
-	"Rates and estimates calculated for you",
-	"Original boundaries kept, today's added",
-	"Totals checked against publishers",
-];
-
-/** What a buyer can do with a release, each grounded in data it ships. */
-const USE_CASES: { icon: typeof Database; title: string; body: string }[] = [
-	{
-		icon: ChartColumn,
-		title: "Compare every area at once",
-		body: "Rank every council on house prices, child poverty and life expectancy side by side, in one query.",
-	},
-	{
-		icon: History,
-		title: "Keep trends through boundary changes",
-		body: "Bring older figures onto today's areas through the crosswalks, so a trend survives redrawn boundaries.",
-	},
-	{
-		icon: MapPin,
-		title: "Enrich your own records",
-		body: "Add area figures to customer, patient or site lists from a postcode, such as SW1A 1AA, or any area code, current or retired.",
-	},
-	{
-		icon: LayoutDashboard,
-		title: "Power a product or dashboard",
-		body: "Ship the data inside an app, report or internal tool, with no API keys, rate limits or per-call costs.",
-	},
-	{
-		icon: Bot,
-		title: "Ground an AI in real figures",
-		body: "Give a local model the tables and catalogue so its answers use published numbers and name their source.",
-	},
-	{
-		icon: FileCheck2,
-		title: "Publish work that can be rerun",
-		body: "Releases are dated and every figure names its publisher, so a report or paper can be checked and repeated.",
-	},
-];
-
 /** The ways the release maps one set of areas onto another. */
-const CROSSWALK_KINDS: { title: string; body: string }[] = [
-	{
-		title: "Containment",
-		body: "Which council each ward or LSOA sits in, checked so every area has exactly one parent.",
-	},
-	{
-		title: "Official lookups",
-		body: "Which new areas replaced which old ones, as the publisher issued them.",
-	},
-	{
-		title: "Weighted overlaps",
-		body: "How areas that don't nest share people, homes and land, with weights that add up to 1.",
-	},
-];
-
-/**
- * One real split from the population-overlap crosswalk between 2024
- * constituencies and 2025 councils, shown as an example. Weights by residents.
- */
-const CROSSWALK_EXAMPLE = {
-	from: "Arundel and South Downs",
-	fromKind: "Constituency, 2024 boundaries",
-	to: [
-		{ name: "Horsham", weight: 0.436 },
-		{ name: "Chichester", weight: 0.37 },
-		{ name: "Arun", weight: 0.194 },
-	],
-};
-
-/** What joining the sources yourself involves, beside what the atlas does. */
-const COMPARISON: { topic: string; sources: string; atlas: string }[] = [
-	{
-		topic: "Area codes",
-		sources: "Each publisher uses the boundaries of the year it published.",
-		atlas: "Figures kept on their published boundaries and converted onto today's where a sound conversion exists.",
-	},
-	{
-		topic: "Boundary changes",
-		sources: "Build your own lookups when councils and wards merge.",
-		atlas: "Crosswalks between releases, with published weights.",
-	},
-	{
-		topic: "Postcodes",
-		sources: "Download a separate lookup and join it yourself.",
-		atlas: "Postcodes linked to every geography, current and retired.",
-	},
-	{
-		topic: "Quality",
-		sources: "Trust each file as published.",
-		atlas: "Totals reconciled against the publisher, gaps marked rather than filled.",
-	},
-	{
-		topic: "Updates",
-		sources: "Watch dozens of pages for new figures.",
-		atlas: "Dated releases, with a changelog of what moved.",
-	},
-	{
-		topic: "Licences",
-		sources: "Collect attribution source by source.",
-		atlas: "Every licence and attribution statement in licences.json.",
-	},
-];
-
-const included = (
-	boundaryFiles: BoundaryFiles | null,
-): { icon: typeof Database; title: string; body: ReactNode }[] => [
-	{
-		icon: CalendarDays,
-		title: "Dated releases",
-		body: "Files of one release never change. Keep your copy and results stay reproducible.",
-	},
-	{
-		icon: ShieldCheck,
-		title: "Checksums",
-		body: "Each module manifest lists the SHA-256 and row count of its files.",
-	},
-	{
-		icon: History,
-		title: "Changelog",
-		body: "CHANGELOG.md says what moved between releases.",
-	},
-	{
-		icon: ScrollText,
-		title: "Sources and licences",
-		body: (
-			<>
-				Every figure names its publisher, as on the{" "}
-				<TextLink href="/datasets">datasets</TextLink> pages.
-			</>
-		),
-	},
-	{
-		icon: GitBranch,
-		title: "Traceable conversions",
-		body: "Each crosswalk records its inputs, method and validation checks, so any converted figure can be traced.",
-	},
-	{
-		icon: MapIcon,
-		title: "Boundaries",
-		body: (
-			<>
-				PMTiles and GeoParquet for each release are on the{" "}
-				<TextLink href="/boundaries">boundary pages</TextLink>.
-				{boundaryFiles && (
-					<>
-						{" "}
-						Across every release the PMTiles come to{" "}
-						{formatSize(boundaryFiles.pmtiles.bytes)} and the
-						full-detail GeoParquet to{" "}
-						{formatSize(boundaryFiles.geoparquet.bytes)}; a typical
-						release is{" "}
-						{formatSize(boundaryFiles.pmtiles.medianBytes)} of
-						PMTiles and{" "}
-						{formatSize(boundaryFiles.geoparquet.medianBytes)} of
-						GeoParquet.
-					</>
-				)}
-			</>
-		),
-	},
+const CROSSWALK_KINDS = [
+	"Which council each ward or neighbourhood sits in",
+	"Which new areas replaced which old ones",
+	"How areas that don't nest share people, homes and land",
 ];
 
 const FAQ: { q: string; a: ReactNode }[] = [
 	{
 		q: "How often is it updated?",
-		a: "A new release follows when sources publish new figures, so there is no fixed schedule. Each release is dated and its changelog lists what changed.",
+		a: "A new release follows when sources publish new figures, so there is no fixed schedule. Each release is dated.",
 	},
 	{
 		q: "Can I use it commercially?",
@@ -246,8 +89,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
 			<>
 				Open an issue on{" "}
 				<TextLink href={CONTACT.issues}>GitHub</TextLink> with the area
-				code, measure and period. Corrections go into the next release
-				and its changelog.
+				code, measure and period. Corrections go into the next release.
 			</>
 		),
 	},
@@ -272,111 +114,11 @@ const FAQ: { q: string; a: ReactNode }[] = [
 	},
 ];
 
-/** The release tree, as the README written by `pnpm data:dist` describes it. */
-const LAYOUT = (release: string) => `uk-data-atlas-${release}/
-  README.md  catalogue.json  licences.json  CHANGELOG.md
-  <module>/README.md          sources and licences
-  sqlite/
-    atlas-<module>.manifest.json   files, rows, SHA-256
-    atlas-<module>.sqlite.zst  core, or a module that attaches to it
-  <module>/parquet/<table>.parquet
-  duckdb-views.sql            one DuckDB view per table`;
+/** Where the newest election's band ends in a build with no release date. */
+const ELECTIONS_UNTIL = "2026-12-31";
 
-/**
- * A real query and its result from the module build, against core and the
- * politics module in one file. Manchester Central was redrawn in 2024, so
- * every result before 2024 is a notional estimate on the new boundary.
- */
-const SEAT_EXAMPLE = {
-	sql: `SELECT v.period, v.method,
-  round(100.0 * v.value / t.value, 1) AS labour_share
-FROM v_observation v
-JOIN v_observation t
-  ON t.dataset = v.dataset AND t.area_code = v.area_code
- AND t.release = v.release AND t.period = v.period
- AND t.measure = 'valid-votes'
-WHERE v.dataset = 'general-election'
-  AND v.measure = 'party-votes'
-  AND v.members = 'party=lab'
-  AND v.area_code = 'E14001352'
-ORDER BY v.period;`,
-	rows: [
-		{ period: "2010-05-06", method: "modelled", share: 52.5 },
-		{ period: "2015-05-07", method: "modelled", share: 59.6 },
-		{ period: "2017-06-08", method: "modelled", share: 73.2 },
-		{ period: "2019-12-12", method: "modelled", share: 65.7 },
-		{ period: "2024-07-04", method: "published", share: 50.8 },
-	],
-};
-
-/** The example query over its result, with the bar showing each share. */
-function SeatExample() {
-	return (
-		<figure
-			className="docs-code min-w-0 overflow-hidden rounded-lg"
-			style={inkPanel}
-		>
-			<figcaption className="border-b border-white/[0.07] px-4 py-3 text-[12.5px] text-slate-400">
-				SQLite, core and politics in one file
-			</figcaption>
-			<pre className="docs-scroll overflow-auto px-4 py-3.5 font-mono text-[12px] leading-[1.65] text-slate-200">
-				<code>{SEAT_EXAMPLE.sql}</code>
-			</pre>
-			<table className="w-full border-t border-white/[0.07] font-mono text-[12px] text-slate-300">
-				<thead>
-					<tr className="text-left text-slate-500">
-						<th
-							scope="col"
-							className="px-4 pt-3 pb-1.5 font-normal"
-						>
-							period
-						</th>
-						<th
-							scope="col"
-							className="px-2 pt-3 pb-1.5 font-normal"
-						>
-							method
-						</th>
-						<th
-							scope="col"
-							className="px-4 pt-3 pb-1.5 text-right font-normal"
-						>
-							labour_share
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{SEAT_EXAMPLE.rows.map(({ period, method, share }) => (
-						<tr key={period}>
-							<td className="px-4 py-1 tabular-nums">{period}</td>
-							<td
-								className={`px-2 py-1 ${method === "published" ? "text-emerald-300" : "text-sky-300"}`}
-							>
-								{method}
-							</td>
-							<td className="px-4 py-1">
-								<span className="flex items-center justify-end gap-3">
-									<span
-										aria-hidden
-										className="hidden h-[5px] w-24 overflow-hidden rounded-full bg-white/[0.06] sm:block"
-									>
-										<span
-											className="block h-full rounded-full bg-sky-300/70"
-											style={{ width: `${share}%` }}
-										/>
-									</span>
-									<span className="tabular-nums">
-										{share.toFixed(1)}
-									</span>
-								</span>
-							</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-		</figure>
-	);
-}
+/** The view the explorer opens on, the one to read statistics from. */
+const FIRST_TABLE = "v_observation_default";
 
 const formatDate = (date: string) =>
 	new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
@@ -404,51 +146,6 @@ function Section({
 			</SectionHeading>
 			{children}
 		</section>
-	);
-}
-
-/** A real constituency split across councils, with its weights as bars. */
-function CrosswalkExample() {
-	const { from, fromKind, to } = CROSSWALK_EXAMPLE;
-	return (
-		<figure
-			className="docs-code min-w-0 overflow-hidden rounded-lg"
-			style={inkPanel}
-		>
-			<figcaption className="border-b border-white/[0.07] px-4 py-3">
-				<span className="block text-[14px] font-medium text-slate-100">
-					{from}
-				</span>
-				<span className="block text-[12.5px] text-slate-400">
-					{fromKind}, into 2025 councils
-				</span>
-			</figcaption>
-			<ul className="grid gap-3 px-4 py-4">
-				{to.map(({ name, weight }) => (
-					<li key={name}>
-						<div className="flex justify-between text-[13px]">
-							<span className="text-slate-200">{name}</span>
-							<span className="font-mono text-[12px] text-slate-400 tabular-nums">
-								{weight.toFixed(3)}
-							</span>
-						</div>
-						<span
-							aria-hidden
-							className="mt-1.5 block h-[6px] overflow-hidden rounded-full bg-white/[0.06]"
-						>
-							<span
-								className="block h-full rounded-full bg-sky-300/70"
-								style={{ width: `${weight * 100}%` }}
-							/>
-						</span>
-					</li>
-				))}
-			</ul>
-			<p className="border-t border-white/[0.07] px-4 py-3 text-[12.5px] leading-[1.55] text-slate-400">
-				Weighted by residents. The same split is also weighted by
-				households, dwellings, postcodes and land area.
-			</p>
-		</figure>
 	);
 }
 
@@ -484,10 +181,10 @@ function ReleaseListing({
 	const total = files.reduce((sum, { bytes }) => sum + (bytes ?? 0), 0);
 	return (
 		<figure
-			className="docs-code min-w-0 overflow-hidden rounded-lg"
-			style={inkPanel}
+			className="min-w-0 overflow-hidden rounded-lg"
+			style={paperCard}
 		>
-			<figcaption className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3 font-mono text-[12px] text-slate-300">
+			<figcaption className="flex items-center justify-between gap-3 border-b border-slate-900/[0.07] px-4 py-3 font-mono text-[12px] text-slate-600">
 				<span className="truncate">uk-data-atlas-{release}/sqlite</span>
 				<span className="shrink-0 text-slate-500">
 					{files.length} databases
@@ -500,24 +197,24 @@ function ReleaseListing({
 						title={label}
 						className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-[5px] sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_4.5rem]"
 					>
-						<span className="truncate text-slate-200">
+						<span className="truncate text-slate-800">
 							atlas-{id}
 							{extension}
 						</span>
 						<span
 							aria-hidden
-							className="hidden h-[5px] overflow-hidden rounded-full bg-white/[0.06] sm:block"
+							className="hidden h-[5px] overflow-hidden rounded-full bg-slate-900/[0.07] sm:block"
 						>
 							{bytes !== null && (
 								<span
-									className="block h-full rounded-full bg-sky-300/70"
+									className="block h-full rounded-full bg-sky-600/70"
 									style={{
 										width: `${Math.max(1.5, (bytes / largest) * 100)}%`,
 									}}
 								/>
 							)}
 						</span>
-						<span className="text-right whitespace-nowrap text-slate-400 tabular-nums">
+						<span className="text-right whitespace-nowrap text-slate-500 tabular-nums">
 							{bytes === null
 								? "not measured"
 								: formatSize(bytes)}
@@ -526,7 +223,7 @@ function ReleaseListing({
 				))}
 			</ul>
 			{total > 0 && (
-				<p className="flex justify-between gap-3 border-t border-white/[0.07] px-4 py-3 font-mono text-[12px] text-slate-300">
+				<p className="flex justify-between gap-3 border-t border-slate-900/[0.07] px-4 py-3 font-mono text-[12px] text-slate-600">
 					<span>Total</span>
 					<span className="text-right tabular-nums">
 						{formatSize(total)}
@@ -538,6 +235,12 @@ function ReleaseListing({
 					</span>
 				</p>
 			)}
+			<p className="border-t border-slate-900/[0.07] px-4 py-3 text-[12.5px] text-slate-600">
+				Join the ones you choose into a single{" "}
+				<span className="font-mono text-[12px] text-slate-900">
+					atlas.sqlite
+				</span>
+			</p>
 		</figure>
 	);
 }
@@ -580,7 +283,10 @@ export default async function DownloadPage() {
 	const { modules, release, measured, unpackedBytes } =
 		await loadDownloadCatalogue();
 	const scale = readReleaseScale();
-	const boundaryFiles = readBoundaryFiles();
+	const latest = readLatestFigures();
+	const showcase = readShowcase();
+	const schema = readSchema();
+	const firstTable = schema?.find(({ name }) => name === FIRST_TABLE);
 	const datasets = modules
 		.filter((module) => module.kind === "theme")
 		.reduce((sum, module) => sum + module.datasetCount, 0);
@@ -604,33 +310,11 @@ export default async function DownloadPage() {
 										The database <br />
 										that powers it all
 									</h1>
-									<p className="mt-5 max-w-[600px] text-[17px] leading-[1.7] text-slate-600">
-										Every map, place page and API response
-										on this site is built from it.{" "}
-										{datasets} UK datasets, already cleaned
-										and checked. Every figure stays on the
-										boundaries it was published on, and is
-										converted onto today's areas where that
-										can be done soundly, with crosswalks
-										across every boundary change and
-										postcodes linked to every area. SQLite
-										and Parquet you can run anywhere,
-										offline and without limits.
+									<p className="mt-5 max-w-[520px] text-[17px] leading-[1.7] text-slate-600">
+										{datasets} UK datasets, cleaned, checked
+										and joined together. Download it and run
+										it on your own machine.
 									</p>
-									<ul className="mt-5 grid gap-x-6 gap-y-2 text-[14.5px] text-slate-700 sm:grid-cols-2">
-										{PREPARED.map((item) => (
-											<li
-												key={item}
-												className="flex items-start gap-2"
-											>
-												<Check
-													aria-hidden
-													className="mt-[3px] h-4 w-4 shrink-0 text-emerald-600"
-												/>
-												{item}
-											</li>
-										))}
-									</ul>
 									<div className="mt-7 flex flex-wrap items-center gap-3">
 										<a
 											href="#modules"
@@ -638,12 +322,14 @@ export default async function DownloadPage() {
 										>
 											Choose modules
 										</a>
-										<a
-											href="#pricing"
-											className="inline-flex items-center rounded-md border border-white/80 bg-white/55 px-4 py-2.5 text-[14.5px] font-medium text-slate-800 transition-colors hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-										>
-											See pricing
-										</a>
+										{firstTable && (
+											<a
+												href="#schema"
+												className="inline-flex items-center rounded-md border border-white/80 bg-white/55 px-4 py-2.5 text-[14.5px] font-medium text-slate-800 transition-colors hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+											>
+												Explore the schema
+											</a>
+										)}
 									</div>
 									<p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-slate-600">
 										{PRICING.paymentsEnabled ? (
@@ -672,192 +358,153 @@ export default async function DownloadPage() {
 							</div>
 							{scale && <ScaleStrip scale={scale} />}
 
-							<Section
-								id="example"
-								title="One seat, five elections, one boundary"
+							{showcase && (
+								<>
+									<Feature
+										id="finder"
+										title="Find the right place"
+										lede="Choose where to open, move or campaign. Set what matters and every council in England that misses the mark drops away."
+									>
+										<CouncilFinder
+											councils={showcase.councils}
+										/>
+									</Feature>
+									<Feature
+										id="places"
+										title="One place, every subject"
+										lede="Homes, health, work, schools and votes usually come from different websites in different shapes. Here they share one area code, for every council."
+									>
+										<PlaceMosaic places={showcase.places} />
+									</Feature>
+								</>
+							)}
+
+							<Feature
+								id="corrections"
+								title="Corrections included"
+								lede="Some published files need a small adjustment before their figures line up with everything else. Here are six we have made. The original files are never edited."
 							>
-								<div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-14">
-									<div className="max-w-[620px] text-[16px] leading-[1.7] text-slate-600">
-										<p>
-											Manchester Central was redrawn for
-											the 2024 general election, so the
-											published results before 2024 are
-											for a different area. Comparing them
-											with 2024 compares two places.
-										</p>
-										<p className="mt-4">
-											The atlas keeps those results on the
-											old boundary, as published, and adds
-											notional results on the 2024
-											boundary, built from ward-level
-											local election results. Each row
-											says which it is. The 2019 notionals
-											are within half a percentage point
-											of the House of Commons Library's
-											published figures, on average across
-											every seat in Great Britain.
-										</p>
-										<p className="mt-4 text-[14px] leading-[1.6] text-slate-500">
-											The same holds beyond elections:
-											series published on older wards,
-											councils and constituencies are
-											converted onto today's through the
-											crosswalks, and the published
-											originals stay alongside. The{" "}
-											<TextLink href="/docs/v1/guides/constituency#2019">
-												constituency guide
-											</TextLink>{" "}
-											covers when to use the notional
-											results.
-										</p>
-									</div>
-									<SeatExample />
-								</div>
-							</Section>
+								<Corrections />
+							</Feature>
 
-							<Section id="uses" title="What you can do with it">
-								<ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-									{USE_CASES.map(
-										({ icon: Icon, title, body }) => (
-											<li key={title}>
-												<Icon
-													aria-hidden
-													className="h-5 w-5 text-slate-500"
-												/>
-												<h3 className="mt-2.5 text-[15px] font-medium text-slate-900">
-													{title}
-												</h3>
-												<p className="mt-1 text-[14px] leading-[1.6] text-slate-600">
-													{body}
-												</p>
-											</li>
-										),
-									)}
-								</ul>
-							</Section>
+							{showcase && (
+								<Feature
+									id="elections"
+									title="A century of elections"
+									lede={`All ${showcase.elections.length} general elections since 1918, down to each constituency. Drag across to see how the country voted.`}
+								>
+									<ElectionRibbon
+										elections={showcase.elections}
+										until={release.date ?? ELECTIONS_UNTIL}
+									/>
+									<p className="mt-4 max-w-[760px] text-[13px] leading-[1.6] text-slate-500">
+										Share of all UK votes. Each band is as
+										wide as the time to the next election.
+										Liberal covers the Liberal Party, the
+										SDP-Liberal Alliance and the Liberal
+										Democrats.
+									</p>
+								</Feature>
+							)}
 
-							<Section
+							<Feature
+								id="trends"
+								title="Trends that survive a boundary change"
+								lede="Manchester Central was redrawn in 2024, so its older results describe a different place. The atlas estimates them again on the new boundary, and keeps the originals too."
+								aside={<SeatTrend />}
+							>
+								<p className="mt-4 text-[14px] text-slate-500">
+									Each row says whether it is published,
+									converted or modelled. See{" "}
+									<TextLink href="/docs/v1/guides/constituency#2019">
+										how the estimates are made
+									</TextLink>
+									.
+								</p>
+							</Feature>
+
+							<Feature
+								id="zoom"
+								title="From country to street"
+								lede="Follow a figure from the whole country down to a few streets, one level at a time."
+							>
+								<PlaceZoom />
+								<p className="mt-4 max-w-[760px] text-[13px] leading-[1.6] text-slate-500">
+									Residents in mid-2024. The ward is an
+									estimate, the neighbourhood is published and
+									the rest add up published counts.
+								</p>
+							</Feature>
+
+							<Feature
 								id="crosswalks"
-								title="Every boundary change, already bridged"
+								title={
+									scale
+										? `${grouped(scale.crosswalks)} ready-made crosswalks`
+										: "Ready-made crosswalks"
+								}
+								lede="Move your own figures between wards, councils, constituencies and years without building the lookups."
+								aside={<CrosswalkSplit />}
 							>
-								<div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-14">
-									<div>
-										<p className="max-w-[620px] text-[16px] leading-[1.7] text-slate-600">
-											Wards merge, councils reorganise and
-											constituencies are redrawn, so
-											figures from different years rarely
-											line up. The release ships the
-											crosswalks between them, built from
-											official lookups and boundary
-											geometry, so you can move any figure
-											between areas and years without
-											building the lookups yourself.
-										</p>
-										<ul className="mt-6 grid gap-5">
-											{CROSSWALK_KINDS.map(
-												({ title, body }) => (
-													<li
-														key={title}
-														className="flex gap-3"
-													>
-														<Check
-															aria-hidden
-															className="mt-[3px] h-4 w-4 shrink-0 text-emerald-600"
-														/>
-														<div>
-															<h3 className="text-[15px] font-medium text-slate-900">
-																{title}
-															</h3>
-															<p className="mt-0.5 text-[14px] leading-[1.6] text-slate-600">
-																{body}
-															</p>
-														</div>
-													</li>
-												),
-											)}
-										</ul>
-										<p className="mt-6 max-w-[620px] text-[14px] leading-[1.6] text-slate-500">
-											Each crosswalk records its method
-											and sources, and common conversions
-											are backtested against published
-											figures so you can see the error
-											before you rely on it. How they work
-											is in the{" "}
-											<TextLink href="/docs/v1/concepts/crosswalks">
-												crosswalk docs
-											</TextLink>
-											.
-										</p>
-									</div>
-									<CrosswalkExample />
-								</div>
-							</Section>
+								<ul className="mt-5 grid gap-2.5 text-[15px] text-slate-700">
+									{CROSSWALK_KINDS.map((kind) => (
+										<li key={kind} className="flex gap-2.5">
+											<Check
+												aria-hidden
+												className="mt-[3px] h-4 w-4 shrink-0 text-emerald-600"
+											/>
+											{kind}
+										</li>
+									))}
+								</ul>
+								<p className="mt-5 text-[14px] text-slate-500">
+									<TextLink href="/docs/v1/concepts/crosswalks">
+										How crosswalks work
+									</TextLink>
+								</p>
+							</Feature>
+							<EstimateCheck />
 
-							<Section
-								id="why"
-								title="Why not go to the sources?"
+							<Feature
+								id="ai"
+								title="Let your AI do the digging"
+								lede="The database explains itself: every table and column is described inside it, with worked queries to copy. A model can look up the real figure instead of remembering one."
 							>
-								<Card className="overflow-hidden">
-									<table className="w-full border-collapse text-left text-[14px] leading-[1.55]">
-										<thead className="hidden sm:table-header-group">
-											<tr className="border-b border-slate-900/[0.07] text-[13px] text-slate-500">
-												<th
-													scope="col"
-													className="w-[18%] px-5 py-3 font-medium"
-												>
-													<span className="sr-only">
-														Topic
-													</span>
-												</th>
-												<th
-													scope="col"
-													className="w-[38%] px-5 py-3 font-medium"
-												>
-													From the sources
-												</th>
-												<th
-													scope="col"
-													className="px-5 py-3 font-medium text-slate-900"
-												>
-													In the atlas
-												</th>
-											</tr>
-										</thead>
-										<tbody>
-											{COMPARISON.map(
-												({ topic, sources, atlas }) => (
-													<tr
-														key={topic}
-														className="grid border-b border-slate-900/[0.05] px-5 py-3.5 last:border-0 sm:table-row sm:p-0"
-													>
-														<th
-															scope="row"
-															className="font-medium text-slate-900 sm:px-5 sm:py-3.5"
-														>
-															{topic}
-														</th>
-														<td className="mt-1 text-slate-500 sm:mt-0 sm:px-5 sm:py-3.5">
-															<span className="sm:hidden">
-																Sources:{" "}
-															</span>
-															{sources}
-														</td>
-														<td className="mt-1 text-slate-800 sm:mt-0 sm:px-5 sm:py-3.5">
-															<span className="flex gap-2">
-																<Check
-																	aria-hidden
-																	className="mt-[3px] h-4 w-4 shrink-0 text-emerald-600"
-																/>
-																{atlas}
-															</span>
-														</td>
-													</tr>
-												),
-											)}
-										</tbody>
-									</table>
-								</Card>
-							</Section>
+								<AskExample />
+							</Feature>
+
+							<Feature
+								id="postcodes"
+								title="Turn a list of postcodes into a profile"
+								lede="Match customers, patients or sites to their areas, then add any figure held for them. Retired postcodes work too."
+							>
+								<PostcodeProfiles />
+							</Feature>
+
+							{latest && (
+								<Feature
+									id="updated"
+									title="Kept up to date for you"
+									lede="When a publisher releases new figures, they are loaded, checked and moved onto today's boundaries, and a new dated release follows."
+									aside={<Latest figures={latest} />}
+								>
+									<p className="mt-4 text-[14px] text-slate-500">
+										The newest figures in this release for
+										some of its {datasets} datasets.{" "}
+										<TextLink href="/datasets">
+											See them all
+										</TextLink>
+										.
+									</p>
+								</Feature>
+							)}
+
+							<Feature
+								id="sources"
+								title="Every figure shows its working"
+								lede="Look up where any number came from, how it was converted and the credit to print beside it. Every source allows commercial use."
+								aside={<SourcedFigure />}
+							/>
 
 							<Section
 								id="modules"
@@ -872,45 +519,15 @@ export default async function DownloadPage() {
 									modules={modules}
 									release={release.name}
 								/>
-							</Section>
-
-							<Section id="contents" title="What you get">
-								<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-									<figure
-										className="docs-code min-w-0 overflow-hidden rounded-md"
-										style={inkPanel}
-									>
-										<figcaption className="border-b border-white/[0.07] px-4 py-2.5 text-[11.5px] font-medium tracking-wide text-slate-300">
-											Release folder
-										</figcaption>
-										<pre className="docs-scroll overflow-auto px-4 py-3.5 font-mono text-[12.5px] leading-[1.7] text-slate-200">
-											<code>{LAYOUT(release.name)}</code>
-										</pre>
-									</figure>
-									<ul className="grid content-start gap-x-8 gap-y-5 sm:grid-cols-2">
-										{included(boundaryFiles).map(
-											({ icon: Icon, title, body }) => (
-												<li
-													key={title}
-													className="flex gap-3"
-												>
-													<Icon
-														aria-hidden
-														className="mt-0.5 h-[18px] w-[18px] shrink-0 text-slate-500"
-													/>
-													<span>
-														<span className="block text-[15px] font-medium text-slate-900">
-															{title}
-														</span>
-														<span className="text-[14px] leading-[1.6] text-slate-600">
-															{body}
-														</span>
-													</span>
-												</li>
-											),
-										)}
-									</ul>
-								</div>
+								<p className="mt-4 max-w-[760px] text-[14px] leading-[1.65] text-slate-600">
+									Every download has a README, the licences
+									and a SHA-256 checksum for each file. Map
+									boundaries are on the{" "}
+									<TextLink href="/boundaries">
+										boundary pages
+									</TextLink>
+									, as PMTiles and GeoParquet.
+								</p>
 							</Section>
 
 							<Section
@@ -994,7 +611,7 @@ export default async function DownloadPage() {
 									{FAQ.map(({ q, a }) => (
 										<details key={q} className="group py-1">
 											<summary className="cursor-pointer list-none rounded-md py-2.5 text-[15px] font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 [&::-webkit-details-marker]:hidden">
-												<span className="mr-2 inline-block text-slate-400 transition-transform group-open:rotate-90">
+												<span className="mr-2 inline-block text-slate-500 transition-transform group-open:rotate-90">
 													›
 												</span>
 												{q}
@@ -1010,25 +627,32 @@ export default async function DownloadPage() {
 							<Section id="contact" title="Contact">
 								<p className="max-w-[760px] text-[15px] leading-[1.7] text-slate-600">
 									Need a module that is not here, a licence
-									for your organisation, or a delivery to your
+									for your organisation, or delivery to your
 									own storage? Email{" "}
 									<TextLink href={`mailto:${CONTACT.email}`}>
 										{CONTACT.email}
-									</TextLink>{" "}
-									or open an issue on{" "}
-									<TextLink href={CONTACT.issues}>
-										GitHub
 									</TextLink>
-									. Per-dataset files are already on the{" "}
-									<Link
-										href="/docs/v1/downloads"
-										className="text-slate-900 underline decoration-slate-900/25 underline-offset-2 hover:decoration-slate-900"
-									>
+									. Files for a single dataset are on the{" "}
+									<TextLink href="/docs/v1/downloads">
 										downloads page
-									</Link>
+									</TextLink>
 									.
 								</p>
 							</Section>
+
+							{schema && firstTable && (
+								<Feature
+									id="schema"
+									title="Explore the schema"
+									lede="See how the main tables join, then look inside any of them. This is the full database, so choosing fewer modules gives you fewer tables."
+								>
+									<SchemaExplorer
+										tables={schema.map(summarise)}
+										initial={firstTable}
+										diagram={buildDiagram(schema)}
+									/>
+								</Feature>
+							)}
 						</div>
 					</Sheet>
 				</main>
