@@ -27,7 +27,7 @@ export const broadband = defineDataset<BroadbandDataset>({
 		name: "Broadband Coverage",
 		publisher: "Ofcom",
 		sourceUrl:
-			"https://www.ofcom.org.uk/research-and-data/telecoms-research/connected-nations",
+			"https://www.ofcom.org.uk/phones-and-broadband/coverage-and-speeds/connected-nations-20252/data-downloads-2025",
 		licence: "Open Government Licence v3.0",
 		licenceUrl:
 			"http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",

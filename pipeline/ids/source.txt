@@ -162,3 +162,7 @@
 ["National Records of Scotland","https://www.nrscotland.gov.uk/publications/small-area-statistics-on-households-and-dwellings-2025/","Open Government Licence v3.0"]
 ["Northern Ireland Statistics and Research Agency","https://www.nisra.gov.uk/publications/census-2021-main-statistics-housing-and-accommodation-tables","Open Government Licence v3.0"]
 ["Northern Ireland Statistics and Research Agency","https://www.nisra.gov.uk/publications/census-2021-population-weighted-centroids-data-zones-and-super-data-zones","Open Government Licence v3.0"]
+["Office for National Statistics","https://www.ons.gov.uk/datasets/TS037/editions/2021/versions/3","Open Government Licence v3.0"]
+["Office for National Statistics","https://www.ons.gov.uk/datasets/TS054/editions/2021/versions/4","Open Government Licence v3.0"]
+["Office for National Statistics","https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/datasets/wardlevelmidyearpopulationestimatesexperimental","Open Government Licence v3.0"]
+["Department for Transport","https://www.gov.uk/government/statistical-data-sets/road-safety-open-data","Open Government Licence v3.0"]
