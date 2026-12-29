@@ -48,6 +48,19 @@ describe("ranking pages", () => {
 		);
 	});
 
+	it("knows the boundary of nearly every area a page ranks", async () => {
+		const uk = findAtlasLocation("united-kingdom")!;
+		for (const slug of Object.keys(RANKING_PAGES_BY_MAP)) {
+			const ranking = await loadRanking(slug);
+			const areas = areasWithin(ranking, uk);
+			const undrawn = areas.filter(({ shape }) => !shape);
+			// Two NHS boards' boundaries are not published as tiles.
+			expect(undrawn.length, slug).toBeLessThanOrEqual(
+				ranking.level === "icb" ? 2 : 0,
+			);
+		}
+	});
+
 	it("reads values in full where the map's legend rounds them", () => {
 		expect(formatRankedValue(findAtlasMap("house-price")!, 3_750_000)).toBe(
 			"£3,750,000",
