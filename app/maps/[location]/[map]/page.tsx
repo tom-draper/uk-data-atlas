@@ -65,7 +65,9 @@ async function resolvePage(params: Params) {
 	// The map's figure is of its latest period.
 	const figure =
 		ranking.period === undefined ? atlasMapFigure(location, map) : null;
-	return { ...resolved, plural, subject, place, figure };
+	// Its year, where neither the title nor the figure gives it.
+	const rankedBy = `${midSentence(rankedValueLabel(map))}${isMapped(map) ? "" : ` (${map.periods[0]})`}`;
+	return { ...resolved, plural, subject, place, figure, rankedBy };
 }
 
 export async function generateMetadata({
@@ -73,9 +75,9 @@ export async function generateMetadata({
 }: {
 	params: Params;
 }): Promise<Metadata> {
-	const { location, map, key, areas, plural, place, figure } =
+	const { location, key, areas, plural, place, figure, rankedBy } =
 		await resolvePage(params);
-	const lead = `All ${areas.length} ${plural} in ${locationLabel(location)} ranked by ${midSentence(rankedValueLabel(map))}, from ${areas[0].name} to ${areas.at(-1)!.name}.`;
+	const lead = `All ${areas.length} ${plural} in ${locationLabel(location)} ranked by ${rankedBy}, from ${areas[0].name} to ${areas.at(-1)!.name}.`;
 	return pageMetadata({
 		// This segment has its own opengraph-image.
 		image: null,
@@ -102,6 +104,7 @@ export default async function RankingPage({ params }: { params: Params }) {
 		plural,
 		subject,
 		figure,
+		rankedBy,
 	} = resolved;
 	const nouns = LEVEL_NOUNS[ranking.level];
 	const columns = ranking.columns ?? [];
@@ -157,8 +160,8 @@ export default async function RankingPage({ params }: { params: Params }) {
 						)}
 						<p className="mt-3 text-[15px] leading-[1.7] text-slate-600">
 							All {areas.length.toLocaleString("en-GB")} {plural}{" "}
-							in {locationLabel(location)}, ranked by{" "}
-							{midSentence(rankedValueLabel(map))}. Data:{" "}
+							in {locationLabel(location)}, ranked by {rankedBy}.
+							Data:{" "}
 							<a
 								href={map.source.sourceUrl}
 								target="_blank"
