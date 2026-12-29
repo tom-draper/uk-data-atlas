@@ -4,6 +4,7 @@ import Navigation from "@/components/navigation/Navigation";
 import { Breadcrumbs, Card, Sheet } from "@/components/docs/Page";
 import { rankingLinkClass } from "@/components/maps/RankingRowView";
 import { RankingLinks } from "@/components/maps/RankingLinks";
+import RankingMap from "@/components/maps/RankingMap";
 import RankingTable from "@/components/maps/RankingTable";
 import {
 	RankingSummary,
@@ -15,6 +16,7 @@ import {
 	isIndexedLocation,
 	locationLabel,
 } from "@/lib/atlas/pages";
+import { locationBounds, rankingMapKey } from "@/lib/atlas/rankingMap";
 import { isIndexedRanking } from "@/lib/atlas/rankingPages";
 import {
 	barScale,
@@ -109,6 +111,9 @@ export default async function RankingPage({ params }: { params: Params }) {
 	const rows = areas.slice(0, shown).map((_, index) => row(index));
 	const note = rankingNote(map);
 	const positions = summaryPositions(areas.length);
+	const undrawn = areas.filter(({ shape }) => !shape).length;
+	const mapped = ranking.tiles !== undefined && undrawn < areas.length;
+	const mapKey = mapped ? rankingMapKey(map, ranking, areas) : null;
 
 	return (
 		<div className="min-h-screen bg-page text-slate-700">
@@ -179,21 +184,51 @@ export default async function RankingPage({ params }: { params: Params }) {
 								)}
 								className="mt-6 inline-flex items-center rounded-md bg-slate-900 px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-slate-800"
 							>
-								Open the interactive map
+								Explore in the atlas
 							</Link>
 						)}
 					</div>
 
-					{positions && (
-						<RankingSummary
-							one={nouns.one}
-							rows={{
-								top: positions.top.map(row),
-								bottom: positions.bottom.map(row),
-								middle: row(positions.middle),
-							}}
-						/>
-					)}
+					<div
+						className={
+							mapKey && positions
+								? "mt-9 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6"
+								: "mt-9 max-w-[900px]"
+						}
+					>
+						{mapKey && (
+							<RankingMap
+								url={`/data/rankings/${location.slug}/${key}/areas`}
+								bounds={locationBounds(location)}
+								label={`${rankingTitle(map, period)} in ${locationLabel(location)}, by ${nouns.one}`}
+								total={areas.length}
+								keyTitle={
+									mapKey.byWinner
+										? `${titleCase(plural)} won`
+										: rankedValueLabel(map)
+								}
+								valueLabel={rankedValueLabel(map)}
+								entries={mapKey.entries}
+								note={
+									undrawn > 0
+										? `${undrawn} ${undrawn === 1 ? nouns.one : plural} in the table ${undrawn === 1 ? "isn't" : "aren't"} on the map, as we don't have ${undrawn === 1 ? "its" : "their"} boundary.`
+										: undefined
+								}
+							/>
+						)}
+						{positions && (
+							<RankingSummary
+								one={nouns.one}
+								rows={{
+									top: positions.top.map(row),
+									bottom: positions.bottom.map(row),
+									middle: row(positions.middle),
+								}}
+								className=""
+								stacked={mapKey !== null}
+							/>
+						)}
+					</div>
 
 					<Card
 						className={`mt-9 ${columns.length > 1 ? "max-w-[1180px]" : "max-w-[900px]"}`}
