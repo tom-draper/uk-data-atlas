@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Info, TriangleAlert } from "lucide-react";
 import { Card, Pill } from "@/components/docs/Page";
 import CopyButton from "@/components/docs/CopyButton";
-import { inkPanel } from "@/lib/docs/theme";
+import { paperCard } from "@/lib/docs/theme";
 import {
 	DOWNLOAD_FORMATS,
 	FORMAT_PARAM,
@@ -45,7 +45,7 @@ function SizeLabel({
 }) {
 	const sizes = formats.map((format) => module.bytes[format]);
 	if (sizes.every((size) => size === null))
-		return <span className="text-slate-400">Size not measured</span>;
+		return <span className="text-slate-500">Size not measured</span>;
 	const bytes = sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0);
 	return <span className="tabular-nums">{formatSize(bytes)}</span>;
 }
@@ -151,17 +151,21 @@ function Commands({ commands }: { commands: string[] }) {
 	const code = commands.join("\n");
 	return (
 		<figure
-			className="docs-code min-w-0 overflow-hidden rounded-md"
-			style={inkPanel}
+			className="min-w-0 overflow-hidden rounded-md"
+			style={paperCard}
 		>
-			<figcaption className="flex min-h-10 items-center gap-2 border-b border-white/[0.07] pr-1.5 pl-4">
-				<span className="text-[11.5px] font-medium tracking-wide text-slate-300">
+			<figcaption className="flex min-h-10 items-center gap-2 border-b border-slate-900/[0.07] pr-1.5 pl-4">
+				<span className="text-[11.5px] font-medium tracking-wide text-slate-600">
 					Build this release
 				</span>
 				<span className="ml-auto" />
-				<CopyButton value={code} label="Copy the build commands" />
+				<CopyButton
+					tone="light"
+					value={code}
+					label="Copy the build commands"
+				/>
 			</figcaption>
-			<pre className="docs-scroll overflow-auto px-4 py-3.5 font-mono text-[12.5px] leading-[1.7] text-slate-200">
+			<pre className="docs-scroll overflow-auto px-4 py-3.5 font-mono text-[12.5px] leading-[1.7] text-slate-800">
 				<code>{code}</code>
 			</pre>
 		</figure>
