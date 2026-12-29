@@ -14,6 +14,7 @@ import {
 } from "@/components/docs/Page";
 import { TextLink } from "@/components/docs/Prose";
 import AskExample from "@/components/download/AskExample";
+import ConnectionPlot from "@/components/download/ConnectionPlot";
 import CouncilFinder from "@/components/download/CouncilFinder";
 import ElectionRibbon from "@/components/download/ElectionRibbon";
 import EstimateCheck from "@/components/download/EstimateCheck";
@@ -26,6 +27,7 @@ import {
 	SourcedFigure,
 } from "@/components/download/Features";
 import PlaceMosaic from "@/components/download/PlaceMosaic";
+import PlaceTwins from "@/components/download/PlaceTwins";
 import PlaceZoom from "@/components/download/PlaceZoom";
 import SchemaExplorer from "@/components/download/SchemaExplorer";
 import ModuleSelector from "@/components/download/ModuleSelector";
@@ -366,7 +368,7 @@ export default async function DownloadPage() {
 										lede="Choose where to open, move or campaign. Set what matters and every council in England that misses the mark drops away."
 									>
 										<CouncilFinder
-											councils={showcase.councils}
+											councils={showcase.finder}
 										/>
 									</Feature>
 									<Feature
@@ -375,6 +377,24 @@ export default async function DownloadPage() {
 										lede="Homes, health, work, schools and votes usually come from different websites in different shapes. Here they share one area code, for every council."
 									>
 										<PlaceMosaic places={showcase.places} />
+									</Feature>
+									<Feature
+										id="twins"
+										title="Find a place like yours"
+										lede="Every council gets a fingerprint from eight figures. Pick one and see which others match it most closely, wherever they are."
+									>
+										<PlaceTwins
+											councils={showcase.councils}
+										/>
+									</Feature>
+									<Feature
+										id="connections"
+										title="Spot the connection"
+										lede="With every subject in one place, a hunch takes one query to check. Try one of these, or pair any two subjects yourself."
+									>
+										<ConnectionPlot
+											councils={showcase.councils}
+										/>
 									</Feature>
 								</>
 							)}

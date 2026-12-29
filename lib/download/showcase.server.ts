@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import proj4 from "proj4";
 import { FILTERS, FILTER_IDS, type FinderCouncil } from "@/lib/download/finder";
 import type { ElectionShares, PlaceProfile } from "@/lib/download/showcase";
+import { SUBJECTS, SUBJECT_IDS, type Council } from "@/lib/download/subjects";
 import { ZOOM_LEVELS } from "@/lib/download/zoomShapes";
 
 const ATLAS = join(
@@ -21,9 +22,15 @@ const toGrid = proj4(
 		"+units=m +no_defs",
 );
 
-const readCouncils = (db: DatabaseSync): FinderCouncil[] => {
-	const { centre, metres } = ZOOM_LEVELS[0];
-	const areas = db
+interface CouncilPlace {
+	code: string;
+	name: string;
+	/** Metres east and north on the British National Grid. */
+	at: [number, number];
+}
+
+const readCouncilPlaces = (db: DatabaseSync): CouncilPlace[] => {
+	const rows = db
 		.prepare(
 			`SELECT a.code, a.name, l.longitude, l.latitude
 			 FROM v_area_version a
@@ -36,33 +43,78 @@ const readCouncils = (db: DatabaseSync): FinderCouncil[] => {
 		longitude: number;
 		latitude: number;
 	}[];
+	return rows.map(({ code, name, longitude, latitude }) => ({
+		code,
+		name,
+		at: toGrid.forward([longitude, latitude]) as [number, number],
+	}));
+};
+
+const byArea = (rows: unknown) =>
+	new Map(
+		(rows as { area_code: string; value: number | null }[]).map((row) => [
+			row.area_code,
+			row.value,
+		]),
+	);
+
+const readFinder = (
+	db: DatabaseSync,
+	areas: readonly CouncilPlace[],
+): FinderCouncil[] => {
+	const { centre, metres } = ZOOM_LEVELS[0];
 	const figures = FILTER_IDS.map((id) => {
 		const { measure, members, period } = FILTERS[id];
-		const rows = db
+		return byArea(
+			db
+				.prepare(
+					`SELECT area_code, value FROM v_observation_default
+					 WHERE ${COUNCILS} AND measure = ? AND period = ?
+					   ${members ? "AND members = ?" : ""}`,
+				)
+				.all(measure, period, ...(members ? [members] : [])),
+		);
+	});
+	return areas.map(({ code, name, at: [easting, northing] }) => ({
+		code,
+		name,
+		x: Math.round(((easting - centre[0]) * 1000) / metres),
+		y: Math.round(((centre[1] - northing) * 1000) / metres),
+		values: figures.map((byCode) => {
+			const value = byCode.get(code) ?? null;
+			return value === null ? null : Number(value.toFixed(2));
+		}),
+	}));
+};
+
+/** Every council in England with its figure for each subject compared. */
+const readSubjects = (
+	db: DatabaseSync,
+	areas: readonly CouncilPlace[],
+): Council[] => {
+	const figures = SUBJECT_IDS.map((id) =>
+		byArea(db.prepare(SUBJECTS[id].sql).all()),
+	);
+	const people = byArea(
+		db
 			.prepare(
 				`SELECT area_code, value FROM v_observation_default
-				 WHERE ${COUNCILS} AND measure = ? AND period = ?
-				   ${members ? "AND members = ?" : ""}`,
+				 WHERE ${COUNCILS} AND measure = 'population'
+				   AND members = 'sex=all' AND period = '2024'`,
 			)
-			.all(measure, period, ...(members ? [members] : [])) as {
-			area_code: string;
-			value: number;
-		}[];
-		return new Map(rows.map((row) => [row.area_code, row.value]));
-	});
-	return areas.map(({ code, name, longitude, latitude }) => {
-		const [easting, northing] = toGrid.forward([longitude, latitude]);
-		return {
-			code,
-			name,
-			x: Math.round(((easting - centre[0]) * 1000) / metres),
-			y: Math.round(((centre[1] - northing) * 1000) / metres),
-			values: figures.map((byCode) => {
-				const value = byCode.get(code);
-				return value === undefined ? null : Number(value.toFixed(2));
-			}),
-		};
-	});
+			.all(),
+	);
+	return areas.map(({ code, name, at }) => ({
+		code,
+		// "Bristol, City of" reads better in a sentence as "Bristol".
+		name: name.split(", ")[0],
+		population: people.get(code) ?? 0,
+		at: [Math.round(at[0] / 1000), Math.round(at[1] / 1000)],
+		values: figures.map((byCode) => {
+			const value = byCode.get(code) ?? null;
+			return value === null ? null : Number(value.toFixed(3));
+		}),
+	}));
 };
 
 /** Councils unlike each other, that every tile has a figure for. */
@@ -213,7 +265,10 @@ const readElections = (db: DatabaseSync): ElectionShares[] => {
 };
 
 export interface Showcase {
-	councils: FinderCouncil[];
+	/** The councils as the finder draws and filters them. */
+	finder: FinderCouncil[];
+	/** The councils with the subjects they are compared on. */
+	councils: Council[];
 	places: PlaceProfile[];
 	elections: ElectionShares[];
 }
@@ -223,8 +278,10 @@ export const readShowcase = (): Showcase | null => {
 	if (!existsSync(ATLAS)) return null;
 	const db = new DatabaseSync(ATLAS, { readOnly: true });
 	try {
+		const areas = readCouncilPlaces(db);
 		return {
-			councils: readCouncils(db),
+			finder: readFinder(db, areas),
+			councils: readSubjects(db, areas),
 			places: PLACES.map(([code, name]) => readPlace(db, code, name)),
 			elections: readElections(db),
 		};
