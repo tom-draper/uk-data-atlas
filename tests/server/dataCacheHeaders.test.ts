@@ -31,6 +31,7 @@ describe("data cache headers", () => {
 		"/data/measures/population",
 		"/data/converted/general-health",
 		"/data/rankings/england/brexit",
+		"/data/rankings/england/brexit/areas",
 		"/data/catalogue/abc/output.json",
 		"/data/atlas-pages/england.json",
 		"/data/atlas-lookups/england.json",
