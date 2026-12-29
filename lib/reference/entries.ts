@@ -16,6 +16,7 @@ import {
 import { GEOGRAPHIES, GEOGRAPHY_GROUPS } from "@/lib/docs/content/geographies";
 import { datasetPageHref, geographyHref } from "@/lib/docs/navigation";
 import { BOUNDARY_DETAILS } from "./boundaries";
+import { OFFICIAL_NAMES } from "./officialNames";
 
 /**
  * What the /datasets and /boundaries pages show, gathered from the dataset
@@ -64,6 +65,7 @@ export function datasetEntries(catalogue: Catalogue) {
 		return {
 			slug,
 			...dataset,
+			officialName: OFFICIAL_NAMES[slug] ?? null,
 			publisher:
 				definition?.source.source ?? published?.publisher ?? null,
 			sourceUrl:

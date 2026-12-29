@@ -4,6 +4,7 @@ import {
 	atlasPageHeading,
 } from "@/lib/atlas/pages";
 import { atlasMapSnippet } from "@/lib/atlas/snippets";
+import { OFFICIAL_NAMES } from "@/lib/reference/officialNames";
 import type { DatasetCountry } from "@uk-data-atlas/datasets";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -66,6 +67,7 @@ function dataset(map: AtlasMap) {
 		"@type": "Dataset",
 		"@id": datasetId(map),
 		name: map.source.name,
+		alternateName: OFFICIAL_NAMES[map.dataset],
 		description: datasetDescription(map),
 		url: datasetId(map),
 		sameAs: map.source.sourceUrl,

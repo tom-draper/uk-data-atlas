@@ -157,6 +157,14 @@ export default async function DatasetsPage() {
 									<P>{dataset.about}</P>
 									<Facts
 										items={[
+											...(dataset.officialName
+												? [
+														{
+															label: "Official name",
+															value: dataset.officialName,
+														},
+													]
+												: []),
 											...(dataset.publisher
 												? [
 														{
