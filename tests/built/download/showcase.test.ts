@@ -1,0 +1,60 @@
+import { DatabaseSync } from "node:sqlite";
+import { afterAll, describe, expect, it } from "vitest";
+import { GOALS, finderSql, passes } from "@/lib/download/finder";
+import { readShowcase } from "@/lib/download/showcase.server";
+
+const db = new DatabaseSync("data/build/atlas.sqlite", { readOnly: true });
+afterAll(() => db.close());
+
+const { councils, places, elections } = readShowcase()!;
+
+describe("download page showcase", () => {
+	it("has every council in England", () => {
+		expect(councils).toHaveLength(296);
+	});
+
+	it.each(GOALS)("$label shortlists what its SQL returns", ({ limits }) => {
+		const rows = db.prepare(finderSql(limits)).all() as {
+			area_code: string;
+		}[];
+		const shortlist = councils.filter((council) => passes(council, limits));
+		expect(rows.length).toBeGreaterThan(0);
+		expect(rows.map((row) => row.area_code).sort()).toEqual(
+			shortlist.map(({ code }) => code).sort(),
+		);
+	});
+
+	it.each(places)("$name covers the periods its tiles name", (place) => {
+		const span = (series: readonly (readonly [string, number])[]) => {
+			const periods = series.map(([period]) => period);
+			expect(new Set(periods).size).toBe(periods.length);
+			return [periods[0], periods.at(-1), periods.length];
+		};
+		expect(span(place.population)).toEqual(["2011", "2024", 14]);
+		expect(span(place.housePrice)).toEqual(["1995", "2023", 29]);
+		expect(span(place.claimants)).toEqual(["2013-01", "2026-10", 166]);
+		expect(span(place.emissions)).toEqual(["2005", "2024", 20]);
+		expect(place.life.women.at(-1)![0]).toBe("2022-2024");
+		expect(place.life.men.at(-1)![0]).toBe("2022-2024");
+		const { total, ...homes } = place.tenure;
+		const housed = Object.values(homes).reduce((sum, n) => sum + n, 0);
+		expect(Math.abs(housed / total - 1)).toBeLessThan(0.001);
+	});
+
+	it("has one entry for each general election since 1918", () => {
+		expect(elections).toHaveLength(29);
+		expect(elections[0].date.slice(0, 4)).toBe("1918");
+		const years = elections.map(({ date }) => date.slice(0, 7));
+		expect(new Set(years).size).toBe(29);
+	});
+
+	it("matches the published 1983 shares", () => {
+		const { votes } = elections.find(({ date }) =>
+			date.startsWith("1983"),
+		)!;
+		const total = Object.values(votes).reduce((sum, n) => sum + n, 0);
+		expect((100 * votes.con) / total).toBeCloseTo(42.4, 1);
+		expect((100 * votes.lab) / total).toBeCloseTo(27.6, 1);
+		expect((100 * votes.lib) / total).toBeCloseTo(25.4, 1);
+	});
+});
