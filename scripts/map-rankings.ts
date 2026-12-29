@@ -12,8 +12,10 @@ import {
 	rankingSource,
 } from "../lib/atlas/rankings";
 import type { Editions } from "../lib/atlas/rankingRecipes";
+import { withShapes } from "../lib/atlas/rankingShapes";
 import { readAtlasPage } from "../lib/data/atlasPages";
 import { readAtlasLookup } from "./atlas-lookups";
+import { rankingBoundaries } from "./ranking-boundaries";
 
 const DATASETS = join(process.cwd(), "public", "data", "datasets");
 export const RANKINGS_DIR = join(DATASETS, "rankings");
@@ -56,6 +58,7 @@ export async function serialiseRankings(): Promise<{
 	const files = new Map<string, string>();
 	const pages: Record<string, Record<string, number>> = {};
 	const inputs = new Map<string, Promise<unknown>>();
+	const boundaries = rankingBoundaries();
 	const input = (name: string) => {
 		let read = inputs.get(name);
 		if (!read) {
@@ -82,7 +85,12 @@ export async function serialiseRankings(): Promise<{
 			);
 			if (places.length === 0) continue;
 			const key = rankingKey(map, period);
-			files.set(key, `${JSON.stringify(ranking)}\n`);
+			const drawn = withShapes(
+				ranking,
+				await boundaries(ranking.level),
+				period,
+			);
+			files.set(key, `${JSON.stringify(drawn)}\n`);
 			pages[key] = Object.fromEntries(
 				places.map((location) => [
 					location.slug,
