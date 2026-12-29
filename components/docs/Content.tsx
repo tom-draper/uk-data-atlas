@@ -64,7 +64,7 @@ export function DocPage({
 				</article>
 				{toc.length > 0 && (
 					<nav aria-label="On this page" className="hidden xl:block">
-						<div className="sticky top-[100px]">
+						<div className="sticky top-8">
 							<p className="mb-3 text-[13px] font-medium text-slate-900">
 								On this page
 							</p>

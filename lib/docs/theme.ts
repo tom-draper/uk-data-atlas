@@ -1,23 +1,10 @@
 import type { CSSProperties } from "react";
 
 /**
- * Surfaces for the docs. Glass is kept for the one thing that floats over
- * the page, the header, as the atlas uses it for its panes over the map.
- * Reading happens on the canvas itself, with paper cards and ink code blocks.
+ * Surfaces for the docs. Reading happens on the canvas itself, with paper
+ * cards and ink code blocks.
  * The colours are in `app/globals.css`, which has a set for each theme.
  */
-
-/**
- * The atlas glass pane, adapted for the docs header and menu. Its shorter
- * shadow keeps the floating navigation present without competing with text.
- */
-export const glassPane: CSSProperties = {
-	background: "var(--pane)",
-	border: "1px solid var(--pane-border)",
-	backdropFilter: "var(--pane-filter)",
-	WebkitBackdropFilter: "var(--pane-filter)",
-	boxShadow: "var(--pane-shadow)",
-};
 
 /** A card resting on the canvas. */
 export const paperCard: CSSProperties = {

@@ -265,7 +265,7 @@ export default async function OperationPage({ params }: { params: Params }) {
 				</div>
 
 				<aside className="min-w-0">
-					<div className="space-y-4 xl:sticky xl:top-[92px]">
+					<div className="space-y-4 xl:sticky xl:top-8">
 						<RequestSamples
 							title="Request"
 							samples={example.samples}
