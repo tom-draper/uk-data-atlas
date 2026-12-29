@@ -3,7 +3,7 @@ export default function GlassFlag({ className = "" }: { className?: string }) {
 	return (
 		<span
 			aria-hidden="true"
-			className={`relative block overflow-hidden rounded-md shadow-[0_1px_2px_rgb(15_23_42/0.05),0_6px_16px_-6px_rgb(15_23_42/0.16)] ${className}`}
+			className={`relative block overflow-hidden rounded-[3px] shadow-[0_1px_2px_rgb(15_23_42/0.08)] ${className}`}
 		>
 			<svg
 				viewBox="0 0 500 300"
