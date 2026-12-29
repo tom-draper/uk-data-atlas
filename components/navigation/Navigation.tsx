@@ -6,7 +6,7 @@ import NavMenu from "./NavMenu";
 import SiteSearch from "./SiteSearch";
 import ThemeToggle from "./ThemeToggle";
 import { NAV_ITEMS } from "./navItems";
-import { isGroup, isPanel } from "./navLinks";
+import { isGroup, isPanel, type SectionPanel } from "./navLinks";
 import { SITE_NAME } from "@/lib/site";
 
 const linkClass =
@@ -23,7 +23,13 @@ export default function Navigation({
 	section,
 }: {
 	showName?: boolean;
-	section?: { label: string; version: string; href: string };
+	section?: {
+		label: string;
+		version: string;
+		href: string;
+		/** Its pages, for the mobile menu. */
+		menu: SectionPanel;
+	};
 }) {
 	return (
 		<nav className="relative">
@@ -73,7 +79,7 @@ export default function Navigation({
 					<SiteSearch />
 					<ThemeToggle />
 				</div>
-				<MobileNav items={NAV_ITEMS} />
+				<MobileNav items={NAV_ITEMS} section={section?.menu} />
 			</div>
 		</nav>
 	);

@@ -8,7 +8,7 @@ import {
 	isPanel,
 	type NavItem,
 	type NavLink,
-	type NavPanel,
+	type SectionPanel,
 } from "./navLinks";
 
 const itemClass =
@@ -19,14 +19,16 @@ const summaryClass = `flex cursor-pointer list-none items-center justify-between
 /** Groups of links behind one item, open one group at a time. */
 function Panel({
 	item: { label, groups, all },
+	open = false,
 	renderLink,
 }: {
-	item: NavPanel;
+	item: SectionPanel;
+	open?: boolean;
 	renderLink: (link: NavLink) => ReactNode;
 }) {
 	return (
 		<li>
-			<details className="group/panel">
+			<details open={open} className="group/panel">
 				<summary className={summaryClass}>
 					{label}
 					<ChevronDown
@@ -51,15 +53,24 @@ function Panel({
 							</details>
 						</li>
 					))}
-					{renderLink(all)}
+					{all && renderLink(all)}
 				</ul>
 			</details>
 		</li>
 	);
 }
 
-/** The site navigation below the sm breakpoint, as a disclosure panel. */
-export default function MobileNav({ items }: { items: NavItem[] }) {
+/**
+ * The site navigation below the lg breakpoint, as a disclosure panel. A section
+ * whose sidebar is hidden at that width puts its pages first, already open.
+ */
+export default function MobileNav({
+	items,
+	section,
+}: {
+	items: NavItem[];
+	section?: SectionPanel;
+}) {
 	const [open, setOpen] = useState(false);
 	const root = useRef<HTMLDivElement>(null);
 	const button = useRef<HTMLButtonElement>(null);
@@ -114,6 +125,11 @@ export default function MobileNav({ items }: { items: NavItem[] }) {
 				hidden={!open}
 				className="absolute inset-x-4 top-full sm:inset-x-10 z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-lg border border-slate-900/10 bg-white p-2 shadow-[0_12px_32px_rgba(15,23,42,0.14)]"
 			>
+				{section && (
+					<ul className="mb-1 border-b border-slate-900/5 pb-1">
+						<Panel item={section} open renderLink={renderLink} />
+					</ul>
+				)}
 				<ul>
 					{items.map((item) =>
 						isGroup(item) ? (

@@ -18,7 +18,21 @@ export default function DocsLayout({
 			<SunlitBackdrop />
 			<div className="relative z-10">
 				<Navigation
-					section={{ label: "API", version: "v1", href: "/docs/v1" }}
+					section={{
+						label: "API",
+						version: "v1",
+						href: "/docs/v1",
+						menu: {
+							label: "API docs",
+							groups: groups.map(({ title, links }) => ({
+								label: title,
+								links: links.map(({ href, title }) => ({
+									href,
+									label: title,
+								})),
+							})),
+						},
+					}}
 				/>
 				<div className="mx-auto flex max-w-[1480px] gap-6 px-3 sm:px-4 lg:pl-14">
 					<aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-slate-900/[0.06] pr-5 lg:flex">
