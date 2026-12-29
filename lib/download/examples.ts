@@ -89,27 +89,6 @@ WHERE case_id = 'chain-ward-constituency-2019-2024'
 	rows: [[530, 0.17, 0.92, 3.24]],
 };
 
-/** One converted figure with the terms and credit stored beside it. */
-export const SOURCED: Query = {
-	sql: `SELECT round(o.value, 1) AS value, o.method, o.dataset,
-  t.licences, t.commercial_use, t.attribution
-FROM v_observation_default o
-JOIN v_series_terms t ON t.series_id = o.series_id
-WHERE o.measure = 'fuel-poverty-rate' AND o.period = '2024'
-  AND o.geography = 'constituency' AND o.release = '2024-07-uk-bgc'
-  AND o.area_code = 'E14001352';`,
-	rows: [
-		[
-			10.2,
-			"converted",
-			"fuel-poverty",
-			"ogl-3.0",
-			1,
-			"Source: Department for Energy Security and Net Zero; Office for National Statistics. Contains public sector information licensed under the Open Government Licence v3.0. Contains OS data © Crown copyright and database right 2021 and 2024.",
-		],
-	],
-};
-
 export interface Conversation {
 	id: string;
 	question: string;
