@@ -3,4 +3,4 @@ import { pmtilesProtocol } from "./pmtilesProtocol";
 
 addProtocol("pmtiles", pmtilesProtocol.tile);
 
-export { Map, Popup } from "maplibre-gl";
+export { Map, NavigationControl, Popup } from "maplibre-gl";
