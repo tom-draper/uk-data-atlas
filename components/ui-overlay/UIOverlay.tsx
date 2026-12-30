@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import ControlPanel from "@components/panels/ControlPanel";
+import { SearchPanel } from "@components/panels/SearchPanel";
+import { MapButtons } from "@components/map-options/MapButtons";
 import LegendPanel from "@components/legend/LegendPanel";
 import type { BoundaryScale } from "@/lib/conversion/useBoundaryScale";
 import LocationPanel from "@components/panels/LocationPanel";
@@ -18,6 +19,7 @@ import type { CustomDataset } from "@/lib/types/custom";
 import type { NetworkDataset } from "@/lib/types/network";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import type { CodeMapper } from "@/lib/data/boundaries/codeMapper";
+import type { SearchedWard } from "@/lib/atlas/atlasPlaces";
 import type { MapManager } from "@/lib/map/manager/mapManager";
 import { CATEGORY_DATASET_TYPES } from "@/lib/datasets/categories";
 import { PanelContext } from "@/lib/context/PanelContext";
@@ -104,6 +106,7 @@ interface UIOverlayProps {
 		options: Partial<MapOptions[typeof type]>,
 	) => void;
 	onLocationClick: (location: string) => void;
+	onWardSearch: (ward: SearchedWard) => void;
 	onZoomIn: () => void;
 	onZoomOut: () => void;
 	onExport: () => void;
@@ -131,6 +134,7 @@ export default function UIOverlay({
 	mapManager,
 	onMapOptionsChange,
 	onLocationClick,
+	onWardSearch,
 	onZoomIn,
 	onZoomOut,
 	onExport,
@@ -218,18 +222,23 @@ export default function UIOverlay({
 					<div className="hidden md:contents">
 						{isDesktopLayout !== false && (
 							<>
-								<div className="absolute left-0 flex h-full">
-									<ControlPanel
-										populationDataset={
-											datasets.population[2022]
-										}
+								<div className="absolute top-3.5 left-3.5 z-10">
+									<SearchPanel
 										selectedLocation={selectedLocation}
 										onLocationClick={onLocationClick}
+										onWardSearch={onWardSearch}
+										populations={
+											datasets.population[2022]
+												?.locationPopulations
+										}
+										codeMapper={codeMapper}
+									/>
+								</div>
+								<div className="absolute bottom-3.5 left-3.5 z-10">
+									<MapButtons
 										onZoomIn={onZoomIn}
 										onZoomOut={onZoomOut}
-										handleMapOptionsChange={
-											onMapOptionsChange
-										}
+										onMapOptionsChange={onMapOptionsChange}
 										mapOptions={mapOptions}
 										onExport={onExport}
 									/>
