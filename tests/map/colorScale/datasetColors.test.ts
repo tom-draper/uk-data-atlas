@@ -5,7 +5,7 @@ import {
 	getSequentialColorExpression,
 	getSequentialColorForValue,
 } from "@/lib/map/colorScale/datasetColors";
-import { themes } from "@/lib/map/colorScale/themes";
+import { getThemeColor, themes } from "@/lib/map/colorScale/themes";
 
 const brexitOpts = { colorRange: { min: 0, max: 100 } };
 const genderOpts = { colorRange: { min: -1, max: 1 } };
@@ -14,36 +14,32 @@ const parseRgb = (s: string) =>
 	s.match(/\d+/g)!.map(Number) as [number, number, number];
 
 describe("getColorForBrexitLeave", () => {
-	it("at 0% returns the remain colour (30, 60, 180)", () => {
-		// normalizeValue(0, 0, 50) = 0 → pure remain
-		expect(getColorForBrexitLeave(0, brexitOpts)).toBe("rgb(30, 60, 180)");
-	});
-
-	it("at 100% returns the leave colour (180, 20, 20)", () => {
-		// normalizeValue(100, 50, 100) = 1 → pure leave
+	it("runs from the red-blue theme's blue for Remain to its red for Leave", () => {
+		expect(getColorForBrexitLeave(0, brexitOpts)).toBe(
+			getThemeColor(1, "redblue"),
+		);
 		expect(getColorForBrexitLeave(100, brexitOpts)).toBe(
-			"rgb(180, 20, 20)",
+			getThemeColor(0, "redblue"),
 		);
 	});
 
-	it("at 50% returns the neutral colour (240, 240, 240)", () => {
-		expect(getColorForBrexitLeave(50, brexitOpts)).toBe(
-			"rgb(240, 240, 240)",
+	it("places the shades evenly on each side of an even vote", () => {
+		expect(getColorForBrexitLeave(25, brexitOpts)).toBe(
+			getThemeColor(0.75, "redblue"),
+		);
+		expect(getColorForBrexitLeave(75, brexitOpts)).toBe(
+			getThemeColor(0.25, "redblue"),
 		);
 	});
 
-	it("at 25% is halfway between remain and neutral", () => {
-		const [r, g, b] = parseRgb(getColorForBrexitLeave(25, brexitOpts));
-		expect(r).toBeCloseTo((30 + 240) / 2, 0);
-		expect(g).toBeCloseTo((60 + 240) / 2, 0);
-		expect(b).toBeCloseTo((180 + 240) / 2, 0);
-	});
-
-	it("at 75% is halfway between neutral and leave", () => {
-		const [r, g, b] = parseRgb(getColorForBrexitLeave(75, brexitOpts));
-		expect(r).toBeCloseTo((240 + 180) / 2, 0);
-		expect(g).toBeCloseTo((240 + 20) / 2, 0);
-		expect(b).toBeCloseTo((240 + 20) / 2, 0);
+	it("keeps an even vote neutral when the range is lopsided", () => {
+		for (const colorRange of [
+			{ min: 0, max: 100 },
+			{ min: 40, max: 90 },
+		])
+			expect(getColorForBrexitLeave(50, { colorRange })).toBe(
+				getThemeColor(0.5, "redblue"),
+			);
 	});
 });
 

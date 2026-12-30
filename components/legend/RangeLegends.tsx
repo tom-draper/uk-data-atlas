@@ -1,6 +1,7 @@
 "use client";
 
 import { RangeControl } from "@/components/controls/RangeControl";
+import { BREXIT_LEGEND_GRADIENT } from "@/lib/map/colorScale/datasetColors";
 import type { DisplayMapView } from "@uk-data-atlas/datasets";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import type { ColorRangeDatasetKey } from "./types";
@@ -124,7 +125,7 @@ export function BrexitLegend({
 			max={100}
 			currentMin={currentMin}
 			currentMax={currentMax}
-			gradient="linear-gradient(to top, rgb(30, 60, 180), rgb(240, 240, 240), rgb(180, 20, 20))"
+			gradient={BREXIT_LEGEND_GRADIENT}
 			labels={[
 				`${currentMax.toFixed(0)}% Leave`,
 				`${(100 - currentMin).toFixed(0)}% Remain`,
