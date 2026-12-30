@@ -106,7 +106,9 @@ export default function GeneralElectionResultChart({
 			}
 			headerEnd={
 				data.turnout !== null && (
-					<div className="flex items-center gap-1 text-[9px] text-gray-500 font-medium">
+					<div
+						className={`flex items-center gap-1 text-[9px] font-medium ${isDark ? "text-gray-400" : "text-gray-600"}`}
+					>
 						<span>{data.turnout.toFixed(1)}% turnout</span>
 					</div>
 				)

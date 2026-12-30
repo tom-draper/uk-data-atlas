@@ -71,7 +71,9 @@ export default function LocalElectionResultChart({
 			heading={`Local Elections [${data.year}]`}
 			headerEnd={
 				data.turnout || data.boundariesRedrawn ? (
-					<span className="flex items-center gap-1.5 text-[9px] text-gray-500 font-medium">
+					<span
+						className={`flex items-center gap-1.5 text-[9px] font-medium ${isDark ? "text-gray-400" : "text-gray-600"}`}
+					>
 						{data.boundariesRedrawn && (
 							<span title="This ward was redrawn slightly between this election and the map's boundaries; these are the results for the ward as it was then.">
 								Redrawn
