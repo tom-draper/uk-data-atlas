@@ -64,6 +64,8 @@ type Held = {
 	/** Period id to whether the release publishes it itself. */
 	periods: Map<number, "native" | "converted">;
 	converted: Set<number>;
+	/** Series the release publishes itself. */
+	native: Set<number>;
 	reasons: ReleaseConversion["reasons"];
 };
 
@@ -94,6 +96,7 @@ const heldOn = (
 	const held: Held = {
 		periods: new Map(),
 		converted: new Set(),
+		native: new Set(),
 		reasons: [],
 	};
 	const convertedSeries = database.prepare(
@@ -119,6 +122,7 @@ const heldOn = (
 	const byRelease = new Map<number, SeriesRow[]>();
 	for (const series of publishedFor(database, cacheKey, parts)) {
 		if (series.releaseId === target.id) {
+			held.native.add(series.id);
 			for (const period of periodsOf(database, periodsKey, series.id))
 				held.periods.set(period, "native");
 			continue;
@@ -295,6 +299,69 @@ export const readReleaseConversions = (
 			reasons,
 		};
 	});
+};
+
+/**
+ * How many values a spec holds on one release, published or converted: one
+ * per area and period, or per area where the period is named. A ratio counts
+ * its numerator.
+ */
+export const countReleaseValues = (
+	database: SqlReader,
+	spec: ReleaseSeriesSpec,
+	target: { geography: string; release: string },
+	period?: string,
+	periodLabel: (stored: string) => string = (stored) => stored,
+	cacheKey?: object,
+): number => {
+	const release = database
+		.prepare(
+			"SELECT id FROM area_release WHERE geography = ? AND release = ?",
+		)
+		.get(target.geography, target.release);
+	if (!release) return 0;
+	const id = Number(release.id);
+	const held = heldOn(database, cacheKey, spec.parts, {
+		id,
+		key: `${target.geography}:${target.release}`,
+	});
+	const metadata = periodMetadataOf(database, cacheKey);
+	const holders = new Map<number, number[]>();
+	for (const series of [...held.native, ...held.converted])
+		for (const one of periodsOf(database, cacheKey ?? database, series))
+			if (
+				period === undefined ||
+				periodLabel(metadata.get(one)?.label ?? String(one)) === period
+			)
+				holders.set(one, [...(holders.get(one) ?? []), series]);
+	const alone = new Map<number, number[]>();
+	let total = 0;
+	for (const [one, series] of holders) {
+		if (series.length === 1) {
+			alone.set(series[0]!, [...(alone.get(series[0]!) ?? []), one]);
+			continue;
+		}
+		// Series can overlap, such as the parts of a total, so each area
+		// counts once a period.
+		const row = database
+			.prepare(
+				`SELECT count(*) AS held FROM area_version v WHERE v.release_id = ? AND EXISTS (
+					SELECT 1 FROM observation o WHERE o.series_id IN (${series.map(() => "?").join(", ")}) AND o.area_version_id = v.id AND o.period_id = ?)`,
+			)
+			.get(id, ...series, one);
+		total += Number(row?.held ?? 0);
+	}
+	// A period only one series holds needs no such check, and counting its
+	// rows in one pass is much faster on wards and smaller areas.
+	for (const [series, periods] of alone) {
+		const row = database
+			.prepare(
+				`SELECT count(*) AS held FROM observation WHERE series_id = ? AND period_id IN (${periods.map(() => "?").join(", ")})`,
+			)
+			.get(series, ...periods);
+		total += Number(row?.held ?? 0);
+	}
+	return total;
 };
 
 /**

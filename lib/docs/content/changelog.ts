@@ -30,6 +30,14 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
 	{
 		date: "2026-12-30",
+		title: "Boundary releases read from the fullest dataset",
+		changes: [
+			"`GET /v1/data/{measure}/releases` without `datasetId` now reads the dataset holding the most values on the release, in `period` if you give one. It used to pick the one with the most periods, so population on today's councils came from a Scotland-only dataset and left 329 of 361 councils empty. The dataset chosen is still returned in `defaults`. Pass `datasetId` to keep reading a particular one.",
+		],
+		breaking: true,
+	},
+	{
+		date: "2026-12-30",
 		title: "Profile benchmarks read the area's own breakdown",
 		changes: [
 			"`POST /v1/areas:profile` with `compareTo` returned a 500 when a measure with several breakdowns, such as `usual-residents`, was broken down differently for the benchmark. The benchmark is now read for the same members and dataset as the area, and refused inside its `comparison` where it has no such figure.",
