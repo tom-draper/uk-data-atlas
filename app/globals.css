@@ -317,20 +317,17 @@ body {
 }
 
 /*
- * A chart panel section where no card has figures folds them to their titles,
- * two to a row, and says so once beside its heading.
+ * A chart panel section where no card has figures folds them to their titles
+ * and says so once beside its heading.
  */
 .chart-section-empty {
 	display: none;
 }
-.chart-section:has([data-empty]):not(
-		:has(button:not([data-empty], [data-active="true"]))
-	) {
+.chart-section:has([data-empty]):not(:has(button:not([data-empty]))) {
 	.chart-section-empty {
 		display: inline;
 	}
 	[data-empty] {
-		width: calc(50% - 0.25rem);
 		min-height: 0;
 	}
 	[data-empty] > div:last-child > :first-child {

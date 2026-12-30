@@ -11,10 +11,7 @@ import {
 import { ChartLoadingBackground } from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { usePanelContext } from "@/lib/context/PanelContext";
-import {
-	useInCardRow,
-	useIsPinnedCard,
-} from "@/components/charts/CardPlacementContext";
+import { useIsPinnedCard } from "@/components/charts/CardPlacementContext";
 import { CompareLabel } from "@/components/charts/CompareMarker";
 import { panelHeaderDetails } from "@/components/panels/PanelHeader";
 import { estimateLabel } from "@/components/charts/estimateLabel";
@@ -57,12 +54,6 @@ interface ChartCardProps {
 	minHeightClassName?: string;
 	/** Has no figures here, so may fold away with the rest of its section. */
 	empty?: boolean;
-	/** Takes half a row in the chart panel, beside another small card. */
-	half?: boolean;
-	/** The last line of a half card, in place of its estimate note. */
-	foot?: ReactNode;
-	/** The end of a half card's last line. */
-	footEnd?: ReactNode;
 }
 
 function useActiveHeightFloor(isActive: boolean) {
@@ -125,12 +116,8 @@ export function ChartCard({
 	boundaries,
 	minHeightClassName = "min-h-20",
 	empty = false,
-	half = false,
-	foot,
-	footEnd,
 }: ChartCardProps) {
 	const isDark = useIsDark();
-	const isHalf = useInCardRow() && half;
 	const isPinned = useIsPinnedCard();
 	const { converted, estimatedShare, selectedArea, comparedArea } =
 		usePanelContext();
@@ -207,13 +194,7 @@ export function ChartCard({
 					? { minHeight: heightFloor }
 					: {}),
 			}}
-			className={cardClass(
-				isActive,
-				isDark,
-				isHalf
-					? `${minHeightClassName} min-w-0 grow basis-[calc(50%-0.25rem)]`
-					: minHeightClassName,
-			)}
+			className={cardClass(isActive, isDark, minHeightClassName)}
 			data-active={isActive}
 			data-empty={empty || undefined}
 			title={
@@ -245,7 +226,7 @@ export function ChartCard({
 					>
 						{displayHeading}
 					</h3>
-					{!isHalf && marker}
+					{marker}
 					{isPinned &&
 						(comparedArea ? (
 							<CompareLabel className="ml-auto">
@@ -269,18 +250,6 @@ export function ChartCard({
 					)}
 				</div>
 				{children}
-				{isHalf && (
-					<div className="mt-1 flex h-3.5 items-center gap-1 leading-[14px]">
-						{foot ?? marker}
-						{footEnd && (
-							<span
-								className={`ml-auto shrink-0 text-[10px] tabular-nums ${isDark ? "text-gray-400" : "text-gray-500"}`}
-							>
-								{footEnd}
-							</span>
-						)}
-					</div>
-				)}
 			</div>
 		</button>
 	);

@@ -91,9 +91,9 @@ function ChartPanelContent({
 						/>
 					</PinnedCard>
 				)}
-				{/* The pinned card is not repeated in its section, and a
-					    section with no other card goes with it. */}
-				<div className="space-y-3.5 flex-1 px-3 pb-3 max-md:pt-0.5 overflow-y-auto scroll-container [&_[data-active=true]]:hidden [&>*:has([data-active=true]):not(:has(button:not([data-active=true])))]:hidden">
+				{/* The pinned card keeps its place in its section too, so
+					    choosing a card never moves the others. */}
+				<div className="space-y-3.5 flex-1 px-3 pb-3 max-md:pt-0.5 overflow-y-auto scroll-container">
 					<ChartLoadingProvider loading={chartsLoading}>
 						<ChartSections
 							activeDataset={activeDataset}

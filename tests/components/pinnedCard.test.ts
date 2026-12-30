@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { ChartCard } from "@/components/charts/ChartCard";
-import { CardRowContext } from "@/components/charts/CardPlacementContext";
 import { PinnedCard } from "@/components/charts/PinnedCard";
 import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import { PanelContext } from "@/lib/context/PanelContext";
@@ -18,8 +17,6 @@ const card = createElement(
 		accent: null,
 		isActive: true,
 		onClick: () => {},
-		half: true,
-		footEnd: "2022",
 	} as unknown as Parameters<typeof ChartCard>[0],
 	createElement(PlaceFigure, { value: "£228,499" }),
 );
@@ -52,13 +49,4 @@ it("names the clicked area while another is hovered", () => {
 	const comparing = pinned(ward("Flixton"), ward("Priory"));
 	expect(comparing).toContain("Priory");
 	expect(comparing).not.toContain("On the map");
-});
-
-it("makes a small card half a row wide in the panel, never when pinned", () => {
-	const inRow = renderToStaticMarkup(
-		createElement(CardRowContext.Provider, { value: true }, card),
-	);
-	expect(inRow).toContain("basis-[calc(50%-0.25rem)]");
-	expect(inRow).toContain("2022");
-	expect(pinned(null)).not.toContain("basis-");
 });
