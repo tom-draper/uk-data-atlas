@@ -252,20 +252,11 @@ export function ChartCard({
 						{displayHeading}
 					</h3>
 					{marker}
-					{isPinned &&
-						(comparedArea ? (
-							<CompareLabel className="ml-auto">
-								{panelHeaderDetails(null, comparedArea).title}
-							</CompareLabel>
-						) : (
-							!headerEnd && (
-								<span
-									className={`ml-auto shrink-0 text-[10px] font-semibold ${isDark ? "text-indigo-300" : "text-indigo-700"}`}
-								>
-									On the map
-								</span>
-							)
-						))}
+					{isPinned && comparedArea && (
+						<CompareLabel className="ml-auto">
+							{panelHeaderDetails(null, comparedArea).title}
+						</CompareLabel>
+					)}
 					{headerEnd && (
 						<div
 							className={`shrink-0 ${isPinned && comparedArea ? "" : "ml-auto"}`}

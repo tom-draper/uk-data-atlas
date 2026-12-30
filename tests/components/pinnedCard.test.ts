@@ -45,8 +45,6 @@ it("sets the place's figure beside a hovered area's only", () => {
 });
 
 it("names the clicked area while another is hovered", () => {
-	expect(pinned(ward("Flixton"))).toContain("On the map");
 	const comparing = pinned(ward("Flixton"), ward("Priory"));
 	expect(comparing).toContain("Priory");
-	expect(comparing).not.toContain("On the map");
 });
