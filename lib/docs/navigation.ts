@@ -92,6 +92,12 @@ export const GUIDE_GROUPS: GuideGroup[] = [
 		title: "Your own data",
 		guides: [
 			{
+				href: "/docs/v1/guides/spreadsheets",
+				title: "Get figures into a spreadsheet",
+				keywords: "excel google sheets pandas python r csv",
+				summary: "Load figures into Excel, Google Sheets, pandas or R.",
+			},
+			{
 				href: "/docs/v1/guides/identify-codes",
 				title: "Identify a column of codes",
 				summary: "Find out which areas and which year your codes are.",
