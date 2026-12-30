@@ -195,7 +195,9 @@ export default async function AreasPage() {
 			<P>
 				`sameCodeReleases` lists every release that uses the same code.
 				That alone doesn&apos;t mean the boundary stayed the same, since
-				publishers sometimes redraw an area and keep its code.
+				publishers sometimes redraw an area and keep its code. [Compare
+				years across boundary changes](/docs/v1/guides/boundary-changes)
+				puts old and new figures on the same areas.
 			</P>
 			<Callout tone="note">
 				{`The archive starts at different years for each geography: ${since}. Each [boundary page](/docs/v1/boundaries) lists exactly which releases it has. Earlier boundaries aren't in the Atlas yet.`}
