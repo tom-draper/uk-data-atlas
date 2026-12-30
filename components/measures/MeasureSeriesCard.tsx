@@ -5,6 +5,11 @@ import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
+import {
+	useInCardRow,
+	useIsPinnedCard,
+} from "@/components/charts/CardSectionContext";
+import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import { CompareLabel } from "@/components/charts/CompareMarker";
 import { SparklineBackground } from "@/components/measures/SparklineBackground";
 import { useIsDark } from "@/lib/context/ThemeContext";
@@ -149,6 +154,8 @@ type Props = {
 	/** How areas combine before one is chosen; added up where absent. */
 	combine?: "mean";
 	heading: string;
+	/** The periods the history covers, given with the heading. */
+	period: string;
 	/** The card's highlight colour. */
 	accent: string;
 	/** The line's colour. */
@@ -178,6 +185,7 @@ export function MeasureSeriesCard({
 	breaks,
 	combine,
 	heading,
+	period,
 	accent,
 	color,
 	title,
@@ -187,6 +195,8 @@ export function MeasureSeriesCard({
 	onClick,
 }: Props) {
 	const isDark = useIsDark();
+	const inRow = useInCardRow();
+	const isPinned = useIsPinnedCard();
 	const chartsLoading = useChartsLoading();
 	const scoped = scope?.length
 		? { ...request, areas: requestAreas(scope) }
@@ -217,6 +227,38 @@ export function MeasureSeriesCard({
 					compared,
 				)
 			: null;
+	// Every area in scope together, for the same period, to set beside one area.
+	const place =
+		isPinned &&
+		view &&
+		area !== null &&
+		state.status === "ready" &&
+		(!countMeasure || counts.status === "ready")
+			? seriesView(
+					state.data,
+					null,
+					counts.status === "ready" ? counts.data : null,
+					combine,
+				)
+			: null;
+	const comparedLabel = view?.compared && (
+		<CompareLabel>{view.compared.value}</CompareLabel>
+	);
+	const background = view?.line && (
+		<SparklineBackground
+			sparkline={view.line}
+			color={color}
+			gradientId={`series-${request.measure}`}
+			fade={[
+				{ offset: "0%", opacity: isDark ? 0.2 : 0.12 },
+				{ offset: "80%", opacity: 0 },
+			]}
+			strokeWidth={1.5}
+			marker
+			breaks={view.breaks}
+			comparedPath={view.compared?.path}
+		/>
+	);
 	const loading =
 		state.status === "loading" ||
 		counts.status === "loading" ||
@@ -227,7 +269,14 @@ export function MeasureSeriesCard({
 	return (
 		<ChartCard
 			boundaries={request}
-			heading={heading}
+			half
+			foot={comparedLabel || undefined}
+			minHeightClassName={
+				isPinned ? "min-h-[116px]" : inRow ? "min-h-[108px]" : undefined
+			}
+			heading={inRow ? heading : `${heading} [${period}]`}
+			headingTitle={`${heading} [${period}]`}
+			headingClassName={inRow ? "min-w-0 truncate" : undefined}
 			accent={view ? accent : null}
 			isActive={isActive}
 			onClick={onClick}
@@ -235,27 +284,24 @@ export function MeasureSeriesCard({
 			coverage={coverage}
 			estimateNote={estimateNote?.(view !== null)}
 			background={
-				view?.line && (
-					<SparklineBackground
-						sparkline={view.line}
-						color={color}
-						gradientId={`series-${request.measure}`}
-						fade={[
-							{ offset: "0%", opacity: isDark ? 0.2 : 0.12 },
-							{ offset: "80%", opacity: 0 },
-						]}
-						strokeWidth={1.5}
-						marker
-						breaks={view.breaks}
-						comparedPath={view.compared?.path}
-					/>
+				// Below the figures, where the card is made tall enough.
+				isPinned || inRow ? (
+					<div
+						className={`absolute inset-x-0 bottom-0 ${isPinned ? "h-[52px]" : "h-[38px]"}`}
+					>
+						{background}
+					</div>
+				) : (
+					background
 				)
 			}
 		>
 			{view ? (
-				<div className="relative z-10 flex items-end justify-between gap-1.5 flex-1">
+				<div
+					className={`relative z-10 flex justify-between gap-1.5 ${isPinned || inRow ? "items-start" : "flex-1 items-end"}`}
+				>
 					<div
-						className={`text-2xl font-bold leading-none ${isDark ? "text-gray-100" : "text-gray-800"}`}
+						className={`font-bold leading-none whitespace-nowrap ${inRow ? "text-xl" : "text-2xl"} ${isDark ? "text-gray-100" : "text-gray-800"}`}
 					>
 						{view.value}
 						<span
@@ -264,9 +310,7 @@ export function MeasureSeriesCard({
 							({view.period})
 						</span>
 					</div>
-					{view.compared && (
-						<CompareLabel>{view.compared.value}</CompareLabel>
-					)}
+					{!inRow && comparedLabel}
 				</div>
 			) : (
 				<div className="flex-1 mt-1">
@@ -280,6 +324,11 @@ export function MeasureSeriesCard({
 						</div>
 					)}
 				</div>
+			)}
+			{isPinned && (
+				<PlaceFigure
+					value={place?.period === view?.period ? place?.value : null}
+				/>
 			)}
 		</ChartCard>
 	);

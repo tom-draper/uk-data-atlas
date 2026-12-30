@@ -11,6 +11,11 @@ import {
 	LOCAL_AUTHORITY_ESTIMATE_NOTE,
 } from "@/components/charts/LocalAuthorityEstimateIndicator";
 import { CompareLabel } from "@/components/charts/CompareMarker";
+import {
+	useInCardRow,
+	useIsPinnedCard,
+} from "@/components/charts/CardSectionContext";
+import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
@@ -73,6 +78,8 @@ export default function ValueCard({
 	location,
 }: ChartComponentProps) {
 	const isDark = useIsDark();
+	const inRow = useInCardRow();
+	const isPinned = useIsPinnedCard();
 	const options = useCurrentMapOptions();
 	const card = cardForOptions?.(options) ?? defaultCard;
 	const dataset = (
@@ -128,6 +135,17 @@ export default function ValueCard({
 					lsoasByLad,
 				)?.stats.value
 			: undefined;
+	const place =
+		isPinned && card && dataset && !nation
+			? resolveValueCardStats(
+					card,
+					dataset,
+					aggregatedData?.[year],
+					null,
+					codeMapper,
+					isActive,
+				)?.stats.value
+			: undefined;
 	const color = useHeatmapValueColor(
 		(card?.colorKey ?? dataset?.type) as NumericMapOptionsKey | undefined,
 		resolved?.stats.value,
@@ -138,6 +156,7 @@ export default function ValueCard({
 		? (nation.period ?? nation.nation)
 		: (card.period ?? dataset.year);
 	const heading = `${card.heading} [${period}]`;
+	const isHalf = card.layout !== "pills";
 	const emptyMessage = nation?.status === "ready" ? nation.note : undefined;
 	const value = resolved?.stats.value;
 	const widthOf = (figure: number) =>
@@ -145,13 +164,15 @@ export default function ValueCard({
 
 	return (
 		<ChartCard
+			half={isHalf}
 			boundaries={nation ? nation.boundaries : dataset}
 			coverage={
 				nation
 					? `Here: ${nation.nation}. Elsewhere: ${formatDatasetCoverage(dataset) ?? card.coverage ?? "England & Wales"}, counted in ${card.period ?? dataset.year}.`
 					: (formatDatasetCoverage(dataset) ?? card.coverage)
 			}
-			heading={heading}
+			heading={inRow && isHalf ? card.heading : heading}
+			footEnd={period}
 			headingClassName="min-w-0 truncate"
 			headingTitle={card.headingTitle ?? heading}
 			estimateNote={
@@ -260,12 +281,20 @@ export default function ValueCard({
 							: resolved?.stats.secondary
 					}
 					emptyMessage={emptyMessage}
+					narrow={inRow && isHalf}
 					loading={nation?.status === "loading"}
 					barWidth={value !== undefined ? widthOf(value) : 0}
 					comparedWidth={
 						compared !== undefined ? widthOf(compared) : undefined
 					}
 					barColor={color ?? undefined}
+				/>
+			)}
+			{isPinned && (
+				<PlaceFigure
+					value={
+						place === undefined ? null : formatValue(card, place)
+					}
 				/>
 			)}
 		</ChartCard>
