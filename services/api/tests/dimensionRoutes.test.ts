@@ -889,6 +889,34 @@ test("a series with no match lists choices that drop a dataset they lack", () =>
 	);
 });
 
+test("a profile's benchmark reads the series the area was read from", () => {
+	const compared = (compareTo: string) =>
+		(
+			data(
+				route(
+					"POST",
+					"/v1/areas:profile?geography=ward&codeYear=2023",
+					context,
+					{
+						contentType: "application/json",
+						text: JSON.stringify({
+							codes: ["E05000001", "W05000001"],
+							measures: ["party-votes"],
+							compareTo,
+						}),
+					},
+				),
+			).results as Array<{
+				value: number;
+				comparison: { code?: string; value?: number; via?: string };
+			}>
+		)[0]!;
+	const ward = compared("ward/E05000001");
+	assert.equal(ward.value, 1000);
+	assert.equal(ward.comparison.value, 400);
+	assert.match(ward.comparison.via!, /party=lab/);
+});
+
 test("tells two datasets' series apart by the place's geography", () => {
 	const ward = get(
 		"/v1/data/party-votes/value?place=ward/E05000001&party=lab",

@@ -30,6 +30,13 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
 	{
 		date: "2026-12-30",
+		title: "Profile benchmarks read the area's own breakdown",
+		changes: [
+			"`POST /v1/areas:profile` with `compareTo` returned a 500 when a measure with several breakdowns, such as `usual-residents`, was broken down differently for the benchmark. The benchmark is now read for the same members and dataset as the area, and refused inside its `comparison` where it has no such figure.",
+		],
+	},
+	{
+		date: "2026-12-30",
 		title: "A code on refused postcode questions",
 		changes: [
 			"`GET /v1/data/{measure}/value` for a postcode no published area answers for now carries `code: place_not_served`, as the same refusal for a place name already did. The status and `candidates` are unchanged.",
