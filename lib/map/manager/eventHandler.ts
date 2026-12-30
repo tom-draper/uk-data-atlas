@@ -296,6 +296,11 @@ export class EventHandler {
 		this.boundFill = null;
 	}
 
+	/** Whether an area has been clicked and is still held. */
+	get hasLockedArea(): boolean {
+		return this.lockedArea !== null;
+	}
+
 	clearAreaLock(): void {
 		this.lockedArea = null;
 		this.handleMouseLeave();

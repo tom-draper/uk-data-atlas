@@ -7,6 +7,7 @@ import { useBoundaryData } from "@/lib/data/boundaries/useBoundaryData";
 import { useActiveDatasetGeometry } from "@/lib/data/boundaries/useActiveDatasetGeometry";
 import { useCodeMapper } from "@/lib/areas/useCodeMapper";
 import { useMapInitialization } from "@/lib/map/useMapInitialization";
+import { useEscapeToDeselect } from "@/lib/map/useEscapeToDeselect";
 import { useMapStyle } from "@/lib/map/useMapStyle";
 import { useMapCamera } from "@/lib/map/useMapCamera";
 import { useLocalElectionDatasets } from "@/lib/elections/useLocalElectionDatasets";
@@ -143,10 +144,18 @@ export function useMapSession({
 		mapReady,
 		interactionHandlers,
 	});
-	useEffect(() => {
+	const clearSelection = useCallback(() => {
 		interactionHandlers.clearAreaLock();
 		mapManager?.eventHandler.clearAreaLock();
-	}, [selectedLocation, interactionHandlers, mapManager]);
+	}, [interactionHandlers, mapManager]);
+	useEffect(() => {
+		clearSelection();
+	}, [selectedLocation, clearSelection]);
+	// An area only hovered over is left to the pointer.
+	const deselect = useCallback(() => {
+		if (mapManager?.eventHandler.hasLockedArea) clearSelection();
+	}, [mapManager, clearSelection]);
+	useEscapeToDeselect(deselect);
 	// An area picked on one level is not drawn on another, so moving the
 	// boundary scale lets go of it.
 	const boundaryScale = useMemo(
@@ -159,14 +168,12 @@ export function useMapSession({
 					if (
 						geography !== scaleState.current ||
 						convertedView !== scaleState.converted
-					) {
-						interactionHandlers.clearAreaLock();
-						mapManager?.eventHandler.clearAreaLock();
-					}
+					)
+						clearSelection();
 					scaleState.select(geography, converted);
 				},
 			},
-		[scaleState, interactionHandlers, mapManager],
+		[scaleState, clearSelection],
 	);
 	const { onLocationClick, onZoomIn, onZoomOut, onExport } = useMapCamera(
 		mapRef,
