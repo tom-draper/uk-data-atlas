@@ -18,6 +18,8 @@ const chartDefinitionExclusions = new Set([
 	"chartSettingsSections.ts",
 	"boundaryRequirements.ts",
 	"activeDataset.ts",
+	"areaSize.ts",
+	"mapReading.ts",
 	"coverage.ts",
 	"useDatasets.ts",
 	"valueCard.ts",
