@@ -68,8 +68,7 @@ export default function LocalElectionResultChart({
 		<ChartCard
 			boundaries={data.dataset}
 			coverage={formatDatasetCoverage(data.dataset)}
-			heading={`${data.year} Local Elections`}
-			sectionHeading={`${data.year}`}
+			heading={`Local Elections [${data.year}]`}
 			headerEnd={
 				data.turnout || data.boundariesRedrawn ? (
 					<span className="flex items-center gap-1.5 text-[9px] text-gray-500 font-medium">

@@ -98,8 +98,7 @@ export default function GeneralElectionResultChart({
 		<ChartCard
 			boundaries={data.dataset}
 			coverage={formatDatasetCoverage(data.dataset) ?? "United Kingdom"}
-			heading={`${data.year} General Election`}
-			sectionHeading={`${data.year}`}
+			heading={`General Election [${data.year}]`}
 			estimateNote={
 				isConstituencyEstimate(selectedArea, data.viaConstituency)
 					? CONSTITUENCY_ESTIMATE_NOTE

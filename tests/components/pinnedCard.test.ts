@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { ChartCard } from "@/components/charts/ChartCard";
-import { CardRowContext } from "@/components/charts/CardSectionContext";
+import { CardRowContext } from "@/components/charts/CardPlacementContext";
 import { PinnedCard } from "@/components/charts/PinnedCard";
 import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import { PanelContext } from "@/lib/context/PanelContext";

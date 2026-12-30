@@ -5,7 +5,7 @@ import type { DatasetTheme, DatasetTopic } from "@uk-data-atlas/datasets";
 import { useChartVisibility } from "@/lib/context/ChartVisibilityContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { CHART_PANEL_SECTIONS } from "@/lib/datasets/chartSections";
-import { CardRowContext, CardSectionContext } from "./CardSectionContext";
+import { CardRowContext } from "./CardPlacementContext";
 import ChartCards, {
 	hasVisibleChart,
 	type ChartCardsProps,
@@ -53,18 +53,16 @@ function ChartSection({
 				{title}
 			</h3>
 			{hasCharts && (
-				<CardSectionContext value={topic !== undefined}>
-					<CardRowContext value>
-						<div className="flex flex-wrap gap-2 *:w-full">
-							<ChartCards
-								theme={theme}
-								topic={topic}
-								visibility={visibility}
-								{...props}
-							/>
-						</div>
-					</CardRowContext>
-				</CardSectionContext>
+				<CardRowContext value>
+					<div className="flex flex-wrap gap-2 *:w-full">
+						<ChartCards
+							theme={theme}
+							topic={topic}
+							visibility={visibility}
+							{...props}
+						/>
+					</div>
+				</CardRowContext>
 			)}
 			{extra}
 		</div>

@@ -13,9 +13,8 @@ import { useIsDark } from "@/lib/context/ThemeContext";
 import { usePanelContext } from "@/lib/context/PanelContext";
 import {
 	useInCardRow,
-	useInCardSection,
 	useIsPinnedCard,
-} from "@/components/charts/CardSectionContext";
+} from "@/components/charts/CardPlacementContext";
 import { CompareLabel } from "@/components/charts/CompareMarker";
 import { panelHeaderDetails } from "@/components/panels/PanelHeader";
 import { estimateLabel } from "@/components/charts/estimateLabel";
@@ -36,8 +35,6 @@ const PREFETCH_INTENT_MS = 80;
 
 interface ChartCardProps {
 	heading: ReactNode;
-	/** The heading under a section title that already says the rest. */
-	sectionHeading?: string;
 	headingClassName?: string;
 	headingTitle?: string;
 	estimateNote?: string;
@@ -109,7 +106,6 @@ const areaEstimateNote = (share: number | undefined) => {
 
 export function ChartCard({
 	heading,
-	sectionHeading,
 	headingClassName,
 	headingTitle,
 	estimateNote,
@@ -131,7 +127,6 @@ export function ChartCard({
 	footEnd,
 }: ChartCardProps) {
 	const isDark = useIsDark();
-	const inSection = useInCardSection();
 	const isHalf = useInCardRow() && half;
 	const isPinned = useIsPinnedCard();
 	const { converted, estimatedShare, selectedArea, comparedArea } =
@@ -176,11 +171,8 @@ export function ChartCard({
 		cancelPrefetch();
 		onMouseLeave();
 	};
-	const shownHeading = (inSection && sectionHeading) || heading;
 	const displayHeading =
-		typeof shownHeading === "string"
-			? toChartTitleCase(shownHeading)
-			: shownHeading;
+		typeof heading === "string" ? toChartTitleCase(heading) : heading;
 	const geography = boundaries?.geography ?? boundaries?.boundaryType;
 	const boundaryLabel =
 		geography && boundaries?.boundaryYear
