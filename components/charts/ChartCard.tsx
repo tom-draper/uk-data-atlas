@@ -55,6 +55,8 @@ interface ChartCardProps {
 		boundaryYear?: number;
 	} | null;
 	minHeightClassName?: string;
+	/** Has no figures here, so may fold away with the rest of its section. */
+	empty?: boolean;
 	/** Takes half a row in the chart panel, beside another small card. */
 	half?: boolean;
 	/** The last line of a half card, in place of its estimate note. */
@@ -122,6 +124,7 @@ export function ChartCard({
 	coverage,
 	boundaries,
 	minHeightClassName = "min-h-20",
+	empty = false,
 	half = false,
 	foot,
 	footEnd,
@@ -212,6 +215,7 @@ export function ChartCard({
 					: minHeightClassName,
 			)}
 			data-active={isActive}
+			data-empty={empty || undefined}
 			title={
 				[title, coverageLine].filter(Boolean).join("\n") || undefined
 			}

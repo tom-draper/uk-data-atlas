@@ -115,6 +115,7 @@ export default function GeneralElectionResultChart({
 			}
 			accent={accentColor}
 			isActive={isActive}
+			empty={!data.hasData && !chartsLoading}
 			minHeightClassName={`transition-[min-height] duration-300 ease-in-out ${heightClass}`}
 			title="House of Commons Library, UK Parliament. UK General Election Results. commonslibrary.parliament.uk"
 			onClick={() =>
