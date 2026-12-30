@@ -52,8 +52,23 @@ interface ChartCardProps {
 		boundaryYear?: number;
 	} | null;
 	minHeightClassName?: string;
-	/** Has no figures here, so may fold away with the rest of its section. */
+	/** Has no figures here; folds with its section if the whole place has none. */
 	empty?: boolean;
+}
+
+/**
+ * Whether the card may fold away: only where the whole place has no figures.
+ * Hovering or picking an area never folds it, so the cards below stay put.
+ */
+function useFoldable(
+	empty: boolean,
+	areaSelected: boolean,
+	location: string | null,
+) {
+	const [place, setPlace] = useState({ location, empty: false });
+	if (!areaSelected && (place.location !== location || place.empty !== empty))
+		setPlace({ location, empty });
+	return empty && place.empty && place.location === location;
 }
 
 function useActiveHeightFloor(isActive: boolean) {
@@ -119,8 +134,18 @@ export function ChartCard({
 }: ChartCardProps) {
 	const isDark = useIsDark();
 	const isPinned = useIsPinnedCard();
-	const { converted, estimatedShare, selectedArea, comparedArea } =
-		usePanelContext();
+	const {
+		converted,
+		estimatedShare,
+		selectedArea,
+		comparedArea,
+		selectedLocation,
+	} = usePanelContext();
+	const foldable = useFoldable(
+		empty,
+		selectedArea !== null,
+		selectedLocation,
+	);
 	const conversionNote =
 		isActive && converted
 			? `Figures converted from the published boundaries.${areaEstimateNote(estimatedShare)}`
@@ -196,7 +221,7 @@ export function ChartCard({
 			}}
 			className={cardClass(isActive, isDark, minHeightClassName)}
 			data-active={isActive}
-			data-empty={empty || undefined}
+			data-empty={foldable || undefined}
 			title={
 				[title, coverageLine].filter(Boolean).join("\n") || undefined
 			}

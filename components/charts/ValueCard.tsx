@@ -52,6 +52,13 @@ const formatterFor = (digits: number) => {
 	return formatter;
 };
 
+/**
+ * A pills card's height with every line filled in, so one with no figures or
+ * no second line for the hovered area keeps it. A long unit takes two lines.
+ */
+const pillsMinHeight = (unit: string | undefined) =>
+	(unit?.length ?? 0) > 14 ? "min-h-[98px]" : "min-h-[83px]";
+
 const formatValue = (config: ValueCardConfig, value: number) => {
 	if (config.format) return config.format(value);
 	return `${config.prefix ?? ""}${formatterFor(config.digits ?? 0).format(value)}`;
@@ -183,6 +190,9 @@ export default function ValueCard({
 				) : undefined
 			}
 			isActive={isActive}
+			minHeightClassName={
+				card.layout === "pills" ? pillsMinHeight(card.unit) : undefined
+			}
 			title={nation ? nation.source || undefined : card.source}
 			onClick={() =>
 				setActiveViz({
