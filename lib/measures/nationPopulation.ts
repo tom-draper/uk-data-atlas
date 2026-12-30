@@ -82,24 +82,36 @@ const EMPTY: NationPopulation = {
 
 /**
  * An area's population by sex, and by single year of age where a source
- * publishes it, from the measures route. The source that answers the
- * youngest males is asked for every other age, so the ages all come from one
- * dataset and one period; their sum is the area's total, as the ages split
- * the whole population. Where no source publishes ages, the sexes are read
- * on their own, and where none publishes the sexes, the area's total: a
- * mid-year estimate on any release that holds the code, or else the census
- * count of usual residents, marked as a census so it is labelled with its
- * own year. A figure the route refuses is left out, never filled in from
- * others.
+ * publishes it, from the measures route. The area's total is read first, as
+ * its answer names the breakdowns the measure is served with, and only those
+ * are asked for. The source that answers the youngest males is asked for
+ * every other age, so the ages all come from one dataset and one period;
+ * their sum is the area's total, as the ages split the whole population.
+ * Where no source publishes ages, the sexes are read on their own, and where
+ * none publishes the sexes, the area's total: a mid-year estimate on any
+ * release that holds the code, or else the census count of usual residents,
+ * marked as a census so it is labelled with its own year. A figure the route
+ * refuses is left out, never filled in from others.
  */
 export async function loadNationPopulation(
 	target: PopulationTarget,
 	ageCodes: readonly string[],
 	load: Load = loadMeasureValues,
 ): Promise<NationPopulation> {
-	const first = ageCodes.length
-		? await ask(load, target, { sex: ["male"], age: [ageCodes[0]!] })
-		: null;
+	// A council's code stays the same across releases, so the estimate is
+	// read on whichever release publishes it.
+	const estimate = await request(load, {
+		measure: "population",
+		geography: target.geography,
+	});
+	const served = new Set(
+		estimate?.measure.dimensions.map((dimension) => dimension.id),
+	);
+	const bySex = served.has("sex");
+	const first =
+		bySex && served.has("age") && ageCodes.length
+			? await ask(load, target, { sex: ["male"], age: [ageCodes[0]!] })
+			: null;
 	const firstPeriod = first?.periods.at(-1);
 	if (first && firstPeriod) {
 		const datasetId = first.source.datasetId;
@@ -136,7 +148,7 @@ export async function loadNationPopulation(
 		}
 	}
 
-	const males = await ask(load, target, { sex: ["male"] });
+	const males = bySex ? await ask(load, target, { sex: ["male"] }) : null;
 	const period = males?.periods.at(-1);
 	if (males && period) {
 		const datasetId = males.source.datasetId;
@@ -154,35 +166,25 @@ export async function loadNationPopulation(
 		};
 	}
 	return (
-		(await totalOf(
-			load,
-			target,
-			// A council's code stays the same across releases, so the
-			// estimate is read on whichever release publishes it.
-			{ measure: "population", geography: target.geography },
-			"estimate",
-		)) ??
-		(await totalOf(
-			load,
-			target,
-			{
+		totalOf(estimate, target, "estimate") ??
+		totalOf(
+			await request(load, {
 				measure: "usual-residents",
 				geography: target.geography,
 				boundaryYear: target.boundaryYear,
-			},
+			}),
+			target,
 			"census",
-		)) ??
+		) ??
 		EMPTY
 	);
 }
 
-const totalOf = async (
-	load: Load,
+const totalOf = (
+	payload: MeasureValuesPayload | null,
 	target: PopulationTarget,
-	query: Omit<MeasureValuesRequest, "areas">,
 	kind: "estimate" | "census",
-): Promise<NationPopulation | null> => {
-	const payload = await request(load, query);
+): NationPopulation | null => {
 	const period = payload?.periods.at(-1);
 	const total = period ? valueAt(payload, target.code, period) : null;
 	return payload && period && total != null

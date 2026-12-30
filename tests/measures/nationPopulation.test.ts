@@ -11,6 +11,7 @@ const payload = (
 	datasetId: string,
 	period: string,
 	values: Record<string, number>,
+	dimensions: string[] = [],
 ): MeasureValuesPayload => ({
 	measure: {
 		id: "population",
@@ -19,7 +20,7 @@ const payload = (
 		valueKind: "count",
 		unit: "people",
 		aggregation: { kind: "extensive", available: true },
-		dimensions: [],
+		dimensions: dimensions.map((id) => ({ id })),
 	} as never,
 	series: { id: "s", dimensions: {} },
 	source: {
@@ -62,7 +63,8 @@ describe("loadNationPopulation", () => {
 				asked.push(request);
 				const sex = request.dimensions?.sex?.[0];
 				const age = request.dimensions?.age?.[0];
-				if (!age) return refuse();
+				if (!age)
+					return payload("population-uk", "2024", {}, ["sex", "age"]);
 				const base = age === "0" ? 10 : 2;
 				return payload("population-council-scotland", "2025", {
 					S12000049: sex === "male" ? base : base + 1,
@@ -82,7 +84,7 @@ describe("loadNationPopulation", () => {
 				{ age: 1, males: 2, females: 3 },
 			],
 		});
-		expect(asked.slice(1).every((request) => request.datasetId)).toBe(true);
+		expect(asked.slice(2).every((request) => request.datasetId)).toBe(true);
 	});
 
 	it("falls back to the sexes where no age is published", async () => {
@@ -92,12 +94,17 @@ describe("loadNationPopulation", () => {
 			async (request) =>
 				request.dimensions?.age
 					? refuse()
-					: payload("population-data-zone-scotland", "2024", {
-							S01006506:
-								request.dimensions?.sex?.[0] === "male"
-									? 400
-									: 420,
-						}),
+					: payload(
+							"population-data-zone-scotland",
+							"2024",
+							{
+								S01006506:
+									request.dimensions?.sex?.[0] === "male"
+										? 400
+										: 420,
+							},
+							["sex", "age"],
+						),
 		);
 		expect(result).toMatchObject({
 			period: "2024",
@@ -109,7 +116,7 @@ describe("loadNationPopulation", () => {
 		});
 	});
 
-	it("reads the council's total on any release where no sex is published", async () => {
+	it("reads the council's total alone where no split is served", async () => {
 		const asked: Array<Omit<MeasureValuesRequest, "areas">> = [];
 		const result = await loadNationPopulation(
 			target,
@@ -133,10 +140,10 @@ describe("loadNationPopulation", () => {
 			females: null,
 			ages: null,
 		});
-		expect(asked.at(-1)).toEqual({
-			measure: "population",
-			geography: "localAuthority",
-		});
+		// Asking for a split the measure does not have is a 400 in the console.
+		expect(asked).toEqual([
+			{ measure: "population", geography: "localAuthority" },
+		]);
 	});
 
 	it("falls back to the census count, marked as a census", async () => {
