@@ -136,8 +136,8 @@ export default function LegendPanel({
 
 	return (
 		<LegendMarkerContext.Provider value={marker}>
-			<GlassBox className="w-full max-w-[560px] px-4 py-3">
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+			<GlassBox className="w-full max-w-[560px] px-3.5 py-3">
+				<div className="flex flex-wrap items-center gap-x-2 gap-y-2">
 					<div data-legend-title="" className="leading-snug">
 						<strong className="font-semibold">{title.name}</strong>{" "}
 						<span
