@@ -40,6 +40,7 @@ export interface NavGroup {
 export const GET_STARTED: NavLink[] = [
 	{ href: "/docs/v1", title: "Introduction" },
 	{ href: "/docs/v1/quickstart", title: "Quickstart" },
+	{ href: "/docs/v1/which-endpoint", title: "Which endpoint do I need?" },
 	{
 		href: "/docs/v1/ai",
 		title: "Use it with your AI",
