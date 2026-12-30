@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import type { DatasetTheme, DatasetTopic } from "@uk-data-atlas/datasets";
 import { useChartVisibility } from "@/lib/context/ChartVisibilityContext";
+import { usePanelContext } from "@/lib/context/PanelContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { CHART_PANEL_SECTIONS } from "@/lib/datasets/chartSections";
 import { CardRowContext } from "./CardPlacementContext";
@@ -42,15 +43,23 @@ function ChartSection({
 }: ChartSectionProps) {
 	const { visibility } = useChartVisibility();
 	const isDark = useIsDark();
+	const { unconvertedArea } = usePanelContext();
 	const hasCharts = hasVisibleChart(theme, visibility, topic);
 	if (!hasCharts && !extra) return null;
 
 	return (
-		<div className="space-y-2">
+		<div className="chart-section space-y-2">
 			<h3
 				className={`text-[13px] font-semibold ${isDark ? "text-gray-200" : "text-gray-800"}`}
 			>
 				{title}
+				<span
+					className={`chart-section-empty ml-2 text-xs font-normal ${isDark ? "text-gray-400" : "text-gray-500"}`}
+				>
+					{unconvertedArea
+						? "Can't be converted here"
+						: "No figures for this area"}
+				</span>
 			</h3>
 			{hasCharts && (
 				<CardRowContext value>
