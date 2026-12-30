@@ -25,6 +25,6 @@ describe("estimateLabel", () => {
 	it("says when the figure is the constituency's", () => {
 		expect(
 			estimateLabel(CONSTITUENCY_ESTIMATE_NOTE, ward("Trafford")),
-		).toBe("Constituency figure");
+		).toBe("Constituency");
 	});
 });
