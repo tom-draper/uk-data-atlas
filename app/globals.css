@@ -299,6 +299,33 @@ body {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/*
+ * A chart panel section where no card has figures folds them to their titles,
+ * two to a row, and says so once beside its heading.
+ */
+.chart-section-empty {
+	display: none;
+}
+.chart-section:has([data-empty]):not(
+		:has(button:not([data-empty], [data-active="true"]))
+	) {
+	.chart-section-empty {
+		display: inline;
+	}
+	[data-empty] {
+		width: calc(50% - 0.25rem);
+		min-height: 0;
+	}
+	[data-empty] > div:last-child > :first-child {
+		margin-bottom: 0;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+	[data-empty] > div:last-child > :nth-child(n + 2) {
+		display: none;
+	}
+}
+
 @keyframes chart-placeholder-pulse {
 	0%,
 	100% {

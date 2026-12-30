@@ -87,6 +87,7 @@ export default function LocalElectionResultChart({
 			}
 			accent={accentColor}
 			isActive={isActive}
+			empty={!data.hasData && !chartsLoading}
 			minHeightClassName={`transition-[min-height] duration-300 ease-in-out ${heightClass}`}
 			title="House of Commons Library, UK Parliament. Local Election Results. commonslibrary.parliament.uk"
 			onClick={handleActivate}
