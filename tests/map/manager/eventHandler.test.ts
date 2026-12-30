@@ -113,7 +113,7 @@ describe("EventHandler", () => {
 		);
 		expect(map.setFeatureState).toHaveBeenCalledWith(
 			{ source: "location-wards", sourceLayer: "boundaries", id: 12 },
-			{ hover: true },
+			{ selected: true },
 		);
 	});
 
@@ -157,6 +157,7 @@ describe("EventHandler", () => {
 			map as any,
 			{ onLocationChange: () => {} },
 			() => ids,
+			() => (ids.source === "location-wards" ? 1 : 2),
 		);
 		const data = { E001: { value: 10 } };
 		handler.setupEventHandlers(data, "WD24CD");
@@ -181,17 +182,23 @@ describe("EventHandler", () => {
 			"wards-fill-next",
 			expect.any(Function),
 		);
-		click({ features: [{ id: 2, properties: { code: "E001" } }] });
-		click({ features: [{ id: 3, properties: { code: "E001" } }] });
-		// The old release's mark is cleared on its own source.
+		// The outline moves to the new release's own id for the area.
 		expect(map.setFeatureState).toHaveBeenCalledWith(
 			{ source: "location-wards", sourceLayer: "boundaries", id: 1 },
-			{ hover: false },
+			{ selected: false },
 		);
-		expect(map.setFeatureState).toHaveBeenCalledWith(
-			{ source: "location-wards-next", sourceLayer: "boundaries", id: 3 },
-			{ hover: true },
+		expect(map.setFeatureState).toHaveBeenLastCalledWith(
+			{ source: "location-wards-next", sourceLayer: "boundaries", id: 2 },
+			{ selected: true },
 		);
+
+		// Another geography does not hold the area, so nothing is outlined.
+		handler.setupEventHandlers(data, "LAD24CD");
+		expect(map.setFeatureState).toHaveBeenLastCalledWith(
+			{ source: "location-wards-next", sourceLayer: "boundaries", id: 2 },
+			{ selected: false },
+		);
+		expect(handler.hasLockedArea).toBe(true);
 	});
 
 	it("lets go of a clicked area, and follows the pointer again", () => {
@@ -212,17 +219,18 @@ describe("EventHandler", () => {
 
 		handler.clearAreaLock();
 		expect(handler.hasLockedArea).toBe(false);
-		expect(map.setFeatureState).toHaveBeenLastCalledWith(
-			expect.objectContaining({ id: 1 }),
-			{ hover: false },
-		);
+		for (const mark of ["selected", "hover"])
+			expect(map.setFeatureState).toHaveBeenCalledWith(
+				expect.objectContaining({ id: 1 }),
+				{ [mark]: false },
+			);
 		(handler as any).handleMouseMove(features);
 		expect(onAreaHover).toHaveBeenLastCalledWith(
 			expect.objectContaining({ code: "E09000001" }),
 		);
 	});
 
-	it("switches the locked area on click and releases it on a second click", () => {
+	it("follows the pointer while an area is clicked, and releases it on a second click", () => {
 		const map = createMap();
 		const onAreaHover = vi.fn();
 		const onAreaClick = vi.fn();
@@ -264,9 +272,13 @@ describe("EventHandler", () => {
 				type: "localAuthority",
 			}),
 		);
-		expect(onAreaHover).not.toHaveBeenCalled();
+		expect(onAreaHover).toHaveBeenCalledTimes(1);
+		expect(onAreaHover).toHaveBeenLastCalledWith(
+			expect.objectContaining({ code: "E09000002" }),
+		);
 
 		click({ features: [feature(2, "E09000002")] });
+		expect(handler.hasLockedArea).toBe(false);
 		(handler as any).handleMouseMove([feature(1, "E09000001")]);
 
 		expect(onAreaClick).toHaveBeenCalledTimes(3);

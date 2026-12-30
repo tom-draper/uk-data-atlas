@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useMapManager } from "@lib/map/useMapManager";
 import { useInteractionHandlers } from "@/lib/map/useInteractionHandlers";
 import { useBoundaryData } from "@/lib/data/boundaries/useBoundaryData";
@@ -13,7 +13,7 @@ import { useMapCamera } from "@/lib/map/useMapCamera";
 import { useLocalElectionDatasets } from "@/lib/elections/useLocalElectionDatasets";
 import { getActiveDataset } from "@/lib/datasets/activeDataset";
 import { boundaryTypeForDatasetType } from "@/lib/datasets/boundaryRequirements";
-import type { ActiveViz, Datasets, SelectedArea } from "@lib/types";
+import type { ActiveViz, Datasets } from "@lib/types";
 import type { CustomDataset } from "@/lib/types/custom";
 import type { NetworkDataset } from "@/lib/types/network";
 import { baseMapStyleUrl } from "@/lib/config/baseMapStyles";
@@ -57,7 +57,6 @@ export function useMapSession({
 	mapOptions,
 	setMapOptions,
 }: MapSessionOptions) {
-	const [selectedArea, setSelectedArea] = useState<SelectedArea | null>(null);
 	const codeMapper = useCodeMapper();
 	const { getLadForWard } = codeMapper;
 	const {
@@ -83,10 +82,12 @@ export function useMapSession({
 		fitBoundsPadding: MAP_CONFIG.fitBoundsPadding,
 	});
 	const styleReady = useMapStyle(mapRef, mapReady, mapOptions.baseStyle.id);
-	const interactionHandlers = useInteractionHandlers({
-		setSelectedLocation,
-		setSelectedArea,
-	});
+	const {
+		handlers: interactionHandlers,
+		hoveredArea,
+		selectedArea,
+		comparedArea,
+	} = useInteractionHandlers({ setSelectedLocation });
 	const publishedDataset = useMemo(
 		() =>
 			getActiveDataset(datasets, activeViz, [
@@ -202,7 +203,9 @@ export function useMapSession({
 	);
 
 	return {
+		hoveredArea,
 		selectedArea,
+		comparedArea,
 		boundaryData,
 		codeMapper,
 		/** The options the map and legend read, for the edition on the map. */

@@ -53,6 +53,14 @@ function createMap(styleLoaded = true) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+/** A border's opacity, which the clicked area's outline overrides. */
+const outlined = (opacity: number) => [
+	"case",
+	["boolean", ["feature-state", "selected"], false],
+	0.9,
+	opacity,
+];
+
 describe("LayerManager visibility updates", () => {
 	it("uses the configured marker size for a point dataset", () => {
 		const map = createMap();
@@ -192,7 +200,7 @@ describe("LayerManager visibility updates", () => {
 		expect(map.setPaintProperty).toHaveBeenCalledWith(
 			"wards-line",
 			"line-opacity",
-			0,
+			outlined(0),
 		);
 	});
 
@@ -572,7 +580,7 @@ describe("LayerManager boundary values", () => {
 			10,
 			"#fff",
 		]);
-		expect(lastPaint(map, "line-opacity")).toBe(0.05);
+		expect(lastPaint(map, "line-opacity")).toEqual(outlined(0.05));
 	});
 
 	it("only writes the feature state that changed", () => {
@@ -623,7 +631,9 @@ describe("LayerManager boundary values", () => {
 			0,
 			opacity,
 		];
-		expect(lastPaint(map, "line-opacity")).toEqual(hiddenOpacity(0.05));
+		expect(lastPaint(map, "line-opacity")).toEqual(
+			hiddenOpacity(outlined(0.05)),
+		);
 		expect(lastPaint(map, "fill-opacity")).toEqual(
 			hiddenOpacity([
 				"case",

@@ -8,7 +8,11 @@ import {
 	boundaryYearForCodeKey,
 	nameKeyForCodeKey,
 } from "@/lib/data/boundaries/catalog";
-import { OUTSIDE_DATASET_STATE, type BoundaryLayerIds } from "./boundaryLayers";
+import {
+	OUTSIDE_DATASET_STATE,
+	SELECTED_STATE,
+	type BoundaryLayerIds,
+} from "./boundaryLayers";
 import { isItlBoundary, type SelectedLocalAuthority } from "@/lib/types/areas";
 import { localAuthorityAt } from "./localAuthorityLookup";
 
@@ -92,12 +96,19 @@ export class EventHandler {
 	private boundFill: string | null = null;
 	/** The source holding the feature last marked as hovered. */
 	private hoveredSource: string | null = null;
+	/** The feature outlined as the clicked area, and the source holding it. */
+	private selected: { source: string; id: string | number } | null = null;
 
 	constructor(
 		private map: MapInstance,
 		private callbacks: MapManagerCallbacks,
 		/** The boundary layers drawn now, which change with the release. */
 		private layerIds: () => BoundaryLayerIds = () => DEFAULT_IDS,
+		/** The id the drawn release gives an area, if it holds it. */
+		private featureIdOf: (
+			code: string,
+			codeProp: string,
+		) => string | number | undefined = () => undefined,
 	) {
 		this.canvas = this.map.getCanvas();
 		const { handler, cancel } = rafThrottle(
@@ -121,6 +132,7 @@ export class EventHandler {
 		this.currentCodeProp = codeProp;
 		this.currentNameProp = this.nameProp(codeProp);
 		this.currentBoundaryType = this.boundaryType(codeProp);
+		this.outlineLockedArea();
 		if (handlersAreCurrent) return;
 
 		this.removeHandlers();
@@ -149,10 +161,6 @@ export class EventHandler {
 		features: MapFeature[] | undefined,
 		point: MapMouseEvent["point"],
 	): void {
-		if (this.lockedArea) {
-			this.canvas.style.cursor = "";
-			return;
-		}
 		const feature = shownFeature(features);
 		if (!feature) {
 			if (this.lastHoveredFeatureId !== null) this.handleMouseLeave();
@@ -219,24 +227,47 @@ export class EventHandler {
 		if (!area) return;
 		this.lastHoveredLocalAuthorityCode = localAuthority?.code;
 
-		if (this.lockedArea) {
-			if (
-				this.lockedArea.type === area.type &&
-				this.lockedArea.code === area.code
-			) {
-				this.lockedArea = null;
-				this.callbacks.onAreaClick?.(area);
-				return;
-			}
-			this.lockedArea = area;
-			if (feature.id !== undefined) this.setHoveredFeature(feature.id);
-			this.callbacks.onAreaClick?.(area);
-			return;
-		}
-
-		this.lockedArea = area;
-		if (feature.id !== undefined) this.setHoveredFeature(feature.id);
+		const released =
+			this.lockedArea?.type === area.type &&
+			this.lockedArea.code === area.code;
+		this.lockedArea = released ? null : area;
+		this.outline(released ? undefined : feature.id);
 		this.callbacks.onAreaClick?.(area);
+	}
+
+	/** Moves the outline to a feature of the drawn release, or to none. */
+	private outline(id: string | number | undefined): void {
+		const source = this.layerIds().source;
+		const previous = this.selected;
+		if (
+			previous &&
+			(previous.id !== id || previous.source !== source) &&
+			this.map.getSource(previous.source)
+		)
+			this.map.setFeatureState(
+				this.feature(previous.source, previous.id),
+				{ [SELECTED_STATE]: false },
+			);
+		this.selected = null;
+		if (id === undefined || !this.map.getSource(source)) return;
+		this.map.setFeatureState(this.feature(source, id), {
+			[SELECTED_STATE]: true,
+		});
+		this.selected = { source, id };
+	}
+
+	/**
+	 * Outlines the clicked area on what is drawn now: a new release has its
+	 * own ids, and a new map style has lost its feature state.
+	 */
+	private outlineLockedArea(): void {
+		const area = this.lockedArea;
+		if (!area && !this.selected) return;
+		this.outline(
+			area?.type === this.currentBoundaryType
+				? this.featureIdOf(area.code, this.currentCodeProp)
+				: undefined,
+		);
 	}
 
 	private feature(source: string, id: string | number) {
@@ -272,10 +303,6 @@ export class EventHandler {
 
 	private handleMouseLeave(): void {
 		this._cancelMouseMove();
-		if (this.lockedArea) {
-			this.canvas.style.cursor = "";
-			return;
-		}
 		this.unhover();
 		this.lastHoveredLocalAuthorityCode = undefined;
 		this.canvas.style.cursor = "";
@@ -303,6 +330,7 @@ export class EventHandler {
 
 	clearAreaLock(): void {
 		this.lockedArea = null;
+		this.outline(undefined);
 		this.handleMouseLeave();
 	}
 
@@ -311,6 +339,7 @@ export class EventHandler {
 		this.removeHandlers();
 		try {
 			this.unhover();
+			this.outline(undefined);
 		} catch {}
 		this._mouseMoveHandler = () => {};
 		this._mouseLeaveHandler = () => {};

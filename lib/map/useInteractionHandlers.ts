@@ -1,43 +1,48 @@
-import { useCallback, useMemo, useRef, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import type { SelectedArea } from "@lib/types";
 
 interface UseInteractionHandlersParams {
 	setSelectedLocation: (location: string) => void;
-	setSelectedArea: (area: SelectedArea | null) => void;
 }
 
 const isSameArea = (left: SelectedArea, right: SelectedArea) =>
 	left.type === right.type && left.code === right.code;
 
+/**
+ * The areas the pointer is on and was last clicked on. A clicked area is kept
+ * while others are hovered over, so the two can be compared.
+ */
 export function useInteractionHandlers({
 	setSelectedLocation,
-	setSelectedArea,
 }: UseInteractionHandlersParams) {
-	const lockedAreaRef = useRef<SelectedArea | null>(null);
+	const [hoveredArea, setHoveredArea] = useState<SelectedArea | null>(null);
+	const [clickedArea, setClickedArea] = useState<SelectedArea | null>(null);
 	const [, startTransition] = useTransition();
 
 	const onAreaHover = useCallback(
-		(hoverData: SelectedArea | null) => {
-			if (lockedAreaRef.current) return;
-			startTransition(() => setSelectedArea(hoverData));
-		},
-		[setSelectedArea, startTransition],
+		(area: SelectedArea | null) =>
+			startTransition(() => setHoveredArea(area)),
+		[startTransition],
 	);
 
 	const onAreaClick = useCallback(
-		(area: SelectedArea) => {
-			const lockedArea = lockedAreaRef.current;
-			lockedAreaRef.current =
-				lockedArea && isSameArea(lockedArea, area) ? null : area;
-			startTransition(() => setSelectedArea(area));
-		},
-		[setSelectedArea, startTransition],
+		(area: SelectedArea) =>
+			startTransition(() =>
+				setClickedArea((clicked) =>
+					clicked && isSameArea(clicked, area) ? null : area,
+				),
+			),
+		[startTransition],
 	);
 
-	const clearAreaLock = useCallback(() => {
-		lockedAreaRef.current = null;
-		startTransition(() => setSelectedArea(null));
-	}, [setSelectedArea, startTransition]);
+	const clearAreaLock = useCallback(
+		() =>
+			startTransition(() => {
+				setHoveredArea(null);
+				setClickedArea(null);
+			}),
+		[startTransition],
+	);
 
 	const onLocationChange = useCallback(
 		(location: string) => {
@@ -47,8 +52,19 @@ export function useInteractionHandlers({
 		[clearAreaLock, setSelectedLocation],
 	);
 
-	return useMemo(
+	const handlers = useMemo(
 		() => ({ onAreaHover, onAreaClick, onLocationChange, clearAreaLock }),
 		[onAreaHover, onAreaClick, onLocationChange, clearAreaLock],
 	);
+	return {
+		handlers,
+		hoveredArea,
+		/** The area the panels show: the hovered one, else the clicked one. */
+		selectedArea: hoveredArea ?? clickedArea,
+		/** The clicked area, while another is hovered over. */
+		comparedArea:
+			clickedArea && hoveredArea && !isSameArea(clickedArea, hoveredArea)
+				? clickedArea
+				: null,
+	};
 }

@@ -57,7 +57,18 @@ export const OUTSIDE_DATASET_STATE = "outsideDataset";
  * draws nothing until it finishes.
  */
 const HELD_STATE = "held";
+/** Feature state marking the clicked area, which is drawn with an outline. */
+export const SELECTED_STATE = "selected";
 const BORDER_OPACITY = 0.05;
+const OUTLINE_OPACITY = 0.9;
+const OUTLINE_WIDTH = 2;
+const OUTLINE_COLOR = { light: "#0f172a", dark: "#ffffff" } as const;
+
+const whenSelected = <T extends string | number>(selected: T, otherwise: T) =>
+	when(
+		[[boolean(featureState(SELECTED_STATE), false), selected]],
+		otherwise,
+	) as PaintValue<T>;
 
 const emptyFeatureCollection = (): FeatureCollection => ({
 	type: "FeatureCollection",
@@ -139,6 +150,23 @@ export class BoundaryLayerController {
 
 	setTiles(tiles: BoundaryTiles | null): void {
 		this.tiles = tiles;
+	}
+
+	private isDark = false;
+
+	/** Sets the outline's colour to stand out from the base map. */
+	setDark(isDark: boolean): void {
+		this.isDark = isDark;
+	}
+
+	/** The id the drawn release gives an area, if it holds it. */
+	featureIdOf(code: string, codeProp: string): number | undefined {
+		if (this.tiles) return this.tiles.ids.get(code);
+		return this.drawnGeojson?.features.find(
+			({ properties }) =>
+				(properties as unknown as Record<string, unknown>)[codeProp] ===
+				code,
+		)?.id;
 	}
 
 	private lastFillPaint: FillPaintConfig | null = null;
@@ -252,8 +280,8 @@ export class BoundaryLayerController {
 				source: this.ids.source,
 				...(this.tiles ? { "source-layer": "boundaries" } : {}),
 				paint: {
-					"line-color": "#000",
-					"line-width": 1,
+					"line-color": this.lineColor(),
+					"line-width": whenSelected(OUTLINE_WIDTH, 1),
 					"line-opacity": 0,
 				},
 			},
@@ -291,7 +319,7 @@ export class BoundaryLayerController {
 			this.map.setPaintProperty(
 				this.ids.line,
 				"line-opacity",
-				hidden ? 0 : this.shownOnly(BORDER_OPACITY),
+				this.lineOpacity(hidden),
 			);
 		}
 		for (const layerId of BASE_BOUNDARY_LAYERS) {
@@ -335,14 +363,26 @@ export class BoundaryLayerController {
 		this.map.setPaintProperty(
 			this.ids.line,
 			"line-color",
-			hidden ? "transparent" : "#000",
+			hidden ? "transparent" : this.lineColor(),
 		);
 		this.map.setPaintProperty(
 			this.ids.line,
 			"line-opacity",
-			hidden || visibility.hideBorders
-				? 0
-				: this.shownOnly(BORDER_OPACITY),
+			hidden ? 0 : this.lineOpacity(visibility.hideBorders),
+		);
+	}
+
+	private lineColor(): PaintValue<string> {
+		return whenSelected(
+			OUTLINE_COLOR[this.isDark ? "dark" : "light"],
+			"#000",
+		);
+	}
+
+	/** The clicked area keeps its outline where the borders are hidden. */
+	private lineOpacity(bordersHidden: boolean): PaintValue<number> {
+		return this.shownOnly(
+			whenSelected(OUTLINE_OPACITY, bordersHidden ? 0 : BORDER_OPACITY),
 		);
 	}
 
