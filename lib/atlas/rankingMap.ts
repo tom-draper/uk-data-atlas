@@ -187,4 +187,4 @@ const UNITED_KINGDOM: Bounds = [-8.6, 49.9, 1.8, 60.9];
 
 /** The box a place's map opens on. */
 export const locationBounds = (location: AtlasLocation): Bounds =>
-	gazetteer.boundsOf(location.name) ?? UNITED_KINGDOM;
+	gazetteer.extentOf(location.name) ?? UNITED_KINGDOM;

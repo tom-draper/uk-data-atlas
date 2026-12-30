@@ -79,7 +79,7 @@ export function useMapSession({
 	const { mapRef, handleMapContainer, mapReady } = useMapInitialization({
 		...MAP_CONFIG,
 		style: baseMapStyleUrl(mapOptions.baseStyle.id),
-		initialBounds: gazetteer.boundsOf(selectedLocation),
+		initialBounds: gazetteer.extentOf(selectedLocation),
 	});
 	const styleReady = useMapStyle(mapRef, mapReady, mapOptions.baseStyle.id);
 	const {

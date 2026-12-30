@@ -17,7 +17,7 @@ export function useMapCamera(
 	useEffect(() => {
 		const map = mapRef.current;
 		if (!styleReady || !map || initialFitDone.current) return;
-		const bounds = gazetteer.boundsOf(selectedLocation);
+		const bounds = gazetteer.extentOf(selectedLocation);
 		if (!bounds) return;
 		initialFitDone.current = true;
 		map.fitBounds(bounds, {
@@ -29,7 +29,7 @@ export function useMapCamera(
 	const onLocationClick = useCallback(
 		(location: string) => {
 			const map = mapRef.current;
-			const bounds = gazetteer.boundsOf(location);
+			const bounds = gazetteer.extentOf(location);
 			if (!map || !bounds) return;
 			map.fitBounds(bounds, {
 				padding: mapPadding(map.getCanvas()),

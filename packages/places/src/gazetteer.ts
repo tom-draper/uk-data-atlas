@@ -98,6 +98,30 @@ export class Gazetteer {
 	boundsOf(named: string): [number, number, number, number] | undefined {
 		return this.placesByName[named]?.bbox;
 	}
+	/**
+	 * The box that holds all of a place as it is drawn. A city's own box is
+	 * drawn round its centre, while its map covers the whole of its councils.
+	 */
+	extentOf(named: string): [number, number, number, number] | undefined {
+		const place = this.placesByName[named];
+		if (!place) return undefined;
+		const [west, south, east, north] = place.bbox;
+		const extent: [number, number, number, number] = [
+			west,
+			south,
+			east,
+			north,
+		];
+		for (const code of place.memberCodes) {
+			const member = this.bboxOf(code);
+			if (!member) continue;
+			extent[0] = Math.min(extent[0], member[0]);
+			extent[1] = Math.min(extent[1], member[1]);
+			extent[2] = Math.max(extent[2], member[2]);
+			extent[3] = Math.max(extent[3], member[3]);
+		}
+		return extent;
+	}
 	/** The curated places: regions, counties, cities and groupings. */
 	namedLocations(): string[] {
 		return Object.keys(this.core.namedLocations);
