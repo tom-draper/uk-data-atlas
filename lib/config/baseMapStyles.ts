@@ -21,3 +21,7 @@ export const BASE_MAP_STYLES: BaseMapStyle[] = [
 		url: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
 	},
 ];
+
+/** The style document a base map is drawn from. */
+export const baseMapStyleUrl = (id: BaseMapStyle["id"]): string =>
+	BASE_MAP_STYLES.find((style) => style.id === id)!.url;
