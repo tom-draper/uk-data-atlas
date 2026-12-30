@@ -85,7 +85,7 @@ export function MapTooltip({
 		<div
 			ref={boxRef}
 			aria-hidden
-			className={`pointer-events-none fixed left-0 top-0 z-40 w-max max-w-64 rounded-md border px-3 py-2 text-[13px] leading-snug shadow-md backdrop-blur-md ${
+			className={`pointer-events-none fixed left-0 top-0 z-[60] w-max max-w-64 rounded-md border px-3 py-2 text-[13px] leading-snug shadow-md backdrop-blur-md ${
 				isDark
 					? "border-white/15 bg-neutral-900/85 text-gray-100"
 					: "border-slate-900/10 bg-white/90 text-slate-800"
