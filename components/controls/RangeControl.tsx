@@ -1,25 +1,32 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { tickClass } from "@components/charts/CompareMarker";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { useLegendMarker } from "@/lib/context/LegendMarkerContext";
 
-// Keep endpoint handles clear of the legend panel's clipped edge.
-const HANDLE_INSET = 0.04;
+/** The closest the handles come, and an arrow key's step, of the full range. */
+const MIN_GAP = 0.05;
+const KEY_STEP = 0.02;
 
 export interface RangeControlProps {
 	min: number;
 	max: number;
 	currentMin: number;
 	currentMax: number;
+	/** Drawn from the lowest value on the left to the highest on the right. */
 	gradient: string;
+	/** Spaced evenly under the bar, lowest first. */
 	labels: string[];
 	opacity?: number;
 	onRangeInput: (min: number, max: number) => void;
 	onRangeChangeEnd: () => void;
 }
 
+const clamp = (value: number, min: number, max: number) =>
+	Math.max(min, Math.min(max, value));
+
+/** The map's colours as a bar, with handles that move the ends of the range. */
 export function RangeControl({
 	min,
 	max,
@@ -31,171 +38,123 @@ export function RangeControl({
 	onRangeInput,
 	onRangeChangeEnd,
 }: RangeControlProps) {
-	const isDraggingMinRef = useRef(false);
-	const isDraggingMaxRef = useRef(false);
-	const containerRef = useRef<HTMLDivElement>(null);
-	const currentMinRef = useRef(currentMin);
-	const currentMaxRef = useRef(currentMax);
-	const minRef = useRef(min);
-	const maxRef = useRef(max);
-	const onRangeInputRef = useRef(onRangeInput);
-	const onRangeChangeEndRef = useRef(onRangeChangeEnd);
-
-	useEffect(() => {
-		currentMinRef.current = currentMin;
-		currentMaxRef.current = currentMax;
-		minRef.current = min;
-		maxRef.current = max;
-		onRangeInputRef.current = onRangeInput;
-		onRangeChangeEndRef.current = onRangeChangeEnd;
-	});
-
-	const getValueFromPosition = (clientY: number) => {
-		if (!containerRef.current) return currentMaxRef.current;
-		const rect = containerRef.current.getBoundingClientRect();
-		const relativeY = clientY - rect.top;
-		const percentage = Math.max(
-			0,
-			Math.min(
-				1,
-				(relativeY / rect.height - HANDLE_INSET) /
-					(1 - HANDLE_INSET * 2),
-			),
-		);
-		return maxRef.current - percentage * (maxRef.current - minRef.current);
-	};
-
-	const startDrag = (handle: "min" | "max") => {
-		isDraggingMinRef.current = handle === "min";
-		isDraggingMaxRef.current = handle === "max";
-
-		const handleMouseMove = (e: MouseEvent) => {
-			if (isDraggingMinRef.current) {
-				const newMin = Math.min(
-					getValueFromPosition(e.clientY),
-					currentMaxRef.current -
-						(maxRef.current - minRef.current) * 0.05,
-				);
-				onRangeInputRef.current(
-					Math.max(newMin, minRef.current),
-					currentMaxRef.current,
-				);
-			} else if (isDraggingMaxRef.current) {
-				const newMax = Math.max(
-					getValueFromPosition(e.clientY),
-					currentMinRef.current +
-						(maxRef.current - minRef.current) * 0.05,
-				);
-				onRangeInputRef.current(
-					currentMinRef.current,
-					Math.min(newMax, maxRef.current),
-				);
-			}
-		};
-
-		const handleMouseUp = () => {
-			isDraggingMinRef.current = false;
-			isDraggingMaxRef.current = false;
-			onRangeChangeEndRef.current();
-			document.removeEventListener("mousemove", handleMouseMove);
-			document.removeEventListener("mouseup", handleMouseUp);
-		};
-
-		document.addEventListener("mousemove", handleMouseMove);
-		document.addEventListener("mouseup", handleMouseUp);
-	};
-
+	const barRef = useRef<HTMLDivElement>(null);
 	const isDark = useIsDark();
 	const marker = useLegendMarker();
 	// The colours and labels run between the current limits, not the full range.
 	const markerShare =
-		marker === null
-			? null
-			: Math.max(
-					0,
-					Math.min(
-						1,
-						(currentMax - marker) / (currentMax - currentMin),
-					),
-				);
+		marker &&
+		clamp((marker.value - currentMin) / (currentMax - currentMin), 0, 1);
 
-	const handlePosition = (value: number) =>
-		(HANDLE_INSET +
-			((max - value) / (max - min)) * (1 - HANDLE_INSET * 2)) *
-		100;
-	const maxPosition = handlePosition(currentMax);
-	const minPosition = handlePosition(currentMin);
+	const handles = [
+		{
+			label: "Minimum value",
+			value: currentMin,
+			move: (value: number) =>
+				onRangeInput(
+					clamp(value, min, currentMax - (max - min) * MIN_GAP),
+					currentMax,
+				),
+		},
+		{
+			label: "Maximum value",
+			value: currentMax,
+			move: (value: number) =>
+				onRangeInput(
+					currentMin,
+					clamp(value, currentMin + (max - min) * MIN_GAP, max),
+				),
+		},
+	];
+	const valueAt = (event: PointerEvent) => {
+		const { left, width } = barRef.current!.getBoundingClientRect();
+		return min + clamp((event.clientX - left) / width, 0, 1) * (max - min);
+	};
+	const step = (event: KeyboardEvent) =>
+		({ ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 })[
+			event.key
+		];
 
 	return (
-		<div className="p-1 relative select-none">
-			<div className="flex flex-col justify-between h-40 text-[10px] text-gray-400/80 pointer-events-none text-right mr-8">
-				{labels.map((label, i) => (
-					<span key={i}>{label}</span>
-				))}
+		<div className="group/range select-none">
+			{/* Kept when nothing is marked, so the legend holds its height. */}
+			<div className="relative h-5 text-xs">
+				{marker && (
+					<span
+						className="absolute bottom-1 whitespace-nowrap"
+						style={{
+							left: `${markerShare! * 100}%`,
+							transform: `translateX(-${markerShare! * 100}%)`,
+						}}
+					>
+						{marker.name}{" "}
+						<strong className="font-semibold tabular-nums">
+							{marker.text}
+						</strong>
+					</span>
+				)}
 			</div>
-			<div
-				ref={containerRef}
-				className="h-40 w-6 rounded relative -mt-40 ml-auto"
-			>
+			<div ref={barRef} className="relative h-3">
 				<div
-					className="absolute inset-x-0 top-[4%] bottom-[4%] rounded"
+					className="absolute inset-0 rounded-[4px]"
 					style={{ background: gradient, opacity }}
 				/>
-				{markerShare !== null && (
+				{marker && (
 					<div
 						aria-hidden
 						data-legend-marker=""
-						className={`absolute -inset-x-[3px] z-20 h-0.5 -translate-y-1/2 rounded-full pointer-events-none ${tickClass(isDark)}`}
-						style={{
-							top: `${(HANDLE_INSET + markerShare * (1 - HANDLE_INSET * 2)) * 100}%`,
-						}}
+						className={`absolute -inset-y-[5px] z-20 w-[3px] -translate-x-1/2 rounded-full pointer-events-none ${tickClass(isDark)}`}
+						style={{ left: `${markerShare! * 100}%` }}
 					/>
 				)}
-				{/* Max handle (top) */}
-				<div
-					role="slider"
-					aria-label="Maximum value"
-					aria-valuemin={min}
-					aria-valuemax={max}
-					aria-valuenow={currentMax}
-					tabIndex={0}
-					className="absolute left-0 w-full h-0.5 bg-white shadow-md cursor-ns-resize group z-10"
-					style={{
-						top: `${maxPosition}%`,
-						transform: "translateY(-50%)",
-					}}
-					onMouseDown={(e) => {
-						e.preventDefault();
-						startDrag("max");
-					}}
-				>
-					<div className="absolute -left-1 -top-1.5 w-8 h-4 flex items-center justify-center">
-						<div className="size-2 bg-white rounded-full shadow-md border border-gray-300 group-hover:scale-125 transition-transform" />
+				{handles.map(({ label, value, move }) => (
+					<div
+						key={label}
+						role="slider"
+						aria-label={label}
+						aria-valuemin={min}
+						aria-valuemax={max}
+						aria-valuenow={value}
+						tabIndex={0}
+						className="absolute top-1/2 z-10 grid h-7 w-6 -translate-1/2 cursor-ew-resize touch-none place-items-center opacity-0 transition-opacity group-hover/range:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+						style={{
+							left: `${((value - min) / (max - min)) * 100}%`,
+						}}
+						onPointerDown={(event) => {
+							event.preventDefault();
+							event.currentTarget.setPointerCapture(
+								event.pointerId,
+							);
+						}}
+						onPointerMove={(event) => {
+							if (
+								event.currentTarget.hasPointerCapture(
+									event.pointerId,
+								)
+							)
+								move(valueAt(event));
+						}}
+						onLostPointerCapture={onRangeChangeEnd}
+						onKeyDown={(event) => {
+							const direction = step(event);
+							if (!direction) return;
+							event.preventDefault();
+							move(value + direction * (max - min) * KEY_STEP);
+						}}
+						onKeyUp={(event) => {
+							if (step(event)) onRangeChangeEnd();
+						}}
+					>
+						<span className="size-3.5 rounded-full border border-slate-900/25 bg-white shadow-md" />
 					</div>
-				</div>
-
-				{/* Min handle (bottom) */}
-				<div
-					role="slider"
-					aria-label="Minimum value"
-					aria-valuemin={min}
-					aria-valuemax={max}
-					aria-valuenow={currentMin}
-					tabIndex={0}
-					className="absolute left-0 w-full h-0.5 bg-white shadow-md cursor-ns-resize group z-10"
-					style={{
-						top: `${minPosition}%`,
-						transform: "translateY(-50%)",
-					}}
-					onMouseDown={(e) => {
-						e.preventDefault();
-						startDrag("min");
-					}}
-				>
-					<div className="absolute -left-1 -top-1.5 w-8 h-4 flex items-center justify-center">
-						<div className="size-2 bg-white rounded-full shadow-md border border-gray-300 group-hover:scale-125 transition-transform" />
-					</div>
-				</div>
+				))}
+			</div>
+			<div
+				className={`mt-2 flex justify-between text-xs tabular-nums ${isDark ? "text-gray-400" : "text-slate-600"}`}
+			>
+				{labels.map((label, index) => (
+					<span key={index}>{label}</span>
+				))}
 			</div>
 		</div>
 	);

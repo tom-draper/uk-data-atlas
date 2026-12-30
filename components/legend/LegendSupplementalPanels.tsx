@@ -1,105 +1,49 @@
 "use client";
 
-import { RangeControl } from "@/components/controls/RangeControl";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
-import GlassOverlays from "../panels/GlassOverlays";
-
-export function PercentageRangePanel({
-	range,
-	gradient,
-	opacity,
-	onRangeInput,
-	onRangeChangeEnd,
-}: {
-	range: { min: number; max: number };
-	gradient: string;
-	opacity: number;
-	onRangeInput: (min: number, max: number) => void;
-	onRangeChangeEnd: () => void;
-}) {
-	const isDark = useIsDark();
-	const theme = panelTheme(isDark);
-	return (
-		<div
-			className={`pointer-events-auto rounded-md w-fit ml-auto relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
-			style={glassStyle(isDark)}
-		>
-			<GlassOverlays isDark={isDark} />
-			<div
-				className={`relative ${theme.section} p-1 overflow-hidden`}
-				style={{ zIndex: 1 }}
-			>
-				<RangeControl
-					min={0}
-					max={100}
-					currentMin={range.min}
-					currentMax={range.max}
-					gradient={gradient}
-					labels={[
-						`${range.max.toFixed(0)}%`,
-						"",
-						"",
-						"",
-						`${range.min.toFixed(0)}%`,
-					]}
-					opacity={opacity}
-					onRangeInput={onRangeInput}
-					onRangeChangeEnd={onRangeChangeEnd}
-				/>
-			</div>
-		</div>
-	);
-}
 
 type MeasureOption<Value extends string> = readonly [Value, string];
 
-function GlassSegmentedMeasurePanel<Value extends string>({
+function SegmentedMeasure<Value extends string>({
 	measure,
 	measures,
 	onChange,
-	vertical = false,
 	label,
 }: {
 	measure: Value;
 	measures: readonly MeasureOption<Value>[];
 	onChange: (measure: Value) => void;
-	vertical?: boolean;
-	label?: string;
+	label: string;
 }) {
 	const isDark = useIsDark();
-	const theme = panelTheme(isDark);
-	const selectedClass = isDark
-		? "border-white/25 bg-white/15 text-gray-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),inset_0_-1px_0_rgba(0,0,0,0.18),0_2px_5px_rgba(0,0,0,0.28)]"
-		: "border-white/60 bg-white/35 text-gray-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-1px_0_rgba(0,0,0,0.06),0_2px_5px_rgba(15,23,42,0.14)]";
-
 	return (
 		<div
-			className={`pointer-events-auto rounded-md w-fit ml-auto relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
-			style={glassStyle(isDark)}
-			role={label ? "group" : undefined}
+			role="group"
 			aria-label={label}
+			className={`flex w-fit flex-wrap rounded-lg p-0.5 text-xs ${isDark ? "bg-white/8" : "bg-slate-900/7"}`}
 		>
-			<GlassOverlays isDark={isDark} />
-			<div
-				className={`relative ${theme.section} ${label ? "grid grid-cols-2" : vertical ? "flex flex-col" : "flex"} rounded-sm p-1 text-xs`}
-				style={{ zIndex: 1 }}
-			>
-				{measures.map(([value, text]) => {
-					const isSelected = measure === value;
-					return (
-						<button
-							type="button"
-							key={value}
-							aria-pressed={isSelected}
-							onClick={() => onChange(value)}
-							className={`cursor-pointer rounded-sm border px-2 py-1 ${vertical ? "text-left" : ""} backdrop-blur-md transition-all duration-200 ${isSelected ? selectedClass : isDark ? "border-transparent text-gray-400 hover:bg-white/10" : "border-transparent text-gray-500 hover:bg-white/20"}`}
-						>
-							{text}
-						</button>
-					);
-				})}
-			</div>
+			{measures.map(([value, text]) => {
+				const isSelected = measure === value;
+				return (
+					<button
+						type="button"
+						key={value}
+						aria-pressed={isSelected}
+						onClick={() => onChange(value)}
+						className={`cursor-pointer rounded-md px-2 py-1 transition-colors ${
+							isSelected
+								? isDark
+									? "bg-white/18 text-gray-100"
+									: "bg-white text-gray-800 shadow-xs"
+								: isDark
+									? "text-gray-400 hover:text-gray-200"
+									: "text-slate-600 hover:text-gray-800"
+						}`}
+					>
+						{text}
+					</button>
+				);
+			})}
 		</div>
 	);
 }
@@ -117,7 +61,7 @@ const PAY_PERIODS = [
 	["hourly", "Hourly"],
 ] as const;
 
-function PayMeasurePanels({
+function PayMeasures({
 	measure,
 	onChange,
 }: {
@@ -128,13 +72,13 @@ function PayMeasurePanels({
 	const statistic = measure === PAY_MEASURES[period].mean ? "mean" : "median";
 	return (
 		<>
-			<GlassSegmentedMeasurePanel
+			<SegmentedMeasure
 				label="Pay statistic"
 				measure={statistic}
 				measures={PAY_STATISTICS}
 				onChange={(value) => onChange(PAY_MEASURES[period][value])}
 			/>
-			<GlassSegmentedMeasurePanel
+			<SegmentedMeasure
 				label="Pay period"
 				measure={period}
 				measures={PAY_PERIODS}
@@ -145,11 +89,11 @@ function PayMeasurePanels({
 }
 
 const LIFE_EXPECTANCY_KINDS = [
-	["le", "Life expectancy"],
-	["hle", "Healthy life expectancy"],
+	["le", "All years"],
+	["hle", "Healthy years"],
 ] as const;
 
-export function LifeExpectancyKindPanel({
+export function LifeExpectancyKind({
 	kind,
 	onChange,
 }: {
@@ -157,11 +101,11 @@ export function LifeExpectancyKindPanel({
 	onChange: (kind: "le" | "hle") => void;
 }) {
 	return (
-		<GlassSegmentedMeasurePanel
+		<SegmentedMeasure
+			label="Life expectancy"
 			measure={kind}
 			measures={LIFE_EXPECTANCY_KINDS}
 			onChange={onChange}
-			vertical
 		/>
 	);
 }
@@ -171,7 +115,7 @@ const ELECTION_METRICS = [
 	["turnout", "Turnout"],
 ] as const;
 
-export function ElectionMetricPanel({
+export function ElectionMetric({
 	metric,
 	onChange,
 }: {
@@ -179,7 +123,8 @@ export function ElectionMetricPanel({
 	onChange: (metric: "votes" | "turnout") => void;
 }) {
 	return (
-		<GlassSegmentedMeasurePanel
+		<SegmentedMeasure
+			label="Election figure"
 			measure={metric}
 			measures={ELECTION_METRICS}
 			onChange={onChange}
@@ -188,7 +133,7 @@ export function ElectionMetricPanel({
 }
 
 /** The choice of measure for a declared dataset, from its declared measures. */
-export function DeclaredMeasurePanel({
+export function DeclaredMeasure({
 	measure,
 	measures,
 	onChange,
@@ -199,15 +144,13 @@ export function DeclaredMeasurePanel({
 	onChange: (measure: string) => void;
 	groupPay?: boolean;
 }) {
-	if (groupPay)
-		return <PayMeasurePanels measure={measure} onChange={onChange} />;
+	if (groupPay) return <PayMeasures measure={measure} onChange={onChange} />;
 	return (
-		<GlassSegmentedMeasurePanel
+		<SegmentedMeasure
+			label="Measure"
 			measure={measure}
 			measures={measures.map(({ id, label }) => [id, label] as const)}
 			onChange={onChange}
-			// A long list of choices reads better stacked.
-			vertical={measures.length > 4}
 		/>
 	);
 }

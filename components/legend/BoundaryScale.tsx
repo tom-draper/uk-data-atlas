@@ -1,5 +1,8 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+
 import type { BoundaryScale as Scale } from "@/lib/conversion/useBoundaryScale";
 import {
 	SCALE_GEOGRAPHIES,
@@ -8,8 +11,9 @@ import {
 	type ScaleNotch,
 } from "@/lib/conversion/types";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
-import GlassOverlays from "../panels/GlassOverlays";
+import { panelTheme } from "@/lib/ui/panelTheme";
+import { useDismiss } from "@/lib/ui/useDismiss";
+import { menuClass } from "../panels/GlassBox";
 
 const LABELS: Record<ScaleGeography, string> = {
 	countyAndUnitaryAuthority: "Upper tier",
@@ -21,6 +25,19 @@ const LABELS: Record<ScaleGeography, string> = {
 	constituency: "Constituency",
 	ward: "Ward",
 	lsoa: "LSOA",
+};
+
+/** The areas on the map, as the closed menu names them. */
+const PLURALS: Record<ScaleGeography, string> = {
+	countyAndUnitaryAuthority: "Upper tier",
+	ceremonialCounty: "Counties",
+	itl1: "ITL1 regions",
+	itl2: "ITL2 regions",
+	itl3: "ITL3 regions",
+	localAuthority: "Local authorities",
+	constituency: "Constituencies",
+	ward: "Wards",
+	lsoa: "LSOAs",
 };
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -56,9 +73,52 @@ const describe = (
 		: covered;
 };
 
+/** The areas the map is drawn by, opening the scale that changes them. */
+export function BoundaryMenu({
+	scale,
+	below = false,
+}: {
+	scale: Scale;
+	/** Opens under its button, for a legend at the top of the screen. */
+	below?: boolean;
+}) {
+	const [open, setOpen] = useState(false);
+	const ref = useRef<HTMLDivElement>(null);
+	const close = useCallback(() => setOpen(false), []);
+	useDismiss(open, ref, close);
+	const isDark = useIsDark();
+	const theme = panelTheme(isDark);
+	return (
+		<div ref={ref} className="relative shrink-0">
+			<button
+				type="button"
+				aria-expanded={open}
+				onClick={() => setOpen(!open)}
+				className={`flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-colors ${isDark ? "border-white/15 hover:bg-white/10" : "border-slate-900/15 hover:bg-slate-900/6"}`}
+			>
+				<span className={theme.text}>Areas:</span>
+				<span
+					className={`font-semibold ${scale.loading ? "animate-pulse" : ""}`}
+				>
+					{PLURALS[scale.current]}
+				</span>
+				<ChevronDown
+					className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+				/>
+			</button>
+			<div
+				hidden={!open}
+				className={`absolute right-0 z-20 max-h-[60vh] w-60 overflow-y-auto p-1.5 ${below ? "top-full mt-2" : "bottom-full mb-2"} ${menuClass(isDark)}`}
+			>
+				<BoundaryScale scale={scale} />
+			</div>
+		</div>
+	);
+}
+
 /**
- * A vertical scale beside the legend that moves the map between boundary sets,
- * largest areas at the top. Notches can show published data or conversions.
+ * Moves the map between boundary sets, largest areas at the top. Notches can
+ * show published data or conversions.
  */
 export default function BoundaryScale({ scale }: { scale: Scale }) {
 	const isDark = useIsDark();
@@ -95,120 +155,98 @@ export default function BoundaryScale({ scale }: { scale: Scale }) {
 
 	return (
 		<div
-			className={`pointer-events-auto rounded-md w-fit ml-auto relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
-			style={glassStyle(isDark)}
 			role="radiogroup"
 			aria-label="Boundary scale"
 			aria-busy={scale.checkingAvailability || scale.loading || undefined}
+			className="relative text-[13px]"
 		>
-			<GlassOverlays isDark={isDark} />
+			{/* The track the notches sit on. */}
 			<div
-				className={`relative ${theme.section} p-1 text-xs`}
-				style={{ zIndex: 1 }}
-			>
-				<div className="relative">
-					{/* The track the notches sit on. */}
-					<div
-						className={`absolute right-[13px] top-3 bottom-3 w-px ${isDark ? "bg-white/20" : "bg-gray-500/30"}`}
-					/>
-					{rows.map(({ geography, converted }) => {
-						const isPublished = !converted;
-						const switchable =
-							years !== undefined &&
-							geography === scale.published;
-						const notch = isPublished
-							? undefined
-							: notchOf.get(geography);
-						const disabled =
-							!isPublished &&
-							notch?.state !== "estimated" &&
-							notch?.state !== "exact";
-						const isCurrent =
-							geography === scale.current &&
-							converted === scale.converted;
-						const estimated =
-							notch?.state === "estimated" ? notch : null;
-						const coverage =
-							notch && notch.state !== "unavailable"
-								? notch.coverage
-								: 1;
-						const partial = coverage < PARTIAL_COVERAGE;
-						const note = isPublished
-							? "published"
-							: partial
-								? `partial, ${percent(coverage)} of areas`
-								: estimated
-									? `estimated, ${percent(estimated.exactShare)} exact`
-									: null;
-						return (
-							<div
-								key={geography}
-								className="flex flex-col items-end"
+				className={`absolute left-[16px] top-4 bottom-4 w-px ${isDark ? "bg-white/20" : "bg-gray-500/30"}`}
+			/>
+			{rows.map(({ geography, converted }) => {
+				const isPublished = !converted;
+				const switchable =
+					years !== undefined && geography === scale.published;
+				const notch = isPublished ? undefined : notchOf.get(geography);
+				const disabled =
+					!isPublished &&
+					notch?.state !== "estimated" &&
+					notch?.state !== "exact";
+				const isCurrent =
+					geography === scale.current &&
+					converted === scale.converted;
+				const estimated = notch?.state === "estimated" ? notch : null;
+				const coverage =
+					notch && notch.state !== "unavailable" ? notch.coverage : 1;
+				const partial = coverage < PARTIAL_COVERAGE;
+				const note = isPublished
+					? "published"
+					: partial
+						? `partial, ${percent(coverage)} of areas`
+						: estimated
+							? `estimated, ${percent(estimated.exactShare)} exact`
+							: null;
+				return (
+					<div key={geography}>
+						<button
+							type="button"
+							role="radio"
+							aria-checked={isCurrent}
+							disabled={disabled}
+							title={describe(
+								isPublished,
+								notch,
+								scale.checkingAvailability,
+							)}
+							onClick={() => scale.select(geography, converted)}
+							className={`relative flex w-full items-center gap-2.5 rounded-md px-2 py-1 transition-colors ${disabled ? "cursor-not-allowed opacity-40" : `cursor-pointer ${theme.hover}`} ${isCurrent ? theme.heading : theme.text}`}
+						>
+							<span
+								className={`relative z-10 flex size-[18px] items-center justify-center rounded-full border transition-all ${
+									isCurrent
+										? isDark
+											? "border-white/60 bg-[#3a3d4b]"
+											: "border-gray-600 bg-white"
+										: isDark
+											? "border-white/30 bg-[#191b26]"
+											: "border-gray-400 bg-white"
+								} ${estimated ? "border-dashed" : ""}`}
 							>
-								<button
-									type="button"
-									role="radio"
-									aria-checked={isCurrent}
-									disabled={disabled}
-									title={describe(
-										isPublished,
-										notch,
-										scale.checkingAvailability,
-									)}
-									onClick={() =>
-										scale.select(geography, converted)
-									}
-									className={`relative flex w-full items-center justify-end gap-2 rounded-sm py-1 pl-2 pr-1 transition-colors ${disabled ? "cursor-not-allowed opacity-40" : `cursor-pointer ${theme.hover}`} ${isCurrent ? theme.heading : theme.text}`}
-								>
-									<span className="text-right leading-tight">
-										<span
-											className={
-												isCurrent ? "font-medium" : ""
-											}
-										>
-											{LABELS[geography]}
-										</span>
-										{note && (
-											<span
-												className={`block text-[10px] ${theme.textMuted}`}
-											>
-												{note}
-											</span>
-										)}
-									</span>
+								{isCurrent && (
 									<span
-										className={`relative z-10 flex size-[18px] items-center justify-center rounded-full border transition-all ${
-											isCurrent
-												? isDark
-													? "border-white/60 bg-white/25"
-													: "border-gray-700/50 bg-white/80"
-												: isDark
-													? "border-white/25 bg-gray-900/60"
-													: "border-gray-500/40 bg-white/50"
-										} ${estimated ? "border-dashed" : ""}`}
-									>
-										{isCurrent && (
-											<span
-												className={`size-2 rounded-full ${isDark ? "bg-white" : "bg-gray-700"} ${scale.loading ? "animate-pulse" : ""}`}
-											/>
-										)}
-									</span>
-								</button>
-								{switchable && (
-									<VintageSwitch
-										years={years}
-										latest={converted}
-										isDark={isDark}
-										onSelect={(latest) =>
-											scale.select(geography, latest)
-										}
+										className={`size-2 rounded-full ${isDark ? "bg-white" : "bg-gray-700"} ${scale.loading ? "animate-pulse" : ""}`}
 									/>
 								)}
-							</div>
-						);
-					})}
-				</div>
-			</div>
+							</span>
+							<span className="text-left leading-tight">
+								<span
+									className={isCurrent ? "font-medium" : ""}
+								>
+									{LABELS[geography]}
+								</span>
+								{note && (
+									<span
+										className={`block text-[11px] ${theme.textMuted}`}
+									>
+										{note}
+									</span>
+								)}
+							</span>
+						</button>
+						{switchable && (
+							<VintageSwitch
+								years={years}
+								latest={converted}
+								isDark={isDark}
+								onSelect={(latest) =>
+									scale.select(geography, latest)
+								}
+							/>
+						)}
+					</div>
+				);
+			})}
 		</div>
 	);
 }
@@ -234,7 +272,7 @@ function VintageSwitch({
 	];
 	return (
 		<span
-			className={`-mt-0.5 mb-1 mr-[30px] flex rounded-sm border text-[10px] leading-none ${isDark ? "border-white/20" : "border-gray-500/30"}`}
+			className={`mb-1 ml-9 flex w-fit rounded-sm border text-[11px] leading-none ${isDark ? "border-white/20" : "border-gray-500/30"}`}
 			role="group"
 			aria-label="Boundary vintage"
 		>
@@ -251,7 +289,7 @@ function VintageSwitch({
 								: "Published on these boundaries"
 						}
 						onClick={() => onSelect(option.latest)}
-						className={`cursor-pointer px-1 py-0.5 transition-colors ${
+						className={`cursor-pointer px-1.5 py-1 transition-colors ${
 							active
 								? isDark
 									? "bg-white/25 text-white"

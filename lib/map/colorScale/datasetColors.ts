@@ -61,8 +61,8 @@ const BREXIT_THEME = themes.find(({ id }) => id === "redblue")!;
 export const BREXIT_LEAVE_COLOR = BREXIT_THEME.colors.at(1)!;
 export const BREXIT_REMAIN_COLOR = BREXIT_THEME.colors.at(-2)!;
 
-/** The legend's gradient, Remain at the bottom and Leave at the top. */
-export const BREXIT_LEGEND_GRADIENT = `linear-gradient(to bottom, ${BREXIT_THEME.colors.join(", ")})`;
+/** The legend's gradient, Remain on the left and Leave on the right. */
+export const BREXIT_LEGEND_GRADIENT = `linear-gradient(to left, ${BREXIT_THEME.colors.join(", ")})`;
 
 /** Remain is blue and Leave red, with an even vote at the neutral middle. */
 export function getColorForBrexitLeave(
