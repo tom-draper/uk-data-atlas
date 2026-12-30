@@ -104,13 +104,19 @@ export default function QuickstartPage() {
 			</Steps>
 
 			<P>That's the core of it. From here:</P>
-			<CardGrid>
+			<CardGrid columns={3}>
 				<LinkCard
 					href="/docs/v1/concepts/measures"
 					title="Learn the concepts"
 				>
 					What measures, geographies and boundary releases are, and
 					why they matter.
+				</LinkCard>
+				<LinkCard
+					href="/docs/v1/which-endpoint"
+					title="Find the right endpoint"
+				>
+					Start from what you want and follow the link.
 				</LinkCard>
 				<LinkCard href="/docs/v1/guides/map" title="Draw a map">
 					Put values on boundaries that are guaranteed to match.

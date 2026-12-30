@@ -59,6 +59,12 @@ export default function MeasuresPage() {
 				is, so `/data/house-prices/value?place=leeds` works too.
 			</P>
 
+			<P>
+				Some measures come in parts, like crime by offence or votes by
+				party. [Breakdowns](/docs/v1/concepts/breakdowns) shows how to
+				ask for one.
+			</P>
+
 			<H2 id="combining">Can it be added up?</H2>
 			<P>
 				Not every number can be combined. You can add up the populations
