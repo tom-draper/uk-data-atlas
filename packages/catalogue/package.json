@@ -18,11 +18,11 @@
 		"typecheck": "tsc --noEmit -p tsconfig.json"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.11",
-		"typescript": "^7.0.2"
+		"@types/node": "^26.6.12",
+		"typescript": "^7.1.2"
 	},
 	"dependencies": {
-		"@noble/hashes": "^2.4.0",
+		"@noble/hashes": "^2.5.1",
 		"@uk-data-atlas/artifacts": "workspace:*",
 		"@uk-data-atlas/atlas-db": "workspace:*",
 		"@uk-data-atlas/geography": "workspace:*",
