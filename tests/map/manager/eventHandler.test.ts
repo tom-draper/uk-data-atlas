@@ -194,6 +194,34 @@ describe("EventHandler", () => {
 		);
 	});
 
+	it("lets go of a clicked area, and follows the pointer again", () => {
+		const map = createMap();
+		map.getSource.mockReturnValue({ type: "vector" });
+		const onAreaHover = vi.fn();
+		const handler = new EventHandler(map as any, {
+			onAreaHover,
+			onAreaClick: vi.fn(),
+			onLocationChange: () => {},
+		});
+		const features = [{ id: 1, properties: { LAD24CD: "E09000001" } }];
+		handler.setupEventHandlers({}, "LAD24CD");
+		(handler as any).handleMouseMove(features);
+		expect(handler.hasLockedArea).toBe(false);
+		(handler as any).handleAreaClick({ features });
+		expect(handler.hasLockedArea).toBe(true);
+
+		handler.clearAreaLock();
+		expect(handler.hasLockedArea).toBe(false);
+		expect(map.setFeatureState).toHaveBeenLastCalledWith(
+			expect.objectContaining({ id: 1 }),
+			{ hover: false },
+		);
+		(handler as any).handleMouseMove(features);
+		expect(onAreaHover).toHaveBeenLastCalledWith(
+			expect.objectContaining({ code: "E09000001" }),
+		);
+	});
+
 	it("switches the locked area on click and releases it on a second click", () => {
 		const map = createMap();
 		const onAreaHover = vi.fn();

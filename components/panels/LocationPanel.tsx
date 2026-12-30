@@ -83,6 +83,8 @@ export default function LocationPanel({
 			const location = filteredLocations[0];
 			onLocationClick(location.name);
 		} else if (e.key === "Escape" && searchOpen) {
+			// Closes the search only: the map would let go of its area too.
+			e.preventDefault();
 			handleSearchToggle();
 		}
 	};
