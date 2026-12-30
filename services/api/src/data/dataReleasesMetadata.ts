@@ -38,7 +38,7 @@ export const dataReleasesMetadata = {
 				type: "string",
 			},
 			description:
-				"Reads one dataset where several publish the measure. Otherwise each release is read from the dataset held on it in the most periods, named as `datasetId` on each release, and with `on` returned as `defaults`.\n",
+				"Reads one dataset where several publish the measure. Otherwise each release is read from the dataset holding the most values on it (in `period`, if given), named as `datasetId` on each release, and with `on` returned as `defaults`.\n",
 		},
 	],
 	operationId: "getMeasureBoundaryReleases",
@@ -51,7 +51,7 @@ export const dataReleasesMetadata = {
 	tags: ["Trend"],
 	summary: "Read a measure on each standard boundary release",
 	description:
-		"Without `on`, lists every standard boundary release that holds converted series, and how the measure stands on each, from the dataset (`datasetId`) held on it in the most periods: `native` where only its own published periods are held, `exact` where every converted period regrouped whole source areas, `estimated` where some split a source area by a weight, and `unavailable` where nothing is held. Each lists its native and converted periods, the rules, bases and source releases of its conversions with the least exact share and coverage, and why any source release was not converted onto it (`reasons`). `href` asks for the release's values.\n\nWith `on`, returns every area's value on that release in one period, so a map can be drawn on boundaries the measure was never published on. `periods` counts the native, exact, weighted and missing values of every period held. One area's whole series on a release is `/v1/data/{measure-id}/series?on=`.\n\nA measure with dimensions answers for the members its filters name, such as `?offence=burglary`, as `/series` does.\n",
+		"Without `on`, lists every standard boundary release that holds converted series, and how the measure stands on each, from the dataset (`datasetId`) holding the most values on it: `native` where only its own published periods are held, `exact` where every converted period regrouped whole source areas, `estimated` where some split a source area by a weight, and `unavailable` where nothing is held. Each lists its native and converted periods, the rules, bases and source releases of its conversions with the least exact share and coverage, and why any source release was not converted onto it (`reasons`). `href` asks for the release's values.\n\nWith `on`, returns every area's value on that release in one period, so a map can be drawn on boundaries the measure was never published on. `periods` counts the native, exact, weighted and missing values of every period held. One area's whole series on a release is `/v1/data/{measure-id}/series?on=`.\n\nA measure with dimensions answers for the members its filters name, such as `?offence=burglary`, as `/series` does.\n",
 	responses: {
 		"200": {
 			description:

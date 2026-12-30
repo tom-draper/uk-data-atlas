@@ -1,8 +1,8 @@
 import { parseExactReleaseReference } from "@uk-data-atlas/areas";
 import {
+	countReleaseValues,
 	readReleaseConversions,
 	readReleaseValues,
-	type ReleaseConversion,
 } from "@uk-data-atlas/measures";
 import { publicSeriesMeasure } from "../dimensions/publicSeriesMeasure.ts";
 import { statedDefaults } from "./dataDefaults";
@@ -91,34 +91,43 @@ export const handleDataReleaseRoutes = ({
 	});
 	try {
 		// Where several datasets publish the measure, each release is served
-		// from the one held on it in the most periods, and the choice is stated.
+		// from the one holding the most values on it, and the choice is stated.
 		const conversions = candidates.map(([id, spec]) => ({
 			datasetId: id,
+			spec,
 			releases: readReleaseConversions(database, spec, label, cacheKey),
 		}));
-		const heldOn = (release: ReleaseConversion) =>
-			release.nativePeriods.length + release.convertedPeriods.length;
-		const bestOn = (geography: string, release: string) =>
-			conversions
-				.flatMap(({ datasetId: id, releases }) =>
+		const bestOn = (geography: string, release: string) => {
+			const rows = conversions.flatMap(
+				({ datasetId: id, spec, releases }) =>
 					releases
 						.filter(
 							(row) =>
 								row.geography === geography &&
 								row.release === release,
 						)
-						.map((row) => ({ datasetId: id, release: row })),
-				)
-				.reduce<
-					| { datasetId: string; release: ReleaseConversion }
-					| undefined
-				>(
-					(best, next) =>
-						!best || heldOn(next.release) > heldOn(best.release)
-							? next
-							: best,
-					undefined,
-				);
+						.map((row) => ({ datasetId: id, spec, release: row })),
+			);
+			const holding = rows.filter(
+				({ release: row }) =>
+					row.nativePeriods.length + row.convertedPeriods.length > 0,
+			);
+			if (holding.length < 2) return holding[0] ?? rows[0];
+			const target = { geography, release };
+			return holding
+				.map((row) => ({
+					...row,
+					held: countReleaseValues(
+						database,
+						row.spec,
+						target,
+						period,
+						label,
+						cacheKey,
+					),
+				}))
+				.reduce((best, next) => (next.held > best.held ? next : best));
+		};
 		if (!on) {
 			const keys = new Map<string, [string, string]>();
 			for (const { releases } of conversions)

@@ -226,3 +226,18 @@ test("periods already on the target release are served unchanged", () => {
 	for (const { period, value } of published)
 		assert.equal(native.get(period), value, `period ${period}`);
 });
+
+test("reads population on today's councils from a dataset that covers them all", () => {
+	const response = route(
+		"GET",
+		"/v1/data/population/releases?on=localAuthority/2026-05-uk-bgc&period=2024",
+		catalogues,
+	);
+	assert.equal(response.status, 200);
+	const { data } = response.body as {
+		data: { datasetId: string; values: unknown[]; gaps: unknown[] };
+	};
+	assert.equal(data.datasetId, "population-uk");
+	assert.equal(data.values.length, 361);
+	assert.equal(data.gaps.length, 0);
+});

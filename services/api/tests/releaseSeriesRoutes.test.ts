@@ -233,6 +233,89 @@ test("refuses a measure whose selector cannot be read on another release", () =>
 });
 
 /**
+ * A second dataset with a longer history of fewer areas: Hartlepool alone in
+ * four periods, against the first dataset's five values over three.
+ */
+const twoPath = join(root, "atlas-two-datasets.sqlite");
+{
+	const source = new DatabaseSync(databasePath);
+	source.exec(`VACUUM INTO '${twoPath}'`);
+	source.close();
+	const atlas = new DatabaseSync(twoPath);
+	atlas.exec(`
+		INSERT INTO dataset VALUES (2, 'population-history');
+		INSERT INTO period VALUES (4, '1985', '1985-01-01');
+		INSERT INTO series VALUES (3, 2, 1, 2, 'published', 'history@2026');
+		INSERT INTO observation VALUES
+			(3, 12, 1, 1, 1, NULL, NULL), (3, 12, 2, 1, 1, NULL, NULL),
+			(3, 12, 3, 1, 1, NULL, NULL), (3, 12, 4, 1, 1, NULL, NULL);
+	`);
+	atlas.close();
+}
+
+test("reads a release from the dataset holding the most values on it", () => {
+	const [first] = measure.sources;
+	const history = {
+		...first!,
+		id: "population-history",
+		datasetId: "population-history",
+	};
+	const catalog = {
+		...dataCatalog,
+		measures: dataCatalog.measures.map((one) =>
+			one === measure
+				? { ...one, sources: [history, ...one.sources] }
+				: one,
+		),
+	};
+	const series = {
+		...readPath.series,
+		[measureSeriesSourceKey(measure.series!, history)]: {
+			datasetId: "population-history",
+			measure: "population",
+			dimensions: {},
+			geography: "localAuthority",
+		},
+	};
+	const read = (query: string) => {
+		const response = routeRequest(
+			"GET",
+			`/v1/data/population/releases${query}`,
+			testContext({
+				dataCatalog: catalog,
+				atlasStatistics: {
+					databasePath: twoPath,
+					readPath: { ...readPath, series },
+				},
+			}),
+		);
+		assert.equal(response.status, 200, JSON.stringify(response.body));
+		return data(response);
+	};
+	// The history has more periods, but fewer values.
+	const listed = read("").releases as Array<Record<string, unknown>>;
+	assert.deepEqual(
+		listed.map((row) => row.datasetId),
+		["population-uk"],
+	);
+	assert.match(String(listed[0]!.href), /datasetId=population-uk$/);
+	const latest = read(`?${on}`);
+	assert.equal(latest.datasetId, "population-uk");
+	assert.deepEqual(latest.defaults, {
+		datasetId: "population-uk",
+		period: "2024",
+	});
+	assert.equal((latest.values as unknown[]).length, 2);
+	assert.equal(read(`?${on}&period=2024`).datasetId, "population-uk");
+	// Only the history holds 1985.
+	assert.equal(read(`?${on}&period=1985`).datasetId, "population-history");
+	assert.equal(
+		read(`?${on}&datasetId=population-history`).datasetId,
+		"population-history",
+	);
+});
+
+/**
  * The same atlas with v_area_period_change: population is a quantity whose
  * age breakdown has its total in the series with no member, and Hartlepool
  * has one adjacent change, published at both ends.
