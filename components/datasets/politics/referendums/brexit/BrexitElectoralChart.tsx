@@ -16,6 +16,7 @@ import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
+import { CompareTick } from "@/components/charts/CompareMarker";
 import { ChartCard } from "@/components/charts/ChartCard";
 import {
 	isLocalAuthorityEstimate,
@@ -32,6 +33,7 @@ interface BrexitChartProps {
 	availableDatasets: Record<string, BrexitLADDataset>;
 	aggregatedData: Record<number, AggregatedBrexitData> | null;
 	selectedArea: SelectedArea | null;
+	comparedArea?: SelectedArea | null;
 	codeMapper?: LadResolver;
 	year: number;
 	activeViz: ActiveViz;
@@ -85,6 +87,7 @@ export default function BrexitElectoralChart({
 	availableDatasets,
 	aggregatedData,
 	selectedArea,
+	comparedArea,
 	codeMapper,
 	year,
 	activeViz,
@@ -102,6 +105,16 @@ export default function BrexitElectoralChart({
 				codeMapper,
 			)
 		: null;
+
+	const compared =
+		dataset && comparedArea
+			? resolveBrexitElectoralStats(
+					dataset,
+					aggregatedData,
+					comparedArea,
+					codeMapper,
+				)
+			: null;
 
 	const isActive = !!(
 		activeDataset?.type === "brexit" &&
@@ -152,31 +165,34 @@ export default function BrexitElectoralChart({
 					</div>
 				)
 			) : (
-				<div className="flex h-5 rounded overflow-hidden">
-					<div
-						style={{
-							width: `${pctLeave.toFixed(1)}%`,
-							backgroundColor: BREXIT_LEAVE_COLOR,
-						}}
-					>
-						{pctLeave > 20 && (
-							<span className="text-white text-[9px] font-bold px-0.5 leading-5 truncate block">
-								Leave {pctLeave.toFixed(1)}%
-							</span>
-						)}
+				<div className="relative">
+					<div className="flex h-5 rounded overflow-hidden">
+						<div
+							style={{
+								width: `${pctLeave.toFixed(1)}%`,
+								backgroundColor: BREXIT_LEAVE_COLOR,
+							}}
+						>
+							{pctLeave > 20 && (
+								<span className="text-white text-[9px] font-bold px-0.5 leading-5 truncate block">
+									Leave {pctLeave.toFixed(1)}%
+								</span>
+							)}
+						</div>
+						<div
+							style={{
+								width: `${pctRemain.toFixed(1)}%`,
+								backgroundColor: BREXIT_REMAIN_COLOR,
+							}}
+						>
+							{pctRemain > 20 && (
+								<span className="text-white text-[9px] font-bold px-0.5 leading-5 truncate block">
+									Remain {pctRemain.toFixed(1)}%
+								</span>
+							)}
+						</div>
 					</div>
-					<div
-						style={{
-							width: `${pctRemain.toFixed(1)}%`,
-							backgroundColor: BREXIT_REMAIN_COLOR,
-						}}
-					>
-						{pctRemain > 20 && (
-							<span className="text-white text-[9px] font-bold px-0.5 leading-5 truncate block">
-								Remain {pctRemain.toFixed(1)}%
-							</span>
-						)}
-					</div>
+					{compared && <CompareTick position={compared.pctLeave} />}
 				</div>
 			)}
 		</ChartCard>

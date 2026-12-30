@@ -6,6 +6,7 @@ import {
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
+import { CompareTick } from "@/components/charts/CompareMarker";
 import NoDataText from "@/components/charts/NoDataText";
 
 interface ChartCardValueBarProps {
@@ -13,6 +14,8 @@ interface ChartCardValueBarProps {
 	value: ReactNode;
 	unit?: ReactNode;
 	barWidth: number;
+	/** Where the clicked area sits on the bar, while another is hovered. */
+	comparedWidth?: number;
 	barColor?: string;
 	valueColor?: string;
 	secondary?: ReactNode;
@@ -28,6 +31,7 @@ export function ChartCardValueBar({
 	value,
 	unit,
 	barWidth,
+	comparedWidth,
 	barColor,
 	valueColor,
 	secondary,
@@ -81,18 +85,23 @@ export function ChartCardValueBar({
 					</span>
 				)}
 			</div>
-			<div
-				className={`h-1.5 rounded-xs overflow-hidden ${isDark ? "bg-white/10" : "bg-black/8"}`}
-			>
-				{/* Scaled, not sized: a width transition relays out the whole
-				    page every frame, while a transform stays on the compositor. */}
+			<div className="relative">
 				<div
-					className="h-full origin-left rounded-xs transition-transform duration-300"
-					style={{
-						transform: `scaleX(${barWidth / 100})`,
-						backgroundColor: barColor,
-					}}
-				/>
+					className={`h-1.5 rounded-xs overflow-hidden ${isDark ? "bg-white/10" : "bg-black/8"}`}
+				>
+					{/* Scaled, not sized: a width transition relays out the whole
+				    page every frame, while a transform stays on the compositor. */}
+					<div
+						className="h-full origin-left rounded-xs transition-transform duration-300"
+						style={{
+							transform: `scaleX(${barWidth / 100})`,
+							backgroundColor: barColor,
+						}}
+					/>
+				</div>
+				{comparedWidth !== undefined && (
+					<CompareTick position={comparedWidth} />
+				)}
 			</div>
 		</div>
 	);

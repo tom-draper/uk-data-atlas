@@ -68,11 +68,14 @@ function Legend({
 
 export default function GeneralElectionResultChart({
 	data,
+	compared,
 	selectedArea,
 	isActive,
 	setActiveViz,
 }: {
 	data: ProcessedGeneralElectionYearData;
+	/** The clicked area's results, while another is hovered. */
+	compared?: PartyVotes[];
 	selectedArea: SelectedArea | null;
 	isActive: boolean;
 	setActiveViz: (val: ActiveViz) => void;
@@ -131,7 +134,7 @@ export default function GeneralElectionResultChart({
 					)
 				) : (
 					<div className="space-y-1">
-						<VoteBar data={data.partyData} />
+						<VoteBar data={data.partyData} compared={compared} />
 						{isActive && (
 							<Legend
 								partyData={data.partyData}

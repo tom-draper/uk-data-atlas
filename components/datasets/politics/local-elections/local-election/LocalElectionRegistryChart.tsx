@@ -16,6 +16,7 @@ interface LocalElectionRegistryChartProps {
 	availableDatasets: Record<string, LocalElectionDataset>;
 	aggregatedData: Record<number, AggregatedLocalElectionData> | null;
 	selectedArea: SelectedArea | null;
+	comparedArea?: SelectedArea | null;
 	codeMapper?: PopulationCodeResolver;
 	year: number;
 	activeViz: ActiveViz;
@@ -27,6 +28,7 @@ export default function LocalElectionRegistryChart({
 	availableDatasets,
 	aggregatedData,
 	selectedArea,
+	comparedArea = null,
 	codeMapper,
 	year,
 	setActiveViz,
@@ -37,24 +39,28 @@ export default function LocalElectionRegistryChart({
 		activeDataset?.type === "local-election" &&
 		activeDataset.id === `local-election${year}`;
 
-	const data = computeLocalElectionYearData(
-		year,
-		availableDatasets?.[year],
-		aggregatedData,
-		selectedArea,
-		codeMapper,
-		codeMapper?.getWardsForLad,
-		codeMapper?.getWardsForConstituency,
-		codeMapper?.getMappingGeneration() ?? 0,
-		// The legend filter belongs to the dataset on the map, so other years
-		// keep showing their full results.
-		isActive ? excludedLocalParties : undefined,
-		isActive ? selectedLocalParty : undefined,
-	);
+	const resultsOf = (area: SelectedArea | null) =>
+		computeLocalElectionYearData(
+			year,
+			availableDatasets?.[year],
+			aggregatedData,
+			area,
+			codeMapper,
+			codeMapper?.getWardsForLad,
+			codeMapper?.getWardsForConstituency,
+			codeMapper?.getMappingGeneration() ?? 0,
+			// The legend filter belongs to the dataset on the map, so other years
+			// keep showing their full results.
+			isActive ? excludedLocalParties : undefined,
+			isActive ? selectedLocalParty : undefined,
+		);
+	const data = resultsOf(selectedArea);
+	const compared = comparedArea ? resultsOf(comparedArea) : null;
 
 	return (
 		<LocalElectionResultChart
 			data={data}
+			compared={compared?.partyData}
 			isActive={isActive}
 			setActiveViz={setActiveViz}
 		/>

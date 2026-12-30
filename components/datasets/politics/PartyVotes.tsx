@@ -1,5 +1,6 @@
 "use client";
 
+import { CompareStrip } from "@/components/charts/CompareMarker";
 import { formatCount } from "@/lib/utils/formatCount";
 
 export interface PartyVotes {
@@ -10,26 +11,44 @@ export interface PartyVotes {
 	percentage: number;
 }
 
-export function VoteBar({ data }: { data: PartyVotes[] }) {
+export function VoteBar({
+	data,
+	compared,
+}: {
+	data: PartyVotes[];
+	/** The clicked area's results, while another is hovered. */
+	compared?: PartyVotes[];
+}) {
 	return (
-		<div className="flex h-5 rounded overflow-hidden bg-gray-200 gap-0 w-full">
-			{data.map((p) => (
-				<div
-					key={p.key}
-					style={{
-						width: `${p.percentage}%`,
-						backgroundColor: p.color,
-					}}
-					title={`${p.name}: ${formatCount(p.votes)} (${p.percentage.toFixed(1)}%)`}
-					className="group relative hover:opacity-80 transition-opacity"
-				>
-					{p.percentage > 12 && (
-						<span className="text-white text-[9px] font-bold px-0.5 leading-5 truncate block">
-							{p.key}
-						</span>
-					)}
-				</div>
-			))}
+		<div className="relative">
+			<div className="flex h-5 rounded overflow-hidden bg-gray-200 gap-0 w-full">
+				{data.map((p) => (
+					<div
+						key={p.key}
+						style={{
+							width: `${p.percentage}%`,
+							backgroundColor: p.color,
+						}}
+						title={`${p.name}: ${formatCount(p.votes)} (${p.percentage.toFixed(1)}%)`}
+						className="group relative hover:opacity-80 transition-opacity"
+					>
+						{p.percentage > 12 && (
+							<span className="text-white text-[9px] font-bold px-0.5 leading-5 truncate block">
+								{p.key}
+							</span>
+						)}
+					</div>
+				))}
+			</div>
+			{!!compared?.length && (
+				<CompareStrip
+					parts={compared.map(({ key, color, percentage }) => ({
+						key,
+						color,
+						pct: percentage,
+					}))}
+				/>
+			)}
 		</div>
 	);
 }

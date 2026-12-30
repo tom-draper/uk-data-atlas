@@ -111,6 +111,7 @@ export function DeprivationChart({
 	dataset,
 	activeDataset,
 	view,
+	compared = null,
 	emptyMessage,
 	setActiveViz,
 }: {
@@ -124,19 +125,22 @@ export function DeprivationChart({
 	};
 	activeDataset: Dataset | null;
 	view: DeprivationView | null;
+	/** The clicked area, while another is hovered. */
+	compared?: DeprivationView | null;
 	/** What to say in place of a value, where there is none. */
 	emptyMessage?: string;
 	setActiveViz: (value: ActiveViz) => void;
 }) {
-	const display =
-		view === null
-			? null
-			: view.kind === "summary"
-				? {
-						hasData: true,
-						...summaryDisplay(index, view.summary),
-					}
-				: areaDisplay(index, view.decile, view.detail);
+	const displayOf = (of: DeprivationView) =>
+		of.kind === "summary"
+			? { hasData: true, ...summaryDisplay(index, of.summary) }
+			: areaDisplay(index, of.decile, of.detail);
+	const display = view === null ? null : displayOf(view);
+	// One small area and a summary of many can be on different scales.
+	const comparedDisplay =
+		compared !== null && compared.kind === view?.kind
+			? displayOf(compared)
+			: null;
 
 	return (
 		<DecileChart
@@ -149,6 +153,9 @@ export function DeprivationChart({
 			unit={display?.unit ?? "decile"}
 			secondary={display?.secondary}
 			barWidth={display?.barWidth ?? 0}
+			comparedWidth={
+				comparedDisplay?.hasData ? comparedDisplay.barWidth : undefined
+			}
 			severity={display?.severity ?? 0}
 			colorValue={
 				display !== null &&

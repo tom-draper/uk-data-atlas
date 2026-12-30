@@ -12,6 +12,7 @@ import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
+import { CompareLabel } from "@/components/charts/CompareMarker";
 import { ChartCard } from "@/components/charts/ChartCard";
 import { resolvePopulationDensity } from "@/lib/population/density";
 import { useIsDark } from "@/lib/context/ThemeContext";
@@ -34,6 +35,7 @@ interface PopulationDensityChartProps {
 	aggregatedData: Record<number, AggregatedPopulationData> | null;
 	boundaryData: BoundaryData;
 	selectedArea: SelectedArea | null;
+	comparedArea?: SelectedArea | null;
 	codeMapper?: PopulationCodeResolver & LadResolver;
 	/** The place picked from Places, read where no area is selected. */
 	location?: string | null;
@@ -209,6 +211,7 @@ export default function PopulationDensityChart({
 	aggregatedData,
 	boundaryData,
 	selectedArea,
+	comparedArea,
 	codeMapper,
 	location,
 	activeViz,
@@ -241,6 +244,16 @@ export default function PopulationDensityChart({
 				selectedArea,
 				codeMapper,
 			});
+	const comparedDensity =
+		comparedArea && !nation
+			? resolvePopulationDensity({
+					dataset,
+					aggregatedData,
+					boundaryData,
+					selectedArea: comparedArea,
+					codeMapper,
+				}).density
+			: null;
 	const accentColor =
 		density !== null ? getDensityCategory(density).hex : null;
 
@@ -304,6 +317,11 @@ export default function PopulationDensityChart({
 								{formatCount(Math.round(density))}
 							</div>
 							<div className="text-sm">people/km²</div>
+							{comparedDensity !== null && (
+								<CompareLabel className="ml-auto pr-2">
+									{formatCount(Math.round(comparedDensity))}
+								</CompareLabel>
+							)}
 						</div>
 						<div className="flex text-left text-xs pb-1">
 							<div className="flex pr-3">

@@ -88,6 +88,8 @@ interface UIOverlayProps {
 	setActiveViz: (value: ActiveViz) => void;
 	selectedLocation: string;
 	selectedArea: SelectedArea | null;
+	/** The clicked area while another is hovered. */
+	comparedArea: SelectedArea | null;
 	boundaryData: BoundaryData;
 	mapOptions: MapOptions;
 	codeMapper?: CodeMapper;
@@ -115,6 +117,7 @@ export default function UIOverlay({
 	chartsLoading,
 	selectedLocation,
 	selectedArea,
+	comparedArea,
 	boundaryData,
 	mapOptions,
 	codeMapper,
@@ -135,6 +138,7 @@ export default function UIOverlay({
 		: undefined;
 	const panelContextValue = {
 		selectedArea,
+		comparedArea,
 		selectedLocation,
 		converted: !!boundaryScale?.converted,
 		estimatedShare,
@@ -173,6 +177,7 @@ export default function UIOverlay({
 		activeDataset,
 		chartsLoading,
 		selectedArea,
+		comparedArea,
 		boundaryData,
 		codeMapper,
 		mapManager,

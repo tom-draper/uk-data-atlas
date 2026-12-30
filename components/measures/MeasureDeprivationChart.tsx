@@ -56,6 +56,7 @@ export default function MeasureDeprivationChart({
 	availableDatasets,
 	aggregatedData,
 	selectedArea,
+	comparedArea = null,
 	year,
 	codeMapper,
 	setActiveViz,
@@ -84,22 +85,25 @@ export default function MeasureDeprivationChart({
 				aggregated={(aggregatedData?.[dataset.year] as Summary) ?? null}
 				availableDatasets={availableDatasets}
 				selectedArea={selectedArea}
+				comparedArea={comparedArea}
 				codeMapper={codeMapper}
 				activeDataset={activeDataset}
 				setActiveViz={setActiveViz}
 			/>
 		);
 
-	const resolved = resolveDeprivation<Record, Summary>({
-		aggregated: (aggregatedData?.[dataset.year] as Summary) ?? null,
-		ladStats:
-			(dataset[deprivation.summaryField] as {
-				[code: string]: Summary;
-			}) ?? {},
-		selectedArea,
-		fineArea: { type: deprivation.areaType, records: dataset.data },
-		codeMapper,
-	});
+	const resolve = (area: typeof selectedArea) =>
+		resolveDeprivation<Record, Summary>({
+			aggregated: (aggregatedData?.[dataset.year] as Summary) ?? null,
+			ladStats:
+				(dataset[deprivation.summaryField] as {
+					[code: string]: Summary;
+				}) ?? {},
+			selectedArea: area,
+			fineArea: { type: deprivation.areaType, records: dataset.data },
+			codeMapper,
+		});
+	const resolved = resolve(selectedArea);
 
 	if (deprivation.domains && domain)
 		return (
@@ -114,26 +118,26 @@ export default function MeasureDeprivationChart({
 			/>
 		);
 
-	let view: DeprivationView | null = null;
-	if (resolved?.kind === "summary") view = resolved;
-	else if (resolved) {
-		const detail = numberAt(resolved.record, deprivation.metricField);
-		view = {
+	const viewOf = (of: typeof resolved): DeprivationView | null => {
+		if (!of || of.kind === "summary") return of;
+		const detail = numberAt(of.record, deprivation.metricField);
+		return {
 			kind: "area",
-			decile: numberAt(resolved.record, deprivation.decileField),
+			decile: numberAt(of.record, deprivation.decileField),
 			detail:
 				detail === null
 					? null
 					: { kind: deprivation.metric, value: detail },
 		};
-	}
+	};
 
 	return (
 		<DeprivationChart
 			index={deprivation}
 			dataset={dataset}
 			activeDataset={activeDataset}
-			view={view}
+			view={viewOf(resolved)}
+			compared={comparedArea && viewOf(resolve(comparedArea))}
 			setActiveViz={setActiveViz}
 		/>
 	);
@@ -155,6 +159,7 @@ function EarlierEditionCard({
 	aggregated,
 	availableDatasets,
 	selectedArea,
+	comparedArea,
 	codeMapper,
 	activeDataset,
 	setActiveViz,
@@ -167,6 +172,7 @@ function EarlierEditionCard({
 	aggregated: Summary | null;
 	availableDatasets: ChartComponentProps["availableDatasets"];
 	selectedArea: ChartComponentProps["selectedArea"];
+	comparedArea: ChartComponentProps["selectedArea"];
 	codeMapper: ChartComponentProps["codeMapper"];
 	activeDataset: ChartComponentProps["activeDataset"];
 	setActiveViz: ChartComponentProps["setActiveViz"];
@@ -176,23 +182,26 @@ function EarlierEditionCard({
 			[year: string]: DeprivationDataset | undefined;
 		}) ?? {};
 	const latest = datasets[String(edition.latestYear)];
-	const row = latest
-		? earlierEditionRows({
-				config: {
-					...deprivation,
-					earlierEditions: deprivation.earlierEditions && {
-						...deprivation.earlierEditions,
-						editions: [edition],
+	const rowOf = (area: typeof selectedArea) =>
+		latest
+			? earlierEditionRows({
+					config: {
+						...deprivation,
+						earlierEditions: deprivation.earlierEditions && {
+							...deprivation.earlierEditions,
+							editions: [edition],
+						},
 					},
-				},
-				latest,
-				datasets,
-				selectedArea,
-				codeMapper,
-			})[0]
-		: undefined;
+					latest,
+					datasets,
+					selectedArea: area,
+					codeMapper,
+				})[0]
+			: undefined;
 	const { view, emptyMessage } =
-		selectedArea === null ? selectionView(aggregated) : editionView(row);
+		selectedArea === null
+			? selectionView(aggregated)
+			: editionView(rowOf(selectedArea));
 	const attribution = `${edition.attribution}\n\n${EDITIONS_NOTE}`;
 	if (domain)
 		return (
@@ -236,6 +245,7 @@ function EarlierEditionCard({
 			dataset={dataset}
 			activeDataset={activeDataset}
 			view={view}
+			compared={comparedArea && editionView(rowOf(comparedArea)).view}
 			emptyMessage={emptyMessage}
 			setActiveViz={setActiveViz}
 		/>

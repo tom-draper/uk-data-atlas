@@ -34,6 +34,7 @@ export default function MeasureBarsChart({
 	activeDataset,
 	availableDatasets,
 	selectedArea,
+	comparedArea = null,
 	codeMapper,
 	setActiveViz,
 }: ChartComponentProps) {
@@ -64,9 +65,9 @@ export default function MeasureBarsChart({
 	const measure = selectedId ? bars?.measures[selectedId] : undefined;
 	if (!bars || !dataset || !measure || !request) return null;
 
-	const area =
+	const measured = (of: typeof selectedArea) =>
 		areaForMeasure(
-			selectedArea,
+			of,
 			request.geography,
 			request.boundaryYear,
 			codeMapper as (CodeYearResolver & LadResolver) | undefined,
@@ -76,7 +77,8 @@ export default function MeasureBarsChart({
 		<MeasureBarsCard
 			request={{ ...request, measure }}
 			scope={scope}
-			area={area}
+			area={measured(selectedArea)}
+			compared={measured(comparedArea)}
 			dimension={bars.dimension}
 			bars={bars.bars}
 			combine={bars.combine}

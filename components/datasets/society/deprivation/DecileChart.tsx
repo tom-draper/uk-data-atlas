@@ -35,6 +35,8 @@ interface DecileChartProps {
 	unit: string;
 	secondary?: string;
 	barWidth: number;
+	/** Where the clicked area sits on the bar, while another is hovered. */
+	comparedWidth?: number;
 	/** From 0, least deprived, to 1, most deprived; sets the colour. */
 	severity: number;
 	/** Colour the headline value itself, when it is the decile. */
@@ -55,6 +57,7 @@ export default function DecileChart({
 	unit,
 	secondary,
 	barWidth,
+	comparedWidth,
 	severity,
 	colorValue = false,
 	isActive,
@@ -82,6 +85,7 @@ export default function DecileChart({
 				unit={unit}
 				secondary={secondary}
 				barWidth={barWidth}
+				comparedWidth={comparedWidth}
 				barColor={color}
 				valueColor={colorValue ? color : undefined}
 				secondaryColor={secondary ? color : undefined}
