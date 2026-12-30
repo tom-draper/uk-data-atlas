@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { tickClass } from "@components/charts/CompareMarker";
+import { useIsDark } from "@/lib/context/ThemeContext";
+import { useLegendMarker } from "@/lib/context/LegendMarkerContext";
 
 // Keep endpoint handles clear of the legend panel's clipped edge.
 const HANDLE_INSET = 0.04;
@@ -102,6 +105,20 @@ export function RangeControl({
 		document.addEventListener("mouseup", handleMouseUp);
 	};
 
+	const isDark = useIsDark();
+	const marker = useLegendMarker();
+	// The colours and labels run between the current limits, not the full range.
+	const markerShare =
+		marker === null
+			? null
+			: Math.max(
+					0,
+					Math.min(
+						1,
+						(currentMax - marker) / (currentMax - currentMin),
+					),
+				);
+
 	const handlePosition = (value: number) =>
 		(HANDLE_INSET +
 			((max - value) / (max - min)) * (1 - HANDLE_INSET * 2)) *
@@ -124,6 +141,16 @@ export function RangeControl({
 					className="absolute inset-x-0 top-[4%] bottom-[4%] rounded"
 					style={{ background: gradient, opacity }}
 				/>
+				{markerShare !== null && (
+					<div
+						aria-hidden
+						data-legend-marker=""
+						className={`absolute -inset-x-[3px] z-20 h-0.5 -translate-y-1/2 rounded-full pointer-events-none ${tickClass(isDark)}`}
+						style={{
+							top: `${(HANDLE_INSET + markerShare * (1 - HANDLE_INSET * 2)) * 100}%`,
+						}}
+					/>
+				)}
 				{/* Max handle (top) */}
 				<div
 					role="slider"

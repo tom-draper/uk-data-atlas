@@ -9,6 +9,7 @@ import { ChartPanelShell } from "@components/charts/ChartPanelShell";
 import type {
 	ActiveViz,
 	BoundaryData,
+	BoundaryGeojson,
 	Dataset,
 	Datasets,
 	SelectedArea,
@@ -90,6 +91,10 @@ interface UIOverlayProps {
 	selectedArea: SelectedArea | null;
 	/** The clicked area while another is hovered. */
 	comparedArea: SelectedArea | null;
+	/** The clicked area, whatever the pointer is over. */
+	clickedArea: SelectedArea | null;
+	/** The boundaries drawn on the map. */
+	geojson: BoundaryGeojson | null;
 	boundaryData: BoundaryData;
 	mapOptions: MapOptions;
 	codeMapper?: CodeMapper;
@@ -118,6 +123,8 @@ export default function UIOverlay({
 	selectedLocation,
 	selectedArea,
 	comparedArea,
+	clickedArea,
+	geojson,
 	boundaryData,
 	mapOptions,
 	codeMapper,
@@ -196,6 +203,8 @@ export default function UIOverlay({
 			location={selectedLocation}
 			datasets={datasets}
 			boundaryScale={boundaryScale}
+			clickedArea={clickedArea}
+			geojson={geojson}
 		/>
 	);
 

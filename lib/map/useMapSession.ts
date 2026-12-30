@@ -85,6 +85,7 @@ export function useMapSession({
 	const {
 		handlers: interactionHandlers,
 		hoveredArea,
+		clickedArea,
 		selectedArea,
 		comparedArea,
 	} = useInteractionHandlers({ setSelectedLocation });
@@ -204,6 +205,7 @@ export function useMapSession({
 
 	return {
 		hoveredArea,
+		clickedArea,
 		selectedArea,
 		comparedArea,
 		boundaryData,

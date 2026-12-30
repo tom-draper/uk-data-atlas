@@ -7,7 +7,12 @@ import { DEFAULT_MAP_OPTIONS } from "@/lib/config/mapOptions";
 import { SCALE_GEOGRAPHIES } from "@/lib/conversion/types";
 import { useBoundaryScale } from "@/lib/conversion/useBoundaryScale";
 import { EMPTY_BOUNDARY_DATA } from "@/lib/data/boundaries/propertyLoader";
-import type { Dataset, Datasets, LocalElectionDataset } from "@/lib/types";
+import type {
+	Dataset,
+	Datasets,
+	LocalElectionDataset,
+	SelectedArea,
+} from "@/lib/types";
 import type { LegendAggregates } from "@/components/legend/types";
 
 const state = vi.hoisted(() => ({ aggregates: {} as LegendAggregates }));
@@ -43,6 +48,7 @@ const dataset: LocalElectionDataset = {
 function renderLegend(
 	activeDataset: Dataset = dataset,
 	mapOptions = DEFAULT_MAP_OPTIONS,
+	clickedArea: SelectedArea | null = null,
 ) {
 	function LegendWithBoundaryScale() {
 		const { scale } = useBoundaryScale(activeDataset, mapOptions);
@@ -60,6 +66,7 @@ function renderLegend(
 			location: null,
 			datasets: {} as Datasets,
 			boundaryScale: scale,
+			clickedArea,
 		});
 	}
 	return renderToStaticMarkup(createElement(LegendWithBoundaryScale));
@@ -263,6 +270,67 @@ describe("legend loading", () => {
 		const html = renderLegend();
 		expect(html).toContain('aria-label="Boundary scale"');
 		expect(html).not.toContain("category-legend-LAB");
+	});
+});
+
+describe("title and clicked area", () => {
+	const pay = {
+		id: "income2025",
+		type: "income",
+		year: 2025,
+		boundaryType: "localAuthority",
+		boundaryYear: 2025,
+		data: {
+			E1: { annual: { median: 30000 } },
+			E2: { annual: { median: 90000 } },
+		},
+	} as unknown as Dataset;
+	const options = {
+		...DEFAULT_MAP_OPTIONS,
+		income: {
+			...DEFAULT_MAP_OPTIONS.income,
+			measure: "annualMedian",
+			colorRange: { min: 20000, max: 40000 },
+		},
+	};
+	const area = (code: string) =>
+		({
+			type: "localAuthority",
+			code,
+			name: "Testshire",
+		}) as unknown as SelectedArea;
+	const marker = /data-legend-marker=""[^>]*style="top:([\d.]+)%/;
+
+	it("names the mapped dataset and its period", () => {
+		const html = renderLegend(pay, options);
+		expect(html).toMatch(/data-legend-title="".*?Income.*?2025/);
+		expect(html).not.toContain("data-legend-marker");
+	});
+	it("marks the clicked area where the colours put its figure", () => {
+		const html = renderLegend(pay, options, area("E1"));
+		expect(html).toContain("Testshire");
+		expect(html).toContain("£30,000");
+		expect(Number(marker.exec(html)?.[1])).toBeCloseTo(50);
+	});
+	it("holds a figure beyond the colour range at the end of the bar", () => {
+		const html = renderLegend(pay, options, area("E2"));
+		expect(Number(marker.exec(html)?.[1])).toBeCloseTo(4);
+	});
+	it("marks nothing for an area without a figure", () => {
+		const html = renderLegend(pay, options, area("E3"));
+		expect(html).not.toContain("Testshire");
+		expect(html).not.toContain("data-legend-marker");
+	});
+	it("names the winner without marking a category legend", () => {
+		state.aggregates = {
+			"local-election": { 2024: { partyVotes: { LAB: 100 } } },
+		};
+		const html = renderLegend(dataset, DEFAULT_MAP_OPTIONS, {
+			...area("E1"),
+			type: "ward",
+		} as SelectedArea);
+		expect(html).toContain("Testshire");
+		expect(html).not.toContain("data-legend-marker");
 	});
 });
 
