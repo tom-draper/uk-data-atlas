@@ -79,8 +79,9 @@ export default function ResponsesPage() {
 			/>
 			<Callout tone="tip">
 				If you're building something people will rely on, store
-				`atlasRelease` with your results. It lets you reproduce them
-				exactly.
+				`atlasRelease` with your results. If it later differs from the
+				[current release](/docs/v1/concepts/releases), the data behind
+				them may have changed.
 			</Callout>
 
 			<H2 id="files">Files and tiles</H2>
