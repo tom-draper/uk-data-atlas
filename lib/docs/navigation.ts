@@ -40,6 +40,11 @@ export interface NavGroup {
 export const GET_STARTED: NavLink[] = [
 	{ href: "/docs/v1", title: "Introduction" },
 	{ href: "/docs/v1/quickstart", title: "Quickstart" },
+	{
+		href: "/docs/v1/ai",
+		title: "Use it with your AI",
+		keywords: "mcp llms.txt claude cursor chatgpt",
+	},
 	{ href: "/docs/v1/early-access", title: "Early access" },
 	{ href: "/docs/v1/changelog", title: "Changelog" },
 ];
