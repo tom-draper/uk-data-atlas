@@ -14,6 +14,13 @@ import { useMeasureMembers } from "@/lib/measures/useMeasureMembers";
 import { CompareTick } from "@/components/charts/CompareMarker";
 import NoDataText from "@/components/charts/NoDataText";
 
+/** Where the lowest value's bar ends, so that it does not look empty. */
+const SHORTEST_BAR = 10;
+const barEnd = (pct: number) => SHORTEST_BAR + pct * (1 - SHORTEST_BAR / 100);
+/** Where on the ramp bars start, as its first shades are lost on the card. */
+const PALEST_BAR = 30;
+const barShade = (pct: number) => PALEST_BAR + pct * (1 - PALEST_BAR / 100);
+
 type Props = Pick<BarsCardConfig, "dimension" | "bars" | "combine" | "ramp"> & {
 	/** The measure and the geography it is read at, without dimensions or areas. */
 	request: Omit<MeasureValuesRequest, "periods" | "areas" | "dimensions">;
@@ -89,14 +96,14 @@ export function MeasureBarsCard({
 			{view ? (
 				<div className="mt-1 space-y-0">
 					{view.bars.map((bar, index) => {
-						const { r, g, b } = rampColor(ramp, bar.pct);
+						const { r, g, b } = rampColor(ramp, barShade(bar.pct));
 						return (
 							<div
 								key={bar.key}
 								className="flex items-center gap-1.5"
 							>
 								<span
-									className={`text-[10px] w-3 ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
+									className={`text-[10px] w-3 ${isDark ? "text-gray-400" : "text-gray-500"}`}
 								>
 									{bar.label}
 								</span>
@@ -107,16 +114,16 @@ export function MeasureBarsCard({
 										<div
 											className="h-full rounded-xs"
 											style={{
-												width: `${bar.pct}%`,
+												width: `${barEnd(bar.pct)}%`,
 												backgroundColor: `rgba(${r}, ${g}, ${b}, 0.85)`,
 											}}
 										/>
 									</div>
 									{comparedView && (
 										<CompareTick
-											position={
-												comparedView.bars[index]!.pct
-											}
+											position={barEnd(
+												comparedView.bars[index]!.pct,
+											)}
 										/>
 									)}
 								</div>
