@@ -1,6 +1,7 @@
 "use client";
 
 import { useMapSession } from "@/lib/map/useMapSession";
+import { MapTooltip } from "@components/atlas/MapTooltip";
 import MapView from "@components/atlas/MapView";
 import { ShowPanelsButton } from "@components/ui-overlay/ShowPanelsButton";
 import UIOverlay from "@components/ui-overlay/UIOverlay";
@@ -105,6 +106,13 @@ export default function MapInterface({
 						handleMapContainer={session.handleMapContainer}
 						styleReady={session.styleReady}
 						selectedLocation={selectedLocation}
+					/>
+					<MapTooltip
+						area={session.hoveredArea}
+						dataset={session.activeDataset}
+						mapOptions={session.activeMapOptions}
+						view={activeViz.view}
+						geojson={session.geojson}
 					/>
 				</div>
 			</ThemeProvider>
