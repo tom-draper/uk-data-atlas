@@ -38,7 +38,7 @@
 		"usage:report": "tsx scripts/usage-report.ts"
 	},
 	"dependencies": {
-		"@fastify/swagger": "^9.9.5",
+		"@fastify/swagger": "^9.10.0",
 		"@uk-data-atlas/areas": "workspace:*",
 		"@uk-data-atlas/artifacts": "workspace:*",
 		"@uk-data-atlas/atlas-db": "workspace:*",
@@ -51,17 +51,17 @@
 		"@uk-data-atlas/measures": "workspace:*",
 		"@uk-data-atlas/places": "workspace:*",
 		"@uk-data-atlas/relationships": "workspace:*",
-		"fastify": "^5.12.8",
+		"fastify": "^5.12.10",
 		"proj4": "2.22.0",
-		"tsx": "^4.23.15",
+		"tsx": "^4.23.16",
 		"yaml": "^2.9.1",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.11",
+		"@types/node": "^26.6.12",
 		"esbuild": "^0.28.2",
 		"jsts": "2.12.1",
-		"prettier": "3.10.2",
-		"typescript": "^7.0.2"
+		"prettier": "3.10.3",
+		"typescript": "^7.1.2"
 	}
 }
