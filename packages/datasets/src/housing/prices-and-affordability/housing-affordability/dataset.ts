@@ -79,7 +79,7 @@ export const housingAffordability = defineDataset<
 		label: "Housing Affordability [2025]",
 		year: 2025,
 		card: {
-			heading: "House price to earnings",
+			heading: "Price to earnings",
 			source: "Source and methodology are available in the data catalogue.",
 			secondaryText: "Median ratio",
 			hoverRecord: true,
