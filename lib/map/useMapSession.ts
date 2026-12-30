@@ -10,6 +10,7 @@ import { useMapInitialization } from "@/lib/map/useMapInitialization";
 import { useEscapeToDeselect } from "@/lib/map/useEscapeToDeselect";
 import { useMapStyle } from "@/lib/map/useMapStyle";
 import { useMapCamera } from "@/lib/map/useMapCamera";
+import { useSearchedArea } from "@/lib/map/useSearchedArea";
 import { useLocalElectionDatasets } from "@/lib/elections/useLocalElectionDatasets";
 import { getActiveDataset } from "@/lib/datasets/activeDataset";
 import { boundaryTypeForDatasetType } from "@/lib/datasets/boundaryRequirements";
@@ -185,6 +186,16 @@ export function useMapSession({
 		styleReady,
 		setSelectedLocation,
 	);
+	// Declared after the effect clearing the selection of the last location, so
+	// a searched ward is selected once that has run.
+	const onWardSearch = useSearchedArea({
+		mapManager,
+		codeMapper,
+		selectedLocation,
+		onLocationClick,
+		clearSelection,
+		drawn: geojson,
+	});
 	const electionNormalizedDatasets = useLocalElectionDatasets(
 		datasets,
 		wardCodes,
@@ -214,6 +225,7 @@ export function useMapSession({
 		activeMapOptions,
 		handleMapOptionsChange,
 		onLocationClick,
+		onWardSearch,
 		onZoomIn,
 		onZoomOut,
 		onExport,

@@ -235,6 +235,34 @@ export class EventHandler {
 		this.callbacks.onAreaClick?.(area);
 	}
 
+	/**
+	 * Selects an area by code, as a click on it would, and says whether the map
+	 * draws it. `codesIn` gives its codes in the drawn boundaries' year, the
+	 * likeliest first.
+	 */
+	selectArea(
+		type: BoundaryType,
+		name: string,
+		codesIn: (boundaryYear: number | undefined) => readonly string[],
+	): boolean {
+		if (!this.currentData || type !== this.currentBoundaryType)
+			return false;
+		const idOf = (code: string) =>
+			this.featureIdOf(code, this.currentCodeProp);
+		const code = codesIn(boundaryYearForCodeKey(this.currentCodeProp)).find(
+			(candidate) => idOf(candidate) !== undefined,
+		);
+		if (code === undefined) return false;
+		if (this.lockedArea?.type === type && this.lockedArea.code === code)
+			return true;
+		const area = this.areaForFeature({ properties: { code, name } });
+		if (!area) return false;
+		this.lockedArea = area;
+		this.outline(idOf(code));
+		this.callbacks.onAreaClick?.(area);
+		return true;
+	}
+
 	/** Moves the outline to a feature of the drawn release, or to none. */
 	private outline(id: string | number | undefined): void {
 		const source = this.layerIds().source;
