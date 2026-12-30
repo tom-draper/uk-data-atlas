@@ -258,8 +258,9 @@ export function ChartCard({
 						</CompareLabel>
 					)}
 					{headerEnd && (
+						// A short line, so it never makes the header taller.
 						<div
-							className={`shrink-0 ${isPinned && comparedArea ? "" : "ml-auto"}`}
+							className={`shrink-0 text-[10px] leading-3 ${isPinned && comparedArea ? "" : "ml-auto"}`}
 						>
 							{headerEnd}
 						</div>

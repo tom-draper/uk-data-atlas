@@ -456,8 +456,6 @@ function AgeDistribution({
 					: formatDatasetCoverage(dataset)
 			}
 			heading={`Age Distribution [${nation ? (nation.population?.period ?? nation.nation) : dataset.year}]`}
-			// As tall without its figures as with them.
-			headerClassName="mb-1.5 min-h-6"
 			headerEnd={
 				medianAge > 0 && (
 					<span className="text-[10px] text-gray-500 mr-1">
