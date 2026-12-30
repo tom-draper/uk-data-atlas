@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { baseMapStyleUrl, type BaseMapStyle } from "@/lib/config/baseMapStyles";
+import { switchBaseStyle } from "@/lib/map/switchBaseStyle";
 import type { MapInstance } from "@/lib/types/mapInstance";
 
 /**
@@ -29,18 +30,22 @@ export function useMapStyle(
 			map.off("idle", handleStyleReady);
 			setLoadedStyleId(styleId);
 		};
-		map.on("idle", handleStyleReady);
-
 		if (appliedStyleId.current === styleId) {
+			map.on("idle", handleStyleReady);
 			handleStyleReady();
-		} else {
-			appliedStyleId.current = styleId;
-			map.setStyle(baseMapStyleUrl(styleId));
+			return () => {
+				map.off("idle", handleStyleReady);
+			};
 		}
 
-		return () => {
-			map.off("idle", handleStyleReady);
-		};
+		return switchBaseStyle(map, baseMapStyleUrl(styleId), {
+			onChange: () => {
+				appliedStyleId.current = styleId;
+				// Changing back before this style is ready must still redraw.
+				setLoadedStyleId(null);
+			},
+			onIdle: handleStyleReady,
+		});
 	}, [mapReady, mapRef, styleId]);
 
 	return loadedStyleId === styleId;
