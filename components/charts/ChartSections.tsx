@@ -5,7 +5,7 @@ import type { DatasetTheme, DatasetTopic } from "@uk-data-atlas/datasets";
 import { useChartVisibility } from "@/lib/context/ChartVisibilityContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { CHART_PANEL_SECTIONS } from "@/lib/datasets/chartSections";
-import { CardSectionContext } from "./CardSectionContext";
+import { CardRowContext, CardSectionContext } from "./CardSectionContext";
 import ChartCards, {
 	hasVisibleChart,
 	type ChartCardsProps,
@@ -30,7 +30,6 @@ type ChartSectionProps = Omit<
 	theme: DatasetTheme;
 	topic?: DatasetTopic;
 	title: string;
-	showBorder: boolean;
 	extra?: ReactNode;
 };
 
@@ -38,7 +37,6 @@ function ChartSection({
 	theme,
 	topic,
 	title,
-	showBorder,
 	extra,
 	...props
 }: ChartSectionProps) {
@@ -48,24 +46,24 @@ function ChartSection({
 	if (!hasCharts && !extra) return null;
 
 	return (
-		<div
-			className={`space-y-2 ${showBorder ? "border-t pt-2" : "pt-2"} ${
-				isDark ? "border-white/10" : "border-gray-200/80"
-			}`}
-		>
+		<div className="space-y-2">
 			<h3
-				className={`text-xs font-bold ${isDark ? "text-gray-200" : "text-gray-800"}`}
+				className={`text-[13px] font-semibold ${isDark ? "text-gray-200" : "text-gray-800"}`}
 			>
 				{title}
 			</h3>
 			{hasCharts && (
 				<CardSectionContext value={topic !== undefined}>
-					<ChartCards
-						theme={theme}
-						topic={topic}
-						visibility={visibility}
-						{...props}
-					/>
+					<CardRowContext value>
+						<div className="flex flex-wrap gap-2 *:w-full">
+							<ChartCards
+								theme={theme}
+								topic={topic}
+								visibility={visibility}
+								{...props}
+							/>
+						</div>
+					</CardRowContext>
 				</CardSectionContext>
 			)}
 			{extra}
@@ -81,13 +79,12 @@ export default function ChartSections({
 	const lastOfTheme = new Map(
 		CHART_PANEL_SECTIONS.map(({ theme, key }) => [theme, key]),
 	);
-	return CHART_PANEL_SECTIONS.map(({ key, theme, topic, title }, index) => (
+	return CHART_PANEL_SECTIONS.map(({ key, theme, topic, title }) => (
 		<ChartSection
 			key={key}
 			theme={theme}
 			topic={topic}
 			title={title}
-			showBorder={index > 0}
 			extra={lastOfTheme.get(theme) === key ? extras?.[theme] : undefined}
 			{...props}
 		/>

@@ -1,37 +1,64 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
+import { ChartCard } from "@/components/charts/ChartCard";
+import { CardRowContext } from "@/components/charts/CardSectionContext";
 import { PinnedCard } from "@/components/charts/PinnedCard";
+import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import { PanelContext } from "@/lib/context/PanelContext";
 import type { SelectedArea } from "@/lib/types";
 
-const render = (comparedArea: SelectedArea | null) =>
+const ward = (name: string) =>
+	({ type: "ward", code: name, name }) as unknown as SelectedArea;
+
+const card = createElement(
+	ChartCard,
+	{
+		heading: "House price",
+		accent: null,
+		isActive: true,
+		onClick: () => {},
+		half: true,
+		footEnd: "2022",
+	} as unknown as Parameters<typeof ChartCard>[0],
+	createElement(PlaceFigure, { value: "£228,499" }),
+);
+
+const pinned = (
+	selectedArea: SelectedArea | null,
+	comparedArea: SelectedArea | null = null,
+) =>
 	renderToStaticMarkup(
 		createElement(
 			PanelContext.Provider,
 			{
 				value: {
-					selectedArea: null,
+					selectedArea,
 					comparedArea,
-					selectedLocation: "Salford",
+					selectedLocation: "Greater Manchester",
 				},
 			},
-			createElement(PinnedCard, { children: "card" }),
+			createElement(PinnedCard, { children: card }),
 		),
 	);
 
-describe("PinnedCard", () => {
-	it("names the clicked area the markers stand for", () => {
-		const html = render({
-			type: "ward",
-			code: "E05013031",
-			name: "Swinton South",
-		} as SelectedArea);
-		expect(html).toContain("On the Map");
-		expect(html).toContain("Swinton South");
-	});
+it("sets the place's figure beside a hovered area's only", () => {
+	expect(pinned(null)).not.toContain("Greater Manchester £228,499");
+	expect(pinned(ward("Flixton"))).toContain("Greater Manchester £228,499");
+});
 
-	it("has no key while there is nothing to compare", () => {
-		expect(render(null)).not.toContain("data-compare-label");
-	});
+it("names the clicked area while another is hovered", () => {
+	expect(pinned(ward("Flixton"))).toContain("On the map");
+	const comparing = pinned(ward("Flixton"), ward("Priory"));
+	expect(comparing).toContain("Priory");
+	expect(comparing).not.toContain("On the map");
+});
+
+it("makes a small card half a row wide in the panel, never when pinned", () => {
+	const inRow = renderToStaticMarkup(
+		createElement(CardRowContext.Provider, { value: true }, card),
+	);
+	expect(inRow).toContain("basis-[calc(50%-0.25rem)]");
+	expect(inRow).toContain("2022");
+	expect(pinned(null)).not.toContain("basis-");
 });

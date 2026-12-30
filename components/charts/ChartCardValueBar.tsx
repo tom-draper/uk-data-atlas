@@ -24,6 +24,8 @@ interface ChartCardValueBarProps {
 	emptyMessage?: string;
 	/** Whether the value is still being read. */
 	loading?: boolean;
+	/** Stacks the figure and its note, for a card half as wide. */
+	narrow?: boolean;
 }
 
 export function ChartCardValueBar({
@@ -38,6 +40,7 @@ export function ChartCardValueBar({
 	secondaryColor,
 	emptyMessage,
 	loading = false,
+	narrow = false,
 }: ChartCardValueBarProps) {
 	const chartsLoading = useChartsLoading();
 	const isDark = useIsDark();
@@ -60,10 +63,20 @@ export function ChartCardValueBar({
 
 	return (
 		<div className="flex-1 flex flex-col gap-1">
-			<div className="flex items-baseline justify-between">
-				<div className="leading-none">
+			<div
+				className={
+					narrow
+						? "flex flex-col gap-1"
+						: "flex items-baseline justify-between"
+				}
+			>
+				<div
+					className={
+						narrow ? "truncate leading-none" : "leading-none"
+					}
+				>
 					<span
-						className="text-2xl font-bold leading-none"
+						className={`font-bold leading-none ${narrow ? "text-xl" : "text-2xl"}`}
 						style={{ color: valueColor ?? barColor }}
 					>
 						{value}
@@ -78,7 +91,7 @@ export function ChartCardValueBar({
 				</div>
 				{secondary && (
 					<span
-						className={`text-[9px] ${isDark ? "text-gray-500" : "text-gray-400"}`}
+						className={`text-[9px] ${narrow ? "truncate" : ""} ${isDark ? "text-gray-500" : "text-gray-400"}`}
 						style={{ color: secondaryColor }}
 					>
 						{secondary}
