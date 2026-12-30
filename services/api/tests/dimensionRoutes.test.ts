@@ -9,6 +9,7 @@ import type {
 	MeasureObservationArtifact,
 } from "@uk-data-atlas/catalogue/node";
 import type {
+	DimensionalMeasure,
 	MeasureDimensions,
 	MeasureSeriesIdentity,
 } from "@uk-data-atlas/measures";
@@ -22,6 +23,7 @@ import {
 	registerSeriesObservations,
 } from "@uk-data-atlas/measures";
 import { resolveDimensionRequest } from "../src/dimensions/dimensionRequests";
+import { pathChoiceHref } from "../src/dimensions/seriesSelection";
 import { seriesResponse } from "../src/dimensions/dimensionResponses";
 import {
 	areaLookup,
@@ -886,6 +888,24 @@ test("a series with no match lists choices that drop a dataset they lack", () =>
 			"/v1/data/party-votes?party=lab&datasetId=local",
 			"/v1/data/party-votes?party=lab&datasetId=general",
 		],
+	);
+});
+
+test("a choice drops the filters its series lacks", () => {
+	const measure = {
+		id: "households",
+		dimensions: [{ id: "tenure" }, { id: "cars" }],
+	} as unknown as DimensionalMeasure;
+	const href = pathChoiceHref(
+		measure,
+		new URL(
+			"http://localhost/v1/data/households?tenure=social&dimensions[cars]=none&period=2021",
+		),
+		2,
+	);
+	assert.equal(
+		href({ dimensions: { cars: "one" }, datasetId: "d" } as never),
+		"/v1/data/households?period=2021&cars=one&datasetId=d",
 	);
 });
 
