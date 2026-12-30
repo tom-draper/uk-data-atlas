@@ -8,7 +8,13 @@ import {
 	Table,
 } from "@/components/docs/Content";
 import { docsMetadata } from "@/lib/docs/metadata";
-import { API_BASE_URL } from "@/lib/docs/openapi";
+import { endpointContent } from "@/lib/docs/navigation";
+import {
+	allOperations,
+	API_BASE_URL,
+	loadApiContract,
+	operationHref,
+} from "@/lib/docs/openapi";
 
 export const metadata = docsMetadata(
 	"Rate limits",
@@ -21,17 +27,28 @@ const URL = `${API_BASE_URL}/measures/population`;
 const HEADERS: [string, string][] = [
 	[
 		"`RateLimit-Policy`",
-		'`"default";q=600;w=60` — the bucket holds 600 requests and takes 60 seconds to refill from empty.',
+		'`"default";q=600;w=60`: the bucket holds 600 requests and takes 60 seconds to refill from empty.',
 	],
 	[
 		"`RateLimit`",
-		'`"default";r=487;t=12` — you have 487 requests left, and the bucket is full again in 12 seconds.',
+		'`"default";r=487;t=12`: you have 487 requests left, and the bucket is full again in 12 seconds.',
 	],
 	[
 		"`Retry-After`",
 		"Sent with a `429`, and with a `503` when the server is busy. The whole seconds to wait before sending the request again.",
 	],
 ];
+
+/** The endpoints that cost more than one request, dearest first. */
+function costlyEndpoints(): [string, string][] {
+	return allOperations(loadApiContract())
+		.filter(({ cost }) => cost > 1)
+		.sort((a, b) => b.cost - a.cost)
+		.map((operation) => [
+			`[${endpointContent(operation).title}](${operationHref(operation)})`,
+			`${operation.cost} requests`,
+		]);
+}
 
 const BACKOFF = [
 	{
@@ -84,6 +101,7 @@ export default function RateLimitsPage() {
 			lede="The data is openly licensed and read-only, so the limit exists to stop one client starving the others, not to meter access. There are no API keys and nothing is held back behind one."
 			toc={[
 				{ id: "budget", title: "What you get" },
+				{ id: "costs", title: "What a request costs" },
 				{ id: "headers", title: "Reading the headers" },
 				{ id: "refused", title: "When you're refused" },
 				{ id: "busy", title: "When the server is busy" },
@@ -108,6 +126,21 @@ export default function RateLimitsPage() {
 				`/64` prefix rather than a single address, because one machine
 				is usually given the whole prefix.
 			</Callout>
+
+			<H2 id="costs">What a request costs</H2>
+			<P>
+				Most requests cost one. These do more work, such as comparing
+				the shapes of many areas or reading a whole batch, so they cost
+				more:
+			</P>
+			<Table head={["Endpoint", "Cost"]} rows={costlyEndpoints()} />
+			<P>
+				Placing a point or postcode costs that much again for each kind
+				of area you ask for. [Find a postcode's
+				areas](/docs/v1/reference/start-here/resolve-postcode) answers
+				for three when you name none, so it costs 3. Name just the
+				`geography` you need and it costs 1.
+			</P>
 
 			<H2 id="headers">Reading the headers</H2>
 			<P>

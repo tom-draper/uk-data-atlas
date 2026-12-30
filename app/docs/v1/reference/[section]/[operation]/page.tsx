@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CodePanel, { RequestSamples } from "@/components/docs/CodePanel";
-import { Callout, Pager } from "@/components/docs/Content";
+import { Callout, P, Pager } from "@/components/docs/Content";
 import CopyButton from "@/components/docs/CopyButton";
 import { EndpointPath, MethodBadge } from "@/components/docs/Endpoint";
 import {
@@ -117,6 +117,12 @@ export default async function OperationPage({ params }: { params: Params }) {
 					may change or be withdrawn in any release, without
 					deprecation.
 				</Callout>
+			)}
+
+			{op.cost > 1 && (
+				<P>
+					{`Each call counts as ${op.cost} requests towards the [rate limit](/docs/v1/rate-limits#costs).`}
+				</P>
 			)}
 
 			<div className="mt-10 grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
