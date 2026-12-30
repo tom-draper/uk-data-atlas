@@ -364,6 +364,7 @@ test("reads the geography and period the caller names", () => {
 test("passes over a source that does not cover the postcode's country", () => {
 	const { status, body } = get("/v1/data/population/value?postcode=EH11YZ");
 	assert.equal(status, 422);
+	assert.equal(body.code, "place_not_served");
 	assert.deepEqual(
 		body.candidates.map((entry: any) => entry.geography),
 		["ward", "localAuthority"],
