@@ -1,4 +1,5 @@
 "use client";
+import { X } from "lucide-react";
 import { SelectedArea } from "@lib/types";
 import { usePanelContext } from "@/lib/context/PanelContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
@@ -145,7 +146,7 @@ export default function PanelHeader({
 	compact = false,
 }: {
 	settingsOpen?: boolean;
-	/** Draws the button that finds a dataset to show. */
+	/** Draws the button that finds a dataset to show, then closes the list. */
 	onToggleSettings?: () => void;
 	/** Closes the gap above, for a header under a sheet's handle. */
 	compact?: boolean;
@@ -157,6 +158,7 @@ export default function PanelHeader({
 		selectedLocation,
 		selectedArea,
 	);
+	const buttonLabel = settingsOpen ? "Back to the charts" : "Find a dataset";
 
 	return (
 		<div className={`px-3.5 pb-2.5 ${compact ? "" : "pt-3"}`}>
@@ -170,12 +172,16 @@ export default function PanelHeader({
 					<button
 						type="button"
 						onClick={onToggleSettings}
-						className={`-mr-1 shrink-0 rounded p-1 transition-colors cursor-pointer ${settingsOpen ? "text-indigo-400" : `${t.textMuted} hover:${isDark ? "text-gray-200" : "text-gray-600"}`}`}
-						title="Find a dataset"
-						aria-label="Find a dataset"
+						className={`-mr-1 shrink-0 rounded p-1 transition-colors cursor-pointer ${t.textMuted} ${isDark ? "hover:text-gray-200" : "hover:text-gray-600"}`}
+						title={buttonLabel}
+						aria-label={buttonLabel}
 						aria-expanded={settingsOpen}
 					>
-						<SearchIcon className="size-[18px]" />
+						{settingsOpen ? (
+							<X className="size-[18px]" />
+						) : (
+							<SearchIcon className="size-[18px]" />
+						)}
 					</button>
 				)}
 			</div>
