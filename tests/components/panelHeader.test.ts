@@ -8,7 +8,7 @@ import { ChartCard } from "@/components/charts/ChartCard";
 import { PanelContext } from "@/lib/context/PanelContext";
 import type { SelectedArea } from "@/lib/types";
 
-it("places the boundary conversion marker on the active chart title", () => {
+it("says beside the title when a figure is converted or estimated", () => {
 	const card = {
 		accent: null,
 		children: null,
@@ -40,10 +40,10 @@ it("places the boundary conversion marker on the active chart title", () => {
 	);
 	expect(markup).toMatch(/<h2[^>]*>Bolton<\/h2>/);
 	expect(markup).toMatch(
-		/<h3[^>]*>Population<span[^>]*aria-label="Converted:[^"]*">\*<\/span><\/h3>/,
+		/<h3[^>]*>Population<\/h3><span[^>]*title="Figures converted[^"]*">Converted<\/span>/,
 	);
 	expect(markup).toMatch(
-		/<h3[^>]*>Income<span[^>]*aria-label="Estimated: Ward estimate\.">\*<\/span><\/h3>/,
+		/<h3[^>]*>Income<\/h3><span[^>]*title="Ward estimate\.">Estimate<\/span>/,
 	);
 });
 

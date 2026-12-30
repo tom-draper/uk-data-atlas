@@ -44,7 +44,9 @@ export function cardClass(isActive: boolean, isDark: boolean, extra?: string) {
 	// card hover fades.
 	return [
 		"p-2 rounded cursor-pointer overflow-hidden relative border-2 w-full flex flex-col text-left [contain:content]",
-		isActive ? null : "transition-colors duration-150",
+		isActive
+			? null
+			: "transition-colors duration-150 has-[[data-no-data]]:opacity-55",
 		state,
 		extra,
 	]

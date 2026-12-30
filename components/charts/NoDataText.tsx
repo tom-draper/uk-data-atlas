@@ -9,7 +9,12 @@ import { usePanelContext } from "@/lib/context/PanelContext";
  */
 export default function NoDataText() {
 	const { unconvertedArea } = usePanelContext();
-	return unconvertedArea
-		? "Can't be converted onto these boundaries"
-		: "No data available";
+	// `data-no-data` fades the card, which stays in its place.
+	return (
+		<span data-no-data="">
+			{unconvertedArea
+				? "Can't be converted onto these boundaries"
+				: "No data available"}
+		</span>
+	);
 }
