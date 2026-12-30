@@ -134,9 +134,41 @@ export default function LegendPanel({
 	const title = mapTitle(activeDataset, activeViz.view);
 	const fadeTo = isDark ? "#1f2937" : "#f5f5f5";
 
+	const percentageRange = controls.showElectionTurnout ? (
+		<PercentageRange
+			range={controls.electionTurnoutRange}
+			gradient={themeGradient}
+			opacity={overlayOpacity}
+			onRangeInput={controls.handleElectionTurnoutRangeInput}
+			onRangeChangeEnd={controls.handleElectionTurnoutRangeChangeEnd}
+		/>
+	) : controls.showElectionPct ? (
+		<PercentageRange
+			range={controls.electionRange}
+			gradient={`linear-gradient(to left, ${PARTIES[controls.electionOptions?.selected as PartyCode]?.color || "#999"}, ${fadeTo})`}
+			opacity={overlayOpacity}
+			onRangeInput={controls.handleElectionRangeInput}
+			onRangeChangeEnd={controls.handleElectionRangeChangeEnd}
+		/>
+	) : controls.categoryOptions?.mode === "percentage" ? (
+		<PercentageRange
+			range={controls.categoryRange}
+			gradient={`linear-gradient(to left, ${categoryColor(activeDataset.type, controls.categoryOptions.selected ?? "")}, ${fadeTo})`}
+			opacity={overlayOpacity}
+			onRangeInput={controls.handleCategoryRangeInput}
+			onRangeChangeEnd={controls.handleCategoryRangeChangeEnd}
+		/>
+	) : null;
+	// It comes and goes with a click on the buttons beside it. At the bottom of
+	// the screen the panel grows upwards, so it goes on top and they stay put.
+	const rangeOnTop = !menuBelow;
+
 	return (
 		<LegendMarkerContext.Provider value={marker}>
 			<GlassBox className="w-full max-w-[560px] px-3.5 py-3">
+				{!waitingForLegend && rangeOnTop && percentageRange && (
+					<div className="mb-2">{percentageRange}</div>
+				)}
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-2">
 					<div data-legend-title="" className="leading-snug">
 						<strong className="font-semibold">{title.name}</strong>{" "}
@@ -208,46 +240,7 @@ export default function LegendPanel({
 								controls.handleNetworkRightClick
 							}
 						/>
-						{controls.electionType &&
-							controls.electionOptions &&
-							(controls.showElectionTurnout ? (
-								<PercentageRange
-									range={controls.electionTurnoutRange}
-									gradient={themeGradient}
-									opacity={overlayOpacity}
-									onRangeInput={
-										controls.handleElectionTurnoutRangeInput
-									}
-									onRangeChangeEnd={
-										controls.handleElectionTurnoutRangeChangeEnd
-									}
-								/>
-							) : (
-								controls.showElectionPct && (
-									<PercentageRange
-										range={controls.electionRange}
-										gradient={`linear-gradient(to left, ${PARTIES[controls.electionOptions.selected as PartyCode]?.color || "#999"}, ${fadeTo})`}
-										opacity={overlayOpacity}
-										onRangeInput={
-											controls.handleElectionRangeInput
-										}
-										onRangeChangeEnd={
-											controls.handleElectionRangeChangeEnd
-										}
-									/>
-								)
-							))}
-						{controls.categoryOptions?.mode === "percentage" && (
-							<PercentageRange
-								range={controls.categoryRange}
-								gradient={`linear-gradient(to left, ${categoryColor(activeDataset.type, controls.categoryOptions.selected ?? "")}, ${fadeTo})`}
-								opacity={overlayOpacity}
-								onRangeInput={controls.handleCategoryRangeInput}
-								onRangeChangeEnd={
-									controls.handleCategoryRangeChangeEnd
-								}
-							/>
-						)}
+						{!rangeOnTop && percentageRange}
 					</div>
 				)}
 			</GlassBox>
