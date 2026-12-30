@@ -62,18 +62,20 @@ export default function ConstituencyGuidePage() {
 						comes back as `category`, here `LAB`:
 					</P>
 					<Request
-						url={`${API}/data/general-election-winning-party?${PARTITION}&place=${SEAT}`}
+						url={`${API}/data/winning-party?${PARTITION}&place=${SEAT}`}
 						operationId="getMeasureObservations"
 					/>
 					<P>
 						Votes and vote shares are one measure each, broken down
-						by party. Search the catalogue to see the parties, then
-						filter on the one you need, or ask for `party=*` to get
-						every party at once:
+						by party. Name a party to get its share, or ask for
+						`party=*` to get them all. A party with no candidate in
+						the seat comes back as 0:
 					</P>
-					<Request url={`${API}/measures?q=vote%20share`} />
 					<Request
-						url={`${API}/data/party-vote-share?${PARTITION}&place=${SEAT}&party=lab`}
+						url={`${API}/data/party-vote-share/value?period=2024&place=${SEAT}&party=lab`}
+					/>
+					<Request
+						url={`${API}/data/party-vote-share/value?period=2024&place=${SEAT}&party=*`}
 					/>
 				</Step>
 
@@ -84,7 +86,7 @@ export default function ConstituencyGuidePage() {
 						falls:
 					</P>
 					<Request
-						url={`${API}/data/general-election-turnout/rankings?${PARTITION}&order=asc&limit=20`}
+						url={`${API}/data/turnout/rankings?${PARTITION}&order=asc&limit=20`}
 						operationId="getSourceExactMeasureRankings"
 					/>
 					<P>
@@ -93,7 +95,7 @@ export default function ConstituencyGuidePage() {
 						not a percentage change:
 					</P>
 					<Request
-						url={`${API}/data/general-election-turnout/compare?${PARTITION}&baselinePlace=${SEAT}&comparisonPlace=E14001172`}
+						url={`${API}/data/turnout/compare?${PARTITION}&baselinePlace=${SEAT}&comparisonPlace=E14001172`}
 						operationId="compareSourceExactMeasureAreas"
 					/>
 				</Step>
@@ -134,7 +136,7 @@ export default function ConstituencyGuidePage() {
 						`conversion_not_available` rather than guessed:
 					</P>
 					<Request
-						url={`${API}/data/general-election-lab-votes/convert?period=2019&geography=constituency&codeYear=2019&crosswalk=constituency-2010-to-2024-official-lookup-v2`}
+						url={`${API}/data/party-votes/convert?party=lab&period=2019&geography=constituency&codeYear=2019&crosswalk=constituency-2010-to-2024-official-lookup-v2`}
 					/>
 					<Callout tone="warning">
 						Talking about a "swing" from 2019 means comparing with

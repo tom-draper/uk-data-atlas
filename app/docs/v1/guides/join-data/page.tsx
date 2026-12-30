@@ -135,8 +135,13 @@ export default function JoinDataGuidePage() {
 							contentType: "application/json",
 							example: JSON.stringify({
 								rows: [
-									{ area: "E05000650", value: 12.5 },
-									{ area: "Bristol Central", value: 8 },
+									{ area: "E05011397", value: 12.5 },
+									{ area: "Rusholme", value: 8 },
+									{
+										area: "Abbey",
+										parent: "Merton",
+										value: 3,
+									},
 								],
 							}),
 						}}

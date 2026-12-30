@@ -22,11 +22,17 @@ const POSTCODE = "LS6%203AA";
 
 const MEASURES: [string, string][] = [
 	["`imd-decile`", "The neighbourhood (LSOA), about 1,500 people"],
-	["`population`", "The ward"],
-	["`council-tax`", "The council"],
-	["`broadband-full-fibre-availability`", "The council"],
-	["`median-annual-pay`", "The council"],
-	["`crime-total`", "The community safety partnership, usually the council"],
+	["`population`", "The neighbourhood (LSOA)"],
+	["`band-d-council-tax`", "The council"],
+	[
+		"`broadband-availability` with `broadband-speed=full-fibre`",
+		"The council",
+	],
+	["`gross-annual-pay`", "The council"],
+	[
+		"`recorded-crimes`",
+		"The community safety partnership, usually the council",
+	],
 ];
 
 export default function PostcodeProfileGuidePage() {
@@ -83,8 +89,13 @@ export default function PostcodeProfileGuidePage() {
 					</P>
 					<Table head={["Measure", "Answered for"]} rows={MEASURES} />
 					<Request
-						url={`${API}/data/council-tax/value?place=${POSTCODE}`}
+						url={`${API}/data/band-d-council-tax/value?place=${POSTCODE}`}
 					/>
+					<P>
+						Some measures are published at several levels. You get
+						the most local one unless you name another, so add
+						`geography=ward` to `population` for the ward's figure.
+					</P>
 					<Callout tone="note">
 						Leave out `period` and you get the latest one.
 						`answer.periodDefaulted` is `true` when the period was
