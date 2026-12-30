@@ -46,6 +46,11 @@ export const GET_STARTED: NavLink[] = [
 
 export const CONCEPTS: NavLink[] = [
 	{ href: "/docs/v1/concepts/measures", title: "Measures and periods" },
+	{
+		href: "/docs/v1/concepts/breakdowns",
+		title: "Breakdowns",
+		keywords: "dimensions members offence party",
+	},
 	{ href: "/docs/v1/concepts/areas", title: "Areas and boundaries" },
 	{ href: "/docs/v1/concepts/places", title: "Places and named locations" },
 	{ href: "/docs/v1/concepts/crosswalks", title: "Crosswalks" },
