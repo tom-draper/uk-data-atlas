@@ -72,6 +72,11 @@ export const GUIDES: NavLink[] = [
 	{ href: "/docs/v1/guides/compare", title: "Compare an area" },
 	{ href: "/docs/v1/guides/postcode-profile", title: "Profile a postcode" },
 	{
+		href: "/docs/v1/guides/profile-an-area",
+		title: "Profile your own area",
+		keywords: "catchment circle polygon radius",
+	},
+	{
 		href: "/docs/v1/guides/constituency",
 		title: "Brief on a constituency",
 	},
