@@ -17,6 +17,7 @@ import {
 	Rows,
 	Section,
 } from "@/components/places/PlaceUi";
+import { CAPPED_NOTE, SpreadStrip } from "@/components/places/SpreadStrip";
 import PlaceTimeline from "@/components/places/PlaceTimeline";
 import { NATIONS, placeTrail, regionIn } from "@/components/places/trail";
 import { areaRequests } from "@/lib/places/api";
@@ -263,19 +264,6 @@ function RankLine({
 	);
 }
 
-/** Where a rank sits on a track, the lowest at the left and highest at the right. */
-function RankMarker({ rank }: { rank: Rank }) {
-	const position = rank.of > 1 ? (rank.of - rank.rank) / (rank.of - 1) : 0.5;
-	return (
-		<div className="relative mx-1.5 mb-1.5 h-1 rounded-full bg-slate-200">
-			<span
-				className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-800 ring-2 ring-white"
-				style={{ left: `${position * 100}%` }}
-			/>
-		</div>
-	);
-}
-
 /** The area's value on a few ranked maps, and where it ranks on each. */
 export function AreaFigures({
 	name,
@@ -294,8 +282,12 @@ export function AreaFigures({
 		<Section id={id} title={title}>
 			<p>
 				How {name} compares with other {geographyNoun(geography, true)}.
-				Each marker runs from the lowest on the left to the highest on
-				the right, and each rank links to its full table.
+				The lines show every area's value, from the lowest on the left
+				to the highest on the right, and are stronger where several are
+				close together. {name} is in bold. Each rank links to its full
+				table.
+				{headlines.some(({ spread }) => spread.capped) &&
+					` ${CAPPED_NOTE}`}
 			</p>
 			<Card className="mt-4 divide-y divide-slate-900/[0.06]">
 				{headlines.map((headline) => (
@@ -318,7 +310,10 @@ export function AreaFigures({
 							{headline.value}
 						</p>
 						<div className="col-span-2 sm:col-span-1">
-							<RankMarker rank={headline.national} />
+							<SpreadStrip
+								spread={headline.spread}
+								markers={[headline.spread]}
+							/>
 							<RankLine
 								headline={headline}
 								rank={headline.national}

@@ -12,6 +12,7 @@ import {
 	PlaceLink,
 	Section,
 } from "@/components/places/PlaceUi";
+import { CAPPED_NOTE, SpreadStrip } from "@/components/places/SpreadStrip";
 import {
 	placeHeadlines,
 	rankPhrase,
@@ -117,35 +118,33 @@ function Figure({ headline }: { headline: PlaceHeadline | undefined }) {
 
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
-/** Where each area ranks, between the two ends of the ranking. */
-function RankLine({
+/** Where each area's value falls among every area's. */
+function SpreadLine({
 	headlines,
-	ends,
+	headline,
 }: {
 	headlines: readonly (PlaceHeadline | undefined)[];
-	ends: readonly [string, string];
+	/** Either area's, as both share a scale. */
+	headline: PlaceHeadline;
 }) {
+	const [a, b] = headlines.map(
+		(item, index) =>
+			item && {
+				position: item.spread.position,
+				colour: PAIR_COLOURS[index],
+			},
+	);
+	const only = a ?? b;
+	if (!only) return null;
 	return (
-		<div aria-hidden className="px-1.5 text-[12px] text-slate-500">
-			<div className="relative my-1 h-2 rounded-full bg-slate-900/[0.08]">
-				{headlines.map((headline, index) => {
-					if (!headline) return null;
-					const { rank, of } = headline.national;
-					return (
-						<i
-							key={index}
-							className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-page"
-							style={{
-								left: `${of > 1 ? ((of - rank) / (of - 1)) * 100 : 50}%`,
-								background: PAIR_COLOURS[index],
-							}}
-						/>
-					);
-				})}
-			</div>
-			<div className="-mx-1.5 mt-2 flex justify-between">
-				<span>{capital(ends[1])}</span>
-				<span>{capital(ends[0])}</span>
+		<div aria-hidden className="text-[12px] text-slate-500">
+			<SpreadStrip
+				spread={headline.spread}
+				markers={a && b ? [a, b] : [only]}
+			/>
+			<div className="flex justify-between">
+				<span>{capital(headline.ends[1])}</span>
+				<span>{capital(headline.ends[0])}</span>
 			</div>
 		</div>
 	);
@@ -362,8 +361,12 @@ export async function ComparePlacesPage({
 			{maps.length > 0 && (
 				<Section id="figures" title="Key figures">
 					<p>
-						The line shows where each ranks among every{" "}
-						{geographyNoun(a.geography)} with a figure.
+						The lines show the value of every{" "}
+						{geographyNoun(a.geography)} with a figure, and are
+						stronger where several are close together. {a.name} and{" "}
+						{b.name} are in colour.
+						{maps.some(({ spread }) => spread.capped) &&
+							` ${CAPPED_NOTE}`}
 					</p>
 					<Card className="mt-4 divide-y divide-slate-900/[0.06]">
 						<Row wide label={null} values={names} />
@@ -400,9 +403,9 @@ export async function ComparePlacesPage({
 										/>,
 									]}
 								>
-									<RankLine
+									<SpreadLine
 										headlines={figures}
-										ends={headline.ends}
+										headline={headline}
 									/>
 								</Row>
 							);
