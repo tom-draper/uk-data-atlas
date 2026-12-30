@@ -45,7 +45,7 @@ body {
 	font-family: var(--font-ui);
 }
 
-/* The credits sit on the mobile sheet, or at the top beside the chart panel. */
+/* The credits sit on the mobile sheet, or in the page corner behind the chart panel. */
 .atlas-map .maplibregl-ctrl-bottom-right {
 	right: auto;
 	bottom: var(--atlas-sheet, 0);
@@ -70,26 +70,14 @@ body {
 }
 @media (min-width: 768px) {
 	.atlas-map .maplibregl-ctrl-bottom-right {
-		top: 0;
-		right: 340px;
-		bottom: auto;
+		right: 0;
+		bottom: 0;
 		left: auto;
 	}
 	.atlas-map .maplibregl-ctrl-attrib {
 		box-sizing: content-box;
 		max-width: none;
 		font-size: 12px;
-	}
-}
-@media (min-width: 1024px) {
-	.atlas-map .maplibregl-ctrl-bottom-right {
-		right: 378px;
-	}
-}
-/* Under the search box, where the gap beside it is too narrow for them. */
-@media (min-width: 768px) and (max-width: 1099px) {
-	.atlas-map .maplibregl-ctrl-bottom-right {
-		top: 136px;
 	}
 }
 
