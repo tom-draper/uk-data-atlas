@@ -87,8 +87,11 @@ export default function GeneralElectionResultChart({
 
 	// An active general-election card can show the national seats breakdown.
 	// Reserve that compact layout from the loading state onwards so hovering a
-	// constituency cannot move every card below it.
-	const heightClass = isActive ? "min-h-[205px]" : "min-h-[65px]";
+	// constituency cannot move every card below it. A phone has no hover, and
+	// needs the room for its map.
+	const heightClass = isActive
+		? "min-h-[65px] md:min-h-[205px]"
+		: "min-h-[65px]";
 
 	const accentColor = winnerColor ?? "#6366f1";
 	return (

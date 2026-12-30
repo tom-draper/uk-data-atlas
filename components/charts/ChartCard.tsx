@@ -76,6 +76,8 @@ function useActiveHeightFloor(isActive: boolean) {
 			return;
 		}
 		if (typeof ResizeObserver === "undefined") return;
+		// A phone has no hover to steady the card for, and little room.
+		if (!window.matchMedia("(min-width: 768px)").matches) return;
 
 		const card = cardRef.current;
 		if (!card) return;
