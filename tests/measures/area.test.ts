@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { areaForMeasure, wardsWithin } from "@/lib/measures/area";
+import {
+	areaForMeasure,
+	publishedAreaCode,
+	wardsWithin,
+} from "@/lib/measures/area";
 import type { SelectedArea } from "@/lib/types";
 
 const area = (type: SelectedArea["type"], code: string) =>
@@ -85,5 +89,21 @@ describe("wardsWithin", () => {
 			),
 		).toBeUndefined();
 		expect(wardsWithin(null, "ward", 2021, mapper)).toBeUndefined();
+	});
+});
+
+describe("publishedAreaCode", () => {
+	const dataset = {
+		data: { NEW: { sourceWardCode: "OLD" }, SAME: {} },
+	};
+
+	it("is the publisher's code where the loader moved the ward", () => {
+		expect(publishedAreaCode(dataset, "NEW")).toBe("OLD");
+	});
+
+	it("is the area's own code everywhere else", () => {
+		expect(publishedAreaCode(dataset, "SAME")).toBe("SAME");
+		expect(publishedAreaCode(dataset, "OTHER")).toBe("OTHER");
+		expect(publishedAreaCode(undefined, "OTHER")).toBe("OTHER");
 	});
 });
