@@ -77,7 +77,6 @@ export function MobilePanels({
 										? () => setSettingsOpen(!settingsOpen)
 										: undefined
 								}
-								hint="Drag up for more"
 							/>
 							<div onClick={() => changeOpen(!open)}>
 								<PinnedCard>{activeChartCard}</PinnedCard>
