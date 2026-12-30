@@ -21,9 +21,9 @@ export function panelTheme(isDark: boolean) {
 export function glassStyle(isDark: boolean): CSSProperties {
 	return isDark
 		? {
-				// Dark smoked glass: barely-there tint, no brightening of the dark map
+				// Dark smoked glass, solid enough to read over a coloured map
 				background:
-					"linear-gradient(145deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.02) 30%, rgba(4,4,12,0.55) 100%)",
+					"linear-gradient(145deg, rgba(34,36,48,0.84) 0%, rgba(24,26,36,0.82) 35%, rgba(16,18,28,0.84) 100%)",
 				backdropFilter:
 					"blur(20px) saturate(160%) brightness(0.88) contrast(1.08)",
 				WebkitBackdropFilter:
@@ -41,9 +41,9 @@ export function glassStyle(isDark: boolean): CSSProperties {
 				border: "1px solid rgba(255,255,255,0.12)",
 			}
 		: {
-				// Lighter, more see-through tint while keeping text legible
+				// A pale tint, solid enough to read over a coloured map
 				background:
-					"linear-gradient(145deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0.20) 35%, rgba(190,205,230,0.15) 100%)",
+					"linear-gradient(145deg, rgba(255,255,255,0.86) 0%, rgba(255,255,255,0.76) 40%, rgba(226,234,246,0.76) 100%)",
 				backdropFilter:
 					"blur(20px) saturate(170%) brightness(1.12) contrast(1.03)",
 				WebkitBackdropFilter:
