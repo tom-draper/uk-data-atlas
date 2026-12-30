@@ -24,6 +24,7 @@ export default function EarlyAccessPage() {
 			toc={[
 				{ id: "may-change", title: "What may change" },
 				{ id: "stays", title: "What stays the same" },
+				{ id: "after", title: "Once it ends" },
 				{ id: "keeping-up", title: "Keeping up" },
 			]}
 		>
@@ -55,6 +56,18 @@ export default function EarlyAccessPage() {
 					"**Read-only, no keys.** The data is openly licensed and needs no API key.",
 				]}
 			/>
+
+			<H2 id="after">Once it ends</H2>
+			<P>
+				When early access ends, v1 is frozen and will only grow. No
+				endpoint, parameter or response field will be removed or renamed
+				without being marked deprecated first, with a date.
+			</P>
+			<P>
+				Endpoints marked **Experimental** in the reference are the
+				exception. They're outside that promise, so they may still
+				change or be withdrawn in any release.
+			</P>
 
 			<H2 id="keeping-up">Keeping up</H2>
 			<P>

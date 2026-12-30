@@ -62,7 +62,7 @@ export default function CachingPage() {
 			toc={[
 				{ id: "headers", title: "What the API sends" },
 				{ id: "conditional", title: "Conditional requests" },
-				{ id: "pinned", title: "Checking current resources" },
+				{ id: "release", title: "When everything may have changed" },
 			]}
 		>
 			<H2 id="headers">What the API sends</H2>
@@ -85,12 +85,14 @@ export default function CachingPage() {
 				Browsers and most HTTP caches do this for you automatically.
 			</Callout>
 
-			<H2 id="pinned">Checking current resources</H2>
+			<H2 id="release">When everything may have changed</H2>
 			<P>
-				Map resources are part of the current [Atlas
-				release](/docs/v1/concepts/releases). Store the release id with
-				your import and use its ETag when checking whether a current
-				resource has changed.
+				Keeping a lot of files or responses up to date? Store the
+				`atlasRelease` they came with and compare it with the [current
+				release](/docs/v1/concepts/releases). While it's the same,
+				nothing has changed. When it differs, send each `ETag` back to
+				find out which ones did. [Keep a copy in
+				sync](/docs/v1/guides/sync) works through it.
 			</P>
 		</DocPage>
 	);
