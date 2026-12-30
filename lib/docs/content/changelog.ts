@@ -29,6 +29,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2026-12-30",
+		title: "A code on refused postcode questions",
+		changes: [
+			"`GET /v1/data/{measure}/value` for a postcode no published area answers for now carries `code: place_not_served`, as the same refusal for a place name already did. The status and `candidates` are unchanged.",
+		],
+	},
+	{
 		date: "2026-12-24",
 		title: "Release comparisons weighted from postcodes",
 		changes: [

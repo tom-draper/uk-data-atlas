@@ -450,7 +450,7 @@ const postcodeValue = (
 			422,
 			"Place Not Served",
 			`No geography ${segments[2]} is published for (${published}) answers for ${record.postcode}. Each candidate below says why.`,
-			{ candidates: describePassed },
+			{ code: "place_not_served", candidates: describePassed },
 		);
 	}
 	const sourceGeography = attempt.source.sourceGeography;
