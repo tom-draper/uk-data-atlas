@@ -164,7 +164,7 @@ export const income = defineDataset<IncomeDataset>({
 				legend: {
 					min: 0,
 					max: 80_000,
-					format: { kind: "decimal", digits: 0, prefix: "£" },
+					format: { kind: "thousands", prefix: "£" },
 				},
 				card: {
 					unit: "per year",
@@ -180,7 +180,7 @@ export const income = defineDataset<IncomeDataset>({
 				legend: {
 					min: 0,
 					max: 80_000,
-					format: { kind: "decimal", digits: 0, prefix: "£" },
+					format: { kind: "thousands", prefix: "£" },
 				},
 				card: {
 					unit: "per year",
