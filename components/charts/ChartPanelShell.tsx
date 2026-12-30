@@ -11,9 +11,9 @@ export function ChartPanelShell({
 	children,
 	cardsOnly = false,
 }: {
-	children: (settingsOpen: boolean) => ReactNode;
+	children: (settingsOpen: boolean, closeSettings: () => void) => ReactNode;
 	/**
-	 * Leaves out the header and footer, as in the mobile layout, which draws
+	 * Leaves out the header, as in the mobile layout, which draws
 	 * the header above the pinned card.
 	 */
 	cardsOnly?: boolean;
@@ -24,7 +24,7 @@ export function ChartPanelShell({
 	return (
 		<div className="pointer-events-auto flex flex-col h-full w-full md:w-[320px] md:p-2.5">
 			<div
-				className={`rounded-md h-full flex flex-col relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
+				className={`rounded-xl h-full flex flex-col relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
 				style={glassStyle(isDark)}
 			>
 				<GlassOverlays isDark={isDark} />
@@ -40,7 +40,7 @@ export function ChartPanelShell({
 							}
 						/>
 					)}
-					{children(settingsOpen)}
+					{children(settingsOpen, () => setSettingsOpen(false))}
 					{!cardsOnly && <PanelFooter />}
 				</div>
 			</div>
