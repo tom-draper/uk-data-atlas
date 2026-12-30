@@ -11783,7 +11783,7 @@ paths:
           description: >
             A measure id from \`GET /v1/measures\`, or one of its aliases, with optional dimension
             filters such as \`offence=burglary\`. An old series id such as \`crime-burglary\` returns a
-            404 naming the measure and members that replace it.
+            404.
         - $ref: "#/components/parameters/Dimensions"
         - $ref: "#/components/parameters/MeasureDataset"
 
@@ -11818,8 +11818,7 @@ paths:
             type: string
           description: >
             A measure id from \`GET /v1/measures\`, or one of its aliases, with optional dimension
-            filters such as \`offence=burglary\`. An old series id returns a 404 naming the measure and
-            members that replace it.
+            filters such as \`offence=burglary\`. An old series id returns a 404.
         - $ref: "#/components/parameters/Dimensions"
         - $ref: "#/components/parameters/MeasureDataset"
         - name: period
@@ -13273,8 +13272,7 @@ paths:
         used. Several members, or \`*\`, answer every matching series at once: \`data.breakdown\` holds
         one entry per series, each with its \`dimensions\` and the answer (\`data\`) or refusal
         (\`problem\`) that series gives, so \`GET /v1/data/recorded-crimes/value?place=Leeds&offence=*\`
-        is every crime type for Leeds. Retired path ids such as \`crime-burglary\` return a 404 with the
-        canonical measure and members.
+        is every crime type for Leeds. Retired path ids such as \`crime-burglary\` return a 404.
 
 
         Give \`postcode\` instead of \`place\` to answer for where a unit postcode is: \`GET
@@ -14985,8 +14983,7 @@ paths:
           description: >
             With \`include=citation\`, a measure id from \`GET /v1/measures\`, or one of its aliases, to
             cite. Repeatable. Dimension filters such as \`offence=burglary\` apply to each listed
-            measure that has the dimension; an old series id such as \`crime-burglary\` returns a 404
-            naming the measure and members that replace it.
+            measure that has the dimension; an old series id such as \`crime-burglary\` returns a 404.
         - $ref: "#/components/parameters/Dimensions"
         - $ref: "#/components/parameters/MeasureDataset"
         - name: crosswalk
@@ -16042,8 +16039,7 @@ paths:
           description:
             Preflight this measure against an exact conversion's relationship purpose. A measure id
             from \`GET /v1/measures\`, or one of its aliases, with optional dimension filters such as
-            \`offence=burglary\`; an old series id returns a 404 naming the measure and members that
-            replace it.
+            \`offence=burglary\`; an old series id returns a 404.
         - $ref: "#/components/parameters/Dimensions"
         - $ref: "#/components/parameters/MeasureDataset"
         - name: geography
@@ -17149,8 +17145,7 @@ paths:
           description: >
             A measure id from \`GET /v1/measures\`, or one of its aliases. Repeatable. Dimension filters
             such as \`offence=burglary\` apply to each listed measure that has the dimension; an old
-            series id such as \`crime-burglary\` returns a 404 naming the measure and members that
-            replace it.
+            series id such as \`crime-burglary\` returns a 404.
         - $ref: "#/components/parameters/Dimensions"
         - $ref: "#/components/parameters/MeasureDataset"
         - name: boundaryRelease
@@ -18113,8 +18108,7 @@ components:
         are set aside, so \`House Prices\` is \`house-prices\`. A measure's
         breakdowns are chosen with dimension filters, not with the id:
         \`recorded-crimes\` with \`offence=burglary\`, not \`crime-burglary\`. Retired
-        ids return a 404 with the canonical measure and members, in a path or in
-        a \`measure\` query parameter.
+        ids return a 404, in a path or in a \`measure\` query parameter.
     MeasureDataset:
       name: datasetId
       in: query
@@ -23484,12 +23478,12 @@ components:
             data:
               $ref: "#/components/schemas/AtlasRelease"
 ",
-    "bytes": 675950,
+    "bytes": 675573,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/yaml",
-      "etag: "sha256-rkAueUxK-XgLV6m4LssVOb2AKS8gJGEGV08KA9fUdQc"",
+      "etag: "sha256-UhbnlCrdiqKlLadE1LVwEFC6XaduF0txY2oE0fDa6T8"",
       "vary: accept-encoding",
     ],
     "status": 200,

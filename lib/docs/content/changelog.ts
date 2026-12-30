@@ -34,6 +34,7 @@ export const CHANGELOG: ChangelogEntry[] = [
 		changes: [
 			"`POST /v1/areas:profile` with `compareTo` returned a 500 when a measure with several breakdowns, such as `usual-residents`, was broken down differently for the benchmark. The benchmark is now read for the same members and dataset as the area, and refused inside its `comparison` where it has no such figure.",
 			"The `choices` on a `no_matching_series` refusal leave out any filter the choice doesn't have. Keeping it led to the same refusal.",
+			"The descriptions no longer say a retired measure id's 404 names its replacement. It has been a plain 404 since 2026-11-03.",
 		],
 	},
 	{

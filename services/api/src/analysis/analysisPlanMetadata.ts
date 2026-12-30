@@ -8,7 +8,7 @@ export const analysisPlanMetadata = {
 				type: "string",
 			},
 			description:
-				"A measure id from `GET /v1/measures`, or one of its aliases, with optional dimension filters such as `offence=burglary`. An old series id returns a 404 naming the measure and members that replace it.\n",
+				"A measure id from `GET /v1/measures`, or one of its aliases, with optional dimension filters such as `offence=burglary`. An old series id returns a 404.\n",
 		},
 		{
 			$ref: "#/components/parameters/Dimensions",
