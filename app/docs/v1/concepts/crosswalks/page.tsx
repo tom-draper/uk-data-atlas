@@ -25,39 +25,87 @@ export default function CrosswalksPage() {
 			title="Crosswalks"
 			lede="A crosswalk connects one set of areas to another: the wards inside a council, or the 2024 constituency that replaced a 2010 one. Whenever the API moves between geographies, it does it through a crosswalk you can see and name."
 			toc={[
-				{ id: "kinds", title: "Three kinds" },
+				{ id: "kinds", title: "Kinds of crosswalk" },
 				{ id: "uses", title: "What they're used for" },
 				{ id: "analysis", title: "Converting for analysis" },
 				{ id: "translate", title: "Translating a code" },
+				{
+					id: "lookup-or-convert",
+					title: "Which crosswalk for which job",
+				},
 				{ id: "missing", title: "When there's no crosswalk" },
 				{ id: "endpoints", title: "Useful endpoints" },
 			]}
 		>
-			<H2 id="kinds">Three kinds</H2>
+			<H2 id="kinds">Kinds of crosswalk</H2>
+			<P>
+				A crosswalk's `method` says how it was made. Some come straight
+				from an official lookup:
+			</P>
 			<Table
-				head={["Kind", "What it says", "Example"]}
+				head={["Method", "What it says", "Example"]}
 				rows={[
 					[
-						"Clean containment",
-						"Each area sits wholly inside exactly one larger area.",
-						"Wards within local authorities",
-					],
-					[
-						"Historical lookup",
-						"Which new areas replaced which old ones, as published by the official source.",
+						"`official-lookup`",
+						"Which areas match or replaced which, as the publisher states it. Some carry no weights.",
 						"2010 constituencies to 2024 constituencies",
 					],
 					[
-						"Area overlap",
-						"How much areas that don't nest overlap each other, with weights that add up to 1.",
-						"Constituencies and local authorities",
+						"`clean-containment`",
+						"Each area sits wholly inside exactly one larger area.",
+						"Wards within local authorities",
+					],
+				]}
+			/>
+			<P>
+				Where there's no lookup, or it doesn't say how to share out a
+				count, we work one out from the boundaries, postcodes and
+				population:
+			</P>
+			<Table
+				head={["Method", "What it says", "Example"]}
+				rows={[
+					[
+						"`postcode-overlap`",
+						"Every area that shares residents, weighted by how many.",
+						"Wards to constituencies",
+					],
+					[
+						"`population-overlap`",
+						"How much areas overlap, weighted by the people living in each part.",
+						"2010 constituencies to 2024 constituencies",
+					],
+					[
+						"`area-overlap`",
+						"How much areas overlap, weighted by land.",
+						"Constituencies to local authorities",
+					],
+					[
+						"`postcode-area-overlap`",
+						"How a postcode district or sector splits across areas, by postcodes or by residents.",
+						"Postcode districts to constituencies",
+					],
+					[
+						"`best-fit`",
+						"The one area that holds most of each area, where they don't nest.",
+						"Wards to constituencies",
+					],
+					[
+						"`geometric-containment`",
+						"Which larger area each one sits inside, read from the boundaries.",
+						"Senedd constituencies to electoral regions",
+					],
+					[
+						"`extent-continuity`",
+						"Which areas kept the same boundary from one release to the next.",
+						"December 2025 wards to May 2026 wards",
 					],
 				]}
 			/>
 			<P>
 				Every crosswalk is checked before it's published. Containment
-				must give each area exactly one parent, and overlap weights must
-				add up. [Get a
+				must give each area exactly one parent, and an area's weights
+				must add up to 1. [Get a
 				crosswalk](/docs/v1/reference/geography/crosswalk) shows the
 				results with its method and quality.
 			</P>
