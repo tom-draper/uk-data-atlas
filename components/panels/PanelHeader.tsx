@@ -142,10 +142,16 @@ export function panelHeaderDetails(
 export default function PanelHeader({
 	settingsOpen = false,
 	onToggleSettings,
+	hint,
+	compact = false,
 }: {
 	settingsOpen?: boolean;
 	/** Draws the button that finds a dataset to show. */
 	onToggleSettings?: () => void;
+	/** Takes that button's place when there is none. */
+	hint?: string;
+	/** Closes the gap above, for a header under a sheet's handle. */
+	compact?: boolean;
 }) {
 	const { selectedArea, selectedLocation } = usePanelContext();
 	const isDark = useIsDark();
@@ -156,13 +162,18 @@ export default function PanelHeader({
 	);
 
 	return (
-		<div className={`px-3.5 pt-3 pb-2.5`}>
+		<div className={`px-3.5 pb-2.5 ${compact ? "" : "pt-3"}`}>
 			<div className="flex items-center justify-between">
 				<h2
 					className={`min-w-0 truncate text-[17px] leading-6 font-semibold tracking-tight ${t.heading}`}
 				>
 					{title}
 				</h2>
+				{!onToggleSettings && hint && (
+					<span className={`ml-3 shrink-0 text-xs ${t.text}`}>
+						{hint}
+					</span>
+				)}
 				{onToggleSettings && (
 					<button
 						type="button"

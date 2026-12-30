@@ -85,7 +85,7 @@ export default function ChartSettings({ onClose }: { onClose: () => void }) {
 						}}
 						placeholder={`Search ${CHART_CONFIG.length} charts`}
 						aria-label="Search charts"
-						className={`min-w-0 flex-1 bg-transparent text-[13px] outline-none ${isDark ? "text-gray-100 placeholder:text-gray-400" : "text-gray-800 placeholder:text-gray-500"}`}
+						className={`min-w-0 flex-1 bg-transparent text-[13px] outline-none max-md:text-base ${isDark ? "text-gray-100 placeholder:text-gray-400" : "text-gray-800 placeholder:text-gray-500"}`}
 					/>
 				</label>
 			</div>
