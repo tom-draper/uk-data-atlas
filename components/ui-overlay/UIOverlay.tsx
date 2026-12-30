@@ -195,8 +195,9 @@ export default function UIOverlay({
 		location: selectedLocation,
 	};
 
-	const legendPanel = (
+	const legendPanel = (menuBelow: boolean) => (
 		<LegendPanel
+			menuBelow={menuBelow}
 			setActiveViz={setActiveViz}
 			activeDataset={activeDataset}
 			activeViz={activeViz}
@@ -243,8 +244,11 @@ export default function UIOverlay({
 										onExport={onExport}
 									/>
 								</div>
+								{/* Between the map buttons and the chart panel. */}
+								<div className="absolute bottom-3.5 left-[68px] right-[334px] flex justify-center">
+									{legendPanel(false)}
+								</div>
 								<div className="absolute right-0 flex h-full">
-									{legendPanel}
 									<ChartPanel {...chartProps} />
 								</div>
 							</>
@@ -292,7 +296,7 @@ export default function UIOverlay({
 										onExport={onExport}
 									/>
 								}
-								legend={legendPanel}
+								legend={legendPanel(true)}
 							/>
 						)}
 					</div>

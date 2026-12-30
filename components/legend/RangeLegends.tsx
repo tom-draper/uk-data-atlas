@@ -8,7 +8,7 @@ import type { ColorRangeDatasetKey } from "./types";
 
 export interface RangeLegendControls {
 	displayOptions: MapOptions;
-	verticalThemeGradient: string;
+	themeGradient: string;
 	overlayOpacity: number;
 	onRangeInput: (key: ColorRangeDatasetKey, min: number, max: number) => void;
 	onRangeChangeEnd: (key: ColorRangeDatasetKey) => void;
@@ -33,7 +33,7 @@ export function DynamicRangeLegend({
 	currentRange,
 	formatLabel = defaultFormatLabel,
 	displayOptions,
-	verticalThemeGradient,
+	themeGradient,
 	overlayOpacity,
 	onRangeInput,
 	onRangeChangeEnd,
@@ -46,13 +46,9 @@ export function DynamicRangeLegend({
 		currentRange?.max ??
 		displayOptions[datasetKey].colorRange?.max ??
 		defaultRange.max;
-	const labels = [
-		formatLabel(currentMax),
-		formatLabel((currentMax - currentMin) * 0.75 + currentMin),
-		formatLabel((currentMax - currentMin) * 0.5 + currentMin),
-		formatLabel((currentMax - currentMin) * 0.25 + currentMin),
-		formatLabel(currentMin),
-	];
+	const labels = [0, 0.25, 0.5, 0.75, 1].map((share) =>
+		formatLabel(currentMin + (currentMax - currentMin) * share),
+	);
 
 	return (
 		<RangeControl
@@ -60,7 +56,7 @@ export function DynamicRangeLegend({
 			max={absoluteRange.max}
 			currentMin={currentMin}
 			currentMax={currentMax}
-			gradient={verticalThemeGradient}
+			gradient={themeGradient}
 			labels={labels}
 			opacity={overlayOpacity}
 			onRangeInput={(min, max) => onRangeInput(datasetKey, min, max)}
@@ -85,11 +81,11 @@ export function MapViewLegend({
 				max={view.legend.max}
 				currentMin={currentMin}
 				currentMax={currentMax}
-				gradient="linear-gradient(to top, rgba(255,105,180,0.8), rgba(240,240,240,0.8), rgba(70,130,180,0.8))"
+				gradient="linear-gradient(to right, rgba(255,105,180,0.8), rgba(240,240,240,0.8), rgba(70,130,180,0.8))"
 				labels={[
-					`M ${(currentMax * 100).toFixed(0)}%`,
-					"0%",
-					`F ${(Math.abs(currentMin) * 100).toFixed(0)}%`,
+					`Women +${(Math.abs(currentMin) * 100).toFixed(0)}%`,
+					"Even",
+					`Men +${(currentMax * 100).toFixed(0)}%`,
 				]}
 				opacity={controls.overlayOpacity}
 				onRangeInput={(min, max) =>
@@ -127,8 +123,8 @@ export function BrexitLegend({
 			currentMax={currentMax}
 			gradient={BREXIT_LEGEND_GRADIENT}
 			labels={[
-				`${currentMax.toFixed(0)}% Leave`,
 				`${(100 - currentMin).toFixed(0)}% Remain`,
+				`${currentMax.toFixed(0)}% Leave`,
 			]}
 			opacity={overlayOpacity}
 			onRangeInput={(min, max) => onRangeInput(key, min, max)}
