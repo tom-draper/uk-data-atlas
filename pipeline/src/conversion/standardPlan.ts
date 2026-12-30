@@ -3,7 +3,7 @@ import { CENSUS_TABLES, type CaseHop } from "./backtestCases.ts";
 import { MAX_CHAIN_HOPS } from "./chains.ts";
 import { CONVERTED_PLAN, PERSONS, type PlanEntry } from "./convertedPlan.ts";
 import { stepsOf, type Resolver } from "./pinnedRoutes.ts";
-import { routeKey, type Hop, type Route } from "./routes.ts";
+import { routeKey, type Route, type Router } from "./routes.ts";
 import type { ConversionRule, MeasureRow } from "./rules.ts";
 import { chooseBasis } from "./weightBasis.ts";
 
@@ -58,7 +58,8 @@ export const plannedReleases = (database: DatabaseSync): string[] =>
  * releases. The longest such standard route, small areas to the latest
  * authorities through every boundary change, takes seven. A release whose
  * shortest chain is longer, such as the 2016 authorities, which take a step for
- * every authority release since, is allowed that shortest chain instead.
+ * every authority release since, is allowed that shortest chain and one more
+ * crosswalk, as the shortest can lose areas that the next carries.
  */
 export const MAX_ROUTE_HOPS = 7;
 
@@ -156,8 +157,9 @@ const publishedAreas = (
 
 /**
  * The best route of those found: the fewest hops through a best-fit
- * membership lookup, then the fewest hops that split a value, then the
- * fewest hops, then the order of their keys, so the choice never moves. A
+ * membership lookup, then the most target areas filled, then the fewest hops
+ * that split a value, then the fewest hops, then the order of their keys, so
+ * the choice never moves. A
  * best-fit lookup is taken only where no route avoids it: it places a
  * straddling area whole in one target, and LSOAs nest in authorities, so a
  * route through the LSOA to ward lookup reaches an authority no better and
@@ -166,19 +168,33 @@ const publishedAreas = (
  * `splits` says whether a hop splits any area (`Router.splits`). Judging a hop
  * by its methods alone would count a whole release change as a split for one
  * redrawn area carried by an overlap, and send every other area another way.
+ *
+ * `fills` counts the target areas a route gives a value (`Router.fills`). It
+ * comes before splits, or a lookup of England and Wales would be taken for
+ * splitting nothing while it leaves Scotland and Northern Ireland empty.
  */
 export const bestRoute = (
 	routes: readonly Route[],
-	splits: (hop: Hop) => boolean,
-): Route | undefined =>
-	[...routes].sort(
+	{ splits, fills }: Pick<Router, "splits" | "fills">,
+): Route | undefined => {
+	const bestFits = (route: Route) =>
+		route.filter((hop) => hop.bestFit).length;
+	const fewest = Math.min(...routes.map(bestFits));
+	const direct = routes.filter((route) => bestFits(route) === fewest);
+	// Counting is the slow part, so it is left out where there is no choice.
+	const counts = new Map(
+		direct.length > 1
+			? direct.map((route) => [route, fills(route)] as const)
+			: [],
+	);
+	return direct.sort(
 		(a, b) =>
-			a.filter((hop) => hop.bestFit).length -
-				b.filter((hop) => hop.bestFit).length ||
+			(counts.get(b) ?? 0) - (counts.get(a) ?? 0) ||
 			a.filter(splits).length - b.filter(splits).length ||
 			a.length - b.length ||
 			routeKey(a).localeCompare(routeKey(b)),
 	)[0];
+};
 
 const caseHops = (resolver: Resolver, route: Route): CaseHop[] =>
 	route.map((hop) => ({
@@ -229,9 +245,10 @@ export const planStandardReleases = (
 							resolver.router.routes(
 								from,
 								to,
-								extraHops + Math.max(MAX_ROUTE_HOPS, fewest),
+								extraHops +
+									Math.max(MAX_ROUTE_HOPS, fewest + 1),
 							),
-							resolver.router.splits,
+							resolver.router,
 						),
 			);
 		}
@@ -498,7 +515,7 @@ export const planPopulationReleases = (
 					resolver.releaseId(target),
 					MAX_CHAIN_HOPS,
 				),
-				resolver.router.splits,
+				resolver.router,
 			);
 			if (!route) {
 				skip("no-route");
