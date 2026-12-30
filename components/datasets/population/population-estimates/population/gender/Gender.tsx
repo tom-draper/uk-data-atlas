@@ -9,6 +9,7 @@ import {
 import GenderBalanceByAgeChart from "./GenderBalanceByAgeChart";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
 import { ChartCard } from "@/components/charts/ChartCard";
+import { NationLabel } from "../NationLabel";
 import { areaInYear } from "@/lib/areas/areaInYear";
 import { formatCount } from "@/lib/utils/formatCount";
 import { selectedPopulationRecord } from "@/lib/population/demographicData";
@@ -257,9 +258,12 @@ function Gender({
 					: formatDatasetCoverage(dataset)
 			}
 			heading={`Gender [${nation ? (nation.population?.period ?? nation.nation) : dataset.year}]`}
+			// As tall without its figures as with them.
+			headerClassName="mb-1.5 min-h-6"
 			headerEnd={
 				hasData && (
 					<span className="text-[10px] text-gray-600 mr-1">
+						{nation && <NationLabel nation={nation} />}
 						<span className="text-blue-600">
 							{formatCount(totalMales)}
 						</span>{" "}
@@ -304,9 +308,6 @@ function Gender({
 						}
 					: {})}
 			/>
-			{nation?.population && (
-				<p className="mt-1 text-[10px] text-gray-500">{nation.note}</p>
-			)}
 		</ChartCard>
 	);
 }

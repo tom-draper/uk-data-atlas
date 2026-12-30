@@ -10,6 +10,7 @@ import {
 import AgeDistributionChart from "./AgeDistributionChart";
 import type { PopulationCodeResolver } from "@/lib/data/boundaries/codeMapper";
 import { ChartCard } from "@/components/charts/ChartCard";
+import { NationLabel } from "../NationLabel";
 import {
 	getAreaCachedValue,
 	getLadCachedValue,
@@ -455,9 +456,12 @@ function AgeDistribution({
 					: formatDatasetCoverage(dataset)
 			}
 			heading={`Age Distribution [${nation ? (nation.population?.period ?? nation.nation) : dataset.year}]`}
+			// As tall without its figures as with them.
+			headerClassName="mb-1.5 min-h-6"
 			headerEnd={
 				medianAge > 0 && (
 					<span className="text-[10px] text-gray-500 mr-1">
+						{nation && <NationLabel nation={nation} />}
 						Median: {medianAge}
 					</span>
 				)
@@ -493,9 +497,6 @@ function AgeDistribution({
 						}
 					: {})}
 			/>
-			{nationAges && (
-				<p className="mt-1 text-[10px] text-gray-500">{nation?.note}</p>
-			)}
 		</ChartCard>
 	);
 }
