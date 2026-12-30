@@ -54,7 +54,7 @@ const children = (value: unknown): unknown[] =>
 function* requestsIn(node: unknown): Generator<Example> {
 	if (typeof node === "string") {
 		// A template or a `params=` argument completes these, so skip them.
-		for (const [url] of node.matchAll(/https:\/\/[^\s"'`<>\\]+/g))
+		for (const [url] of node.matchAll(/https:\/\/[^\s"'`<>\\)]+/g))
 			if (
 				url.startsWith(`${API_BASE_URL}/`) &&
 				!url.includes("{") &&
