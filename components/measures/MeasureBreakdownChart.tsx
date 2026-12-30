@@ -109,7 +109,10 @@ export default function MeasureBreakdownChart({
 				nation ? `Not published in this form for ${nation}` : undefined
 			}
 			estimateNote={(hasData) =>
-				isLocalAuthorityEstimate(selectedArea, hasData)
+				isLocalAuthorityEstimate(
+					selectedArea,
+					hasData && breakdown.request.geography !== "ward",
+				)
 					? LOCAL_AUTHORITY_ESTIMATE_NOTE
 					: undefined
 			}

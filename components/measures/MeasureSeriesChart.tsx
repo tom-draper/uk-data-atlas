@@ -116,7 +116,10 @@ export default function MeasureSeriesChart({
 			].join(" ")}
 			coverage={series.coverage ?? formatDatasetCoverage(dataset)}
 			estimateNote={(hasData) =>
-				isLocalAuthorityEstimate(selectedArea, hasData)
+				isLocalAuthorityEstimate(
+					selectedArea,
+					hasData && series.request.geography !== "ward",
+				)
 					? LOCAL_AUTHORITY_ESTIMATE_NOTE
 					: undefined
 			}
