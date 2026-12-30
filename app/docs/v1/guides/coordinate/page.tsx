@@ -104,10 +104,11 @@ export default function CoordinateGuidePage() {
 						`data`, the identity, boundary and measure hashes pin
 						the artifacts that support the result. The area
 						resource's `citation` include also gives you attribution
-						text for a map or report.
+						text for a map or report. Name the `measure` you used,
+						and the boundary release its figures were published on:
 					</P>
 					<Request
-						url={`${API}/areas/localAuthority/2025-05-uk-bgc-v2/E08000035?include=citation&measure=population`}
+						url={`${API}/areas/localAuthority/2023-05-uk-bgc-v2/E08000035?include=citation&measure=population`}
 						operationId="getArea"
 					/>
 				</Step>

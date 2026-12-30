@@ -129,10 +129,12 @@ export default function NamedPlaceGuidePage() {
 				Members change as councils are reorganised. Compare a location's
 				membership between two dates to see which councils it kept,
 				gained or lost, before you put figures from different years side
-				by side:
+				by side. North Yorkshire's seven districts became one council in
+				2023, so they come back as `removed` and the new council as
+				`added`:
 			</P>
 			<Request
-				url={`${API}/locations/lancashire/comparison?from=1974&to=2026-01-01`}
+				url={`${API}/locations/north-yorkshire/comparison?from=2020-01-01&to=2026-01-01`}
 				operationId="compareNamedLocationMembership"
 			/>
 			<P>
