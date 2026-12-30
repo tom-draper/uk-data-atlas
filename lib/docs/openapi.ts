@@ -69,6 +69,8 @@ export interface DocsOperation {
 	experimental: boolean;
 	/** Marked for withdrawal; `sunset` is the date it may go, when stated. */
 	deprecated: { since: string | null; sunset: string | null } | null;
+	/** Requests' worth of the rate limit that one call takes. */
+	cost: number;
 	sectionSlug: string;
 	parameters: DocsParameter[];
 	responses: DocsResponse[];
@@ -411,6 +413,7 @@ export function buildContract(spec: Spec): ApiContract {
 				summary: asText(op.summary),
 				description: asText(op.description),
 				experimental: op["x-stability"] === "experimental",
+				cost: Number(op["x-rate-limit-cost"] ?? 1),
 				deprecated:
 					op.deprecated === true
 						? {
