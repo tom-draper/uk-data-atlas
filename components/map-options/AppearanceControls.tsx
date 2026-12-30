@@ -22,7 +22,7 @@ const visibilityLabels: Array<{ label: string; option: VisibilityToggle }> = [
 	{ label: "Hide data layer", option: "hideDataLayer" },
 	{ label: "Hide borders", option: "hideBorders" },
 	{ label: "Hide boundary layer", option: "hideBoundaryLayer" },
-	{ label: "Hide overlay", option: "hideOverlay" },
+	{ label: "Hide panels", option: "hideOverlay" },
 ];
 
 export function AppearanceControls({
