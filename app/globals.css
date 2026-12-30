@@ -57,6 +57,17 @@ body {
 	max-width: calc(100vw - 4.75rem);
 	font-size: 10px;
 }
+.atlas-map[data-dark] .maplibregl-ctrl-attrib {
+	background: rgb(17 24 39 / 0.75);
+	color: #d1d5db;
+}
+.atlas-map[data-dark] .maplibregl-ctrl-attrib a {
+	color: inherit;
+}
+.atlas-map[data-dark] .maplibregl-ctrl-attrib-button {
+	background-color: transparent;
+	filter: invert(1);
+}
 @media (min-width: 768px) {
 	.atlas-map .maplibregl-ctrl-bottom-right {
 		top: 0;
