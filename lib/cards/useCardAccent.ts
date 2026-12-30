@@ -43,7 +43,7 @@ export function cardClass(isActive: boolean, isDark: boolean, extra?: string) {
 	// it for every frame of the fade on each hover: only the pointer's own
 	// card hover fades.
 	return [
-		"p-2 rounded cursor-pointer overflow-hidden relative border-2 w-full flex flex-col text-left [contain:content]",
+		"p-2 rounded-lg cursor-pointer overflow-hidden relative border-2 w-full flex flex-col text-left [contain:content]",
 		isActive
 			? null
 			: "transition-colors duration-150 has-[[data-no-data]]:opacity-55",

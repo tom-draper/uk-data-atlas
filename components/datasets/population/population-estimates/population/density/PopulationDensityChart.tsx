@@ -323,7 +323,7 @@ export default function PopulationDensityChart({
 								</CompareLabel>
 							)}
 						</div>
-						<div className="flex text-left text-xs pb-1">
+						<div className="flex text-left text-xs whitespace-nowrap pb-1">
 							<div className="flex pr-3">
 								<div className="mr-1">Population</div>
 								<div className="font-semibold">
@@ -338,17 +338,17 @@ export default function PopulationDensityChart({
 							</div>
 							{nation?.population && (
 								<div
-									className={`ml-auto pr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}
+									className={`ml-auto min-w-0 truncate pr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}
 								>
 									{nation.note}
 								</div>
 							)}
 							{fallbackLadCode && (
 								<div
-									className={`ml-auto pr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}
+									className={`ml-auto min-w-0 truncate pr-2 ${isDark ? "text-gray-400" : "text-gray-500"}`}
 									title={`No census population is published for this ward's boundaries, so the figures shown are for its local authority (${fallbackLadCode}).`}
 								>
-									Local authority
+									Council
 								</div>
 							)}
 						</div>

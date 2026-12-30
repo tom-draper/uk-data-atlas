@@ -107,7 +107,8 @@ export default function MeasureSeriesChart({
 			countDimensions={series.countDimensions}
 			breaks={series.breaks}
 			combine={series.combine}
-			heading={`${series.heading} [${series.period}]`}
+			heading={series.heading}
+			period={String(series.period)}
 			accent={series.accent}
 			color={series.line}
 			title={[

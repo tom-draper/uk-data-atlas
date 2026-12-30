@@ -275,6 +275,7 @@ describe("MeasureSeriesCard", () => {
 				scope,
 				area: null,
 				heading: "Unemployment",
+				period: "2010-2024",
 				accent: "#1e40af",
 				color: "#3b82f6",
 				isActive: false,
