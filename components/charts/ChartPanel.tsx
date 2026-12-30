@@ -19,6 +19,8 @@ import { ChartVisibilityProvider } from "@/lib/context/ChartVisibilityContext";
 import { CARDS_OUTSIDE_THE_REGISTRY } from "@/lib/datasets/chartSections";
 import ChartSettings from "./ChartSettings";
 import { ChartPanelShell } from "./ChartPanelShell";
+import { PinnedCard } from "./PinnedCard";
+import ActiveChartCard from "../ui-overlay/ActiveChartCard";
 
 interface ChartPanelProps {
 	selectedArea: SelectedArea | null;
@@ -67,50 +69,79 @@ function ChartPanelContent({
 				settingsOpen ? (
 					<ChartSettings />
 				) : (
-					<div className="space-y-2.5 flex-1 px-2.5 max-md:py-0.5 overflow-y-auto scroll-container [&>*:first-child]:border-t-0">
-						<ChartLoadingProvider loading={chartsLoading}>
-							<ChartSections
-								activeDataset={activeDataset}
-								datasets={datasets}
-								selectedArea={selectedArea}
-								comparedArea={comparedArea}
-								codeMapper={codeMapper}
-								activeViz={activeViz}
-								setActiveViz={setActiveViz}
-								aggregator={
-									mapManager?.datasetAggregator ?? null
-								}
-								boundaryData={boundaryData}
-								location={location}
-								extras={{
-									[CARDS_OUTSIDE_THE_REGISTRY.transportLayers
-										.theme]: hasTransportLayers ? (
-										<TransportCards
-											roadSafetyDatasets={
-												roadSafetyDatasets
-											}
-											networkDatasets={networkDatasets}
-											activeViz={activeViz}
-											setActiveViz={setActiveViz}
-											location={location}
-											mapManager={mapManager}
-										/>
-									) : undefined,
-								}}
-							/>
-							<CustomSection
-								customDatasets={customDatasets}
-								addCustomDataset={addCustomDataset}
-								selectedArea={selectedArea}
-								activeViz={activeViz}
-								setActiveViz={setActiveViz}
-								codeMapper={codeMapper}
-								mapManager={mapManager}
-								boundaryData={boundaryData}
-								location={location}
-							/>
-						</ChartLoadingProvider>
-					</div>
+					<>
+						{!cardsOnly && (
+							<PinnedCard>
+								<ActiveChartCard
+									activeDataset={activeDataset}
+									datasets={datasets}
+									customDatasets={customDatasets}
+									roadSafetyDatasets={roadSafetyDatasets}
+									networkDatasets={networkDatasets}
+									activeViz={activeViz}
+									setActiveViz={setActiveViz}
+									chartsLoading={chartsLoading}
+									selectedArea={selectedArea}
+									comparedArea={comparedArea}
+									boundaryData={boundaryData}
+									codeMapper={codeMapper}
+									mapManager={mapManager}
+									location={location}
+								/>
+							</PinnedCard>
+						)}
+						{/* The pinned card is not repeated in its section, and a
+					    section with no other card goes with it. */}
+						<div
+							className={`space-y-2.5 flex-1 px-2.5 max-md:py-0.5 overflow-y-auto scroll-container [&>*:first-child]:border-t-0 ${cardsOnly ? "" : "[&_[data-active=true]]:hidden [&>*:has([data-active=true]):not(:has(button:not([data-active=true])))]:hidden"}`}
+						>
+							<ChartLoadingProvider loading={chartsLoading}>
+								<ChartSections
+									activeDataset={activeDataset}
+									datasets={datasets}
+									selectedArea={selectedArea}
+									comparedArea={comparedArea}
+									codeMapper={codeMapper}
+									activeViz={activeViz}
+									setActiveViz={setActiveViz}
+									aggregator={
+										mapManager?.datasetAggregator ?? null
+									}
+									boundaryData={boundaryData}
+									location={location}
+									extras={{
+										[CARDS_OUTSIDE_THE_REGISTRY
+											.transportLayers.theme]:
+											hasTransportLayers ? (
+												<TransportCards
+													roadSafetyDatasets={
+														roadSafetyDatasets
+													}
+													networkDatasets={
+														networkDatasets
+													}
+													activeViz={activeViz}
+													setActiveViz={setActiveViz}
+													location={location}
+													mapManager={mapManager}
+												/>
+											) : undefined,
+									}}
+								/>
+								<CustomSection
+									customDatasets={customDatasets}
+									addCustomDataset={addCustomDataset}
+									selectedArea={selectedArea}
+									activeViz={activeViz}
+									setActiveViz={setActiveViz}
+									codeMapper={codeMapper}
+									mapManager={mapManager}
+									boundaryData={boundaryData}
+									location={location}
+								/>
+							</ChartLoadingProvider>
+						</div>
+					</>
 				)
 			}
 		</ChartPanelShell>
