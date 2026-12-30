@@ -92,7 +92,10 @@ export default function MeasureBarsChart({
 			title={dataset.metadata?.source}
 			coverage={formatDatasetCoverage(dataset)}
 			estimateNote={(hasData) =>
-				isLocalAuthorityEstimate(selectedArea, hasData)
+				isLocalAuthorityEstimate(
+					selectedArea,
+					hasData && request.geography !== "ward",
+				)
 					? LOCAL_AUTHORITY_ESTIMATE_NOTE
 					: undefined
 			}
