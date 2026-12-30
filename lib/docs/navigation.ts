@@ -72,40 +72,140 @@ export const USING_THE_API: NavLink[] = [
 	{ href: "/docs/v1/errors", title: "Errors" },
 ];
 
-export const GUIDES: NavLink[] = [
-	{ href: "/docs/v1/guides/map", title: "Draw a map" },
-	{ href: "/docs/v1/guides/trend", title: "Chart a trend" },
-	{ href: "/docs/v1/guides/compare", title: "Compare an area" },
-	{ href: "/docs/v1/guides/postcode-profile", title: "Profile a postcode" },
+/** A guide, with the line that introduces it on the guides page. */
+export interface GuideLink extends NavLink {
+	summary: string;
+}
+
+export interface GuideGroup {
+	id: string;
+	title: string;
+	guides: GuideLink[];
+}
+
+export const GUIDES_HREF = "/docs/v1/guides";
+
+/** The guides, by what the reader has set out to do. */
+export const GUIDE_GROUPS: GuideGroup[] = [
 	{
-		href: "/docs/v1/guides/profile-an-area",
-		title: "Profile your own area",
-		keywords: "catchment circle polygon radius",
+		id: "your-data",
+		title: "Your own data",
+		guides: [
+			{
+				href: "/docs/v1/guides/identify-codes",
+				title: "Identify a column of codes",
+				summary: "Find out which areas and which year your codes are.",
+			},
+			{
+				href: "/docs/v1/guides/join-data",
+				title: "Join your own data",
+				summary:
+					"Check every row, fix the ones that don't match, and map the result.",
+			},
+			{
+				href: "/docs/v1/guides/convert-counts",
+				title: "Convert your own counts",
+				summary:
+					"Move counts from one set of areas to another, such as wards to councils.",
+			},
+			{
+				href: "/docs/v1/guides/batch-locations",
+				title: "Locate a batch of points",
+				summary:
+					"Match a list of coordinates or postcodes to the areas they're in.",
+			},
+			{
+				href: "/docs/v1/guides/sync",
+				title: "Keep a copy in sync",
+				summary: "Download whole datasets and know when they change.",
+			},
+		],
 	},
 	{
-		href: "/docs/v1/guides/constituency",
-		title: "Brief on a constituency",
+		id: "places",
+		title: "Places",
+		guides: [
+			{
+				href: "/docs/v1/guides/named-place",
+				title: "Explore a named place",
+				summary: "Work from names like North Wales without guessing.",
+			},
+			{
+				href: "/docs/v1/guides/coordinate",
+				title: "Explore a coordinate",
+				summary:
+					"Turn a latitude and longitude into areas and statistics.",
+			},
+		],
 	},
 	{
-		href: "/docs/v1/guides/areas-in-need",
-		title: "Find the areas most in need",
+		id: "maps-and-trends",
+		title: "Maps and trends",
+		guides: [
+			{
+				href: "/docs/v1/guides/map",
+				title: "Draw a map",
+				summary: "Colour boundaries with values that line up.",
+			},
+			{
+				href: "/docs/v1/guides/trend",
+				title: "Chart a trend",
+				summary: "Fetch a time series and put the change in context.",
+			},
+			{
+				href: "/docs/v1/guides/compare",
+				title: "Compare an area",
+				summary:
+					"Rank an area, pair it with another and see its neighbours.",
+			},
+		],
 	},
-	{ href: "/docs/v1/guides/coordinate", title: "Explore a coordinate" },
 	{
-		href: "/docs/v1/guides/batch-locations",
-		title: "Locate a batch of points",
+		id: "local-briefings",
+		title: "Local briefings",
+		guides: [
+			{
+				href: "/docs/v1/guides/postcode-profile",
+				title: "Profile a postcode",
+				summary:
+					"Turn a postcode into a short profile of the area around it.",
+			},
+			{
+				href: "/docs/v1/guides/profile-an-area",
+				title: "Profile your own area",
+				keywords: "catchment circle polygon radius",
+				summary:
+					"Draw a circle or a shape and get figures added up for it.",
+			},
+			{
+				href: "/docs/v1/guides/constituency",
+				title: "Brief on a constituency",
+				summary:
+					"Go from a postcode to the result, turnout and who lives there.",
+			},
+			{
+				href: "/docs/v1/guides/areas-in-need",
+				title: "Find the areas most in need",
+				summary:
+					"List the most deprived neighbourhoods and who lives there.",
+			},
+		],
 	},
-	{
-		href: "/docs/v1/guides/identify-codes",
-		title: "Identify a column of codes",
-	},
-	{ href: "/docs/v1/guides/join-data", title: "Join your own data" },
-	{
-		href: "/docs/v1/guides/convert-counts",
-		title: "Convert your own counts",
-	},
-	{ href: "/docs/v1/guides/named-place", title: "Explore a named place" },
-	{ href: "/docs/v1/guides/sync", title: "Keep a copy in sync" },
+];
+
+export const GUIDES: NavLink[] = GUIDE_GROUPS.flatMap(({ guides }) => guides);
+
+const GUIDE_LINKS: NavLink[] = [
+	{ href: GUIDES_HREF, title: "All guides" },
+	...GUIDE_GROUPS.map(({ id, title, guides }): NavLink => ({
+		href: `${GUIDES_HREF}#${id}`,
+		title,
+		children: guides.map(({ href, title, keywords }) => ({
+			href,
+			title,
+			keywords,
+		})),
+	})),
 ];
 
 export const DATASETS_HREF = "/docs/v1/datasets";
@@ -186,7 +286,7 @@ export function docsNavigation(contract: ApiContract): NavGroup[] {
 		{ title: "Get started", links: GET_STARTED },
 		{ title: "Concepts", links: CONCEPTS },
 		{ title: "Using the API", links: USING_THE_API },
-		{ title: "Guides", links: GUIDES },
+		{ title: "Guides", links: GUIDE_LINKS },
 		{ title: "Datasets", links: DATA },
 		{ title: "Boundaries", links: GEOGRAPHY_LINKS },
 		{
