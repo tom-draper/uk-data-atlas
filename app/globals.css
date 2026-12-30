@@ -50,8 +50,13 @@ body {
 @media (min-width: 768px) {
 	.atlas-map .maplibregl-ctrl-bottom-right {
 		top: 0;
-		right: 360px;
+		right: 340px;
 		bottom: auto;
+	}
+}
+@media (min-width: 1024px) {
+	.atlas-map .maplibregl-ctrl-bottom-right {
+		right: 378px;
 	}
 }
 

@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { glassStyle } from "@/lib/ui/panelTheme";
 import GlassOverlays from "../panels/GlassOverlays";
-import PanelFooter from "../panels/PanelFooter";
 import PanelHeader from "../panels/PanelHeader";
 
 export function ChartPanelShell({
@@ -22,7 +21,7 @@ export function ChartPanelShell({
 	const [settingsOpen, setSettingsOpen] = useState(false);
 
 	return (
-		<div className="pointer-events-auto flex flex-col h-full w-full md:w-[320px] md:p-2.5">
+		<div className="pointer-events-auto flex flex-col h-full w-full md:w-[340px] md:p-3.5 lg:w-[378px]">
 			<div
 				className={`rounded-xl h-full flex flex-col relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
 				style={glassStyle(isDark)}
@@ -41,7 +40,6 @@ export function ChartPanelShell({
 						/>
 					)}
 					{children(settingsOpen, () => setSettingsOpen(false))}
-					{!cardsOnly && <PanelFooter />}
 				</div>
 			</div>
 		</div>
