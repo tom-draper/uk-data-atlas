@@ -146,6 +146,27 @@ describe("loadNationPopulation", () => {
 		]);
 	});
 
+	it("reads a data zone's estimate from its own nation's release", async () => {
+		const result = await loadNationPopulation(
+			{ geography: "dataZone", boundaryYear: 2021, code: "N20000001" },
+			["0"],
+			async (request) =>
+				request.boundaryYear === 2021
+					? payload("population-data-zone-ni", "2024", {
+							N20000001: 750,
+						})
+					: payload("population-data-zone-scotland", "2024", {
+							S01006506: 820,
+						}),
+		);
+		expect(result).toMatchObject({
+			period: "2024",
+			datasetId: "population-data-zone-ni",
+			kind: "estimate",
+			total: 750,
+		});
+	});
+
 	it("falls back to the census count, marked as a census", async () => {
 		const result = await loadNationPopulation(
 			{ geography: "dataZone", boundaryYear: 2021, code: "N20000001" },

@@ -98,11 +98,15 @@ export async function loadNationPopulation(
 	ageCodes: readonly string[],
 	load: Load = loadMeasureValues,
 ): Promise<NationPopulation> {
-	// A council's code stays the same across releases, so the estimate is
-	// read on whichever release publishes it.
+	// A council's code stays the same across releases, so its estimate is read
+	// on whichever release publishes it. Each nation has its own data zones,
+	// so theirs is read on the area's release.
 	const estimate = await request(load, {
 		measure: "population",
 		geography: target.geography,
+		...(target.geography === "dataZone"
+			? { boundaryYear: target.boundaryYear }
+			: {}),
 	});
 	const served = new Set(
 		estimate?.measure.dimensions.map((dimension) => dimension.id),
