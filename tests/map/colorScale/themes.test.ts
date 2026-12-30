@@ -12,21 +12,23 @@ describe("getThemeColor", () => {
 	});
 
 	it("at 0 returns the first stop of redblue", () => {
-		// #d73027 → rgb(215, 48, 39)
-		expect(getThemeColor(0, "redblue")).toBe("rgb(215, 48, 39)");
+		// #aa3939 → rgb(170, 57, 57)
+		expect(getThemeColor(0, "redblue")).toBe("rgb(170, 57, 57)");
 	});
 
 	it("at 1 returns the last stop of redblue", () => {
-		// #4575b4 → rgb(69, 117, 180)
-		expect(getThemeColor(1, "redblue")).toBe("rgb(69, 117, 180)");
+		// #2f5c83 → rgb(47, 92, 131)
+		expect(getThemeColor(1, "redblue")).toBe("rgb(47, 92, 131)");
 	});
 
-	it("interpolates between stops at midpoint", () => {
-		// redblue has 2 stops so 0.5 should be exactly halfway
-		const [r1, g1, b1] = [215, 48, 39];
-		const [r2, g2, b2] = [69, 117, 180];
-		const expected = `rgb(${Math.round((r1 + r2) / 2)}, ${Math.round((g1 + g2) / 2)}, ${Math.round((b1 + b2) / 2)})`;
-		expect(getThemeColor(0.5, "redblue")).toBe(expected);
+	it("is neutral at the middle of redblue", () => {
+		// #eeece9 → rgb(238, 236, 233)
+		expect(getThemeColor(0.5, "redblue")).toBe("rgb(238, 236, 233)");
+	});
+
+	it("interpolates between stops", () => {
+		// ryg has 3 stops, so 0.25 is halfway between the first two
+		expect(getThemeColor(0.25, "ryg")).toBe("rgb(235, 136, 89)");
 	});
 
 	it("falls back to viridis for an unknown theme id", () => {

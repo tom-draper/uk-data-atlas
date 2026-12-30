@@ -15,7 +15,20 @@ const themeDefinitions = [
 	{
 		id: "redblue" as ColorTheme,
 		label: "Red-Blue",
-		colors: ["#d73027", "#4575b4"],
+		// The shades of the New York Times' 2016 precinct results map.
+		colors: [
+			"#aa3939",
+			"#cd4b4b",
+			"#db7272",
+			"#f2a0a0",
+			"#fad4d4",
+			"#eeece9",
+			"#cee0ee",
+			"#93bde0",
+			"#669ec9",
+			"#3175ad",
+			"#2f5c83",
+		],
 	},
 	{
 		id: "ryg" as ColorTheme,
