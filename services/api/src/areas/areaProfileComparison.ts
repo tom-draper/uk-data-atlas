@@ -46,25 +46,36 @@ type Benchmark = {
 
 /**
  * The same measure for the same period in the benchmark place, as its value
- * route answers it, with the area's value set against it. A benchmark the
- * value route refuses is refused here alone; the area's value still stands.
+ * route answers it, with the area's value set against it. The request names the
+ * area's own members and dataset: left out, the benchmark's geography could
+ * choose others. A benchmark the value route refuses is refused here alone; the
+ * area's value still stands.
  */
 export const compareWithBenchmark = ({
 	dispatch,
-	term,
+	series,
 	compareTo,
 	period,
 	value,
 }: {
 	dispatch: (url: string) => ApiResponse;
-	term: string;
+	series: {
+		publicId: string;
+		dimensions: Record<string, string>;
+		datasetId?: string;
+	};
 	compareTo: string;
 	period: string;
 	value: number;
 }) => {
-	const query = new URLSearchParams({ place: compareTo, period });
+	const query = new URLSearchParams({
+		place: compareTo,
+		period,
+		...series.dimensions,
+		...(series.datasetId ? { datasetId: series.datasetId } : {}),
+	});
 	const response = dispatch(
-		`/v1/data/${encodeURIComponent(term)}/value?${query}`,
+		`/v1/data/${encodeURIComponent(series.publicId)}/value?${query}`,
 	);
 	if (response.status !== 200) {
 		const body = response.body as { code?: unknown; detail?: unknown };

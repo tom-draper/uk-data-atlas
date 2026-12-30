@@ -82,19 +82,22 @@ const refusalFrom = (response: ApiResponse): Refusal => {
 	};
 };
 
+/** The one series a profile reads for a measure. */
+type ProfileSeries = {
+	measure: Measure;
+	publicId: string;
+	seriesKey: string;
+	dimensions: Record<string, string>;
+	/** The dataset, where several publish the same measure and members. */
+	datasetId?: string;
+};
+
 /** The catalogue measure, and series, a measure id or reviewed alias names. */
 const resolveTerm = (
 	context: ProfileContext,
 	term: string,
 	geography: string,
-):
-	| {
-			measure: Measure;
-			publicId: string;
-			seriesKey: string;
-			dimensions: Record<string, string>;
-	  }
-	| ApiResponse => {
+): ProfileSeries | ApiResponse => {
 	// Read as the measure's own value route reads its path, so an alias is
 	// followed and a single series chosen exactly as there.
 	const url = new URL(
@@ -112,6 +115,9 @@ const resolveTerm = (
 			publicId: resolution.reading.measure.id,
 			seriesKey: resolution.series.id,
 			dimensions: resolution.series.dimensions,
+			...(resolution.series.datasetId
+				? { datasetId: resolution.series.datasetId }
+				: {}),
 		};
 	if (resolution.kind === "breakdown")
 		return problem(
@@ -131,7 +137,7 @@ const resolveTerm = (
 const profileMeasure = ({
 	context,
 	releaseId,
-	term,
+	resolved,
 	geography,
 	codeYear,
 	period: requestedPeriod,
@@ -139,15 +145,12 @@ const profileMeasure = ({
 }: {
 	context: ProfileContext;
 	releaseId: string;
-	term: string;
+	resolved: ProfileSeries;
 	geography: string;
 	codeYear: string;
 	period: string | null;
 	area: NamedLocation;
 }) => {
-	const resolved = resolveTerm(context, term, geography);
-	if ("status" in resolved)
-		return { measure: term, ...refusalFrom(resolved) };
 	const { publicId, seriesKey, dimensions } = resolved;
 	const named = {
 		measure: publicId,
@@ -379,10 +382,13 @@ export const handleAreaProfileRoutes = ({
 		bbox: [0, 0, 0, 0],
 	};
 	const results = measures.map((term) => {
+		const resolved = resolveTerm(context, term, geography);
+		if ("status" in resolved)
+			return { measure: term, ...refusalFrom(resolved) };
 		const result = profileMeasure({
 			context,
 			releaseId,
-			term,
+			resolved,
 			geography,
 			codeYear,
 			period,
@@ -393,7 +399,7 @@ export const handleAreaProfileRoutes = ({
 					...result,
 					comparison: compareWithBenchmark({
 						dispatch,
-						term,
+						series: resolved,
 						compareTo,
 						period: result.period,
 						value: result.value,
