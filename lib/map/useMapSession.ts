@@ -80,7 +80,6 @@ export function useMapSession({
 		...MAP_CONFIG,
 		style: baseMapStyleUrl(mapOptions.baseStyle.id),
 		initialBounds: gazetteer.boundsOf(selectedLocation),
-		fitBoundsPadding: MAP_CONFIG.fitBoundsPadding,
 	});
 	const styleReady = useMapStyle(mapRef, mapReady, mapOptions.baseStyle.id);
 	const {

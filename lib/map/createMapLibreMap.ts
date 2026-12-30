@@ -2,18 +2,12 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { adaptMapPopup } from "@/lib/map/popup";
 import type { MapInstance, MapPopupOptions } from "@/lib/types/mapInstance";
 import { Map as MapLibreMap, Popup } from "./maplibre";
+import { mapPadding } from "./mapPadding";
 import type { MapInitializationOptions } from "./options";
 
 export function createMapLibreMap(
 	container: HTMLElement,
-	{
-		style,
-		center,
-		zoom,
-		maxBounds,
-		initialBounds,
-		fitBoundsPadding = 40,
-	}: MapInitializationOptions,
+	{ style, center, zoom, maxBounds, initialBounds }: MapInitializationOptions,
 ): MapInstance {
 	const engine = new MapLibreMap({
 		container,
@@ -21,7 +15,7 @@ export function createMapLibreMap(
 		...(initialBounds
 			? {
 					bounds: initialBounds,
-					fitBoundsOptions: { padding: fitBoundsPadding },
+					fitBoundsOptions: { padding: mapPadding(container) },
 				}
 			: { center, zoom }),
 		maxBounds,

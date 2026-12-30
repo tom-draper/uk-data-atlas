@@ -4,5 +4,4 @@ export interface MapInitializationOptions {
 	zoom: number;
 	maxBounds: [number, number, number, number];
 	initialBounds?: [number, number, number, number];
-	fitBoundsPadding?: number;
 }
