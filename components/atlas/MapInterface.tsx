@@ -2,6 +2,7 @@
 
 import { useMapSession } from "@/lib/map/useMapSession";
 import MapView from "@components/atlas/MapView";
+import { ShowPanelsButton } from "@components/ui-overlay/ShowPanelsButton";
 import UIOverlay from "@components/ui-overlay/UIOverlay";
 import type { ActiveViz, Datasets } from "@lib/types";
 import type { CustomDataset } from "@/lib/types/custom";
@@ -62,7 +63,15 @@ export default function MapInterface({
 		<MapOptionsProvider value={mapOptions}>
 			<ThemeProvider value={mapOptions.baseStyle.id === "darkMatter"}>
 				<div className="relative w-full h-screen">
-					{!mapOptions.visibility.hideOverlay && (
+					{mapOptions.visibility.hideOverlay ? (
+						<ShowPanelsButton
+							onClick={() =>
+								setMapOptions("visibility", {
+									hideOverlay: false,
+								})
+							}
+						/>
+					) : (
 						<UIOverlay
 							selectedLocation={selectedLocation}
 							selectedArea={session.selectedArea}
