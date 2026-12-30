@@ -27,7 +27,7 @@ interface LegendContentProps {
 	activeDataset: Dataset | null;
 	activeViz: ActiveViz;
 	displayOptions: MapOptions;
-	verticalThemeGradient: string;
+	themeGradient: string;
 	overlayOpacity: number;
 	isDark: boolean;
 	parties: PartyDisplayData[];
@@ -49,7 +49,7 @@ export default function LegendContent({
 	activeDataset,
 	activeViz,
 	displayOptions,
-	verticalThemeGradient,
+	themeGradient,
 	overlayOpacity,
 	isDark,
 	parties,
@@ -69,7 +69,7 @@ export default function LegendContent({
 
 	const rangeControls = {
 		displayOptions,
-		verticalThemeGradient,
+		themeGradient,
 		overlayOpacity,
 		onRangeInput,
 		onRangeChangeEnd,

@@ -299,7 +299,7 @@ describe("title and clicked area", () => {
 			code,
 			name: "Testshire",
 		}) as unknown as SelectedArea;
-	const marker = /data-legend-marker=""[^>]*style="top:([\d.]+)%/;
+	const marker = /data-legend-marker=""[^>]*style="left:([\d.]+)%/;
 
 	it("names the mapped dataset and its period", () => {
 		const html = renderLegend(pay, options);
@@ -314,7 +314,7 @@ describe("title and clicked area", () => {
 	});
 	it("holds a figure beyond the colour range at the end of the bar", () => {
 		const html = renderLegend(pay, options, area("E2"));
-		expect(Number(marker.exec(html)?.[1])).toBeCloseTo(4);
+		expect(Number(marker.exec(html)?.[1])).toBeCloseTo(100);
 	});
 	it("marks nothing for an area without a figure", () => {
 		const html = renderLegend(pay, options, area("E3"));
@@ -385,8 +385,6 @@ describe.each(["income", "workplace-income"] as const)("%s legend", (type) => {
 		});
 		expect(html).toContain('role="group" aria-label="Pay statistic"');
 		expect(html).toContain('role="group" aria-label="Pay period"');
-		// The colour range, both pay controls and the scale each have a glass panel.
-		expect(html.match(/<filter id="glass-distortion-/g)).toHaveLength(4);
 		const pressed = [...html.matchAll(/aria-pressed="true"[^>]*>([^<]+)/g)];
 		expect(pressed.map(([, label]) => label)).toEqual([statistic, period]);
 		expect(html.match(/aria-pressed="false"/g)).toHaveLength(2);

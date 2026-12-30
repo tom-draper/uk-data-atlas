@@ -11,7 +11,7 @@ export function renderCategoryLegend(
 	onItemRightClick?: (id: string) => void,
 ) {
 	return (
-		<div>
+		<div className="-mx-1 flex max-h-32 flex-wrap gap-x-1.5 overflow-y-auto p-px">
 			{items.map((item) => {
 				const isSelected = isPercentageMode && selectedId === item.id;
 				const isExcluded = excluded?.has(item.id) ?? false;
@@ -25,7 +25,7 @@ export function renderCategoryLegend(
 							e.preventDefault();
 							onItemRightClick?.(item.id);
 						}}
-						className={`flex items-center gap-2 px-1 py-0.75 w-full text-left rounded-sm transition-all cursor-pointer ${isSelected ? "ring-1" : isDark ? "hover:bg-white/10" : "hover:bg-gray-100/30"} ${isExcluded ? "opacity-35" : ""}`}
+						className={`flex items-center gap-1.5 px-1 py-0.75 text-left rounded-sm transition-all cursor-pointer ${isSelected ? "ring-1" : isDark ? "hover:bg-white/10" : "hover:bg-gray-100/30"} ${isExcluded ? "opacity-35" : ""}`}
 						style={
 							isSelected
 								? ({
@@ -48,7 +48,7 @@ export function renderCategoryLegend(
 							}}
 						/>
 						<span
-							className={`text-xs ${isExcluded ? "line-through" : ""} ${isSelected ? (isDark ? "text-gray-100" : "text-gray-700") : isDark ? "text-gray-400" : "text-gray-500"}`}
+							className={`text-xs ${isExcluded ? "line-through" : ""} ${isSelected ? (isDark ? "text-gray-100" : "text-gray-700") : isDark ? "text-gray-400" : "text-slate-600"}`}
 						>
 							{item.name}
 						</span>

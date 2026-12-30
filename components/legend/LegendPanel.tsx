@@ -8,7 +8,10 @@ import {
 	declaredDisplay as displayOf,
 	declaredMeasure as measureOf,
 } from "@/lib/datasets/declared";
-import { LegendMarkerContext } from "@/lib/context/LegendMarkerContext";
+import {
+	LegendMarkerContext,
+	type LegendMarker,
+} from "@/lib/context/LegendMarkerContext";
 import { areaSizeOf } from "@/lib/datasets/areaSize";
 import { mapReading, mapTitle } from "@/lib/datasets/mapReading";
 import type {
@@ -22,12 +25,14 @@ import type {
 import type { BoundaryData } from "@uk-data-atlas/datasets";
 import type { MapManager } from "@/lib/map/manager/mapManager";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
-import GlassOverlays from "../panels/GlassOverlays";
+import {
+	RangeControl,
+	type RangeControlProps,
+} from "@/components/controls/RangeControl";
+import { GlassBox } from "../panels/GlassBox";
 import { panelHeaderDetails } from "../panels/PanelHeader";
 import LegendContent from "./LegendContent";
-import { LegendTitle } from "./LegendTitle";
-import BoundaryScale from "./BoundaryScale";
+import { BoundaryMenu } from "./BoundaryScale";
 import type { BoundaryScale as Scale } from "@/lib/conversion/useBoundaryScale";
 import {
 	partyLegendItems,
@@ -35,10 +40,9 @@ import {
 	useLegendAggregates,
 } from "./legendData";
 import {
-	DeclaredMeasurePanel,
-	ElectionMetricPanel,
-	LifeExpectancyKindPanel,
-	PercentageRangePanel,
+	DeclaredMeasure,
+	ElectionMetric,
+	LifeExpectancyKind,
 } from "./LegendSupplementalPanels";
 import type { MapOptionsChangeHandler } from "./types";
 import { useLegendControls } from "./useLegendControls";
@@ -57,6 +61,8 @@ interface LegendPanelProps {
 	/** The clicked area, whose figure the legend marks. */
 	clickedArea?: SelectedArea | null;
 	geojson?: BoundaryGeojson | null;
+	/** Opens the menu of areas downwards, for a legend at the top. */
+	menuBelow?: boolean;
 }
 
 export default function LegendPanel({
@@ -72,22 +78,18 @@ export default function LegendPanel({
 	boundaryScale,
 	clickedArea = null,
 	geojson = null,
+	menuBelow = false,
 }: LegendPanelProps) {
 	const controls = useLegendControls(
 		activeDataset,
 		mapOptions,
 		onMapOptionsChange,
 	);
-	const declaredDisplay = activeDataset
-		? displayOf(activeDataset.type)
-		: undefined;
-	const declaredMeasure = activeDataset
-		? measureOf(activeDataset.type, controls.displayOptions)
-		: undefined;
 	const activeTheme =
 		themes.find((theme) => theme.id === controls.displayOptions.theme.id) ??
 		themes[0];
-	const verticalThemeGradient = `linear-gradient(to bottom, ${activeTheme.colors.join(", ")})`;
+	// Themes list their highest shade first.
+	const themeGradient = `linear-gradient(to left, ${activeTheme.colors.join(", ")})`;
 	const overlayOpacity = Math.min(
 		1,
 		(controls.displayOptions.visibility.overlayOpacity ?? 1) + 0.2,
@@ -101,7 +103,6 @@ export default function LegendPanel({
 	const parties = partyLegendItems(activeDataset, aggregates);
 	const categories = useCategoryLegendItems(activeDataset, boundaryData);
 	const isDark = useIsDark();
-	const theme = panelTheme(isDark);
 	const electionSupportsTurnout =
 		(activeDataset?.type === "general-election" ||
 			activeDataset?.type === "local-election") &&
@@ -125,165 +126,221 @@ export default function LegendPanel({
 			(code) => areaSizeOf(geojson, clickedArea.type, code),
 		);
 
-	const legend = waitingForLegend ? null : (
-		<LegendMarkerContext.Provider value={reading?.value ?? null}>
-			<div
-				className={`pointer-events-auto rounded-md w-fit ml-auto relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
-				style={glassStyle(isDark)}
-			>
-				<GlassOverlays isDark={isDark} />
-				<div
-					className={`relative ${theme.section} p-1 overflow-hidden`}
-					style={{ zIndex: 1 }}
-				>
-					<LegendTitle
-						title={mapTitle(activeDataset, activeViz.view)}
-						area={
-							clickedArea && reading?.text
-								? {
-										name: panelHeaderDetails(
-											null,
-											clickedArea,
-										).title,
-										text: reading.text,
-									}
-								: null
-						}
-						isDark={isDark}
-					/>
-					<LegendContent
-						activeDataset={activeDataset}
-						activeViz={activeViz}
-						displayOptions={controls.displayOptions}
-						verticalThemeGradient={verticalThemeGradient}
-						overlayOpacity={overlayOpacity}
-						isDark={isDark}
-						parties={parties}
-						categories={categories}
-						onRangeInput={controls.handleRangeInput}
-						onRangeChangeEnd={controls.handleRangeChangeEnd}
-						onPartyClick={(id) =>
-							controls.handlePartyClick(id as PartyCode)
-						}
-						onPartyRightClick={(id) =>
-							controls.handlePartyRightClick(id as PartyCode)
-						}
-						onCategoryClick={controls.handleCategoryClick}
-						onCategoryRightClick={controls.handleCategoryRightClick}
-						onPointLegendClick={controls.handlePointLegendClick}
-						onPointLegendRightClick={
-							controls.handlePointLegendRightClick
-						}
-						onNetworkClick={controls.handleNetworkClick}
-						onNetworkRightClick={controls.handleNetworkRightClick}
-					/>
-				</div>
-			</div>
-
-			{activeDataset?.type === "life-expectancy" && setActiveViz && (
-				<LifeExpectancyKindPanel
-					kind={activeDataset.id === "hle" ? "hle" : "le"}
-					onChange={(id) => {
-						const dataset = datasets["life-expectancy"][id];
-						if (dataset)
-							setActiveViz({
-								datasetId: dataset.id,
-								datasetType: dataset.type,
-								datasetYear: dataset.year,
-								...(id === "hle"
-									? { view: "healthy-life-expectancy" }
-									: {}),
-							});
-					}}
-				/>
-			)}
-
-			{declaredDisplay && declaredDisplay.measures.length > 1 && (
-				<DeclaredMeasurePanel
-					measure={declaredMeasure?.id ?? ""}
-					measures={declaredDisplay.measures}
-					groupPay={
-						activeDataset.type === "income" ||
-						activeDataset.type === "workplace-income"
-					}
-					onChange={(measure) =>
-						onMapOptionsChange(
-							activeDataset!.type as keyof MapOptions,
-							{
-								measure,
-								colorRange: {
-									...declaredDisplay.measures.find(
-										(candidate) => candidate.id === measure,
-									)!.colorRange,
-								},
-							},
-						)
-					}
-				/>
-			)}
-
-			{electionSupportsTurnout &&
-				controls.electionType &&
-				controls.electionOptions && (
-					<ElectionMetricPanel
-						metric={controls.electionOptions.metric ?? "votes"}
-						onChange={(metric) =>
-							onMapOptionsChange(controls.electionType!, {
-								metric,
-							})
-						}
-					/>
-				)}
-
-			{(controls.showElectionPct || controls.showElectionTurnout) &&
-				controls.electionType &&
-				controls.electionOptions && (
-					<PercentageRangePanel
-						range={
-							controls.showElectionTurnout
-								? controls.electionTurnoutRange
-								: controls.electionRange
-						}
-						gradient={
-							controls.showElectionTurnout
-								? verticalThemeGradient
-								: `linear-gradient(to bottom, ${PARTIES[controls.electionOptions.selected as PartyCode]?.color || "#999"}, ${isDark ? "#1f2937" : "#f5f5f5"})`
-						}
-						opacity={overlayOpacity}
-						onRangeInput={
-							controls.showElectionTurnout
-								? controls.handleElectionTurnoutRangeInput
-								: controls.handleElectionRangeInput
-						}
-						onRangeChangeEnd={
-							controls.showElectionTurnout
-								? controls.handleElectionTurnoutRangeChangeEnd
-								: controls.handleElectionRangeChangeEnd
-						}
-					/>
-				)}
-
-			{controls.categoryOptions?.mode === "percentage" && (
-				<PercentageRangePanel
-					range={controls.categoryRange}
-					gradient={`linear-gradient(to bottom, ${categoryColor(activeDataset.type, controls.categoryOptions.selected ?? "")}, ${isDark ? "#1f2937" : "#f5f5f5"})`}
-					opacity={overlayOpacity}
-					onRangeInput={controls.handleCategoryRangeInput}
-					onRangeChangeEnd={controls.handleCategoryRangeChangeEnd}
-				/>
-			)}
-		</LegendMarkerContext.Provider>
-	);
+	const areaName = clickedArea && panelHeaderDetails(null, clickedArea).title;
+	const marker: LegendMarker | null =
+		areaName && reading?.text && reading.value !== null
+			? { name: areaName, text: reading.text, value: reading.value }
+			: null;
+	const title = mapTitle(activeDataset, activeViz.view);
+	const fadeTo = isDark ? "#1f2937" : "#f5f5f5";
 
 	return (
-		<div className="pointer-events-none md:p-2.5 md:pr-0 flex flex-col h-full gap-2.5">
-			{legend}
-			{boundaryScale && (
-				// Hidden on small screens, where it takes too much of the map.
-				<div className="mt-auto hidden md:block">
-					<BoundaryScale scale={boundaryScale} />
+		<LegendMarkerContext.Provider value={marker}>
+			<GlassBox className="w-full max-w-[560px] px-4 py-3">
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+					<div data-legend-title="" className="leading-snug">
+						<strong className="font-semibold">{title.name}</strong>{" "}
+						<span
+							className={
+								isDark ? "text-gray-400" : "text-slate-600"
+							}
+						>
+							{title.period}
+						</span>
+					</div>
+					{!waitingForLegend && (
+						<LegendMeasures
+							activeDataset={activeDataset}
+							controls={controls}
+							electionSupportsTurnout={electionSupportsTurnout}
+							lifeExpectancy={datasets["life-expectancy"]}
+							setActiveViz={setActiveViz}
+							onMapOptionsChange={onMapOptionsChange}
+						/>
+					)}
+					{boundaryScale && (
+						<div className="ml-auto">
+							<BoundaryMenu
+								scale={boundaryScale}
+								below={menuBelow}
+							/>
+						</div>
+					)}
 				</div>
-			)}
-		</div>
+				{!waitingForLegend && (
+					<div className="mt-1.5 flex flex-col gap-1">
+						{/* The bar names the area where there is one to mark. */}
+						{areaName && reading?.text && !marker && (
+							<p className="text-xs">
+								{areaName}{" "}
+								<strong className="font-semibold">
+									{reading.text}
+								</strong>
+							</p>
+						)}
+						<LegendContent
+							activeDataset={activeDataset}
+							activeViz={activeViz}
+							displayOptions={controls.displayOptions}
+							themeGradient={themeGradient}
+							overlayOpacity={overlayOpacity}
+							isDark={isDark}
+							parties={parties}
+							categories={categories}
+							onRangeInput={controls.handleRangeInput}
+							onRangeChangeEnd={controls.handleRangeChangeEnd}
+							onPartyClick={(id) =>
+								controls.handlePartyClick(id as PartyCode)
+							}
+							onPartyRightClick={(id) =>
+								controls.handlePartyRightClick(id as PartyCode)
+							}
+							onCategoryClick={controls.handleCategoryClick}
+							onCategoryRightClick={
+								controls.handleCategoryRightClick
+							}
+							onPointLegendClick={controls.handlePointLegendClick}
+							onPointLegendRightClick={
+								controls.handlePointLegendRightClick
+							}
+							onNetworkClick={controls.handleNetworkClick}
+							onNetworkRightClick={
+								controls.handleNetworkRightClick
+							}
+						/>
+						{controls.electionType &&
+							controls.electionOptions &&
+							(controls.showElectionTurnout ? (
+								<PercentageRange
+									range={controls.electionTurnoutRange}
+									gradient={themeGradient}
+									opacity={overlayOpacity}
+									onRangeInput={
+										controls.handleElectionTurnoutRangeInput
+									}
+									onRangeChangeEnd={
+										controls.handleElectionTurnoutRangeChangeEnd
+									}
+								/>
+							) : (
+								controls.showElectionPct && (
+									<PercentageRange
+										range={controls.electionRange}
+										gradient={`linear-gradient(to left, ${PARTIES[controls.electionOptions.selected as PartyCode]?.color || "#999"}, ${fadeTo})`}
+										opacity={overlayOpacity}
+										onRangeInput={
+											controls.handleElectionRangeInput
+										}
+										onRangeChangeEnd={
+											controls.handleElectionRangeChangeEnd
+										}
+									/>
+								)
+							))}
+						{controls.categoryOptions?.mode === "percentage" && (
+							<PercentageRange
+								range={controls.categoryRange}
+								gradient={`linear-gradient(to left, ${categoryColor(activeDataset.type, controls.categoryOptions.selected ?? "")}, ${fadeTo})`}
+								opacity={overlayOpacity}
+								onRangeInput={controls.handleCategoryRangeInput}
+								onRangeChangeEnd={
+									controls.handleCategoryRangeChangeEnd
+								}
+							/>
+						)}
+					</div>
+				)}
+			</GlassBox>
+		</LegendMarkerContext.Provider>
+	);
+}
+
+/** The choice of what is mapped, for a dataset with more than one figure. */
+function LegendMeasures({
+	activeDataset,
+	controls,
+	electionSupportsTurnout,
+	lifeExpectancy,
+	setActiveViz,
+	onMapOptionsChange,
+}: {
+	activeDataset: Dataset;
+	controls: ReturnType<typeof useLegendControls>;
+	electionSupportsTurnout: boolean;
+	lifeExpectancy: Datasets["life-expectancy"] | undefined;
+	setActiveViz?: (viz: ActiveViz) => void;
+	onMapOptionsChange: MapOptionsChangeHandler;
+}) {
+	if (activeDataset.type === "life-expectancy" && setActiveViz)
+		return (
+			<LifeExpectancyKind
+				kind={activeDataset.id === "hle" ? "hle" : "le"}
+				onChange={(id) => {
+					const dataset = lifeExpectancy?.[id];
+					if (dataset)
+						setActiveViz({
+							datasetId: dataset.id,
+							datasetType: dataset.type,
+							datasetYear: dataset.year,
+							...(id === "hle"
+								? { view: "healthy-life-expectancy" }
+								: {}),
+						});
+				}}
+			/>
+		);
+
+	const { electionType, electionOptions } = controls;
+	if (electionSupportsTurnout && electionType && electionOptions)
+		return (
+			<ElectionMetric
+				metric={electionOptions.metric ?? "votes"}
+				onChange={(metric) =>
+					onMapOptionsChange(electionType, { metric })
+				}
+			/>
+		);
+
+	const measures = displayOf(activeDataset.type)?.measures ?? [];
+	if (measures.length < 2) return null;
+	return (
+		<DeclaredMeasure
+			measure={
+				measureOf(activeDataset.type, controls.displayOptions)?.id ?? ""
+			}
+			measures={measures}
+			groupPay={
+				activeDataset.type === "income" ||
+				activeDataset.type === "workplace-income"
+			}
+			onChange={(measure) =>
+				onMapOptionsChange(activeDataset.type as keyof MapOptions, {
+					measure,
+					colorRange: {
+						...measures.find(({ id }) => id === measure)!
+							.colorRange,
+					},
+				})
+			}
+		/>
+	);
+}
+
+function PercentageRange({
+	range,
+	...props
+}: Omit<
+	RangeControlProps,
+	"min" | "max" | "currentMin" | "currentMax" | "labels"
+> & { range: { min: number; max: number } }) {
+	return (
+		<RangeControl
+			min={0}
+			max={100}
+			currentMin={range.min}
+			currentMax={range.max}
+			labels={[`${range.min.toFixed(0)}%`, `${range.max.toFixed(0)}%`]}
+			{...props}
+		/>
 	);
 }
