@@ -1,3 +1,4 @@
+import { useIsDark } from "@/lib/context/ThemeContext";
 import { type MapManager } from "@/lib/map/manager";
 import { useMapUpdates } from "@lib/map/useMapUpdates";
 import { ActiveViz, BoundaryGeojson, Dataset } from "@/lib/types";
@@ -24,6 +25,7 @@ export default function MapView({
 	styleReady,
 	selectedLocation,
 }: MapViewProps) {
+	const isDark = useIsDark();
 	useMapUpdates({
 		geojson,
 		activeViz,
@@ -38,6 +40,7 @@ export default function MapView({
 		<div
 			ref={handleMapContainer}
 			className="atlas-map"
+			data-dark={isDark || undefined}
 			style={{
 				width: "100%",
 				height: "100%",
