@@ -5,6 +5,7 @@ import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
+import { CompareLabel } from "@/components/charts/CompareMarker";
 import { SparklineBackground } from "@/components/measures/SparklineBackground";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { ratioSeries, readSeries } from "@/lib/measures/combine";
@@ -16,7 +17,12 @@ import {
 } from "@/lib/measures/earlier";
 import { formatMeasureValue } from "@/lib/measures/presentation";
 import { requestAreas } from "@/lib/measures/scope";
-import { latestPoint, numericPoints, sparkline } from "@/lib/measures/series";
+import {
+	latestPoint,
+	numericPoints,
+	overlayPath,
+	sparkline,
+} from "@/lib/measures/series";
 import type {
 	MeasureValuesPayload,
 	MeasureValuesRequest,
@@ -31,7 +37,12 @@ type SeriesView = {
 	line: ReturnType<typeof sparkline>;
 	/** Where each break falls across the line, from 0 to 100. */
 	breaks: number[];
+	/** The clicked area's latest value and line, while another is hovered. */
+	compared: { value: string; path: string | null } | null;
 };
+
+/** Space left clear above and below a card's line. */
+const PAD_Y = 12;
 
 /**
  * Where each break falls across a line through these periods, from 0 to 100:
@@ -62,6 +73,7 @@ export function seriesView(
 	combine?: "mean",
 	breaks: ReadonlyArray<{ period: string }> = [],
 	earlier: readonly EarlierPayload[] = [],
+	compared: string | null = null,
 ): SeriesView | null {
 	const points =
 		area === null && counts
@@ -77,24 +89,41 @@ export function seriesView(
 	const latest = latestPoint(points);
 	if (!latest) return null;
 	const drawn = numericPoints(points);
-	return {
-		value: formatMeasureValue(
+	const format = (value: number) =>
+		formatMeasureValue(
 			payload.measure.valueKind,
 			payload.measure.unit,
-			latest.value,
-		),
+			value,
+		);
+	const periods = drawn.map((point) => point.period);
+	const comparedPoints =
+		compared === null
+			? []
+			: numericPoints(readSeries(payload, compared, combine));
+	// Both lines share one range, so a gap between them is a real one.
+	const values = [
+		...drawn,
+		...comparedPoints.filter(({ period }) => periods.includes(period)),
+	].map((point) => point.value);
+	const domain = [Math.min(...values), Math.max(...values)] as const;
+	// Only a figure for the same period is set beside this one.
+	const comparedLatest = comparedPoints.find(
+		(point) => point.period === latest.period,
+	);
+	return {
+		value: format(latest.value),
 		period: latest.period,
 		line: sparkline(
 			drawn.map((point) => point.value),
-			{
-				margin: 0,
-				padY: 12,
-			},
+			{ domain, padY: PAD_Y },
 		),
-		breaks: breakPositions(
-			drawn.map((point) => point.period),
-			breaks,
-		),
+		breaks: breakPositions(periods, breaks),
+		compared: comparedLatest
+			? {
+					value: format(comparedLatest.value),
+					path: overlayPath(periods, comparedPoints, domain, PAD_Y),
+				}
+			: null,
 	};
 }
 
@@ -107,6 +136,8 @@ type Props = {
 	scope: readonly string[] | null;
 	/** The area hovered or selected; the whole scope when none is. */
 	area: string | null;
+	/** The clicked area while another is hovered. */
+	compared?: string | null;
 	/** For a rate, the measure of the people it counts, to combine areas. */
 	countMeasure?: string;
 	/** The member of each dimension of `countMeasure` to read, where not the default. */
@@ -140,6 +171,7 @@ export function MeasureSeriesCard({
 	request,
 	scope,
 	area,
+	compared = null,
 	countMeasure,
 	countDimensions,
 	earlier = NONE,
@@ -182,6 +214,7 @@ export function MeasureSeriesCard({
 					combine,
 					breaks,
 					before.status === "ready" ? before.value : [],
+					compared,
 				)
 			: null;
 	const loading =
@@ -214,6 +247,7 @@ export function MeasureSeriesCard({
 						strokeWidth={1.5}
 						marker
 						breaks={view.breaks}
+						comparedPath={view.compared?.path}
 					/>
 				)
 			}
@@ -230,6 +264,9 @@ export function MeasureSeriesCard({
 							({view.period})
 						</span>
 					</div>
+					{view.compared && (
+						<CompareLabel>{view.compared.value}</CompareLabel>
+					)}
 				</div>
 			) : (
 				<div className="flex-1 mt-1">

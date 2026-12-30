@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { latestPoint, numericPoints, sparkline } from "@/lib/measures/series";
+import {
+	latestPoint,
+	numericPoints,
+	overlayPath,
+	sparkline,
+} from "@/lib/measures/series";
 
 describe("numericPoints", () => {
 	it("keeps only periods that carry a number", () => {
@@ -77,5 +82,42 @@ describe("sparkline", () => {
 	it("draws a flat series in the middle", () => {
 		const line = sparkline([5, 5, 5], { margin: 0 })!;
 		expect(line.linePath).toBe("M 0,50 L 50,50 L 100,50");
+	});
+});
+
+describe("overlayPath", () => {
+	const periods = ["2020", "2021", "2022"];
+
+	it("draws on the first line's periods and range", () => {
+		expect(
+			overlayPath(
+				periods,
+				[
+					{ period: "2020", value: 0 },
+					{ period: "2022", value: 10 },
+				],
+				[0, 10],
+			),
+		).toBe("M 0,100 L 100,0");
+	});
+
+	it("leaves out periods the first line does not draw", () => {
+		expect(
+			overlayPath(
+				periods,
+				[
+					{ period: "2019", value: 0 },
+					{ period: "2021", value: 5 },
+					{ period: "2022", value: 10 },
+				],
+				[0, 10],
+			),
+		).toBe("M 50,50 L 100,0");
+	});
+
+	it("is null when fewer than two periods are shared", () => {
+		expect(
+			overlayPath(periods, [{ period: "2021", value: 5 }], [0, 10]),
+		).toBeNull();
 	});
 });

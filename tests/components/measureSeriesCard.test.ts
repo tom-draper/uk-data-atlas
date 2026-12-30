@@ -92,6 +92,42 @@ describe("seriesView", () => {
 	});
 });
 
+describe("seriesView against a clicked area", () => {
+	const two = (columns: Array<[string, number | null, number | null]>) => ({
+		...payload(
+			"amount",
+			"GBP",
+			columns.map(([period, ...values]) => ({ period, values })),
+		),
+		areas: ["E1", "E2"],
+	});
+	const view = (data: MeasureValuesPayload, compared: string | null) =>
+		seriesView(data, "E1", null, undefined, [], [], compared)!;
+
+	it("draws both lines over one range", () => {
+		const data = two([
+			["2020", 100, 200],
+			["2021", 150, 300],
+		]);
+		const alone = view(data, null);
+		const beside = view(data, "E2");
+		expect(alone.compared).toBeNull();
+		expect(beside.compared!.value).toContain("300");
+		expect(beside.compared!.path).not.toBeNull();
+		// The hovered line drops to make room for the higher one.
+		expect(beside.line).not.toEqual(alone.line);
+		expect(beside.value).toBe(alone.value);
+	});
+
+	it("does not set a figure beside one for another period", () => {
+		const data = two([
+			["2020", 100, 200],
+			["2021", 150, null],
+		]);
+		expect(view(data, "E2").compared).toBeNull();
+	});
+});
+
 describe("series breaks", () => {
 	it("falls halfway between the last period before a break and the first from it", () => {
 		expect(

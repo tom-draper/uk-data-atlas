@@ -28,6 +28,7 @@ interface AgeDistributionProps {
 	dataset: PopulationDataset;
 	aggregatedData: Record<number, AggregatedPopulationData> | null;
 	selectedArea: SelectedArea | null;
+	comparedArea?: SelectedArea | null;
 	activeViz: ActiveViz;
 	setActiveViz: (value: ActiveViz) => void;
 	codeMapper?: PopulationCodeResolver;
@@ -109,6 +110,7 @@ function AgeDistribution({
 	dataset,
 	aggregatedData,
 	selectedArea,
+	comparedArea,
 	activeViz,
 	setActiveViz,
 	codeMapper,
@@ -128,13 +130,8 @@ function AgeDistribution({
 	);
 	const nationAges = nation?.population?.ages;
 
-	const { medianAge, ageGroups, total, counts, maxCount } = (() => {
+	const statsOf = (selectedArea: SelectedArea | null) => {
 		let max = 0;
-
-		if (nation)
-			return statsFromAges(
-				nationAges?.map(({ males, females }) => males + females) ?? [],
-			);
 
 		//  Handle Aggregated Data Case (no area selected)
 		if (selectedArea === null && aggregatedData) {
@@ -429,7 +426,13 @@ function AgeDistribution({
 			counts: new Uint32Array(100),
 			maxCount: 0,
 		};
-	})();
+	};
+	const { medianAge, ageGroups, total, counts, maxCount } = nation
+		? statsFromAges(
+				nationAges?.map(({ males, females }) => males + females) ?? [],
+			)
+		: statsOf(selectedArea);
+	const compared = comparedArea && !nation ? statsOf(comparedArea) : null;
 
 	const accentColor = (() => {
 		if (!total || Array.isArray(ageGroups)) return null;
@@ -482,6 +485,7 @@ function AgeDistribution({
 				total={total}
 				ageGroups={ageGroups}
 				isActive={isActive}
+				compared={compared?.total ? compared : null}
 				{...(nation
 					? {
 							emptyMessage: nationAgesMessage(nation),

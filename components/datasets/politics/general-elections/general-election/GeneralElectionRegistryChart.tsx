@@ -18,6 +18,7 @@ interface GeneralElectionRegistryChartProps {
 	availableDatasets: Record<string, GeneralElectionChartDataset>;
 	aggregatedData: Record<number, AggregatedGeneralElectionData> | null;
 	selectedArea: SelectedArea | null;
+	comparedArea?: SelectedArea | null;
 	codeMapper?: ConstituencyResolver;
 	year: number;
 	activeViz: ActiveViz;
@@ -29,6 +30,7 @@ export default function GeneralElectionRegistryChart({
 	availableDatasets,
 	aggregatedData,
 	selectedArea,
+	comparedArea = null,
 	codeMapper,
 	year,
 	setActiveViz,
@@ -39,21 +41,25 @@ export default function GeneralElectionRegistryChart({
 		activeDataset?.type === "general-election" &&
 		activeDataset.id === `general-election-${year}`;
 
-	const data = computeGeneralElectionYearData(
-		year,
-		availableDatasets?.[year],
-		aggregatedData,
-		selectedArea,
-		codeMapper,
-		// The legend filter belongs to the dataset on the map, so other years
-		// keep showing their full results.
-		isActive ? excludedGeneralParties : undefined,
-		isActive ? selectedGeneralParty : undefined,
-	);
+	const resultsOf = (area: SelectedArea | null) =>
+		computeGeneralElectionYearData(
+			year,
+			availableDatasets?.[year],
+			aggregatedData,
+			area,
+			codeMapper,
+			// The legend filter belongs to the dataset on the map, so other years
+			// keep showing their full results.
+			isActive ? excludedGeneralParties : undefined,
+			isActive ? selectedGeneralParty : undefined,
+		);
+	const data = resultsOf(selectedArea);
+	const compared = comparedArea ? resultsOf(comparedArea) : null;
 
 	return (
 		<GeneralElectionResultChart
 			data={data}
+			compared={compared?.partyData}
 			selectedArea={selectedArea}
 			isActive={isActive}
 			setActiveViz={setActiveViz}

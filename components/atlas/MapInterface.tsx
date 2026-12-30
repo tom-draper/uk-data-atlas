@@ -76,6 +76,7 @@ export default function MapInterface({
 						<UIOverlay
 							selectedLocation={selectedLocation}
 							selectedArea={session.selectedArea}
+							comparedArea={session.comparedArea}
 							boundaryData={session.boundaryData}
 							mapOptions={session.activeMapOptions}
 							codeMapper={session.codeMapper}

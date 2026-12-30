@@ -35,6 +35,7 @@ export default function MeasureSeriesChart({
 	activeDataset,
 	availableDatasets,
 	selectedArea,
+	comparedArea = null,
 	year,
 	codeMapper,
 	setActiveViz,
@@ -70,15 +71,16 @@ export default function MeasureSeriesChart({
 	);
 	if (!series || !dataset) return null;
 
-	const selected = members
-		? undefined
-		: areaForMeasure(
-				selectedArea,
-				series.request.geography,
-				series.request.boundaryYear,
-				codeMapper as (CodeYearResolver & LadResolver) | undefined,
-			);
-	const area = selected ? publishedAreaCode(dataset, selected) : null;
+	const measured = (of: typeof selectedArea) => {
+		const code = areaForMeasure(
+			of,
+			series.request.geography,
+			series.request.boundaryYear,
+			codeMapper as (CodeYearResolver & LadResolver) | undefined,
+		);
+		return code ? publishedAreaCode(dataset, code) : null;
+	};
+	const area = members ? null : measured(selectedArea);
 
 	// A page of one area shows it as its scope; its history is that area's own,
 	// so it reads the area, earlier codes and all.
@@ -99,6 +101,7 @@ export default function MeasureSeriesChart({
 			request={series.request}
 			scope={members ?? scope}
 			area={shown}
+			compared={members ? null : measured(comparedArea)}
 			earlier={earlier}
 			countMeasure={series.countMeasure}
 			countDimensions={series.countDimensions}

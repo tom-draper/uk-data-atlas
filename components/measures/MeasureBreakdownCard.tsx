@@ -24,6 +24,8 @@ type Props = {
 	scope: readonly string[] | null;
 	/** The area hovered or selected; the whole scope when none is. */
 	area: string | null;
+	/** The clicked area while another is hovered. */
+	compared?: string | null;
 	dimension: string;
 	/** The member that is the total; absent, the sum of the parts. */
 	total?: string;
@@ -53,6 +55,7 @@ export function MeasureBreakdownCard({
 	request,
 	scope,
 	area,
+	compared = null,
 	dimension,
 	total,
 	parts,
@@ -75,17 +78,19 @@ export function MeasureBreakdownCard({
 			? parts.map((part) => part.code)
 			: [total, ...parts.map((part) => part.code)],
 	);
-	const view =
+	const viewOf = (of: string | null) =>
 		state.status === "ready"
 			? breakdownView(
 					state.payloads,
-					area,
+					of,
 					dimension,
 					total,
 					parts,
 					options,
 				)
 			: null;
+	const view = viewOf(area);
+	const comparedView = compared === null ? null : viewOf(compared);
 	const loading =
 		state.status === "loading" || chartsLoading || scope === null;
 	const accentColor =
@@ -108,7 +113,11 @@ export function MeasureBreakdownCard({
 			onClick={onClick}
 		>
 			{view ? (
-				<BreakdownBars bars={view.shares} isActive={isActive} />
+				<BreakdownBars
+					bars={view.shares}
+					compared={comparedView?.shares}
+					isActive={isActive}
+				/>
 			) : (
 				<div className="flex-1">
 					{loading ? (

@@ -22,6 +22,7 @@ import { ChartPanelShell } from "./ChartPanelShell";
 
 interface ChartPanelProps {
 	selectedArea: SelectedArea | null;
+	comparedArea: SelectedArea | null;
 	activeDataset: Dataset | null;
 	boundaryData: BoundaryData;
 	datasets: Datasets;
@@ -41,6 +42,7 @@ interface ChartPanelProps {
 
 function ChartPanelContent({
 	selectedArea,
+	comparedArea,
 	activeDataset,
 	boundaryData,
 	datasets,
@@ -71,6 +73,7 @@ function ChartPanelContent({
 								activeDataset={activeDataset}
 								datasets={datasets}
 								selectedArea={selectedArea}
+								comparedArea={comparedArea}
 								codeMapper={codeMapper}
 								activeViz={activeViz}
 								setActiveViz={setActiveViz}

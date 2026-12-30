@@ -80,12 +80,16 @@ function memoised(Chart: ChartComponent): ChartComponent {
 export function ViewportGatedChart({
 	Chart,
 	selectedArea,
+	comparedArea,
 	...props
 }: ChartComponentProps & { Chart: ChartComponent }) {
 	const [observeCard, isNearViewport] = useNearViewport();
 	const [shownArea, setShownArea] = useState(selectedArea);
+	const [shownCompared, setShownCompared] = useState(comparedArea);
 	if (isNearViewport && shownArea !== selectedArea)
 		setShownArea(selectedArea);
+	if (isNearViewport && shownCompared !== comparedArea)
+		setShownCompared(comparedArea);
 	const GatedChart = memoised(Chart);
 	const { availableDatasets, datasetId, year } = props;
 	const prefetch = useMemo(() => {
@@ -99,7 +103,11 @@ export function ViewportGatedChart({
 	return (
 		<ObserveCardContext value={observeCard}>
 			<PrefetchCardContext value={prefetch}>
-				<GatedChart {...props} selectedArea={shownArea} />
+				<GatedChart
+					{...props}
+					selectedArea={shownArea}
+					comparedArea={shownCompared}
+				/>
 			</PrefetchCardContext>
 		</ObserveCardContext>
 	);

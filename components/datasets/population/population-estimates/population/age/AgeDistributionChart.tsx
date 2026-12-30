@@ -6,6 +6,7 @@ import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
+import { useIsDark } from "@/lib/context/ThemeContext";
 import { formatCount } from "@/lib/utils/formatCount";
 import NoDataText from "@/components/charts/NoDataText";
 
@@ -18,6 +19,8 @@ interface AgeDistributionChartProps {
 	/** Why there is nothing to draw, in place of "No data available". */
 	emptyMessage?: string;
 	loading?: boolean;
+	/** The clicked area's people at each age, while another is hovered. */
+	compared?: { counts: Uint32Array | number[]; total: number } | null;
 }
 
 const AGE_GROUP_ORDER: Array<keyof AgeGroups> = [
@@ -39,8 +42,10 @@ function AgeDistributionChart({
 	isActive,
 	emptyMessage,
 	loading = false,
+	compared,
 }: AgeDistributionChartProps) {
 	const chartsLoading = useChartsLoading() || loading;
+	const isDark = useIsDark();
 
 	if (!total || maxCount === 0) {
 		return (
@@ -56,57 +61,87 @@ function AgeDistributionChart({
 		);
 	}
 
+	// Each age's share of its own area, drawn on the bars' scale, so areas of
+	// different sizes compare by shape.
+	const comparedLine = compared
+		? AGE_INDICES.map((age) => {
+				const share = (compared.counts[age] || 0) / compared.total;
+				const height = Math.min(1, (share * total) / maxCount);
+				return `${age + 0.5},${((1 - height) * 100).toFixed(2)}`;
+			}).join(" ")
+		: null;
+
 	return (
 		<div className="mx-1 -mt-4">
-			<div
-				className="flex items-end h-26 overflow-x-hidden pt-4"
-				style={{
-					contain: "layout style paint",
-				}}
-				// Each bar's tooltip is written when the pointer reaches it,
-				// not on every render: a hundred titles rewritten on each map
-				// hover cost a hundred restyles.
-				onPointerOver={(event) => {
-					const bar = (event.target as Element).closest<HTMLElement>(
-						"[data-age]",
-					);
-					if (!bar) return;
-					const age = Number(bar.dataset.age);
-					bar.title = `Age ${age}: ${formatCount(counts[age] || 0)}`;
-				}}
-			>
-				{AGE_INDICES.map((age) => {
-					const count = counts[age] || 0;
-					const scale = maxCount > 0 ? count / maxCount : 0;
+			<div className="relative">
+				<div
+					className="flex items-end h-26 overflow-x-hidden pt-4"
+					style={{
+						contain: "layout style paint",
+					}}
+					// Each bar's tooltip is written when the pointer reaches it,
+					// not on every render: a hundred titles rewritten on each map
+					// hover cost a hundred restyles.
+					onPointerOver={(event) => {
+						const bar = (
+							event.target as Element
+						).closest<HTMLElement>("[data-age]");
+						if (!bar) return;
+						const age = Number(bar.dataset.age);
+						bar.title = `Age ${age}: ${formatCount(counts[age] || 0)}`;
+					}}
+				>
+					{AGE_INDICES.map((age) => {
+						const count = counts[age] || 0;
+						const scale = maxCount > 0 ? count / maxCount : 0;
 
-					// Skip rendering bars with no data to reduce DOM nodes
-					if (count === 0) {
-						return <div key={age} className="flex-1" />;
-					}
+						// Skip rendering bars with no data to reduce DOM nodes
+						if (count === 0) {
+							return <div key={age} className="flex-1" />;
+						}
 
-					return (
-						<div
-							key={age}
-							className="flex-1 hover:opacity-80 transition-opacity relative group"
-							data-age={age}
-							style={{
-								height: "100%",
-							}}
-						>
+						return (
 							<div
-								className="size-full origin-bottom"
+								key={age}
+								className="flex-1 hover:opacity-80 transition-opacity relative group"
+								data-age={age}
 								style={{
-									backgroundColor: getAgeColor(age),
-									// No forced GPU layer: a hundred of them cost
-									// more to composite on each hover than the
-									// bars cost to paint.
-									transform: `scaleY(${scale})`,
-									minHeight: scale > 0 ? "2px" : "0",
+									height: "100%",
 								}}
-							/>
-						</div>
-					);
-				})}
+							>
+								<div
+									className="size-full origin-bottom"
+									style={{
+										backgroundColor: getAgeColor(age),
+										// No forced GPU layer: a hundred of them cost
+										// more to composite on each hover than the
+										// bars cost to paint.
+										transform: `scaleY(${scale})`,
+										minHeight: scale > 0 ? "2px" : "0",
+									}}
+								/>
+							</div>
+						);
+					})}
+				</div>
+				{comparedLine && (
+					<svg
+						aria-hidden
+						data-compare-line=""
+						className={`absolute inset-x-0 bottom-0 h-22 w-full pointer-events-none ${isDark ? "text-white/80" : "text-slate-900/60"}`}
+						viewBox="0 0 100 100"
+						preserveAspectRatio="none"
+					>
+						<polyline
+							points={comparedLine}
+							fill="none"
+							stroke="currentColor"
+							strokeWidth={1.25}
+							strokeLinejoin="round"
+							vectorEffect="non-scaling-stroke"
+						/>
+					</svg>
+				)}
 			</div>
 
 			{/* Age axis labels */}
