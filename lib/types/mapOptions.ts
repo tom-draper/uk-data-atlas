@@ -67,20 +67,7 @@ export type ChartMapOptions = Omit<
 export type EditionMapOptionsKey = "imd-2015";
 
 export type ColorTheme =
-	| "viridis"
-	| "plasma"
-	| "redblue"
-	| "ryg"
-	| "brownteal"
-	| "purpleorange"
-	| "pinkgreen"
-	| "ylorrd"
-	| "purplered"
-	| "turbo"
-	| "coolwarm"
-	| "spectral"
-	| "ylgnbu"
-	| "ylgn";
+	"viridis" | "plasma" | "redblue" | "ryg" | "turbo" | "spectral";
 
 export type MapMode = keyof Datasets | "custom";
 
