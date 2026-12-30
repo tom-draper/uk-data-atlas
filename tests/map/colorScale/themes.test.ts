@@ -17,13 +17,13 @@ describe("getThemeColor", () => {
 	});
 
 	it("at 1 returns the last stop of redblue", () => {
-		// #2f5c83 → rgb(47, 92, 131)
-		expect(getThemeColor(1, "redblue")).toBe("rgb(47, 92, 131)");
+		// #366a96 → rgb(54, 106, 150)
+		expect(getThemeColor(1, "redblue")).toBe("rgb(54, 106, 150)");
 	});
 
 	it("is neutral at the middle of redblue", () => {
-		// #eeece9 → rgb(238, 236, 233)
-		expect(getThemeColor(0.5, "redblue")).toBe("rgb(238, 236, 233)");
+		// #f7f7f7 → rgb(247, 247, 247)
+		expect(getThemeColor(0.5, "redblue")).toBe("rgb(247, 247, 247)");
 	});
 
 	it("interpolates between stops", () => {
