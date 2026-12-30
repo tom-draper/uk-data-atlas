@@ -33,9 +33,19 @@ export function ThemeSelector({
 			)
 				setIsOpen(false);
 		};
+		const handleEscape = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") return;
+			// Closes the menu only: the map would let go of its area too.
+			event.preventDefault();
+			setIsOpen(false);
+			triggerRef.current?.focus();
+		};
 		document.addEventListener("mousedown", handleClickOutside);
-		return () =>
+		document.addEventListener("keydown", handleEscape);
+		return () => {
 			document.removeEventListener("mousedown", handleClickOutside);
+			document.removeEventListener("keydown", handleEscape);
+		};
 	}, [isOpen]);
 
 	const selectTheme = (themeId: ColorTheme) => {
@@ -59,6 +69,7 @@ export function ThemeSelector({
 				ref={triggerRef}
 				type="button"
 				onClick={toggleMenu}
+				aria-expanded={isOpen}
 				className={`border rounded-sm px-2 py-1 text-xs backdrop-blur-md transition-all duration-200 shadow-sm cursor-pointer flex items-center gap-1.5 ${theme.border} ${theme.text} ${theme.hover} ${isDark ? "bg-white/5" : "bg-white/10"}`}
 			>
 				<div
