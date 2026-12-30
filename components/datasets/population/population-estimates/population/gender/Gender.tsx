@@ -258,8 +258,6 @@ function Gender({
 					: formatDatasetCoverage(dataset)
 			}
 			heading={`Gender [${nation ? (nation.population?.period ?? nation.nation) : dataset.year}]`}
-			// As tall without its figures as with them.
-			headerClassName="mb-1.5 min-h-6"
 			headerEnd={
 				hasData && (
 					<span className="text-[10px] text-gray-600 mr-1">
