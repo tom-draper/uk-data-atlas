@@ -59,6 +59,8 @@ export function useInteractionHandlers({
 	return {
 		handlers,
 		hoveredArea,
+		/** The clicked area, whatever the pointer is over. */
+		clickedArea,
 		/** The area the panels show: the hovered one, else the clicked one. */
 		selectedArea: hoveredArea ?? clickedArea,
 		/** The clicked area, while another is hovered over. */

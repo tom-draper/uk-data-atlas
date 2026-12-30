@@ -8,14 +8,25 @@ import {
 	declaredDisplay as displayOf,
 	declaredMeasure as measureOf,
 } from "@/lib/datasets/declared";
-import {} from "@/lib/config/mapOptions";
-import type { ActiveViz, Dataset, Datasets, PartyCode } from "@/lib/types";
+import { LegendMarkerContext } from "@/lib/context/LegendMarkerContext";
+import { areaSizeOf } from "@/lib/datasets/areaSize";
+import { mapReading, mapTitle } from "@/lib/datasets/mapReading";
+import type {
+	ActiveViz,
+	BoundaryGeojson,
+	Dataset,
+	Datasets,
+	PartyCode,
+	SelectedArea,
+} from "@/lib/types";
 import type { BoundaryData } from "@uk-data-atlas/datasets";
 import type { MapManager } from "@/lib/map/manager/mapManager";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { glassStyle, panelTheme } from "@/lib/ui/panelTheme";
 import GlassOverlays from "../panels/GlassOverlays";
+import { panelHeaderDetails } from "../panels/PanelHeader";
 import LegendContent from "./LegendContent";
+import { LegendTitle } from "./LegendTitle";
 import BoundaryScale from "./BoundaryScale";
 import type { BoundaryScale as Scale } from "@/lib/conversion/useBoundaryScale";
 import {
@@ -43,6 +54,9 @@ interface LegendPanelProps {
 	location: string | null;
 	datasets: Datasets;
 	boundaryScale?: Scale | null;
+	/** The clicked area, whose figure the legend marks. */
+	clickedArea?: SelectedArea | null;
+	geojson?: BoundaryGeojson | null;
 }
 
 export default function LegendPanel({
@@ -56,6 +70,8 @@ export default function LegendPanel({
 	location,
 	datasets,
 	boundaryScale,
+	clickedArea = null,
+	geojson = null,
 }: LegendPanelProps) {
 	const controls = useLegendControls(
 		activeDataset,
@@ -99,8 +115,18 @@ export default function LegendPanel({
 		(isCategoryDataset(activeDataset.type) && categories.length === 0);
 	if (waitingForLegend && !boundaryScale) return null;
 
+	const reading =
+		clickedArea &&
+		mapReading(
+			activeDataset,
+			clickedArea.code,
+			mapOptions,
+			activeViz.view,
+			(code) => areaSizeOf(geojson, clickedArea.type, code),
+		);
+
 	const legend = waitingForLegend ? null : (
-		<>
+		<LegendMarkerContext.Provider value={reading?.value ?? null}>
 			<div
 				className={`pointer-events-auto rounded-md w-fit ml-auto relative overflow-hidden ${isDark ? "text-gray-100" : "text-gray-800"}`}
 				style={glassStyle(isDark)}
@@ -110,6 +136,21 @@ export default function LegendPanel({
 					className={`relative ${theme.section} p-1 overflow-hidden`}
 					style={{ zIndex: 1 }}
 				>
+					<LegendTitle
+						title={mapTitle(activeDataset, activeViz.view)}
+						area={
+							clickedArea && reading?.text
+								? {
+										name: panelHeaderDetails(
+											null,
+											clickedArea,
+										).title,
+										text: reading.text,
+									}
+								: null
+						}
+						isDark={isDark}
+					/>
 					<LegendContent
 						activeDataset={activeDataset}
 						activeViz={activeViz}
@@ -231,7 +272,7 @@ export default function LegendPanel({
 					onRangeChangeEnd={controls.handleCategoryRangeChangeEnd}
 				/>
 			)}
-		</>
+		</LegendMarkerContext.Provider>
 	);
 
 	return (

@@ -2,7 +2,8 @@
 
 import { useIsDark } from "@/lib/context/ThemeContext";
 
-const tickClass = (isDark: boolean) =>
+/** The clicked area's mark, the same on every card and on the legend. */
+export const tickClass = (isDark: boolean) =>
 	isDark
 		? "bg-white/80 shadow-[0_0_0_1px_rgba(0,0,0,0.45)]"
 		: "bg-slate-900/70 shadow-[0_0_0_1px_rgba(255,255,255,0.7)]";
