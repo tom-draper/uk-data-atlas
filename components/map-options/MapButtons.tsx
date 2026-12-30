@@ -1,5 +1,5 @@
 "use client";
-import { Contrast, Layers, Minus, Plus, Share } from "lucide-react";
+import { Layers, Minus, Plus, Share, Sun } from "lucide-react";
 import {
 	useCallback,
 	useRef,
@@ -7,6 +7,7 @@ import {
 	type ComponentType,
 	type SVGProps,
 } from "react";
+import { MoonIcon } from "@/components/navigation/icons";
 import { GlassBox, menuClass } from "@/components/panels/GlassBox";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import type { MapOptions } from "@/lib/types/mapOptions";
@@ -99,7 +100,7 @@ export function MapButtons({
 				{!touch && (
 					<MapButton
 						label={isDark ? "Light map" : "Dark map"}
-						icon={Contrast}
+						icon={isDark ? Sun : MoonIcon}
 						onClick={() =>
 							controls.selectBaseStyle(
 								isDark ? "positron" : "darkMatter",
