@@ -86,6 +86,12 @@ body {
 		right: 378px;
 	}
 }
+/* Under the search box, where the gap beside it is too narrow for them. */
+@media (min-width: 768px) and (max-width: 1099px) {
+	.atlas-map .maplibregl-ctrl-bottom-right {
+		top: 136px;
+	}
+}
 
 /* Point-detail popups share the liquid-glass treatment used by the atlas panes. */
 .maplibregl-popup.atlas-point-popup .maplibregl-popup-content {
