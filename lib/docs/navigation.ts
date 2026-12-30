@@ -98,6 +98,13 @@ export const GUIDE_GROUPS: GuideGroup[] = [
 				summary: "Load figures into Excel, Google Sheets, pandas or R.",
 			},
 			{
+				href: "/docs/v1/guides/rates",
+				title: "Turn your counts into rates",
+				keywords: "per 1,000 people per capita denominator",
+				summary:
+					"Divide by the right population to compare places fairly.",
+			},
+			{
 				href: "/docs/v1/guides/identify-codes",
 				title: "Identify a column of codes",
 				summary: "Find out which areas and which year your codes are.",
