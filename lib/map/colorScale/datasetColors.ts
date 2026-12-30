@@ -55,54 +55,30 @@ export function getSequentialColorExpression(
 	);
 }
 
-// Pre-parsed color tuples — avoids regex on every feature
-const REMAIN_RGB = [30, 60, 180] as const;
-const NEUTRAL_RGB = [240, 240, 240] as const;
-const LEAVE_RGB = [180, 20, 20] as const;
+const BREXIT_THEME = themes.find(({ id }) => id === "redblue")!;
 
-function lerpRgb(
-	r1: number,
-	g1: number,
-	b1: number,
-	r2: number,
-	g2: number,
-	b2: number,
-	t: number,
-) {
-	return `rgb(${Math.round(r1 + t * (r2 - r1))}, ${Math.round(g1 + t * (g2 - g1))}, ${Math.round(b1 + t * (b2 - b1))})`;
-}
+/** The solid colours of the referendum bars: the theme's second shades. */
+export const BREXIT_LEAVE_COLOR = BREXIT_THEME.colors.at(1)!;
+export const BREXIT_REMAIN_COLOR = BREXIT_THEME.colors.at(-2)!;
 
+/** The legend's gradient, Remain at the bottom and Leave at the top. */
+export const BREXIT_LEGEND_GRADIENT = `linear-gradient(to bottom, ${BREXIT_THEME.colors.join(", ")})`;
+
+/** Remain is blue and Leave red, with an even vote at the neutral middle. */
 export function getColorForBrexitLeave(
 	pctLeave: number,
 	options: MapOptions["brexit"],
 ): string {
 	const midpoint = 50;
 	const { min, max } = options.colorRange;
-	if (pctLeave <= midpoint) {
-		const t = normalizeValue(pctLeave, min, midpoint);
-		return lerpRgb(
-			REMAIN_RGB[0],
-			REMAIN_RGB[1],
-			REMAIN_RGB[2],
-			NEUTRAL_RGB[0],
-			NEUTRAL_RGB[1],
-			NEUTRAL_RGB[2],
-			t,
-		);
-	} else {
-		const t = normalizeValue(pctLeave, midpoint, max);
-		return lerpRgb(
-			NEUTRAL_RGB[0],
-			NEUTRAL_RGB[1],
-			NEUTRAL_RGB[2],
-			LEAVE_RGB[0],
-			LEAVE_RGB[1],
-			LEAVE_RGB[2],
-			t,
-		);
-	}
+	const leave =
+		pctLeave <= midpoint
+			? normalizeValue(pctLeave, min, midpoint) / 2
+			: 0.5 + normalizeValue(pctLeave, midpoint, max) / 2;
+	return getThemeColor(1 - leave, BREXIT_THEME.id);
 }
 
+const NEUTRAL_RGB = [240, 240, 240] as const;
 const FEMALE_RGB = [255, 105, 180] as const;
 const MALE_RGB = [70, 130, 180] as const;
 

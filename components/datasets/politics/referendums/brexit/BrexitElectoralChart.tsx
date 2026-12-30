@@ -1,5 +1,9 @@
 "use client";
 
+import {
+	BREXIT_LEAVE_COLOR,
+	BREXIT_REMAIN_COLOR,
+} from "@/lib/map/colorScale/datasetColors";
 import { formatDatasetCoverage } from "@/lib/datasets/coverage";
 import {
 	ActiveViz,
@@ -33,9 +37,6 @@ interface BrexitChartProps {
 	activeViz: ActiveViz;
 	setActiveViz: (value: ActiveViz) => void;
 }
-
-const LEAVE_COLOR = "#b41414"; // rgb(180, 20, 20) — matches bar fill
-const REMAIN_COLOR = "#1e3cb4"; // rgb(30, 60, 180) — matches bar fill
 
 export function resolveBrexitElectoralStats(
 	dataset: BrexitLADDataset,
@@ -114,9 +115,9 @@ export default function BrexitElectoralChart({
 	const result = hasData ? (pctLeave > pctRemain ? "leave" : "remain") : null;
 	const accentColor =
 		result === "leave"
-			? LEAVE_COLOR
+			? BREXIT_LEAVE_COLOR
 			: result === "remain"
-				? REMAIN_COLOR
+				? BREXIT_REMAIN_COLOR
 				: null;
 	return (
 		<ChartCard
@@ -155,7 +156,7 @@ export default function BrexitElectoralChart({
 					<div
 						style={{
 							width: `${pctLeave.toFixed(1)}%`,
-							backgroundColor: `rgb(180, 20, 20)`,
+							backgroundColor: BREXIT_LEAVE_COLOR,
 						}}
 					>
 						{pctLeave > 20 && (
@@ -167,7 +168,7 @@ export default function BrexitElectoralChart({
 					<div
 						style={{
 							width: `${pctRemain.toFixed(1)}%`,
-							backgroundColor: `rgb(30, 60, 180)`,
+							backgroundColor: BREXIT_REMAIN_COLOR,
 						}}
 					>
 						{pctRemain > 20 && (
