@@ -245,7 +245,7 @@ export default function UIOverlay({
 									/>
 								</div>
 								{/* Between the map buttons and the chart panel. */}
-								<div className="absolute bottom-3.5 left-[68px] right-[334px] flex justify-center">
+								<div className="absolute bottom-3.5 left-[68px] right-[340px] lg:right-[378px] flex justify-center">
 									{legendPanel(false)}
 								</div>
 								<div className="absolute right-0 flex h-full">
