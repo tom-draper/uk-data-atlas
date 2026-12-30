@@ -375,4 +375,41 @@ describe("EventHandler", () => {
 		expect(onAreaHover).not.toHaveBeenCalledWith(null);
 		vi.unstubAllGlobals();
 	});
+
+	it("selects an area by the first of its codes the map draws", () => {
+		const map = createMap();
+		map.getSource.mockReturnValue({ type: "vector" });
+		const onAreaClick = vi.fn();
+		const handler = new EventHandler(
+			map as any,
+			{ onAreaClick, onLocationChange: () => {} },
+			undefined,
+			(code) => (code === "E002" ? 7 : undefined),
+		);
+		const codesIn = vi.fn(() => ["E001", "E002"]);
+		expect(handler.selectArea("ward", "Test ward", codesIn)).toBe(false);
+
+		handler.setupEventHandlers({ E002: { value: 10 } }, "WD24CD");
+		expect(handler.selectArea("localAuthority", "Test ward", codesIn)).toBe(
+			false,
+		);
+		expect(handler.selectArea("ward", "Test ward", codesIn)).toBe(true);
+		expect(codesIn).toHaveBeenLastCalledWith(2024);
+		// Selecting it again leaves it selected, unlike a second click.
+		expect(handler.selectArea("ward", "Test ward", codesIn)).toBe(true);
+		expect(onAreaClick).toHaveBeenCalledTimes(1);
+		expect(onAreaClick).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "ward",
+				code: "E002",
+				name: "Test ward",
+				data: { value: 10 },
+			}),
+		);
+		expect(map.setFeatureState).toHaveBeenLastCalledWith(
+			expect.objectContaining({ id: 7 }),
+			{ selected: true },
+		);
+		expect(handler.hasLockedArea).toBe(true);
+	});
 });
