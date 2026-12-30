@@ -69,6 +69,7 @@ export default function LocalElectionResultChart({
 			boundaries={data.dataset}
 			coverage={formatDatasetCoverage(data.dataset)}
 			heading={`${data.year} Local Elections`}
+			sectionHeading={`${data.year}`}
 			headerEnd={
 				data.turnout || data.boundariesRedrawn ? (
 					<span className="flex items-center gap-1.5 text-[9px] text-gray-500 font-medium">

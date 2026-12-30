@@ -1,5 +1,6 @@
 "use client";
 
+import NoDataText from "@/components/charts/NoDataText";
 import {
 	BREXIT_LEAVE_COLOR,
 	BREXIT_REMAIN_COLOR,
@@ -144,7 +145,7 @@ export default function BrexitHanrettyEstimatesChart({
 					<div
 						className={`h-5 flex items-center justify-center text-xs ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 					>
-						No data available
+						<NoDataText />
 					</div>
 				)
 			) : (
