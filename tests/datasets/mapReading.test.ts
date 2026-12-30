@@ -13,8 +13,8 @@ const options = (type: keyof MapOptions, chosen: object = {}) =>
 
 const housePrice = dataset({
 	type: "house-price",
-	year: 2023,
-	data: { E1: { prices: { 2023: 330000 }, meanPrices: { 2023: 351234 } } },
+	year: 2022,
+	data: { E1: { prices: { 2022: 330000 }, meanPrices: { 2022: 351234 } } },
 });
 const election = dataset({
 	type: "general-election",
@@ -113,7 +113,7 @@ describe("mapTitle", () => {
 	it("names the dataset and its period", () => {
 		expect(mapTitle(housePrice, undefined)).toEqual({
 			name: "House Prices",
-			period: "2023",
+			period: "2022",
 		});
 	});
 

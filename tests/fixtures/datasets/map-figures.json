@@ -50,12 +50,12 @@
 		"wales": {
 			"kind": "range",
 			"low": {
-				"name": "Menai (Bangor), Gwynedd",
-				"value": 76475
+				"name": "Gwynfi, Neath Port Talbot",
+				"value": 82000
 			},
 			"high": {
-				"name": "Llantilio Crossenny, Monmouthshire",
-				"value": 651000
+				"name": "Devauden, Monmouthshire",
+				"value": 645000
 			}
 		},
 		"greater-manchester": {
@@ -66,29 +66,29 @@
 			},
 			"high": {
 				"name": "Hale Barns, Trafford",
-				"value": 730500
+				"value": 720000
 			}
 		},
 		"london": {
 			"kind": "range",
 			"low": {
 				"name": "Abbey, Barking and Dagenham",
-				"value": 207500
+				"value": 200000
 			},
 			"high": {
 				"name": "Knightsbridge and Belgravia, Westminster",
-				"value": 3750000
+				"value": 4041000
 			}
 		},
 		"leeds": {
 			"kind": "range",
 			"low": {
 				"name": "Gipton & Harehills",
-				"value": 117000
+				"value": 120000
 			},
 			"high": {
 				"name": "Harewood",
-				"value": 488000
+				"value": 454000
 			}
 		},
 		"hartlepool": {
@@ -99,25 +99,25 @@
 			},
 			"high": {
 				"name": "Rural West",
-				"value": 312000
+				"value": 317498
 			}
 		},
 		"oxford": {
 			"kind": "range",
 			"low": {
 				"name": "Northfield Brook",
-				"value": 315000
+				"value": 310000
 			},
 			"high": {
 				"name": "North",
-				"value": 985000
+				"value": 850000
 			}
 		},
 		"kent": {
 			"kind": "range",
 			"low": {
-				"name": "Town & Castle, Dover",
-				"value": 196000
+				"name": "Cliftonville West, Thanet",
+				"value": 190000
 			},
 			"high": {
 				"name": "Sevenoaks Kippington, Sevenoaks",
@@ -127,22 +127,22 @@
 		"cardiff-and-the-valleys": {
 			"kind": "range",
 			"low": {
-				"name": "Maerdy, Rhondda Cynon Taf",
-				"value": 85000
+				"name": "Tylorstown, Rhondda Cynon Taf",
+				"value": 82000
 			},
 			"high": {
-				"name": "Llantilio Crossenny, Monmouthshire",
-				"value": 651000
+				"name": "Devauden, Monmouthshire",
+				"value": 645000
 			}
 		},
 		"rutland": {
 			"kind": "range",
 			"low": {
 				"name": "Oakham North West",
-				"value": 235532
+				"value": 230500
 			},
 			"high": {
-				"name": "Exton",
+				"name": "Lyddington",
 				"value": 625000
 			}
 		}

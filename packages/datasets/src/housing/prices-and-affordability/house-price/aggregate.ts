@@ -3,7 +3,7 @@ import type {
 	HousePriceWardData,
 } from "../../../types/housePrice.ts";
 
-const YEAR = 2023;
+const YEAR = 2022;
 
 const mean = (values: number[]) =>
 	values.length === 0

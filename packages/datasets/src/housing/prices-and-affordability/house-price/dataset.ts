@@ -60,7 +60,7 @@ export const housePrice = defineDataset<HousePriceDataset>({
 					coverageCountries: ["GB-ENG", "GB-WLS"],
 					priceYearsFrom: 1995,
 				},
-				["2023"],
+				["2022"],
 			),
 			code: "wardCode",
 			arrays: ["prices", "meanPrices", "sales"],
@@ -142,13 +142,14 @@ export const housePrice = defineDataset<HousePriceDataset>({
 		format: { kind: "count", locale: "en-GB", round: true, prefix: "£" },
 	},
 	display: {
-		label: "House Prices [2023]",
-		year: 2023,
+		label: "House Prices [2022]",
+		// The workbook ends at the year to March 2023, which mostly repeats 2022.
+		year: 2022,
 		component: "@/components/measures/MeasureSeriesChart",
 		series: {
 			heading: "House Price",
-			period: "1995-2023",
-			source: "Office for National Statistics. Final ward-level median and mean house-price data for England and Wales, year ending March 2023. ons.gov.uk",
+			period: "1995-2022",
+			source: "Office for National Statistics. Final ward-level median and mean house-price data for England and Wales, years ending December. ons.gov.uk",
 			accent: "#6366f1",
 			measures: {
 				median: "house-price-median",
@@ -162,7 +163,7 @@ export const housePrice = defineDataset<HousePriceDataset>({
 			{
 				id: "median",
 				label: "Median",
-				field: "prices.2023",
+				field: "prices.2022",
 				colorRange: { min: 80000, max: 500000 },
 				legend: {
 					min: 0,
@@ -173,7 +174,7 @@ export const housePrice = defineDataset<HousePriceDataset>({
 			{
 				id: "mean",
 				label: "Mean",
-				field: "meanPrices.2023",
+				field: "meanPrices.2022",
 				colorRange: { min: 80000, max: 500000 },
 				legend: {
 					min: 0,
