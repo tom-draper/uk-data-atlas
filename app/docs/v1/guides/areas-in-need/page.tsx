@@ -158,6 +158,7 @@ export default function AreasInNeedGuidePage() {
 					</P>
 					<Request
 						url={`${API}/data/imd-decile/value?period=2025&geography=lsoa&codeYear=2021&place=E08000035`}
+						refusal="aggregation_not_supported"
 					/>
 					<P>
 						Report the share of neighbourhoods in each decile

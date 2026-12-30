@@ -37,7 +37,9 @@ export function SpecExample({
 
 /**
  * A request written for a guide, optionally paired with its spec example
- * response. With a `body`, it is POSTed.
+ * response. With a `body`, it is POSTed. A request the guide shows being turned
+ * down names the problem code it gets in `refusal`; tests/built/docs replays
+ * every request and expects each to answer, or to be refused, as written.
  */
 export function Request({
 	url,
@@ -47,6 +49,7 @@ export function Request({
 	url: string;
 	operationId?: string;
 	body?: DocsRequestBody;
+	refusal?: string;
 }) {
 	const response = operationId
 		? operationExample(findOperationById(loadApiContract(), operationId))
