@@ -78,7 +78,7 @@ export function LayerOptions({
 					max={100}
 					value={opacity}
 					onChange={(event) =>
-						controls.changeOpacity(event.target.value)
+						controls.changeOpacity(Number(event.target.value))
 					}
 					className="min-w-0 flex-1 cursor-pointer accent-indigo-500"
 				/>

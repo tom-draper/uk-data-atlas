@@ -45,13 +45,29 @@ body {
 	font-family: var(--font-ui);
 }
 
-/* Point-detail popups share the liquid-glass treatment used by the atlas panes. */
-/* The credits sit at the top, as the atlas's panels fill the lower edge. */
+/* The credits sit on the mobile sheet, or at the top beside the chart panel. */
+.atlas-map .maplibregl-ctrl-bottom-right {
+	right: auto;
+	bottom: var(--atlas-sheet, 0);
+	left: 0;
+}
+/* Beside the map buttons, which sit at the right. */
+.atlas-map .maplibregl-ctrl-attrib {
+	box-sizing: border-box;
+	max-width: calc(100vw - 4.75rem);
+	font-size: 10px;
+}
 @media (min-width: 768px) {
 	.atlas-map .maplibregl-ctrl-bottom-right {
 		top: 0;
 		right: 340px;
 		bottom: auto;
+		left: auto;
+	}
+	.atlas-map .maplibregl-ctrl-attrib {
+		box-sizing: content-box;
+		max-width: none;
+		font-size: 12px;
 	}
 }
 @media (min-width: 1024px) {
@@ -60,6 +76,7 @@ body {
 	}
 }
 
+/* Point-detail popups share the liquid-glass treatment used by the atlas panes. */
 .maplibregl-popup.atlas-point-popup .maplibregl-popup-content {
 	padding: 0 !important;
 	overflow: hidden;

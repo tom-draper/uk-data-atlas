@@ -11,7 +11,7 @@ const DESKTOP_WIDTH = 768;
 /** What the atlas's panels cover of the map at each edge, with a margin. */
 const COVERED: Record<"desktop" | "mobile", MapPadding> = {
 	desktop: { top: 40, right: 400, bottom: 150, left: 80 },
-	mobile: { top: 200, right: 20, bottom: 230, left: 20 },
+	mobile: { top: 200, right: 20, bottom: 260, left: 20 },
 };
 
 /** The most of either side of the map that padding may take. */

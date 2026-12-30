@@ -96,7 +96,7 @@ export function BoundaryMenu({
 				onClick={() => setOpen(!open)}
 				className={`flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition-colors ${isDark ? "border-white/15 hover:bg-white/10" : "border-slate-900/15 hover:bg-slate-900/6"}`}
 			>
-				<span className={theme.text}>Areas:</span>
+				<span className={`max-md:hidden ${theme.text}`}>Areas:</span>
 				<span
 					className={`font-semibold ${scale.loading ? "animate-pulse" : ""}`}
 				>
