@@ -11,6 +11,7 @@ import type { BarsCardConfig } from "@/lib/measures/barsConfig";
 import { requestAreas } from "@/lib/measures/scope";
 import type { MeasureValuesRequest } from "@/lib/measures/types";
 import { useMeasureMembers } from "@/lib/measures/useMeasureMembers";
+import { CompareTick } from "@/components/charts/CompareMarker";
 import NoDataText from "@/components/charts/NoDataText";
 
 type Props = Pick<BarsCardConfig, "dimension" | "bars" | "combine" | "ramp"> & {
@@ -20,6 +21,8 @@ type Props = Pick<BarsCardConfig, "dimension" | "bars" | "combine" | "ramp"> & {
 	scope: readonly string[] | null;
 	/** The area hovered or selected; the whole scope when none is. */
 	area: string | null;
+	/** The clicked area while another is hovered. */
+	compared?: string | null;
 	digits: number;
 	heading: string;
 	title?: string;
@@ -39,6 +42,7 @@ export function MeasureBarsCard({
 	request,
 	scope,
 	area,
+	compared = null,
 	dimension,
 	bars,
 	combine,
@@ -62,6 +66,10 @@ export function MeasureBarsCard({
 		state.status === "ready"
 			? barsView(state.payloads, area, { bars, combine })
 			: null;
+	const comparedView =
+		state.status === "ready" && compared !== null
+			? barsView(state.payloads, compared, { bars, combine })
+			: null;
 	const loading =
 		state.status === "loading" || chartsLoading || scope === null;
 
@@ -80,7 +88,7 @@ export function MeasureBarsCard({
 		>
 			{view ? (
 				<div className="mt-1 space-y-0">
-					{view.bars.map((bar) => {
+					{view.bars.map((bar, index) => {
 						const { r, g, b } = rampColor(ramp, bar.pct);
 						return (
 							<div
@@ -92,16 +100,25 @@ export function MeasureBarsCard({
 								>
 									{bar.label}
 								</span>
-								<div
-									className={`flex-1 h-1.5 rounded-xs overflow-hidden ${isDark ? "bg-white/10" : "bg-gray-100"}`}
-								>
+								<div className="relative flex-1">
 									<div
-										className="h-full rounded-xs"
-										style={{
-											width: `${bar.pct}%`,
-											backgroundColor: `rgba(${r}, ${g}, ${b}, 0.85)`,
-										}}
-									/>
+										className={`h-1.5 rounded-xs overflow-hidden ${isDark ? "bg-white/10" : "bg-gray-100"}`}
+									>
+										<div
+											className="h-full rounded-xs"
+											style={{
+												width: `${bar.pct}%`,
+												backgroundColor: `rgba(${r}, ${g}, ${b}, 0.85)`,
+											}}
+										/>
+									</div>
+									{comparedView && (
+										<CompareTick
+											position={
+												comparedView.bars[index]!.pct
+											}
+										/>
+									)}
 								</div>
 								<span
 									className={`text-[10px] font-semibold w-8 text-right ${isDark ? "text-gray-300" : "text-gray-600"}`}

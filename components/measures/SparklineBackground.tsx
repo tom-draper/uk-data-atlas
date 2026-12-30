@@ -14,6 +14,8 @@ type Props = {
 	marker?: boolean;
 	/** Where the series breaks, from 0 to 100 across, each drawn as a dashed line. */
 	breaks?: readonly number[];
+	/** Another area's line over the same periods and range, drawn faintly. */
+	comparedPath?: string | null;
 };
 
 /** A line and soft fill that fill a chart card's background. */
@@ -25,6 +27,7 @@ export function SparklineBackground({
 	strokeWidth,
 	marker = false,
 	breaks = [],
+	comparedPath,
 }: Props) {
 	return (
 		<svg
@@ -51,6 +54,17 @@ export function SparklineBackground({
 				</linearGradient>
 			</defs>
 			<path d={sparkline.areaPath} fill={`url(#${gradientId})`} />
+			{comparedPath && (
+				<path
+					d={comparedPath}
+					fill="none"
+					className="stroke-current opacity-35"
+					strokeWidth={1.25}
+					strokeLinejoin="round"
+					vectorEffect="non-scaling-stroke"
+					data-compare-line=""
+				/>
+			)}
 			<path
 				d={sparkline.linePath}
 				fill="none"

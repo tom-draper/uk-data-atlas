@@ -35,6 +35,7 @@ export default function MeasureBreakdownChart({
 	activeDataset,
 	availableDatasets,
 	selectedArea,
+	comparedArea = null,
 	location,
 	year,
 	codeMapper,
@@ -70,20 +71,21 @@ export default function MeasureBreakdownChart({
 	const coverage = breakdown.coverage ?? formatDatasetCoverage(dataset);
 	// Such an area keeps its own code, so the card never falls back to the
 	// other nations' total while it is selected.
-	const area = nation
-		? (code ?? null)
-		: (areaForMeasure(
-				selectedArea,
-				breakdown.request.geography,
-				breakdown.request.boundaryYear,
-				codeMapper as (CodeYearResolver & LadResolver) | undefined,
-			) ?? null);
+	const measured = (of: typeof selectedArea) =>
+		areaForMeasure(
+			of,
+			breakdown.request.geography,
+			breakdown.request.boundaryYear,
+			codeMapper as (CodeYearResolver & LadResolver) | undefined,
+		) ?? null;
+	const area = nation ? (code ?? null) : measured(selectedArea);
 
 	return (
 		<MeasureBreakdownCard
 			request={breakdown.request}
 			scope={scope}
 			area={area}
+			compared={measured(comparedArea)}
 			dimension={breakdown.dimension}
 			total={breakdown.total}
 			parts={breakdown.parts}

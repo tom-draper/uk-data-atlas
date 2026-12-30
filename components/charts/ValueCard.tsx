@@ -10,6 +10,7 @@ import {
 	isLocalAuthorityEstimate,
 	LOCAL_AUTHORITY_ESTIMATE_NOTE,
 } from "@/components/charts/LocalAuthorityEstimateIndicator";
+import { CompareLabel } from "@/components/charts/CompareMarker";
 import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
@@ -65,6 +66,7 @@ export default function ValueCard({
 	availableDatasets,
 	aggregatedData,
 	selectedArea,
+	comparedArea,
 	year,
 	codeMapper,
 	setActiveViz,
@@ -113,6 +115,19 @@ export default function ValueCard({
 					lsoasByLad,
 				)
 			: null;
+	// A nation's own census counts differently, so nothing is set against it.
+	const compared =
+		card && dataset && comparedArea && !nation
+			? resolveValueCardStats(
+					card,
+					dataset,
+					aggregatedData?.[year],
+					comparedArea,
+					codeMapper,
+					isActive,
+					lsoasByLad,
+				)?.stats.value
+			: undefined;
 	const color = useHeatmapValueColor(
 		(card?.colorKey ?? dataset?.type) as NumericMapOptionsKey | undefined,
 		resolved?.stats.value,
@@ -125,6 +140,8 @@ export default function ValueCard({
 	const heading = `${card.heading} [${period}]`;
 	const emptyMessage = nation?.status === "ready" ? nation.note : undefined;
 	const value = resolved?.stats.value;
+	const widthOf = (figure: number) =>
+		Math.max(0, Math.min(100, (figure / card.maximum) * 100));
 
 	return (
 		<ChartCard
@@ -180,12 +197,18 @@ export default function ValueCard({
 									{card.unit}
 								</span>
 							</div>
-							{resolved?.stats.secondary && (
-								<span
-									className={`text-[10px] ${isDark ? "text-gray-400" : "text-gray-500"}`}
-								>
-									{resolved.stats.secondary}
-								</span>
+							{compared !== undefined ? (
+								<CompareLabel>
+									{formatValue(card, compared)}
+								</CompareLabel>
+							) : (
+								resolved?.stats.secondary && (
+									<span
+										className={`text-[10px] ${isDark ? "text-gray-400" : "text-gray-500"}`}
+									>
+										{resolved.stats.secondary}
+									</span>
+								)
 							)}
 						</div>
 						<div className="flex gap-1 shrink-0">
@@ -218,6 +241,11 @@ export default function ValueCard({
 							<NoDataText />
 						)}
 					</div>
+					{value !== undefined && compared !== undefined && (
+						<CompareLabel className="absolute right-0 bottom-0.5">
+							{formatValue(card, compared)}
+						</CompareLabel>
+					)}
 				</div>
 			) : (
 				<ChartCardValueBar
@@ -233,13 +261,9 @@ export default function ValueCard({
 					}
 					emptyMessage={emptyMessage}
 					loading={nation?.status === "loading"}
-					barWidth={
-						value !== undefined
-							? Math.max(
-									0,
-									Math.min(100, (value / card.maximum) * 100),
-								)
-							: 0
+					barWidth={value !== undefined ? widthOf(value) : 0}
+					comparedWidth={
+						compared !== undefined ? widthOf(compared) : undefined
 					}
 					barColor={color ?? undefined}
 				/>

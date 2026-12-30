@@ -30,6 +30,7 @@ interface ActiveChartCardProps {
 	setActiveViz: (value: ActiveViz) => void;
 	chartsLoading: boolean;
 	selectedArea: SelectedArea | null;
+	comparedArea: SelectedArea | null;
 	boundaryData: BoundaryData;
 	codeMapper?: CodeMapper;
 	mapManager: MapManager | null;
@@ -54,6 +55,7 @@ export default function ActiveChartCard({
 	setActiveViz,
 	chartsLoading,
 	selectedArea,
+	comparedArea,
 	boundaryData,
 	codeMapper,
 	mapManager,
@@ -95,6 +97,7 @@ export default function ActiveChartCard({
 						activeDataset={activeDataset}
 						datasets={datasets}
 						selectedArea={selectedArea}
+						comparedArea={comparedArea}
 						codeMapper={codeMapper}
 						activeViz={activeViz}
 						setActiveViz={setActiveViz}

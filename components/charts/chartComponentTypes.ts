@@ -16,6 +16,8 @@ export interface ChartComponentProps {
 	year: number;
 	datasetId?: string;
 	selectedArea: SelectedArea | null;
+	/** The clicked area while another is hovered, marked beside its figures. */
+	comparedArea?: SelectedArea | null;
 	codeMapper?: CodeMapper;
 	activeViz: ActiveViz;
 	setActiveViz: (value: ActiveViz) => void;

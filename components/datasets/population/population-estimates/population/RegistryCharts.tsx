@@ -56,6 +56,7 @@ export function PopulationDensityRegistryChart(props: ChartComponentProps) {
 			aggregatedData={populationAggregation(props)}
 			boundaryData={props.boundaryData}
 			selectedArea={props.selectedArea}
+			comparedArea={props.comparedArea}
 			codeMapper={props.codeMapper}
 			location={props.location}
 			activeViz={props.activeViz}
@@ -78,6 +79,7 @@ export function PopulationAgeRegistryChart(props: ChartComponentProps) {
 			dataset={dataset}
 			aggregatedData={populationAggregation(props)}
 			selectedArea={props.selectedArea}
+			comparedArea={props.comparedArea}
 			codeMapper={props.codeMapper}
 			location={props.location}
 			activeViz={props.activeViz}

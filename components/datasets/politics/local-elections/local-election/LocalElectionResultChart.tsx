@@ -29,7 +29,7 @@ interface ProcessedYearData {
 
 function Legend({ partyData }: { partyData: PartyVotes[] }) {
 	return (
-		<div className="animate-in fade-in duration-200 mt-1">
+		<div className="animate-in fade-in duration-200 mt-2">
 			<PartyVotesGrid partyData={partyData} />
 		</div>
 	);
@@ -37,10 +37,13 @@ function Legend({ partyData }: { partyData: PartyVotes[] }) {
 
 export default function LocalElectionResultChart({
 	data,
+	compared,
 	isActive,
 	setActiveViz,
 }: {
 	data: ProcessedYearData;
+	/** The clicked area's results, while another is hovered. */
+	compared?: PartyVotes[];
 	isActive: boolean;
 	setActiveViz: (val: ActiveViz) => void;
 }) {
@@ -103,7 +106,7 @@ export default function LocalElectionResultChart({
 					)
 				) : (
 					<div className="space-y-1">
-						<VoteBar data={data.partyData} />
+						<VoteBar data={data.partyData} compared={compared} />
 						{isActive && <Legend partyData={data.partyData} />}
 					</div>
 				)}

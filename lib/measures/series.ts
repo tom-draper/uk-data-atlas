@@ -41,6 +41,28 @@ export const latestPoint = (points: readonly SeriesPoint[]) =>
 
 const SIZE = 100;
 
+/**
+ * A second series drawn over the same periods and range as a sparkline, so
+ * the two can be read against each other. Periods the first does not draw are
+ * left out. Null when fewer than two are shared.
+ */
+export function overlayPath(
+	periods: readonly string[],
+	points: readonly SeriesPoint[],
+	domain: readonly [number, number],
+	padY = 0,
+): string | null {
+	const [low, high] = domain;
+	const drawn = numericPoints(points).flatMap(({ period, value }) => {
+		const at = periods.indexOf(period);
+		if (at < 0 || periods.length < 2) return [];
+		const fraction = high > low ? (value - low) / (high - low) : 0.5;
+		const x = (at / (periods.length - 1)) * SIZE;
+		return [`${x},${padY + (1 - fraction) * (SIZE - padY * 2)}`];
+	});
+	return drawn.length < 2 ? null : `M ${drawn.join(" L ")}`;
+}
+
 /** A line over the values, or null when fewer than two make no line. */
 export function sparkline(
 	values: readonly number[],

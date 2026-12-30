@@ -30,6 +30,7 @@ export interface ChartCardsProps {
 	activeDataset: Dataset | null;
 	datasets: Datasets;
 	selectedArea: SelectedArea | null;
+	comparedArea?: SelectedArea | null;
 	codeMapper?: CodeMapper;
 	activeViz: ActiveViz;
 	setActiveViz: (value: ActiveViz) => void;
@@ -95,6 +96,7 @@ export default function ChartCards({
 	activeDataset,
 	datasets,
 	selectedArea,
+	comparedArea = null,
 	codeMapper,
 	activeViz,
 	setActiveViz,
@@ -136,6 +138,11 @@ export default function ChartCards({
 			return null;
 		}
 		const Chart = presentation.component;
+		const boundaryType =
+			activeDataset?.type === definition.type &&
+			"boundaryType" in activeDataset
+				? (activeDataset.boundaryType ?? definition.boundaryType)
+				: definition.boundaryType;
 		const props: ChartComponentProps = {
 			activeDataset,
 			availableDatasets: withActiveBoundaries(
@@ -145,13 +152,8 @@ export default function ChartCards({
 			aggregatedData: aggregatedData[definition.type + chart.key],
 			year: chart.year,
 			datasetId: chart.datasetId,
-			selectedArea: selectedAreaForChart(
-				selectedArea,
-				activeDataset?.type === definition.type &&
-					"boundaryType" in activeDataset
-					? (activeDataset.boundaryType ?? definition.boundaryType)
-					: definition.boundaryType,
-			),
+			selectedArea: selectedAreaForChart(selectedArea, boundaryType),
+			comparedArea: selectedAreaForChart(comparedArea, boundaryType),
 			codeMapper,
 			activeViz,
 			setActiveViz,
