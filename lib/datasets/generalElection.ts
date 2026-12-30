@@ -17,7 +17,7 @@ const calculateStats: ChartDefinition<GeneralElectionDataset>["calculateStats"] 
 const chart2024: ChartDefinition<GeneralElectionDataset> = {
 	topic: "general-elections",
 	key: "generalElection-2024",
-	label: "2024 General Election",
+	label: "General Election [2024]",
 	componentPath:
 		"@/components/datasets/politics/general-elections/general-election/GeneralElectionRegistryChart",
 	calculateStats,
@@ -26,7 +26,7 @@ const chart2024: ChartDefinition<GeneralElectionDataset> = {
 const chart2019: ChartDefinition<GeneralElectionDataset> = {
 	topic: "general-elections",
 	key: "generalElection-2019",
-	label: "2019 General Election",
+	label: "General Election [2019]",
 	componentPath:
 		"@/components/datasets/politics/general-elections/general-election/GeneralElectionRegistryChart",
 	calculateStats,
@@ -35,7 +35,7 @@ const chart2019: ChartDefinition<GeneralElectionDataset> = {
 const chart2017: ChartDefinition<GeneralElectionDataset> = {
 	topic: "general-elections",
 	key: "generalElection-2017",
-	label: "2017 General Election",
+	label: "General Election [2017]",
 	componentPath:
 		"@/components/datasets/politics/general-elections/general-election/GeneralElectionRegistryChart",
 	calculateStats,
@@ -44,7 +44,7 @@ const chart2017: ChartDefinition<GeneralElectionDataset> = {
 const chart2015: ChartDefinition<GeneralElectionDataset> = {
 	topic: "general-elections",
 	key: "generalElection-2015",
-	label: "2015 General Election",
+	label: "General Election [2015]",
 	componentPath:
 		"@/components/datasets/politics/general-elections/general-election/GeneralElectionRegistryChart",
 	calculateStats,
@@ -53,7 +53,7 @@ const chart2015: ChartDefinition<GeneralElectionDataset> = {
 const chart2010: ChartDefinition<GeneralElectionDataset> = {
 	topic: "general-elections",
 	key: "generalElection-2010",
-	label: "2010 General Election",
+	label: "General Election [2010]",
 	componentPath:
 		"@/components/datasets/politics/general-elections/general-election/GeneralElectionRegistryChart",
 	calculateStats,

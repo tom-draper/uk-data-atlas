@@ -8,7 +8,7 @@ import {
 import {
 	useInCardRow,
 	useIsPinnedCard,
-} from "@/components/charts/CardSectionContext";
+} from "@/components/charts/CardPlacementContext";
 import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import { CompareLabel } from "@/components/charts/CompareMarker";
 import { SparklineBackground } from "@/components/measures/SparklineBackground";

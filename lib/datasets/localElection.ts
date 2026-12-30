@@ -19,7 +19,7 @@ const localElectionChart = (
 ): ChartDefinition<LocalElectionDataset> => ({
 	topic: "local-elections",
 	key: `localElection-${year}`,
-	label: `${year} Local Elections`,
+	label: `Local Elections [${year}]`,
 	componentPath:
 		"@/components/datasets/politics/local-elections/local-election/LocalElectionRegistryChart",
 	calculateStats,

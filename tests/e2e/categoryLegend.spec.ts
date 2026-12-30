@@ -9,7 +9,7 @@ test("selecting a local-election party filters its active chart", async ({
 
 	const chart = page
 		.locator('button[title^="House of Commons Library"]')
-		.filter({ hasText: "2024 Local Elections" });
+		.filter({ hasText: "Local Elections [2024]" });
 	await expect(chart).toBeVisible({ timeout: 60_000 });
 
 	const labour = page.getByTestId("category-legend-LAB");
@@ -29,7 +29,7 @@ test("selecting turnout keeps the election party legend in place", async ({
 
 	const chart = page
 		.locator('button[title^="House of Commons Library"]')
-		.filter({ hasText: "2024 Local Elections" });
+		.filter({ hasText: "Local Elections [2024]" });
 	await expect(chart).toBeVisible({ timeout: 60_000 });
 
 	const labour = page.getByTestId("category-legend-LAB");

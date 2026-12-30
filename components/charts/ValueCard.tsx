@@ -14,7 +14,7 @@ import { CompareLabel } from "@/components/charts/CompareMarker";
 import {
 	useInCardRow,
 	useIsPinnedCard,
-} from "@/components/charts/CardSectionContext";
+} from "@/components/charts/CardPlacementContext";
 import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
