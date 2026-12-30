@@ -165,6 +165,11 @@ export default function ConvertCountsGuidePage() {
 				</Step>
 			</Steps>
 
+			<P>
+				Comparing areas of different sizes next? [Turn your counts into
+				rates](/docs/v1/guides/rates).
+			</P>
+
 			<EndpointRef id="queryRelationships" />
 			<EndpointRef id="convertSuppliedCounts" />
 			<EndpointRef id="listCrosswalks" />

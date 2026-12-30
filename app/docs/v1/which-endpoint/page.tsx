@@ -135,7 +135,7 @@ export default function WhichEndpointPage() {
 				items={[
 					"**A value or observations?** Use `/value` when you know the place by name and want one answer. Use `/data/{measure}` when you want many areas at once and know which `geography` and `codeYear` you need.",
 					"**Pages or a file?** Page through observations for a few hundred rows. For a whole measure, [download it](/docs/v1/formats) in one request.",
-					"**Years on different boundaries?** Don't line the codes up yourself. [Read on today's boundaries](/docs/v1/reference/trend/measure-boundary-releases) puts every period on one set.",
+					"**Years on different boundaries?** Don't line the codes up yourself. [Read on today's boundaries](/docs/v1/reference/trend/measure-boundary-releases) puts every period on one set, and [a guide](/docs/v1/guides/boundary-changes) walks through it.",
 					"**A postcode's areas or its figures?** `/postcodes/{postcode}` tells you which areas it's in. To go straight to a figure, pass the postcode as `place` to `/value`.",
 				]}
 			/>

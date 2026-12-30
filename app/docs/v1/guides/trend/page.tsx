@@ -82,7 +82,9 @@ export default function TrendGuidePage() {
 						Change is always measured within one set of area codes,
 						so an area means the same place at the start and the
 						end. Mixing in a boundary `release` is refused for the
-						same reason.
+						same reason. To follow a council that merged or changed
+						code, see [Compare years across boundary
+						changes](/docs/v1/guides/boundary-changes).
 					</Callout>
 				</Step>
 

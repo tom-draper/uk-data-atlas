@@ -167,11 +167,12 @@ export default function IntroductionPage() {
 						answering from memory.
 					</LinkCard>
 					<LinkCard
-						href="/docs/v1/guides/sync"
-						title="Download everything"
+						href="/docs/v1/guides/spreadsheets"
+						title="Fill a spreadsheet"
 						icon={<Download className="h-4 w-4" />}
 					>
-						Whole datasets and lookup tables in one request each.
+						Load figures into Excel, Google Sheets, pandas or R from
+						one link.
 					</LinkCard>
 					<LinkCard
 						href="/docs/v1/reference/governance/attribution"

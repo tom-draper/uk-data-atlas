@@ -52,6 +52,10 @@ export default function FormatsPage() {
 				The API picks the format from this parameter only, not the
 				`Accept` header.
 			</P>
+			<Callout tone="tip">
+				[Get figures into a spreadsheet](/docs/v1/guides/spreadsheets)
+				has ready-made steps for Excel, Google Sheets, pandas and R.
+			</Callout>
 
 			<H2 id="csv">What CSV looks like</H2>
 			<List
