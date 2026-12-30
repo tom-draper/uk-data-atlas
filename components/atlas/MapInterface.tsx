@@ -84,6 +84,7 @@ export default function MapInterface({
 							codeMapper={session.codeMapper}
 							onMapOptionsChange={session.handleMapOptionsChange}
 							onLocationClick={session.onLocationClick}
+							onWardSearch={session.onWardSearch}
 							onZoomIn={session.onZoomIn}
 							onZoomOut={session.onZoomOut}
 							activeDataset={session.activeDataset}
