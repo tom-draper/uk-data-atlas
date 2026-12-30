@@ -139,7 +139,7 @@ export const workplaceIncome = defineDataset<WorkplaceIncomeDataset>({
 				legend: {
 					min: 0,
 					max: 80_000,
-					format: { kind: "decimal", digits: 0, prefix: "£" },
+					format: { kind: "thousands", prefix: "£" },
 				},
 				card: {
 					unit: "per year",
@@ -155,7 +155,7 @@ export const workplaceIncome = defineDataset<WorkplaceIncomeDataset>({
 				legend: {
 					min: 0,
 					max: 80_000,
-					format: { kind: "decimal", digits: 0, prefix: "£" },
+					format: { kind: "thousands", prefix: "£" },
 				},
 				card: {
 					unit: "per year",
