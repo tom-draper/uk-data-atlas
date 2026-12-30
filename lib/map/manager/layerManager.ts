@@ -59,6 +59,15 @@ export class LayerManager {
 		return this.boundaries.ids;
 	}
 
+	/** The id the drawn release gives an area, if it holds it. */
+	boundaryFeatureId(code: string, codeProp: string): number | undefined {
+		return this.boundaries.featureIdOf(code, codeProp);
+	}
+
+	setDark(isDark: boolean): void {
+		this.boundaries.setDark(isDark);
+	}
+
 	setBoundaryTiles(tiles: BoundaryTiles | null): void {
 		this.boundaries.setTiles(tiles);
 	}

@@ -77,9 +77,10 @@ export function useMapUpdates({
 
 	useEffect(() => {
 		if (!mapManager || !styleReady) return;
+		mapManager.layerManager.setDark(isDark);
 		mapManager.updateVisibility(mapOptions.visibility);
 		mapManager.setBorderVisibility(mapOptions.visibility.hideBorders);
-	}, [mapManager, styleReady, mapOptions.visibility]);
+	}, [mapManager, styleReady, mapOptions.visibility, isDark]);
 
 	useEffect(() => {
 		if (!mapManager || !styleReady) return;
