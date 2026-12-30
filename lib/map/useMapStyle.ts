@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { BASE_MAP_STYLES, type BaseMapStyle } from "@/lib/config/baseMapStyles";
+import { baseMapStyleUrl, type BaseMapStyle } from "@/lib/config/baseMapStyles";
 import type { MapInstance } from "@/lib/types/mapInstance";
 
-/** Applies base-style changes and reports when the active style is ready. */
+/**
+ * Applies base-style changes and reports when the active style is ready. The
+ * map is created with the style of the first render.
+ */
 export function useMapStyle(
 	mapRef: RefObject<MapInstance | null>,
 	mapReady: boolean,
@@ -12,7 +15,7 @@ export function useMapStyle(
 	const [loadedStyleId, setLoadedStyleId] = useState<
 		BaseMapStyle["id"] | null
 	>(null);
-	const initialStyleApplied = useRef(false);
+	const appliedStyleId = useRef(styleId);
 
 	useEffect(() => {
 		const map = mapRef.current;
@@ -28,14 +31,11 @@ export function useMapStyle(
 		};
 		map.on("idle", handleStyleReady);
 
-		if (!initialStyleApplied.current) {
-			initialStyleApplied.current = true;
+		if (appliedStyleId.current === styleId) {
 			handleStyleReady();
 		} else {
-			const styleUrl = BASE_MAP_STYLES.find(
-				(style) => style.id === styleId,
-			)?.url;
-			if (styleUrl) map.setStyle(styleUrl);
+			appliedStyleId.current = styleId;
+			map.setStyle(baseMapStyleUrl(styleId));
 		}
 
 		return () => {
