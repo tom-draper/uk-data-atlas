@@ -229,7 +229,7 @@ export const chainsBetween = (
 ): Chain[] | undefined => {
 	const route = bestRoute(
 		router.routes(fromRelease, toRelease, maxHops),
-		router.splits,
+		router,
 	);
 	if (!route) return undefined;
 	if (route.every((hop) => hop.exact))

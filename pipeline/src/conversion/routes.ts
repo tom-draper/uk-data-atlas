@@ -52,6 +52,13 @@ export type Router = {
 	 * best-fit lookup counts as splitting, since it hides its straddlers.
 	 */
 	splits(hop: Hop): boolean;
+	/**
+	 * How many areas of the route's last release some area of its first can
+	 * reach. A route can lose whole areas without splitting any,
+	 * as the councils of Scotland are lost through a lookup of England and
+	 * Wales.
+	 */
+	fills(route: Route): number;
 	/** Every route of at most `maxHops` hops, shortest first. */
 	routes(fromRelease: number, toRelease: number, maxHops?: number): Route[];
 	/**
@@ -194,6 +201,42 @@ export const createRouter = (database: DatabaseSync): Router => {
 		return held;
 	};
 
+	const areasOf = database.prepare(
+		"SELECT id FROM area_version WHERE release_id = ?",
+	);
+	// The areas reached by each start of a route, kept for one first release
+	// at a time, as the routes from a release share most of their hops.
+	let reachedFrom: number | undefined;
+	const reached = new Map<string, ReadonlySet<number>>();
+	const reach = (route: Route): ReadonlySet<number> => {
+		const key = routeKey(route);
+		let held = reached.get(key);
+		if (!held) {
+			const last = route.at(-1)!;
+			// Judged on residents for every measure, as `splits` is.
+			const { edges } = step(last, "population");
+			const areas = new Set<number>();
+			const before =
+				route.length > 1
+					? reach(route.slice(0, -1))
+					: (areasOf.all(last.fromRelease) as { id: number }[]).map(
+							({ id }) => id,
+						);
+			for (const area of before)
+				for (const edge of edges.get(area) ?? []) areas.add(edge.to);
+			reached.set(key, (held = areas));
+		}
+		return held;
+	};
+	const fills = (route: Route) => {
+		const { fromRelease } = route[0]!;
+		if (fromRelease !== reachedFrom) {
+			reached.clear();
+			reachedFrom = fromRelease;
+		}
+		return reach(route).size;
+	};
+
 	const routes = (fromRelease: number, toRelease: number, maxHops = 3) => {
 		const found: Route[] = [];
 		const target = release(toRelease).geography;
@@ -243,5 +286,14 @@ export const createRouter = (database: DatabaseSync): Router => {
 		return undefined;
 	};
 
-	return { crosswalk, release, hop, step, splits, routes, fewestHops };
+	return {
+		crosswalk,
+		release,
+		hop,
+		step,
+		splits,
+		fills,
+		routes,
+		fewestHops,
+	};
 };

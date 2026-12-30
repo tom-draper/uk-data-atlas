@@ -23,17 +23,22 @@ const hop = (id: number, from: number, to: number, exact: boolean): Hop => ({
 });
 
 const byMethod = (made: Hop) => !made.exact;
+/** Every route fills as much as the next, unless it is listed. */
+const judged = (
+	splits: (made: Hop) => boolean = byMethod,
+	filled = new Map<Route, number>(),
+) => ({ splits, fills: (route: Route) => filled.get(route) ?? 1 });
 
 test("the best route splits least, then is shortest, then sorts by key", () => {
 	const splitting: Route = [hop(1, 1, 3, false)];
 	const exactLong: Route = [hop(2, 1, 2, true), hop(3, 2, 3, true)];
 	const exactLongTie: Route = [hop(2, 1, 2, true), hop(4, 2, 3, true)];
 	assert.equal(
-		bestRoute([splitting, exactLongTie, exactLong], byMethod),
+		bestRoute([splitting, exactLongTie, exactLong], judged()),
 		exactLong,
 	);
-	assert.equal(bestRoute([exactLongTie, exactLong], byMethod), exactLong);
-	assert.equal(bestRoute([], byMethod), undefined);
+	assert.equal(bestRoute([exactLongTie, exactLong], judged()), exactLong);
+	assert.equal(bestRoute([], judged()), undefined);
 });
 
 test("the best route avoids a best-fit lookup wherever it can", () => {
@@ -46,8 +51,31 @@ test("the best route avoids a best-fit lookup wherever it can", () => {
 		hop(4, 4, 5, true),
 		hop(5, 5, 3, false),
 	];
-	assert.equal(bestRoute([throughLookup, around], byMethod), around);
-	assert.equal(bestRoute([throughLookup], byMethod), throughLookup);
+	assert.equal(bestRoute([throughLookup, around], judged()), around);
+	assert.equal(bestRoute([throughLookup], judged()), throughLookup);
+});
+
+test("the best route fills the most areas before it splits the least", () => {
+	const whole: Route = [hop(1, 1, 3, true)];
+	const further: Route = [hop(2, 1, 2, false), hop(3, 2, 3, true)];
+	const filled = new Map([
+		[whole, 170],
+		[further, 218],
+	]);
+	assert.equal(
+		bestRoute([whole, further], judged(byMethod, filled)),
+		further,
+	);
+});
+
+test("a best-fit lookup is avoided even where it fills more areas", () => {
+	const lookup: Route = [{ ...hop(1, 1, 3, false), bestFit: true }];
+	const around: Route = [hop(2, 1, 2, false), hop(3, 2, 3, false)];
+	const filled = new Map([
+		[lookup, 218],
+		[around, 170],
+	]);
+	assert.equal(bestRoute([lookup, around], judged(byMethod, filled)), around);
 });
 
 test("a hop that could split but carries every area whole costs the route nothing", () => {
@@ -57,10 +85,10 @@ test("a hop that could split but carries every area whole costs the route nothin
 	const throughSplits: Route = [hop(4, 1, 4, false), hop(5, 4, 3, false)];
 	const splits = (made: Hop) => byMethod(made) && made !== whole;
 	assert.equal(
-		bestRoute([throughSplits, throughWhole], splits),
+		bestRoute([throughSplits, throughWhole], judged(splits)),
 		throughWhole,
 	);
-	assert.equal(bestRoute([throughWhole, shorter], splits), shorter);
+	assert.equal(bestRoute([throughWhole, shorter], judged(splits)), shorter);
 });
 
 const releases = new Map([
@@ -311,7 +339,7 @@ test("a planned target may take hops beyond the standard limit", () => {
 	assert.equal(Math.max(...limits), standard + 1);
 });
 
-test("a release whose shortest chain is long is allowed that chain", () => {
+test("a release whose shortest chain is long is allowed one more hop than that", () => {
 	const limits = new Map<string, number>();
 	const far = MAX_ROUTE_HOPS + 3;
 	const long = {
@@ -327,10 +355,10 @@ test("a release whose shortest chain is long is allowed that chain", () => {
 		},
 	} as unknown as Resolver;
 	planStandardReleases(database, long, measures, [], standard);
-	assert.equal(limits.get("1>3"), far);
+	assert.equal(limits.get("1>3"), far + 1);
 	assert.equal(limits.get("1>2"), MAX_ROUTE_HOPS);
 	planStandardReleases(database, long, measures, [], standard, 1);
-	assert.equal(limits.get("1>3"), far + 1);
+	assert.equal(limits.get("1>3"), far + 2);
 });
 
 test("a release no chain reaches is skipped without walking routes", () => {

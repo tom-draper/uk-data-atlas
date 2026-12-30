@@ -571,9 +571,13 @@ small-area values. What is still out of reach is in
 
 The planner (`pipeline/src/conversion/standardPlan.ts`) takes each published
 (dataset, measure, release) group and each standard release, and looks for a
-chain of crosswalks of at most seven hops between them. Of the routes found it
-keeps the one with the fewest hops that split a value, then the fewest
-hops, then the first by key, so the choice does not move between builds. A hop
+chain of crosswalks of at most seven hops between them, or one more than the
+shortest chain where that is longer. Of the routes found it
+keeps the one that fills the most areas of the target, then the one with the
+fewest hops that split a value, then the fewest hops, then the first by key, so
+the choice does not move between builds. Filling comes first because a lookup of
+England and Wales splits nothing while it leaves Scotland and Northern Ireland
+empty. A hop
 is judged by the areas it carries, not by its method: a population overlap that
 happens to place every area whole splits nothing, and counts the same as a
 containment. The
