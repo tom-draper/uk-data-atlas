@@ -195,7 +195,10 @@ export default function PanelHeader({
 				{code ? (
 					<div className="flex justify-between gap-2">
 						<span>{subtitle}</span>
-						<span className="text-right">{code}</span>
+						{/* The codes stack before the name gives up any width. */}
+						<span className="shrink-[99999] text-right">
+							{code}
+						</span>
 					</div>
 				) : (
 					subtitle
