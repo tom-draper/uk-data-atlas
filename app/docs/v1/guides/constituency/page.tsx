@@ -137,6 +137,7 @@ export default function ConstituencyGuidePage() {
 					</P>
 					<Request
 						url={`${API}/data/party-votes/convert?party=lab&period=2019&geography=constituency&codeYear=2019&crosswalk=constituency-2010-to-2024-official-lookup-v2`}
+						refusal="conversion_not_available"
 					/>
 					<Callout tone="warning">
 						Talking about a "swing" from 2019 means comparing with

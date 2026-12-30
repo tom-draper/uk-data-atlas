@@ -154,6 +154,7 @@ export default function ConvertCountsGuidePage() {
 							{ name: "Headingley & Hyde Park", value: 40 },
 							{ name: "Abbey", value: 12 },
 						])}
+						refusal="conversion_not_available"
 					/>
 					<P>
 						A split with no published weights is refused too, rather

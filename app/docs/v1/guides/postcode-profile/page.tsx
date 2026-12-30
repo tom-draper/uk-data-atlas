@@ -132,6 +132,7 @@ export default function PostcodeProfileGuidePage() {
 					</P>
 					<Request
 						url={`${API}/data/imd-decile/value?place=CF10%201AA`}
+						refusal="place_not_served"
 					/>
 					<P>
 						Each nation publishes its own index, and they can't be

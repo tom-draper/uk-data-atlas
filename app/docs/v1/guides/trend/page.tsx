@@ -75,6 +75,7 @@ export default function TrendGuidePage() {
 					</P>
 					<Request
 						url={`${API}/data/house-price-median/value?period=2022&geography=ward&codeYear=2020&place=E92000001`}
+						refusal="aggregation_not_supported"
 						operationId="getMeasureValueForPlace"
 					/>
 					<Callout tone="note">
