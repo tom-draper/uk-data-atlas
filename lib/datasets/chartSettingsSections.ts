@@ -67,3 +67,29 @@ export function buildSettingsSections(
 		return topics.length > 0 ? [{ title, topics }] : [];
 	});
 }
+
+/**
+ * The cards whose name, topic, theme or source holds every word searched for.
+ * Each is listed once, under its own topic.
+ */
+export function searchSettingsSections(
+	sections: readonly SettingsSection[],
+	query: string,
+): readonly SettingsSection[] {
+	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+	if (words.length === 0) return sections;
+	return sections.flatMap(({ title, topics }) => {
+		const found = topics.flatMap(({ topic, items }) => {
+			const matching = items.filter(({ label, source }) => {
+				const text = [label, topic, title, source]
+					.join(" ")
+					.toLowerCase();
+				return words.every((word) => text.includes(word));
+			});
+			return matching.length > 0
+				? [{ topic, items: matching, related: [] }]
+				: [];
+		});
+		return found.length > 0 ? [{ title, topics: found }] : [];
+	});
+}

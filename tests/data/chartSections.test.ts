@@ -8,7 +8,10 @@ import {
 	themeOfChart,
 } from "@/lib/datasets/chartSections";
 import { getChartDefinitions } from "@/lib/datasets/types";
-import { buildSettingsSections } from "@/lib/datasets/chartSettingsSections";
+import {
+	buildSettingsSections,
+	searchSettingsSections,
+} from "@/lib/datasets/chartSettingsSections";
 import {
 	CHART_CONFIG,
 	DEFAULT_VISIBILITY,
@@ -121,6 +124,19 @@ describe("website chart sections", () => {
 	describe("settings panel", () => {
 		const sections = buildSettingsSections(CHART_CONFIG);
 		const topics = sections.flatMap((section) => section.topics);
+
+		it("finds cards by name, topic or theme, each once", () => {
+			const find = (query: string) =>
+				searchSettingsSections(sections, query)
+					.flatMap(({ topics }) => topics)
+					.flatMap(({ items, related }) => [...items, ...related]);
+			const byName = find("fuel POVERTY");
+			expect(byName.length).toBeGreaterThan(0);
+			expect(new Set(byName.map((c) => c.key)).size).toBe(byName.length);
+			expect(find("housing").length).toBeGreaterThan(byName.length);
+			expect(find("no such dataset")).toEqual([]);
+			expect(searchSettingsSections(sections, " ")).toBe(sections);
+		});
 
 		it("lists every card once under its own topic", () => {
 			const own = topics.flatMap(({ items }) => items.map((i) => i.key));
