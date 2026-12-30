@@ -9,7 +9,11 @@ import {
 import { MeasureSeriesCard } from "@/components/measures/MeasureSeriesCard";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
 import { formatDatasetCoverage } from "@/lib/datasets/coverage";
-import { areaForMeasure, wardsWithin } from "@/lib/measures/area";
+import {
+	areaForMeasure,
+	publishedAreaCode,
+	wardsWithin,
+} from "@/lib/measures/area";
 import { earlierAreas } from "@/lib/measures/earlier";
 import { areaCodesInScope } from "@/lib/measures/scope";
 import type { CodeYearResolver } from "@/lib/data/boundaries/codeMapper";
@@ -47,28 +51,34 @@ export default function MeasureSeriesChart({
 		[boundaryData, geography, boundaryYear],
 	);
 	const generation = codeMapper?.getMappingGeneration() ?? 0;
+	const dataset = (
+		availableDatasets as Record<string, SeriesDataset> | undefined
+	)?.[year];
 	// A ward measure shows a selected authority or constituency as its wards combined.
 	const members = useMemo(
 		() =>
 			geography && boundaryYear !== undefined
-				? wardsWithin(selectedArea, geography, boundaryYear, codeMapper)
+				? wardsWithin(
+						selectedArea,
+						geography,
+						boundaryYear,
+						codeMapper,
+					)?.map((code) => publishedAreaCode(dataset, code))
 				: undefined,
 		// The mapper is a stable object; its generation says when it has loaded.
-		[selectedArea, geography, boundaryYear, generation],
+		[selectedArea, geography, boundaryYear, generation, dataset],
 	);
-	const dataset = (
-		availableDatasets as Record<string, SeriesDataset> | undefined
-	)?.[year];
 	if (!series || !dataset) return null;
 
-	const area = members
-		? null
-		: (areaForMeasure(
+	const selected = members
+		? undefined
+		: areaForMeasure(
 				selectedArea,
 				series.request.geography,
 				series.request.boundaryYear,
 				codeMapper as (CodeYearResolver & LadResolver) | undefined,
-			) ?? null);
+			);
+	const area = selected ? publishedAreaCode(dataset, selected) : null;
 
 	// A page of one area shows it as its scope; its history is that area's own,
 	// so it reads the area, earlier codes and all.

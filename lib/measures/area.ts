@@ -73,3 +73,22 @@ export function wardsWithin(
 	);
 	return Array.from(new Set<string>(held));
 }
+
+/**
+ * The code an area's figures were published under. A loader that moved an area
+ * onto a newer code for the map keeps the publisher's on the record, and a
+ * measure is served under that one.
+ */
+export function publishedAreaCode(dataset: unknown, code: string): string {
+	const data = (
+		dataset as
+			| {
+					data?: Record<
+						string,
+						{ sourceWardCode?: string } | undefined
+					>;
+			  }
+			| undefined
+	)?.data;
+	return data?.[code]?.sourceWardCode ?? code;
+}
