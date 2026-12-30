@@ -142,14 +142,11 @@ export function panelHeaderDetails(
 export default function PanelHeader({
 	settingsOpen = false,
 	onToggleSettings,
-	hint,
 	compact = false,
 }: {
 	settingsOpen?: boolean;
 	/** Draws the button that finds a dataset to show. */
 	onToggleSettings?: () => void;
-	/** Takes that button's place when there is none. */
-	hint?: string;
 	/** Closes the gap above, for a header under a sheet's handle. */
 	compact?: boolean;
 }) {
@@ -169,11 +166,6 @@ export default function PanelHeader({
 				>
 					{title}
 				</h2>
-				{!onToggleSettings && hint && (
-					<span className={`ml-3 shrink-0 text-xs ${t.text}`}>
-						{hint}
-					</span>
-				)}
 				{onToggleSettings && (
 					<button
 						type="button"
