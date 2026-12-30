@@ -8,14 +8,8 @@ import PanelHeader from "../panels/PanelHeader";
 
 export function ChartPanelShell({
 	children,
-	cardsOnly = false,
 }: {
 	children: (settingsOpen: boolean, closeSettings: () => void) => ReactNode;
-	/**
-	 * Leaves out the header, as in the mobile layout, which draws
-	 * the header above the pinned card.
-	 */
-	cardsOnly?: boolean;
 }) {
 	const isDark = useIsDark();
 	const [settingsOpen, setSettingsOpen] = useState(false);
@@ -31,14 +25,12 @@ export function ChartPanelShell({
 					className="relative flex flex-col h-full"
 					style={{ zIndex: 1 }}
 				>
-					{!cardsOnly && (
-						<PanelHeader
-							settingsOpen={settingsOpen}
-							onToggleSettings={() =>
-								setSettingsOpen((open) => !open)
-							}
-						/>
-					)}
+					<PanelHeader
+						settingsOpen={settingsOpen}
+						onToggleSettings={() =>
+							setSettingsOpen((open) => !open)
+						}
+					/>
 					{children(settingsOpen, () => setSettingsOpen(false))}
 				</div>
 			</div>

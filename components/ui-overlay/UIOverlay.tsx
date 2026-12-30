@@ -4,8 +4,6 @@ import { SearchPanel } from "@components/panels/SearchPanel";
 import { MapButtons } from "@components/map-options/MapButtons";
 import LegendPanel from "@components/legend/LegendPanel";
 import type { BoundaryScale } from "@/lib/conversion/useBoundaryScale";
-import LocationPanel from "@components/panels/LocationPanel";
-import MapOptionsPane from "@components/map-options/MapOptions";
 import { ChartPanelShell } from "@components/charts/ChartPanelShell";
 import type {
 	ActiveViz,
@@ -46,6 +44,12 @@ function ChartPanelLoading() {
 const ChartPanel = dynamic(() => import("@components/charts/ChartPanel"), {
 	ssr: false,
 	loading: ChartPanelLoading,
+});
+
+/** The same charts in the mobile sheet, which is already drawn around them. */
+const SheetCharts = dynamic(() => import("@components/charts/ChartPanel"), {
+	ssr: false,
+	loading: () => <div role="status" aria-label="Loading charts" />,
 });
 
 // Loaded apart from the chart panel, so each layout fetches only the charts
@@ -213,6 +217,23 @@ export default function UIOverlay({
 		/>
 	);
 
+	const search = {
+		selectedLocation,
+		onLocationClick,
+		onWardSearch,
+		populations: datasets.population[2022]?.locationPopulations,
+	};
+	const mapButtons = (touch: boolean) => (
+		<MapButtons
+			onZoomIn={onZoomIn}
+			onZoomOut={onZoomOut}
+			onMapOptionsChange={onMapOptionsChange}
+			mapOptions={mapOptions}
+			onExport={onExport}
+			touch={touch}
+		/>
+	);
+
 	return (
 		<PanelContext.Provider value={panelContextValue}>
 			<ExcludedCategoriesContext.Provider value={excludedCategories}>
@@ -225,24 +246,12 @@ export default function UIOverlay({
 							<>
 								<div className="absolute top-3.5 left-3.5 z-10">
 									<SearchPanel
-										selectedLocation={selectedLocation}
-										onLocationClick={onLocationClick}
-										onWardSearch={onWardSearch}
-										populations={
-											datasets.population[2022]
-												?.locationPopulations
-										}
+										{...search}
 										codeMapper={codeMapper}
 									/>
 								</div>
 								<div className="absolute bottom-3.5 left-3.5 z-10">
-									<MapButtons
-										onZoomIn={onZoomIn}
-										onZoomOut={onZoomOut}
-										onMapOptionsChange={onMapOptionsChange}
-										mapOptions={mapOptions}
-										onExport={onExport}
-									/>
+									{mapButtons(false)}
 								</div>
 								{/* Between the map buttons and the chart panel. */}
 								<div className="absolute bottom-3.5 left-[68px] right-[340px] lg:right-[378px] flex justify-center">
@@ -257,46 +266,17 @@ export default function UIOverlay({
 					<div className="contents md:hidden">
 						{isDesktopLayout !== true && (
 							<MobilePanels
-								isDark={
-									mapOptions.baseStyle.id === "darkMatter"
-								}
+								search={search}
+								legend={legendPanel(true)}
+								mapButtons={mapButtons(true)}
 								activeChartCard={
 									<ActiveChartCard {...chartProps} />
 								}
-								renderChartPanel={(closePanel) => (
-									<ChartPanel
-										{...chartProps}
-										setActiveViz={(viz) => {
-											setActiveViz(viz);
-											closePanel();
-										}}
-										cardsOnly
-									/>
+								activeViz={activeViz}
+								setActiveViz={setActiveViz}
+								renderCharts={(props) => (
+									<SheetCharts {...chartProps} {...props} />
 								)}
-								renderLocationPanel={(closePanel) => (
-									<LocationPanel
-										populationDataset={
-											datasets.population[2022]
-										}
-										selectedLocation={selectedLocation}
-										onLocationClick={(location) => {
-											onLocationClick(location);
-											closePanel();
-										}}
-									/>
-								)}
-								mapOptions={
-									<MapOptionsPane
-										onZoomIn={onZoomIn}
-										onZoomOut={onZoomOut}
-										handleMapOptionsChange={
-											onMapOptionsChange
-										}
-										mapOptions={mapOptions}
-										onExport={onExport}
-									/>
-								}
-								legend={legendPanel(true)}
 							/>
 						)}
 					</div>

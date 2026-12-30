@@ -38,8 +38,11 @@ interface ChartPanelProps {
 	codeMapper?: CodeMapper;
 	mapManager: MapManager | null;
 	location: string;
-	/** Leaves out the panel's header and footer, as in the mobile layout. */
-	cardsOnly?: boolean;
+	/**
+	 * Whether the dataset search is open in the mobile sheet, which draws the
+	 * header and the pinned card itself.
+	 */
+	settings?: { open: boolean; onClose: () => void };
 }
 
 function ChartPanelContent({
@@ -58,93 +61,85 @@ function ChartPanelContent({
 	codeMapper,
 	mapManager,
 	location,
-	cardsOnly,
+	settings,
 }: ChartPanelProps) {
 	const hasTransportLayers =
 		roadSafetyDatasets.length > 0 || networkDatasets.length > 0;
 
-	return (
-		<ChartPanelShell cardsOnly={cardsOnly}>
-			{(settingsOpen, closeSettings) =>
-				settingsOpen ? (
-					<ChartSettings onClose={closeSettings} />
-				) : (
-					<>
-						{!cardsOnly && (
-							<PinnedCard>
-								<ActiveChartCard
-									activeDataset={activeDataset}
-									datasets={datasets}
-									customDatasets={customDatasets}
-									roadSafetyDatasets={roadSafetyDatasets}
-									networkDatasets={networkDatasets}
-									activeViz={activeViz}
-									setActiveViz={setActiveViz}
-									chartsLoading={chartsLoading}
-									selectedArea={selectedArea}
-									comparedArea={comparedArea}
-									boundaryData={boundaryData}
-									codeMapper={codeMapper}
-									mapManager={mapManager}
-									location={location}
-								/>
-							</PinnedCard>
-						)}
-						{/* The pinned card is not repeated in its section, and a
+	const content = (settingsOpen: boolean, closeSettings: () => void) =>
+		settingsOpen ? (
+			<ChartSettings onClose={closeSettings} />
+		) : (
+			<>
+				{!settings && (
+					<PinnedCard>
+						<ActiveChartCard
+							activeDataset={activeDataset}
+							datasets={datasets}
+							customDatasets={customDatasets}
+							roadSafetyDatasets={roadSafetyDatasets}
+							networkDatasets={networkDatasets}
+							activeViz={activeViz}
+							setActiveViz={setActiveViz}
+							chartsLoading={chartsLoading}
+							selectedArea={selectedArea}
+							comparedArea={comparedArea}
+							boundaryData={boundaryData}
+							codeMapper={codeMapper}
+							mapManager={mapManager}
+							location={location}
+						/>
+					</PinnedCard>
+				)}
+				{/* The pinned card is not repeated in its section, and a
 					    section with no other card goes with it. */}
-						<div
-							className={`space-y-3.5 flex-1 px-3 pb-3 max-md:pt-0.5 overflow-y-auto scroll-container ${cardsOnly ? "" : "[&_[data-active=true]]:hidden [&>*:has([data-active=true]):not(:has(button:not([data-active=true])))]:hidden"}`}
-						>
-							<ChartLoadingProvider loading={chartsLoading}>
-								<ChartSections
-									activeDataset={activeDataset}
-									datasets={datasets}
-									selectedArea={selectedArea}
-									comparedArea={comparedArea}
-									codeMapper={codeMapper}
-									activeViz={activeViz}
-									setActiveViz={setActiveViz}
-									aggregator={
-										mapManager?.datasetAggregator ?? null
-									}
-									boundaryData={boundaryData}
-									location={location}
-									extras={{
-										[CARDS_OUTSIDE_THE_REGISTRY
-											.transportLayers.theme]:
-											hasTransportLayers ? (
-												<TransportCards
-													roadSafetyDatasets={
-														roadSafetyDatasets
-													}
-													networkDatasets={
-														networkDatasets
-													}
-													activeViz={activeViz}
-													setActiveViz={setActiveViz}
-													location={location}
-													mapManager={mapManager}
-												/>
-											) : undefined,
-									}}
-								/>
-								<CustomSection
-									customDatasets={customDatasets}
-									addCustomDataset={addCustomDataset}
-									selectedArea={selectedArea}
-									activeViz={activeViz}
-									setActiveViz={setActiveViz}
-									codeMapper={codeMapper}
-									mapManager={mapManager}
-									boundaryData={boundaryData}
-									location={location}
-								/>
-							</ChartLoadingProvider>
-						</div>
-					</>
-				)
-			}
-		</ChartPanelShell>
+				<div className="space-y-3.5 flex-1 px-3 pb-3 max-md:pt-0.5 overflow-y-auto scroll-container [&_[data-active=true]]:hidden [&>*:has([data-active=true]):not(:has(button:not([data-active=true])))]:hidden">
+					<ChartLoadingProvider loading={chartsLoading}>
+						<ChartSections
+							activeDataset={activeDataset}
+							datasets={datasets}
+							selectedArea={selectedArea}
+							comparedArea={comparedArea}
+							codeMapper={codeMapper}
+							activeViz={activeViz}
+							setActiveViz={setActiveViz}
+							aggregator={mapManager?.datasetAggregator ?? null}
+							boundaryData={boundaryData}
+							location={location}
+							extras={{
+								[CARDS_OUTSIDE_THE_REGISTRY.transportLayers
+									.theme]: hasTransportLayers ? (
+									<TransportCards
+										roadSafetyDatasets={roadSafetyDatasets}
+										networkDatasets={networkDatasets}
+										activeViz={activeViz}
+										setActiveViz={setActiveViz}
+										location={location}
+										mapManager={mapManager}
+									/>
+								) : undefined,
+							}}
+						/>
+						<CustomSection
+							customDatasets={customDatasets}
+							addCustomDataset={addCustomDataset}
+							selectedArea={selectedArea}
+							activeViz={activeViz}
+							setActiveViz={setActiveViz}
+							codeMapper={codeMapper}
+							mapManager={mapManager}
+							boundaryData={boundaryData}
+							location={location}
+						/>
+					</ChartLoadingProvider>
+				</div>
+			</>
+		);
+
+	return settings ? (
+		content(settings.open, settings.onClose)
+	) : (
+		<ChartPanelShell>{content}</ChartPanelShell>
 	);
 }
 
