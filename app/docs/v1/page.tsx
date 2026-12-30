@@ -3,11 +3,15 @@ import Link from "next/link";
 import {
 	ArrowRight,
 	BookOpen,
+	Bot,
 	ChartLine,
+	ChartPie,
+	CircleDashed,
 	Download,
 	Map,
 	Quote,
 	Search,
+	Signpost,
 	Table2,
 	LocateFixed,
 	MapPin,
@@ -139,6 +143,30 @@ export default function IntroductionPage() {
 						without guessing their boundaries.
 					</LinkCard>
 					<LinkCard
+						href="/docs/v1/concepts/breakdowns"
+						title="Break a figure down"
+						icon={<ChartPie className="h-4 w-4" />}
+					>
+						Crime by offence, votes by party and pay by where people
+						live or work.
+					</LinkCard>
+					<LinkCard
+						href="/docs/v1/guides/profile-an-area"
+						title="Profile your own area"
+						icon={<CircleDashed className="h-4 w-4" />}
+					>
+						Draw a circle or a shape and get official figures added
+						up for it.
+					</LinkCard>
+					<LinkCard
+						href="/docs/v1/ai"
+						title="Ask your AI"
+						icon={<Bot className="h-4 w-4" />}
+					>
+						Connect an assistant so it looks figures up instead of
+						answering from memory.
+					</LinkCard>
+					<LinkCard
 						href="/docs/v1/guides/sync"
 						title="Download everything"
 						icon={<Download className="h-4 w-4" />}
@@ -204,13 +232,20 @@ export default function IntroductionPage() {
 
 			<div className="max-w-[900px]">
 				<H2 id="next">Where next</H2>
-				<CardGrid columns={3}>
+				<CardGrid>
 					<LinkCard
 						href="/docs/v1/quickstart"
 						title="Quickstart"
 						icon={<ArrowRight className="h-4 w-4" />}
 					>
 						Five requests, five minutes, no setup.
+					</LinkCard>
+					<LinkCard
+						href="/docs/v1/which-endpoint"
+						title="Which endpoint do I need?"
+						icon={<Signpost className="h-4 w-4" />}
+					>
+						Start from what you want and follow the link.
 					</LinkCard>
 					<LinkCard
 						href="/docs/v1/concepts/measures"

@@ -161,6 +161,12 @@ export default function PostcodeProfileGuidePage() {
 				</Step>
 			</Steps>
 
+			<P>
+				Want the area around a postcode instead? [Profile your own
+				area](/docs/v1/guides/profile-an-area) adds up figures for a
+				circle, a shape or a list of postcodes.
+			</P>
+
 			<EndpointRef id="resolvePostcode" />
 			<EndpointRef id="getMeasureValueForPlace" />
 			<EndpointRef id="getAttribution" />
