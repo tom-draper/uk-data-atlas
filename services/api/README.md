@@ -3903,5 +3903,4 @@ Data and measure paths, and `measure` query parameters, accept canonical
 measure slugs and reviewed human aliases. Use dimension filters for
 breakdowns, for example `recorded-crimes` with `offence=burglary`, as
 `?measure=recorded-crimes&offence=burglary`. With several `measure` values a
-filter applies to each measure that has the dimension. Retired ids return a 404
-with the replacement.
+filter applies to each measure that has the dimension. Retired ids return a 404.

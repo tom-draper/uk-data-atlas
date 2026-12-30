@@ -43,7 +43,7 @@ export const areaMetadata = {
 				},
 			},
 			description:
-				"With `include=citation`, a measure id from `GET /v1/measures`, or one of its aliases, to cite. Repeatable. Dimension filters such as `offence=burglary` apply to each listed measure that has the dimension; an old series id such as `crime-burglary` returns a 404 naming the measure and members that replace it.\n",
+				"With `include=citation`, a measure id from `GET /v1/measures`, or one of its aliases, to cite. Repeatable. Dimension filters such as `offence=burglary` apply to each listed measure that has the dimension; an old series id such as `crime-burglary` returns a 404.\n",
 		},
 		{
 			$ref: "#/components/parameters/Dimensions",

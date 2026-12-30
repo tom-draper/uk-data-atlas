@@ -57,7 +57,7 @@ export const relationshipsMetadata = {
 				type: "string",
 			},
 			description:
-				"Preflight this measure against an exact conversion's relationship purpose. A measure id from `GET /v1/measures`, or one of its aliases, with optional dimension filters such as `offence=burglary`; an old series id returns a 404 naming the measure and members that replace it.",
+				"Preflight this measure against an exact conversion's relationship purpose. A measure id from `GET /v1/measures`, or one of its aliases, with optional dimension filters such as `offence=burglary`; an old series id returns a 404.",
 		},
 		{
 			$ref: "#/components/parameters/Dimensions",

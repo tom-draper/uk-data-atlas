@@ -649,8 +649,7 @@ components:
         are set aside, so `House Prices` is `house-prices`. A measure's
         breakdowns are chosen with dimension filters, not with the id:
         `recorded-crimes` with `offence=burglary`, not `crime-burglary`. Retired
-        ids return a 404 with the canonical measure and members, in a path or in
-        a `measure` query parameter.
+        ids return a 404, in a path or in a `measure` query parameter.
     MeasureDataset:
       name: datasetId
       in: query
