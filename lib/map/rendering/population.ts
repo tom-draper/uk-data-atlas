@@ -17,7 +17,7 @@ import { valueGeojson, type MapRenderContext } from "./context";
 type PopulationRenderDataset = { data: Record<string, PopulationAgeSexRecord> };
 
 /** The figure a view colours an area by, from the area's record. */
-function computedValue(
+export function computedPopulationValue(
 	computed: DisplayMapView["value"]["computed"],
 	record: PopulationAgeSexRecord,
 ): number {
@@ -45,7 +45,7 @@ export function populationViewValue(
 	feature: Features[number],
 ): number | null {
 	if (!record) return null;
-	const value = computedValue(view.value.computed, record);
+	const value = computedPopulationValue(view.value.computed, record);
 	if (!view.value.perSquareKm) return value;
 	const area = ctx.featureBuilder.getFeatureAreaSqKm(feature);
 	return area > 0 ? value / area : 0;
