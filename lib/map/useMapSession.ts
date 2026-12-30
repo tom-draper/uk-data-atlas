@@ -16,6 +16,7 @@ import { boundaryTypeForDatasetType } from "@/lib/datasets/boundaryRequirements"
 import type { ActiveViz, Datasets, SelectedArea } from "@lib/types";
 import type { CustomDataset } from "@/lib/types/custom";
 import type { NetworkDataset } from "@/lib/types/network";
+import { baseMapStyleUrl } from "@/lib/config/baseMapStyles";
 import { MAP_CONFIG } from "@/lib/config/map";
 import type { MapOptions } from "@/lib/types/mapOptions";
 import { gazetteer } from "@lib/data/gazetteer/static";
@@ -77,6 +78,7 @@ export function useMapSession({
 
 	const { mapRef, handleMapContainer, mapReady } = useMapInitialization({
 		...MAP_CONFIG,
+		style: baseMapStyleUrl(mapOptions.baseStyle.id),
 		initialBounds: gazetteer.boundsOf(selectedLocation),
 		fitBoundsPadding: MAP_CONFIG.fitBoundsPadding,
 	});
