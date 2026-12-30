@@ -171,6 +171,12 @@ export const GUIDE_GROUPS: GuideGroup[] = [
 				summary:
 					"Rank an area, pair it with another and see its neighbours.",
 			},
+			{
+				href: "/docs/v1/guides/boundary-changes",
+				title: "Compare years across boundary changes",
+				keywords: "merged abolished recoded councils history",
+				summary: "Put old and new figures on the same areas.",
+			},
 		],
 	},
 	{
