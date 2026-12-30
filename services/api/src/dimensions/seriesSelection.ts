@@ -92,6 +92,11 @@ export const pathChoiceHref =
 	(measure: DimensionalMeasure, url: URL, index: number) =>
 	(series: Series) => {
 		const query = new URLSearchParams(url.search);
+		// A filter the series lacks would make the choice the refused request.
+		for (const { id } of measure.dimensions) {
+			if (!(id in series.dimensions)) query.delete(id);
+			query.delete(`dimensions[${id}]`);
+		}
 		for (const [dimension, code] of Object.entries(series.dimensions))
 			query.set(dimension, code);
 		setChoiceDataset(query, series);
