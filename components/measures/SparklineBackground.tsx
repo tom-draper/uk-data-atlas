@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Sparkline } from "@/lib/measures/series";
 
 export type SparklineFade = Array<{ offset: string; opacity: number }>;
@@ -5,8 +6,6 @@ export type SparklineFade = Array<{ offset: string; opacity: number }>;
 type Props = {
 	sparkline: Sparkline;
 	color: string;
-	/** Must be unique on the page, as gradients are looked up by id. */
-	gradientId: string;
 	/** Opacity of the fill from the top of the card down. */
 	fade: SparklineFade;
 	strokeWidth: number;
@@ -22,13 +21,14 @@ type Props = {
 export function SparklineBackground({
 	sparkline,
 	color,
-	gradientId,
 	fade,
 	strokeWidth,
 	marker = false,
 	breaks = [],
 	comparedPath,
 }: Props) {
+	// A card can be on the page twice, pinned and in the list.
+	const gradientId = useId();
 	return (
 		<svg
 			className="absolute inset-0 size-full"

@@ -170,7 +170,6 @@ describe("series breaks", () => {
 					last: { x: 100, y: 100 },
 				},
 				color: "#000",
-				gradientId: "g",
 				fade: [],
 				strokeWidth: 1,
 				breaks: [40],

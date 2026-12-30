@@ -5,10 +5,7 @@ import {
 	ChartContentPlaceholder,
 	useChartsLoading,
 } from "@/components/charts/ChartLoadingPlaceholder";
-import {
-	useInCardRow,
-	useIsPinnedCard,
-} from "@/components/charts/CardPlacementContext";
+import { useIsPinnedCard } from "@/components/charts/CardPlacementContext";
 import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import { CompareLabel } from "@/components/charts/CompareMarker";
 import { SparklineBackground } from "@/components/measures/SparklineBackground";
@@ -195,7 +192,6 @@ export function MeasureSeriesCard({
 	onClick,
 }: Props) {
 	const isDark = useIsDark();
-	const inRow = useInCardRow();
 	const isPinned = useIsPinnedCard();
 	const chartsLoading = useChartsLoading();
 	const scoped = scope?.length
@@ -248,7 +244,6 @@ export function MeasureSeriesCard({
 		<SparklineBackground
 			sparkline={view.line}
 			color={color}
-			gradientId={`series-${request.measure}`}
 			fade={[
 				{ offset: "0%", opacity: isDark ? 0.2 : 0.12 },
 				{ offset: "80%", opacity: 0 },
@@ -269,14 +264,9 @@ export function MeasureSeriesCard({
 	return (
 		<ChartCard
 			boundaries={request}
-			half
-			foot={comparedLabel || undefined}
-			minHeightClassName={
-				isPinned ? "min-h-[116px]" : inRow ? "min-h-[108px]" : undefined
-			}
-			heading={inRow ? heading : `${heading} [${period}]`}
+			minHeightClassName={isPinned ? "min-h-[116px]" : undefined}
+			heading={`${heading} [${period}]`}
 			headingTitle={`${heading} [${period}]`}
-			headingClassName={inRow ? "min-w-0 truncate" : undefined}
 			accent={view ? accent : null}
 			isActive={isActive}
 			onClick={onClick}
@@ -285,10 +275,8 @@ export function MeasureSeriesCard({
 			estimateNote={estimateNote?.(view !== null)}
 			background={
 				// Below the figures, where the card is made tall enough.
-				isPinned || inRow ? (
-					<div
-						className={`absolute inset-x-0 bottom-0 ${isPinned ? "h-[52px]" : "h-[38px]"}`}
-					>
+				isPinned ? (
+					<div className="absolute inset-x-0 bottom-0 h-[52px]">
 						{background}
 					</div>
 				) : (
@@ -298,10 +286,10 @@ export function MeasureSeriesCard({
 		>
 			{view ? (
 				<div
-					className={`relative z-10 flex justify-between gap-1.5 ${isPinned || inRow ? "items-start" : "flex-1 items-end"}`}
+					className={`relative z-10 flex justify-between gap-1.5 ${isPinned ? "items-start" : "flex-1 items-end"}`}
 				>
 					<div
-						className={`font-bold leading-none whitespace-nowrap ${inRow ? "text-xl" : "text-2xl"} ${isDark ? "text-gray-100" : "text-gray-800"}`}
+						className={`font-bold text-2xl leading-none whitespace-nowrap ${isDark ? "text-gray-100" : "text-gray-800"}`}
 					>
 						{view.value}
 						<span
@@ -310,7 +298,7 @@ export function MeasureSeriesCard({
 							({view.period})
 						</span>
 					</div>
-					{!inRow && comparedLabel}
+					{comparedLabel}
 				</div>
 			) : (
 				<div className="flex-1 mt-1">

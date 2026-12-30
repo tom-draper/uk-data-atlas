@@ -11,10 +11,7 @@ import {
 	LOCAL_AUTHORITY_ESTIMATE_NOTE,
 } from "@/components/charts/LocalAuthorityEstimateIndicator";
 import { CompareLabel } from "@/components/charts/CompareMarker";
-import {
-	useInCardRow,
-	useIsPinnedCard,
-} from "@/components/charts/CardPlacementContext";
+import { useIsPinnedCard } from "@/components/charts/CardPlacementContext";
 import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import type { ChartComponentProps } from "@/components/charts/chartComponentTypes";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
@@ -78,7 +75,6 @@ export default function ValueCard({
 	location,
 }: ChartComponentProps) {
 	const isDark = useIsDark();
-	const inRow = useInCardRow();
 	const isPinned = useIsPinnedCard();
 	const options = useCurrentMapOptions();
 	const card = cardForOptions?.(options) ?? defaultCard;
@@ -156,7 +152,6 @@ export default function ValueCard({
 		? (nation.period ?? nation.nation)
 		: (card.period ?? dataset.year);
 	const heading = `${card.heading} [${period}]`;
-	const isHalf = card.layout !== "pills";
 	const emptyMessage = nation?.status === "ready" ? nation.note : undefined;
 	const value = resolved?.stats.value;
 	const widthOf = (figure: number) =>
@@ -164,15 +159,13 @@ export default function ValueCard({
 
 	return (
 		<ChartCard
-			half={isHalf}
 			boundaries={nation ? nation.boundaries : dataset}
 			coverage={
 				nation
 					? `Here: ${nation.nation}. Elsewhere: ${formatDatasetCoverage(dataset) ?? card.coverage ?? "England & Wales"}, counted in ${card.period ?? dataset.year}.`
 					: (formatDatasetCoverage(dataset) ?? card.coverage)
 			}
-			heading={inRow && isHalf ? card.heading : heading}
-			footEnd={period}
+			heading={heading}
 			headingClassName="min-w-0 truncate"
 			headingTitle={card.headingTitle ?? heading}
 			estimateNote={
@@ -281,7 +274,6 @@ export default function ValueCard({
 							: resolved?.stats.secondary
 					}
 					emptyMessage={emptyMessage}
-					narrow={inRow && isHalf}
 					loading={nation?.status === "loading"}
 					barWidth={value !== undefined ? widthOf(value) : 0}
 					comparedWidth={

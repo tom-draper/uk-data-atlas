@@ -6,7 +6,6 @@ import { useChartVisibility } from "@/lib/context/ChartVisibilityContext";
 import { usePanelContext } from "@/lib/context/PanelContext";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { CHART_PANEL_SECTIONS } from "@/lib/datasets/chartSections";
-import { CardRowContext } from "./CardPlacementContext";
 import ChartCards, {
 	hasVisibleChart,
 	type ChartCardsProps,
@@ -62,16 +61,14 @@ function ChartSection({
 				</span>
 			</h3>
 			{hasCharts && (
-				<CardRowContext value>
-					<div className="flex flex-wrap gap-2 *:w-full">
-						<ChartCards
-							theme={theme}
-							topic={topic}
-							visibility={visibility}
-							{...props}
-						/>
-					</div>
-				</CardRowContext>
+				<div className="flex flex-col gap-2">
+					<ChartCards
+						theme={theme}
+						topic={topic}
+						visibility={visibility}
+						{...props}
+					/>
+				</div>
 			)}
 			{extra}
 		</div>

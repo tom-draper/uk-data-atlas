@@ -10,7 +10,6 @@ const render = (marker?: boolean) =>
 		createElement(SparklineBackground, {
 			sparkline: line,
 			color: "#3b82f6",
-			gradientId: "g-test",
 			fade: [
 				{ offset: "0%", opacity: 0.2 },
 				{ offset: "80%", opacity: 0 },
@@ -23,8 +22,9 @@ const render = (marker?: boolean) =>
 describe("SparklineBackground", () => {
 	it("draws the fill and line with the given colour, fade and weight", () => {
 		const html = render();
-		expect(html).toContain('id="g-test"');
-		expect(html).toContain('fill="url(#g-test)"');
+		const id = html.match(/<linearGradient id="([^"]+)"/)?.[1];
+		expect(id).toBeTruthy();
+		expect(html).toContain(`fill="url(#${id})"`);
 		expect(html).toContain(`d="${line.areaPath}"`);
 		expect(html).toContain(`d="${line.linePath}"`);
 		expect(html).toContain('stroke="#3b82f6"');
