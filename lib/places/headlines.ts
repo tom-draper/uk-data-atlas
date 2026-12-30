@@ -9,6 +9,7 @@ import {
 	type RankedArea,
 } from "@/lib/atlas/rankings";
 import { formatDisplay } from "@/lib/datasets/declared";
+import { spreadOf, spreadPosition, type Spread } from "@/lib/places/spread";
 import type { PlaceGeography } from "@uk-data-atlas/catalogue/place-profile";
 import {
 	DATASET_DECLARATIONS,
@@ -75,6 +76,8 @@ export type PlaceHeadline = {
 	year: number;
 	dataset: string;
 	value: string;
+	/** Every ranked area's value, and where this one sits, from 0 to 1. */
+	spread: Spread & { position: number };
 	/** Among every area the map ranks. */
 	national: Rank & { noun: string; scope: string };
 	/** Among the wards of the council a ward sits in. */
@@ -144,6 +147,18 @@ function rankingFor(slug: string) {
 	return ranking;
 }
 
+/** One per map and column, as every area's page draws the same lines. */
+const spreads = new Map<string, Spread>();
+function spreadFor({ map, column }: HeadlineSpec, values: readonly number[]) {
+	const key = `${map}:${column ?? ""}`;
+	let spread = spreads.get(key);
+	if (!spread) {
+		spread = spreadOf(values);
+		spreads.set(key, spread);
+	}
+	return spread;
+}
+
 const numeric = (value: unknown): value is number =>
 	typeof value === "number" && Number.isFinite(value);
 
@@ -211,6 +226,7 @@ async function headline(
 		(other) => valueOf(other) !== null,
 	);
 	const all = ranked(rankedAreas);
+	const spread = spreadFor(spec, all);
 	const scope = scopeName(rankedAreas.map((other) => other.code));
 	const noun = LEVEL_NOUNS[ranking.level];
 	const column =
@@ -234,6 +250,7 @@ async function headline(
 				: column
 					? formatColumnValue(column, value)
 					: formatRankedValue(map, value)),
+		spread: { ...spread, position: spreadPosition(spread, value) },
 		national: {
 			rank: rankOf(all, value),
 			of: all.length,
