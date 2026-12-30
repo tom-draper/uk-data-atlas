@@ -11,6 +11,8 @@ import {
 import { ChartLoadingBackground } from "@/components/charts/ChartLoadingPlaceholder";
 import { useIsDark } from "@/lib/context/ThemeContext";
 import { usePanelContext } from "@/lib/context/PanelContext";
+import { useInCardSection } from "@/components/charts/CardSectionContext";
+import { estimateLabel } from "@/components/charts/estimateLabel";
 import {
 	cardClass,
 	chartHeadingClass,
@@ -28,6 +30,8 @@ const PREFETCH_INTENT_MS = 80;
 
 interface ChartCardProps {
 	heading: ReactNode;
+	/** The heading under a section title that already says the rest. */
+	sectionHeading?: string;
 	headingClassName?: string;
 	headingTitle?: string;
 	estimateNote?: string;
@@ -91,6 +95,7 @@ const areaEstimateNote = (share: number | undefined) => {
 
 export function ChartCard({
 	heading,
+	sectionHeading,
 	headingClassName,
 	headingTitle,
 	estimateNote,
@@ -109,7 +114,8 @@ export function ChartCard({
 	minHeightClassName = "min-h-20",
 }: ChartCardProps) {
 	const isDark = useIsDark();
-	const { converted, estimatedShare } = usePanelContext();
+	const inSection = useInCardSection();
+	const { converted, estimatedShare, selectedArea } = usePanelContext();
 	const conversionNote =
 		isActive && converted
 			? `Figures converted from the published boundaries.${areaEstimateNote(estimatedShare)}`
@@ -150,8 +156,11 @@ export function ChartCard({
 		cancelPrefetch();
 		onMouseLeave();
 	};
+	const shownHeading = (inSection && sectionHeading) || heading;
 	const displayHeading =
-		typeof heading === "string" ? toChartTitleCase(heading) : heading;
+		typeof shownHeading === "string"
+			? toChartTitleCase(shownHeading)
+			: shownHeading;
 	const geography = boundaries?.geography ?? boundaries?.boundaryType;
 	const boundaryLabel =
 		geography && boundaries?.boundaryYear
@@ -185,7 +194,7 @@ export function ChartCard({
 			<div className="relative z-10 flex flex-col flex-1">
 				<div
 					className={[
-						"flex items-start justify-between shrink-0",
+						"flex items-baseline shrink-0 gap-1.5",
 						headerClassName ?? "mb-1.5",
 					]
 						.filter(Boolean)
@@ -198,17 +207,20 @@ export function ChartCard({
 						title={headingTitle}
 					>
 						{displayHeading}
-						{markerNote && (
-							<span
-								className="ml-px"
-								title={markerNote}
-								aria-label={`${estimateNote ? "Estimated" : "Converted"}: ${markerNote}`}
-							>
-								*
-							</span>
-						)}
 					</h3>
-					{headerEnd}
+					{markerNote && (
+						<span
+							className={`min-w-0 shrink-[99999] truncate text-[10px] ${isDark ? "text-gray-400" : "text-gray-500"}`}
+							title={markerNote}
+						>
+							{estimateNote
+								? estimateLabel(estimateNote, selectedArea)
+								: "Converted"}
+						</span>
+					)}
+					{headerEnd && (
+						<div className="ml-auto shrink-0">{headerEnd}</div>
+					)}
 				</div>
 				{children}
 			</div>

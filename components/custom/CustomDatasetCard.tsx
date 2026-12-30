@@ -1,3 +1,4 @@
+import NoDataText from "@/components/charts/NoDataText";
 import { useMemo } from "react";
 import { ActiveViz, BoundaryType, CustomDataset } from "@/lib/types";
 import { BoundaryData } from "@uk-data-atlas/datasets";
@@ -142,7 +143,7 @@ export function CustomDatasetCard({
 						<div
 							className={`text-xs pt-0.5 text-center ${isDark ? "text-gray-400" : "text-gray-400/80"}`}
 						>
-							No data available
+							<NoDataText />
 						</div>
 					)}
 				</div>
