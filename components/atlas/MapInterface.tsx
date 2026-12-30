@@ -77,6 +77,8 @@ export default function MapInterface({
 							selectedLocation={selectedLocation}
 							selectedArea={session.selectedArea}
 							comparedArea={session.comparedArea}
+							clickedArea={session.clickedArea}
+							geojson={session.geojson}
 							boundaryData={session.boundaryData}
 							mapOptions={session.activeMapOptions}
 							codeMapper={session.codeMapper}
