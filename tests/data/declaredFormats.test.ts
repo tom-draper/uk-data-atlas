@@ -74,10 +74,10 @@ describe("workplace-income", () => {
 		).toBeNull();
 	});
 
-	it("writes annual pay in whole pounds and hourly pay to the penny", () => {
+	it("writes annual pay in thousands and hourly pay to the penny", () => {
 		const annual = withMeasure("workplace-income", "annualMedian");
 		const hourly = withMeasure("workplace-income", "hourlyMedian");
-		expect(definition.map!.legend.format(31_250, annual)).toBe("£31250");
+		expect(definition.map!.legend.format(31_250, annual)).toBe("£31k");
 		expect(definition.map!.legend.format(15.256, hourly)).toBe(
 			"£15.26/hour",
 		);
