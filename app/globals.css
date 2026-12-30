@@ -46,6 +46,15 @@ body {
 }
 
 /* Point-detail popups share the liquid-glass treatment used by the atlas panes. */
+/* The credits sit at the top, as the atlas's panels fill the lower edge. */
+@media (min-width: 768px) {
+	.atlas-map .maplibregl-ctrl-bottom-right {
+		top: 0;
+		right: 360px;
+		bottom: auto;
+	}
+}
+
 .maplibregl-popup.atlas-point-popup .maplibregl-popup-content {
 	padding: 0 !important;
 	overflow: hidden;

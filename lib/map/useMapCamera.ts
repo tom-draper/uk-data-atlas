@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { MAP_CONFIG } from "@/lib/config/map";
 import { gazetteer } from "@/lib/data/gazetteer/static";
+import { mapPadding } from "./mapPadding";
 import type { MapInstance } from "@/lib/types/mapInstance";
 
 /** Map camera and export commands exposed to the UI overlay. */
@@ -20,7 +21,7 @@ export function useMapCamera(
 		if (!bounds) return;
 		initialFitDone.current = true;
 		map.fitBounds(bounds, {
-			padding: MAP_CONFIG.fitBoundsPadding,
+			padding: mapPadding(map.getCanvas()),
 			duration: 0,
 		});
 	}, [mapRef, selectedLocation, styleReady]);
@@ -31,7 +32,7 @@ export function useMapCamera(
 			const bounds = gazetteer.boundsOf(location);
 			if (!map || !bounds) return;
 			map.fitBounds(bounds, {
-				padding: MAP_CONFIG.fitBoundsPadding,
+				padding: mapPadding(map.getCanvas()),
 				duration: MAP_CONFIG.fitBoundsDuration,
 				essential: true,
 			});
