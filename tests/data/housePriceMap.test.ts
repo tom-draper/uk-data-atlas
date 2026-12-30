@@ -9,9 +9,9 @@ const definition = CHART_DATASET_DEFINITIONS.find(
 )!;
 
 const dataset: HousePriceDataset = {
-	id: "house-price2023",
+	id: "house-price2022",
 	type: "house-price",
-	year: 2023,
+	year: 2022,
 	boundaryYear: 2021,
 	boundaryType: "ward",
 	data: {
@@ -20,8 +20,8 @@ const dataset: HousePriceDataset = {
 			ladName: "Example",
 			wardCode: "E1",
 			wardName: "Example ward",
-			prices: { 2023: 250000 },
-			meanPrices: { 2023: 320000 },
+			prices: { 2022: 250000 },
+			meanPrices: { 2022: 320000 },
 		},
 	},
 };
@@ -52,11 +52,11 @@ describe("house price map metric", () => {
 describe("aggregateHousePrices", () => {
 	const ward = (prices: number | undefined, mean: number | undefined) =>
 		({
-			prices: prices === undefined ? {} : { 2023: prices },
-			meanPrices: mean === undefined ? {} : { 2023: mean },
+			prices: prices === undefined ? {} : { 2022: prices },
+			meanPrices: mean === undefined ? {} : { 2022: mean },
 		}) as never;
 
-	it("averages the wards priced in 2023", () => {
+	it("averages the wards priced in 2022", () => {
 		expect(
 			aggregateHousePrices([
 				ward(240000, 290000),
@@ -73,9 +73,9 @@ describe("aggregateHousePrices", () => {
 	it("weights each ward's mean by its sales when they are held", () => {
 		const sold = (mean: number, sales: number) =>
 			({
-				prices: { 2023: mean },
-				meanPrices: { 2023: mean },
-				sales: { 2023: sales },
+				prices: { 2022: mean },
+				meanPrices: { 2022: mean },
+				sales: { 2022: sales },
 			}) as never;
 		expect(
 			aggregateHousePrices([sold(200000, 30), sold(400000, 10)])

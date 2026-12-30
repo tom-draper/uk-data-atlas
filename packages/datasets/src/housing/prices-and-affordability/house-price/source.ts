@@ -194,5 +194,5 @@ export async function housePriceStatisticsParts(
 			],
 		});
 	}
-	return [{ key: "2023", records }];
+	return [{ key: "2022", records }];
 }

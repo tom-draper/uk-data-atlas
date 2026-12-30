@@ -14,7 +14,7 @@ describe("map page figures", () => {
 			/^London has 8\.\d million people, about 5,\d{3} per km²\.$/,
 		);
 		expect(sentence("london", "house-price")).toMatch(
-			/^Median house prices in London range from £[\d,]+ in .+, .+ to £[\d.]+ million in .+, .+ \(2023\)\.$/,
+			/^Median house prices in London range from £[\d,]+ in .+, .+ to £[\d.]+ million in .+, .+ \(2022\)\.$/,
 		);
 		expect(sentence("leeds", "life-expectancy")).toMatch(
 			/^Life expectancy at birth in Leeds is \d+\.\d years for men and \d+\.\d for women/,

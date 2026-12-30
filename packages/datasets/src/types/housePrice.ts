@@ -22,7 +22,7 @@ export interface HousePriceWardData {
 	sales?: Record<number, number>;
 }
 
-export type HousePriceYear = 2023;
+export type HousePriceYear = 2022;
 
 export interface HousePriceDataset {
 	id: string;

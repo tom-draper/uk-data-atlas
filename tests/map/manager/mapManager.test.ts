@@ -214,9 +214,9 @@ describe("MapManager election updates", () => {
 			onLocationChange: () => {},
 		});
 		const dataset = {
-			id: "house-price2023",
+			id: "house-price2022",
 			type: "house-price" as const,
-			year: 2023,
+			year: 2022,
 			boundaryType: "ward" as const,
 			boundaryYear: 2021,
 			data: {
@@ -225,8 +225,8 @@ describe("MapManager election updates", () => {
 					ladName: "Test authority",
 					wardCode: "W0001",
 					wardName: "Test ward",
-					prices: { 2023: 200000 },
-					meanPrices: { 2023: 300000 },
+					prices: { 2022: 200000 },
+					meanPrices: { 2022: 300000 },
 				},
 			},
 		} as any;

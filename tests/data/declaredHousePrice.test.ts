@@ -14,7 +14,7 @@ describe("house price declaration", () => {
 		const payload = statisticsOf(housePrice).payload!;
 		const parts =
 			typeof payload.parts === "function"
-				? payload.parts(["2023"])
+				? payload.parts(["2022"])
 				: payload.parts;
 		expect(parts.length).toBeGreaterThan(0);
 		for (const part of parts) expect(part.header.type).toBe("house-price");

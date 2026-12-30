@@ -125,7 +125,7 @@ export const TOPICS: Readonly<Record<InDepthSlug, Topic>> = {
 			{
 				map: "house-price",
 				title: "Price of a home, by ward",
-				about: "The middle price paid, in the year to March 2023.",
+				about: "The middle price paid, in 2022.",
 				places: ["england", "wales"],
 			},
 			{
@@ -154,7 +154,7 @@ export const TOPICS: Readonly<Record<InDepthSlug, Topic>> = {
 			{
 				term: "Ward",
 				meaning:
-					"The area that elects a few local councillors, usually several thousand people. The newest prices we have for wards are for the year to March 2023.",
+					"The area that elects a few local councillors, usually several thousand people. The newest full year of prices we have for wards is 2022.",
 			},
 		],
 	},
