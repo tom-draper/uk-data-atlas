@@ -89,7 +89,9 @@ nothing else, and the result is stored in `measure_conversion`.
   weighted mean that names the count it is weighted by is rebuilt the same way:
   mean times weight, and the weight, are each converted and divided again. Only
   an exact regrouping is kept, and a target reached by a mean without its
-  weight, or a weight without its mean, is a `missing-input` gap.
+  weight, or a weight without its mean, is a `missing-input` gap. A weight of
+  zero is the exception: a ward with no sales has no mean price, and adds
+  nothing to its council's.
 - **carry**: a median, a mean or a rate whose parts are not held. It cannot be
   combined, but it describes its area alone, so it is carried unchanged where
   one source area is the whole of one target area. An unchanged council keeps
