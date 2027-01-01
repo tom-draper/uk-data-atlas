@@ -18,9 +18,8 @@ const LAST_DECEMBER_PERIOD = 2022;
 
 /**
  * The house price partition, as the API serves it: every value under the code
- * its publisher used, which the selector restores for the twenty Salford wards
- * the website moves onto their 2021 codes. A price measured on the old ward is
- * not a price for the new one.
+ * its publisher used, except one ward moved onto its December 2020 code, which
+ * the selector names the published code of.
  */
 const housePricePeriods = (
 	rows: CatalogueRows,

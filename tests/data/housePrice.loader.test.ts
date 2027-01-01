@@ -12,6 +12,7 @@ const rows = [
 		"Year ending Dec 2022",
 	],
 	["E08000006", "Salford", "E05000759", "Barton", "170000", "179500"],
+	["E08000035", "Leeds", "E05013831", "Temple Newsam", "190000", "200000"],
 	["E06000001", "Hartlepool", "E05008945", "Foggy Furze", "90000", "95000"],
 ];
 
@@ -53,18 +54,17 @@ describe("housePriceStatisticsParts", () => {
 
 	it("keeps the publisher's code on a ward it moves for the map", async () => {
 		const [part] = await housePriceStatisticsParts(read);
-		const ward = part.records.find(({ code }) => code === "E05013018")!;
+		const ward = part.records.find(({ code }) => code === "E05011412")!;
 
-		// Salford's redrawn ward joins the map under its 2021 code, but the old
-		// code the price was published against stays on the record.
+		// Temple Newsam was published under its 2021 code, for the same ground.
 		expect(ward.parents).toMatchObject({
-			ladCode: { code: "E08000006", name: "Salford" },
-			sourceWardCode: { code: "E05000759" },
+			ladCode: { code: "E08000035", name: "Leeds" },
+			sourceWardCode: { code: "E05013831" },
 		});
 		expect(ward.values).toContainEqual(
 			expect.objectContaining({
 				measure: "house-price-median",
-				value: 179500,
+				value: 200000,
 				period: expect.objectContaining({ label: "2022" }),
 			}),
 		);
@@ -72,7 +72,7 @@ describe("housePriceStatisticsParts", () => {
 
 	it("adds no source code where the ward was not moved", async () => {
 		const [part] = await housePriceStatisticsParts(read);
-		const ward = part.records.find(({ code }) => code === "E05008945")!;
+		const ward = part.records.find(({ code }) => code === "E05000759")!;
 		expect(ward.parents).not.toHaveProperty("sourceWardCode");
 	});
 });

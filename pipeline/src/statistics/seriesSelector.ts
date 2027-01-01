@@ -8,7 +8,6 @@ import {
 } from "@uk-data-atlas/measures";
 import {
 	HOUSE_PRICE_SERVED_WARD_CODES,
-	SALFORD_WARD_CODE_REMAP,
 	SERVED_LOCAL_ELECTION_WARD_CODES,
 	SERVED_WARD_CODES_UNTIL,
 } from "@uk-data-atlas/datasets";
@@ -109,15 +108,12 @@ export const servedCodesFor = (
 			]),
 		);
 	if (datasetId === "house-price")
-		return Object.fromEntries([
-			...Object.entries(SALFORD_WARD_CODE_REMAP).map(
-				([published, compiled]) => [compiled, { areaCode: published }],
-			),
-			...[...HOUSE_PRICE_SERVED_WARD_CODES].map(([source, served]) => [
-				source,
+		return Object.fromEntries(
+			[...HOUSE_PRICE_SERVED_WARD_CODES].map(([source, served]) => [
+				served,
 				{ areaCode: served, sourceAreaCode: source },
 			]),
-		]);
+		);
 	return undefined;
 };
 

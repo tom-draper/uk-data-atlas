@@ -9,11 +9,7 @@ import {
 import { MeasureSeriesCard } from "@/components/measures/MeasureSeriesCard";
 import { useCurrentMapOptions } from "@/lib/context/MapOptionsContext";
 import { formatDatasetCoverage } from "@/lib/datasets/coverage";
-import {
-	areaForMeasure,
-	publishedAreaCode,
-	wardsWithin,
-} from "@/lib/measures/area";
+import { areaForMeasure, wardsWithin } from "@/lib/measures/area";
 import { earlierAreas } from "@/lib/measures/earlier";
 import { areaCodesInScope } from "@/lib/measures/scope";
 import type { CodeYearResolver } from "@/lib/data/boundaries/codeMapper";
@@ -59,26 +55,22 @@ export default function MeasureSeriesChart({
 	const members = useMemo(
 		() =>
 			geography && boundaryYear !== undefined
-				? wardsWithin(
-						selectedArea,
-						geography,
-						boundaryYear,
-						codeMapper,
-					)?.map((code) => publishedAreaCode(dataset, code))
+				? wardsWithin(selectedArea, geography, boundaryYear, codeMapper)
 				: undefined,
 		// The mapper is a stable object; its generation says when it has loaded.
-		[selectedArea, geography, boundaryYear, generation, dataset],
+		[selectedArea, geography, boundaryYear, generation],
 	);
 	if (!series || !dataset) return null;
 
 	const measured = (of: typeof selectedArea) => {
-		const code = areaForMeasure(
-			of,
-			series.request.geography,
-			series.request.boundaryYear,
-			codeMapper as (CodeYearResolver & LadResolver) | undefined,
+		return (
+			areaForMeasure(
+				of,
+				series.request.geography,
+				series.request.boundaryYear,
+				codeMapper as (CodeYearResolver & LadResolver) | undefined,
+			) ?? null
 		);
-		return code ? publishedAreaCode(dataset, code) : null;
 	};
 	const area = members ? null : measured(selectedArea);
 

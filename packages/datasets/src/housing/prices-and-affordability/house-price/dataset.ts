@@ -8,7 +8,9 @@ import { aggregateHousePrices } from "./aggregate.ts";
 export const housePrice = defineDataset<HousePriceDataset>({
 	id: "house-price",
 	topic: "prices-and-affordability",
-	boundary: { type: "ward", year: 2021 },
+	// The workbook's wards are those of December 2020, before the redrawings of
+	// 2021 in Cornwall, Buckinghamshire, Wiltshire and elsewhere.
+	boundary: { type: "ward", year: 2020 },
 	coverageCountries: ["GB-ENG", "GB-WLS"],
 	layout: { regionChunks: { kind: "regional" } },
 	guide: {
@@ -55,7 +57,7 @@ export const housePrice = defineDataset<HousePriceDataset>({
 			parts: yearParts(
 				"house-price",
 				"ward",
-				2021,
+				2020,
 				{
 					coverageCountries: ["GB-ENG", "GB-WLS"],
 					priceYearsFrom: 1995,
@@ -75,21 +77,21 @@ export const housePrice = defineDataset<HousePriceDataset>({
 			{
 				code: "ladCode",
 				name: "ladName",
-				release: { geography: "localAuthority", year: 2021 },
-				alsoIn: [2023, 2019, 2024].map((year) => ({
+				release: { geography: "localAuthority", year: 2020 },
+				alsoIn: [2021, 2023, 2019, 2024].map((year) => ({
 					geography: "localAuthority",
 					year,
 				})),
 			},
-			// Salford's wards, moved onto their 2021 codes, keep the code they
-			// were published under.
+			// A ward moved onto its 2020 code keeps the later code it was
+			// published under.
 			{
 				relation: "published-as",
 				code: "sourceWardCode",
-				release: { geography: "ward", year: 2020 },
+				release: { geography: "ward", year: 2021 },
 			},
 		],
-		alsoIn: [2019, 2020, 2022, 2023, 2024, 2018, 2017, 2016, 2015].map(
+		alsoIn: [2021, 2019, 2022, 2023, 2024, 2018, 2017, 2016, 2015].map(
 			(year) => ({ geography: "ward", year }),
 		),
 		measures: [
@@ -156,7 +158,6 @@ export const housePrice = defineDataset<HousePriceDataset>({
 				mean: "house-price-mean",
 			},
 			combine: "mean",
-			// The publisher's wards are published as December 2020 codes.
 			release: { boundaryYear: 2020 },
 		},
 		measures: [
