@@ -4,7 +4,7 @@ import type {
 } from "../../../declaration/statistics.ts";
 import { periods } from "../../../declaration/statistics.ts";
 import { parseNullableNum } from "../../../helpers/parseNumber.ts";
-import { SALFORD_WARD_CODE_REMAP } from "./wardCodes.ts";
+import { HOUSE_PRICE_SERVED_WARD_CODES } from "./wardCodes.ts";
 import { sourceDir } from "../../../declaration/sources.ts";
 
 const MEDIAN_PRICE_PATH = sourceDir(
@@ -72,7 +72,7 @@ function priceRow(
 ): PriceRow | undefined {
 	const rawCode = cell(row, headers, "Ward code");
 	if (!rawCode) return;
-	const wardCode = SALFORD_WARD_CODE_REMAP[rawCode] ?? rawCode;
+	const wardCode = HOUSE_PRICE_SERVED_WARD_CODES.get(rawCode) ?? rawCode;
 	return {
 		ladCode: cell(row, headers, "Local authority code"),
 		ladName: cell(row, headers, "Local authority name"),
@@ -131,8 +131,8 @@ const priceValues = (measure: string, prices: Record<number, number>) =>
 /**
  * Median and mean house prices paid in each ward of England and Wales, and the
  * number of sales each mean was taken over, for every year of the final ONS
- * ward edition. Salford's wards move onto their
- * 2021 codes and keep the code they were published under as a parent.
+ * ward edition. A ward published under a later code moves onto its 2020 code
+ * and keeps the published one as a parent.
  */
 export async function housePriceStatisticsParts(
 	readRows: XlsSheetRowReader,

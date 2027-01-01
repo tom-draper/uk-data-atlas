@@ -232,11 +232,11 @@ const houseSeries = (): FixtureSeries => ({
 		"2021": { E05008945: 90000 },
 		"2022": {
 			E05008945: 95000,
-			// Compiled under Salford's 2021 code; published under E05000759.
-			E05013018: 179500,
-			// Temple Newsam's published 2021 code is safe to correct to
-			// its identical December 2020 ward geometry.
-			E05013831: 200000,
+			// Salford's wards were redrawn in 2021, after these prices.
+			E05000759: 179500,
+			// Temple Newsam, published under E05013831 and compiled under the
+			// code of its identical December 2020 ward geometry.
+			E05011412: 200000,
 			// Garforth & Swillington changed geometry, so it must not be
 			// moved to its earlier code.
 			E05013830: 210000,
@@ -1008,7 +1008,7 @@ const writeSources = (
 				dataset("air-quality", 4, 1, 2024),
 				dataset("jobs", 7, 2, 2023),
 				dataset("land-area", 2, 1, 2024),
-				dataset("house-price", 3, 1, 2021),
+				dataset("house-price", 3, 1, 2020),
 				dataset("imd", 3, 1, 2021),
 				dataset("nimdm", 2, 1, 2011),
 				dataset("wimd", 1, 1, 2011),
@@ -1508,9 +1508,8 @@ test("publishes house prices under the publisher's own codes and years", () => {
 		periods.map((period) => period.period),
 		["2021", "2022"],
 	);
-	// Salford's value is restored to the code it was published against,
-	// because its wards were redrawn in 2021. Temple Newsam is the one
-	// safe code-only correction; Garforth stays on the later source code.
+	// Temple Newsam is the one safe code-only correction; Garforth stays on
+	// the later source code.
 	assert.deepEqual(periods[1]?.records, [
 		{ areaCode: "E05000759", value: 179500, status: "observed" },
 		{ areaCode: "E05008945", value: 95000, status: "observed" },
