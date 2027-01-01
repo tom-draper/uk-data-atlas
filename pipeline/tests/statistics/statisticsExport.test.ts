@@ -177,7 +177,7 @@ test("uses reviewed source mappings only when each requested period exists", () 
 });
 
 test.each(["house-price-median", "house-price-mean"])(
-	"exports %s under the publisher's ward code and release",
+	"exports %s under the ward it is held on, not the code it was published under",
 	(measure) => {
 		const db = new DatabaseSync(":memory:");
 		const directory = mkdtempSync(join(tmpdir(), "house-price-export-"));
@@ -199,8 +199,8 @@ test.each(["house-price-median", "house-price-mean"])(
 			INSERT INTO dataset VALUES (1, 'house-price');
 			INSERT INTO unit VALUES (1, 'gbp');
 			INSERT INTO measure VALUES (1, '${measure}', 1);
-			INSERT INTO area_release VALUES (1, 'ward', '2021-12-uk-bgc'), (2, 'ward', '2020-12-uk-bgc');
-			INSERT INTO area VALUES (1, 'E-new'), (2, 'E-old');
+			INSERT INTO area_release VALUES (1, 'ward', '2020-12-uk-bgc'), (2, 'ward', '2021-12-uk-bgc');
+			INSERT INTO area VALUES (1, 'E-held'), (2, 'E-published');
 			INSERT INTO area_version VALUES (1, 1, 1), (2, 2, 2);
 			INSERT INTO series (id, dataset_id, measure_id, release_id, key) VALUES (1, 1, 1, 1, 'prices');
 			INSERT INTO period VALUES (1, '2022');
@@ -226,7 +226,7 @@ test.each(["house-price-median", "house-price-mean"])(
 				rows.data,
 				readParquet(readFileSync(paths.parquet)).rows,
 			);
-			assert.equal(rows.data[0]?.area_code, "E-old");
+			assert.equal(rows.data[0]?.area_code, "E-held");
 			assert.equal(rows.data[0]?.release, "2020-12-uk-bgc");
 		} finally {
 			db.close();
