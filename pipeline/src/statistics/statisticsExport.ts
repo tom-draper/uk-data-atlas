@@ -293,8 +293,6 @@ export function readStatisticsExport(
 		: "";
 	const lower = intervalMeasure ? "round(o.value - ino.value, 1)" : "o.lower";
 	const upper = intervalMeasure ? "round(o.value + ino.value, 1)" : "o.upper";
-	const housePrice =
-		measure === "house-price-median" || measure === "house-price-mean";
 	const landArea = `(SELECT lo.value / 100.0 FROM dataset ld JOIN series ls ON ls.method='published' AND ls.dataset_id=ld.id
 		JOIN measure lm ON lm.id=ls.measure_id JOIN series_member lsm ON lsm.series_id=ls.id
 		JOIN dimension ldim ON ldim.id=lsm.dimension_id JOIN dimension_member ldm ON ldm.id=lsm.member_id
@@ -306,24 +304,11 @@ export function readStatisticsExport(
 		: aggregatePopulation
 			? "CASE WHEN count(o.value) = count(*) THEN sum(o.value) END, NULL, NULL, NULL, CASE WHEN count(DISTINCT st.slug) = 1 THEN min(st.slug) ELSE 'derived' END"
 			: `o.value, ${lower}, ${upper}, c.code, st.slug`;
-	const houseJoin = housePrice
-		? `LEFT JOIN (
-		SELECT DISTINCT r.child_version_id AS area_version_id, parent_area.code FROM area_relationship r
-		JOIN area_version parent_version ON parent_version.id=r.parent_version_id JOIN area parent_area ON parent_area.id=parent_version.area_id
-		WHERE r.relation='published-as' AND r.dataset_id=(SELECT id FROM dataset WHERE slug='house-price')
-	) house_parent ON house_parent.area_version_id=o.area_version_id`
-		: "";
-	const areaCode = housePrice
-		? "CASE WHEN a.code='E05013831' THEN 'E05011412' ELSE coalesce(house_parent.code,a.code) END"
-		: "a.code";
-	const release = housePrice
-		? `coalesce((SELECT r2.release FROM area a2 JOIN area_version av2 ON av2.area_id=a2.id JOIN area_release r2 ON r2.id=av2.release_id WHERE a2.code=${areaCode} AND r2.geography='ward' AND r2.release LIKE '2020-%' LIMIT 1), ${seriesRelease})`
-		: seriesRelease;
 	const statement = database.prepare(
 		election?.sql ??
 			`${chosenSeries}
-			SELECT ${dataset}, ?, ${density ? "'people per square kilometre'" : unit}, ${geography}, ${release},
-		${areaCode}, p.label, ${values}
+			SELECT ${dataset}, ?, ${density ? "'people per square kilometre'" : unit}, ${geography}, ${seriesRelease},
+		a.code, p.label, ${values}
 		${memberColumns.length ? `, ${memberColumns.join(", ")}` : ""}
 		FROM ${source} ${seriesFacts}
 		${scanOnce ? "CROSS JOIN" : "JOIN"} area_version av ON av.id = o.area_version_id
@@ -332,7 +317,6 @@ export function readStatisticsExport(
 		JOIN status st ON st.id = o.status_id
 		LEFT JOIN dimension_member c ON c.id = o.category_id
 		${intervalJoins}
-		${houseJoin}
 		WHERE ${filter}
 		${aggregatePopulation ? "GROUP BY d.slug, mu.label, r.geography, r.release, a.code, p.label" : ""}
 		ORDER BY 4, 5, 7, 6, 1${aggregatePopulation ? "" : `, ${seriesAlias}.key`}`,
