@@ -91,10 +91,14 @@ export const correctionRecords: CorrectionRecord[] = [
 		status: "active",
 		title: "Temple Newsam ward-code repair",
 		scope: {
-			measureIds: ["house-price-median"],
+			measureIds: [
+				"house-price-median",
+				"house-price-mean",
+				"house-price-sales",
+			],
 			fields: ["areaCode", "sourceAreaCode"],
 			request:
-				"GET /v1/data/house-price-median?period={period}&geography=ward&boundaryYear=2020",
+				"GET /v1/data/house-price-{statistic}?period={period}&geography=ward&boundaryYear=2020",
 			periods: ["1995", "2022"],
 			areaCodes: ["E05011412", "E05013831"],
 		},
@@ -126,7 +130,11 @@ export const correctionRecords: CorrectionRecord[] = [
 		status: "active",
 		title: "Garforth & Swillington ward-code repair",
 		scope: {
-			measureIds: ["house-price-median", "house-price-mean"],
+			measureIds: [
+				"house-price-median",
+				"house-price-mean",
+				"house-price-sales",
+			],
 			fields: ["areaCode", "sourceAreaCode"],
 			request:
 				"GET /v1/data/house-price-{statistic}?period={period}&geography=ward&boundaryYear=2020",
