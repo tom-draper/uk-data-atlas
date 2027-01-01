@@ -164,8 +164,8 @@ export const compileDataCatalog = ({
 		rows,
 		population.localAuthorityObservations.periods,
 	);
-	const housePrices = (["median", "mean"] as const).map((statistic) =>
-		compileHousePrice(catalogManifest, rows, statistic),
+	const housePrices = (["median", "mean", "sales"] as const).map(
+		(statistic) => compileHousePrice(catalogManifest, rows, statistic),
 	);
 	const lifeExpectancy = compileLifeExpectancy(rows);
 	const elections = compileElections(catalogManifest, rows);

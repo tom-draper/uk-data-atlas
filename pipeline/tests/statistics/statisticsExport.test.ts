@@ -176,7 +176,7 @@ test("uses reviewed source mappings only when each requested period exists", () 
 	}
 });
 
-test.each(["house-price-median", "house-price-mean"])(
+test.each(["house-price-median", "house-price-mean", "house-price-sales"])(
 	"exports %s under the ward it is held on, not the code it was published under",
 	(measure) => {
 		const db = new DatabaseSync(":memory:");

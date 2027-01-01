@@ -34,6 +34,7 @@ const countUnits = new Set([
 	"people",
 	"people in employment",
 	"reported collisions",
+	"sales",
 	"unemployed residents aged 16 and over",
 	"usual residents",
 	"usual residents aged 16 and over",

@@ -29,6 +29,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2027-01-01",
+		title: "Residential property sales by ward",
+		changes: [
+			"New measure `house-price-sales`: the number of homes sold in each ward of England and Wales, for every year from 1995 to 2022. It adds up over areas.",
+			"`house-price-mean` now gives its `aggregation` as a weighted mean, with those sales as the weight, where it said the weight was not published. The API still does not combine it over areas.",
+		],
+	},
+	{
 		date: "2026-12-30",
 		title: "Boundary releases read from the fullest dataset",
 		changes: [

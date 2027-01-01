@@ -67,7 +67,8 @@ export function measureStatisticsSelections(
 	}
 	if (
 		measure.id === "house-price-median" ||
-		measure.id === "house-price-mean"
+		measure.id === "house-price-mean" ||
+		measure.id === "house-price-sales"
 	) {
 		const rows = database
 			.prepare(

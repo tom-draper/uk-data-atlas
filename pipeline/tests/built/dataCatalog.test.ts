@@ -628,6 +628,7 @@ const migratedSeries = (): FixtureSeries[] => [
 	...densitySeries(),
 	houseSeries(),
 	{ ...houseSeries(), measure: "house-price-mean" },
+	{ ...houseSeries(), measure: "house-price-sales" },
 	...lifeSeries(),
 	...regionalSeries(),
 	...energySeries(),
