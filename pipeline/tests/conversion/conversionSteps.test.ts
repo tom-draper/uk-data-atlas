@@ -407,6 +407,47 @@ test("a weighted mean is rebuilt over its weights and never from half a pair", (
 	assert.deepEqual(rebuilt.uncarried, [[9]]);
 });
 
+test("an area with a weight of zero and no mean adds nothing to a weighted mean", () => {
+	const rebuilt = convertWeightedMeans(
+		[
+			step({
+				1: [{ to: 10 }],
+				2: [{ to: 10 }],
+				// 3 has nothing to take a mean over, and 4 has its mean withheld.
+				3: [{ to: 10 }],
+				4: [{ to: 11 }],
+				5: [{ to: 11 }],
+				6: [{ to: 12 }],
+				// 7 holds a mean and no weight, which 3 and 6 must not hide.
+				7: [{ to: 13 }],
+			}),
+		],
+		new Map([
+			[1, 40],
+			[2, 60],
+			[5, 30],
+			[7, 50],
+		]),
+		new Map([
+			[1, 300],
+			[2, 100],
+			[3, 0],
+			[4, 2],
+			[5, 10],
+			[6, 0],
+		]),
+	);
+	assert.deepEqual([...rebuilt.values], [[10, 45]]);
+	assert.deepEqual(
+		[...rebuilt.gaps].sort(([a], [b]) => a - b),
+		[
+			[11, "missing-input"],
+			[12, "no-denominator"],
+			[13, "missing-input"],
+		],
+	);
+});
+
 test("a proxy-weighted mean covers whole areas only, bounded by its parts", () => {
 	const estimated = convertProxyWeightedMeans(
 		[

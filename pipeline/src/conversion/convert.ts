@@ -635,10 +635,23 @@ const convertMeanParts = (
 		products.set(area, mean * weight);
 		pairedWeights.set(area, weight);
 	}
+	const pairedMeans = products.size;
+	// A mean taken over nothing is not published, and adds nothing.
+	if (!positiveWeightsOnly)
+		for (const [area, weight] of weights)
+			if (weight === 0 && !products.has(area)) {
+				products.set(area, 0);
+				pairedWeights.set(area, 0);
+			}
 	return {
 		tops: convertObservations(steps, products),
 		bottoms: convertObservations(steps, pairedWeights),
 		pairedWeights,
+		/** Whether an area holds a mean with no weight, or a weight with no mean. */
+		unpaired: {
+			means: means.size > pairedMeans,
+			weights: weights.size > pairedWeights.size,
+		},
 	};
 };
 
@@ -647,19 +660,17 @@ const convertMeanParts = (
  * area's mean times its weight, over the sum of the weights.
  *
  * A source area takes part only with both its mean and its weight. One that
- * holds a single half is a missing input to every target it feeds. Only an
- * exact regrouping gives a value, because no split of a mean is measured.
+ * holds a single half is a missing input to every target it feeds, except one
+ * whose weight is zero: a ward with no sales has no mean price, and leaves the
+ * mean of its local authority as it is. Only an exact regrouping gives a
+ * value, because no split of a mean is measured.
  */
 export const convertWeightedMeans = (
 	steps: readonly Step[],
 	means: AreaValues,
 	weights: AreaValues,
 ): ConvertedMeans => {
-	const { tops, bottoms, pairedWeights } = convertMeanParts(
-		steps,
-		means,
-		weights,
-	);
+	const { tops, bottoms, unpaired } = convertMeanParts(steps, means, weights);
 	const values = new Map<number, number>();
 	const gaps = new Map<number, MeanGapReason>(tops.gaps);
 	const dropped = new Set<number>();
@@ -682,8 +693,10 @@ export const convertWeightedMeans = (
 	}
 	// Whatever an area holding one half alone reaches is left without a value.
 	// A fully paired half has the same routes and gaps as the products.
-	for (const half of [means, weights]) {
-		if (half.size === pairedWeights.size) continue;
+	for (const half of [
+		...(unpaired.means ? [means] : []),
+		...(unpaired.weights ? [weights] : []),
+	]) {
 		const reached = convertObservations(steps, half);
 		drop(reached.uncarried);
 		for (const [area, reason] of reached.gaps)
