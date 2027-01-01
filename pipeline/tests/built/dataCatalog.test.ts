@@ -237,9 +237,9 @@ const houseSeries = (): FixtureSeries => ({
 			// Temple Newsam, published under E05013831 and compiled under the
 			// code of its identical December 2020 ward geometry.
 			E05011412: 200000,
-			// Garforth & Swillington changed geometry, so it must not be
-			// moved to its earlier code.
-			E05013830: 210000,
+			// Garforth & Swillington, published under E05013830 and compiled
+			// under the December 2020 ward covering the same ground.
+			E05011393: 210000,
 		},
 		// The year ending March 2023 is not a comparable period.
 		"2023": { E05008945: 99000 },
@@ -1508,18 +1508,23 @@ test("publishes house prices under the publisher's own codes and years", () => {
 		periods.map((period) => period.period),
 		["2021", "2022"],
 	);
-	// Temple Newsam is the one safe code-only correction; Garforth stays on
-	// the later source code.
+	// Two Leeds wards are served on their December 2020 codes, naming the
+	// later codes they were published under.
 	assert.deepEqual(periods[1]?.records, [
 		{ areaCode: "E05000759", value: 179500, status: "observed" },
 		{ areaCode: "E05008945", value: 95000, status: "observed" },
+		{
+			areaCode: "E05011393",
+			sourceAreaCode: "E05013830",
+			value: 210000,
+			status: "observed",
+		},
 		{
 			areaCode: "E05011412",
 			sourceAreaCode: "E05013831",
 			value: 200000,
 			status: "observed",
 		},
-		{ areaCode: "E05013830", value: 210000, status: "observed" },
 	]);
 
 	const measure = result.catalog.measures.find(

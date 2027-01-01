@@ -117,7 +117,42 @@ export const correctionRecords: CorrectionRecord[] = [
 		],
 		review: {
 			status: "reviewed",
-			note: "The two official boundary features have identical geometry. Garforth & Swillington was not corrected because its geometry changed.",
+			note: "The two official boundary features have identical geometry.",
+		},
+	},
+	{
+		id: "house-price-garforth-swillington-ward-code-v1",
+		kind: "correction",
+		status: "active",
+		title: "Garforth & Swillington ward-code repair",
+		scope: {
+			measureIds: ["house-price-median", "house-price-mean"],
+			fields: ["areaCode", "sourceAreaCode"],
+			request:
+				"GET /v1/data/house-price-{statistic}?period={period}&geography=ward&boundaryYear=2020",
+			periods: ["1995", "2022"],
+			areaCodes: ["E05011393", "E05013830"],
+		},
+		change: {
+			source: "The publisher's workbook uses Garforth & Swillington's December 2021 ward code E05013830 within an otherwise December 2020 ward partition.",
+			served: "The API serves the unchanged value under December 2020 code E05011393 and retains E05013830 as sourceAreaCode.",
+			sourceArtifactsChanged: false,
+		},
+		evidence: [
+			{
+				kind: "catalogue",
+				href: "/v1/areas/ward/2020-12-uk-bgc/E05011393",
+				note: "Garforth & Swillington's December 2020 official ward identity.",
+			},
+			{
+				kind: "catalogue",
+				href: "/v1/areas/ward/2021-12-uk-bgc/E05013830",
+				note: "Garforth & Swillington's December 2021 official ward identity; its geometry overlaps the December 2020 feature by 99.9%.",
+			},
+		],
+		review: {
+			status: "reviewed",
+			note: "The two official boundary features meet the Atlas's published 99% same-extent overlap rule, at 99.9%.",
 		},
 	},
 	{

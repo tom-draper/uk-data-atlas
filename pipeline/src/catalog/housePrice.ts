@@ -18,8 +18,8 @@ const LAST_DECEMBER_PERIOD = 2022;
 
 /**
  * The house price partition, as the API serves it: every value under the code
- * its publisher used, except one ward moved onto its December 2020 code, which
- * the selector names the published code of.
+ * its publisher used, except two wards moved onto their December 2020 codes, which
+ * the selector names the published codes of.
  */
 const housePricePeriods = (
 	rows: CatalogueRows,
@@ -101,7 +101,7 @@ export const compileHousePrice = (
 		links: { data: `/v1/data/${id}` },
 		notes: [
 			"Each period is the year ending December of that year. The source is a quarterly rolling series whose last edition ends at March 2023; that partial year is not comparable and is not published here.",
-			"The publisher's ward codes are mostly December 2020 codes. Temple Newsam's later source code is corrected to its geometrically identical December 2020 code and retained as sourceAreaCode; Garforth & Swillington changed geometry, so its later source code remains unresolved rather than being remapped.",
+			"The publisher's ward codes are mostly December 2020 codes. Two Leeds wards carry later codes, Temple Newsam and Garforth & Swillington. Each is served under its December 2020 code, whose boundary matches by at least 99.9%, with the source code retained as sourceAreaCode.",
 			statistic === "median"
 				? "Medians of an even number of sales fall on a half penny in the workbook; values are rounded to the whole pound the publisher displays."
 				: "Mean prices are rounded to the nearest pound.",
