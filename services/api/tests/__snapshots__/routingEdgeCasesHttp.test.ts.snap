@@ -11863,11 +11863,12 @@ paths:
         four mobile network operators. Both are declared intensive: a share does not add over areas,
         and combining authorities needs the premises weight the measure names. \`house-price-median\`
         covers ward-level median price paid for England and Wales, 1995-2022, each period the year
-        ending December, under the ward codes the publisher used except for one reviewed, code-only
-        correction: Temple Newsam's E05013831 is served as the geometrically identical December 2020
-        code E05011412, with the publisher code carried as \`sourceAreaCode\`. It is declared
-        \`non-aggregatable\` with \`statistic: median\`: a median of medians is not the median of the
-        underlying sales, so aggregation and conversion both refuse it.
+        ending December, under the ward codes the publisher used except for two reviewed, code-only
+        corrections: Temple Newsam's E05013831 is served as December 2020 code E05011412 and Garforth
+        & Swillington's E05013830 as E05011393, each covering the same ground, with the publisher code
+        carried as \`sourceAreaCode\`. It is declared \`non-aggregatable\` with \`statistic: median\`: a
+        median of medians is not the median of the underlying sales, so aggregation and conversion
+        both refuse it.
 
         \`imd-rank\` and \`imd-decile\` cover the English Index of Multiple Deprivation 2019 for 32,844
         LSOAs on 2011 codes. Both are ordinal and \`non-aggregatable\`, and both are positions within
@@ -23477,12 +23478,12 @@ components:
             data:
               $ref: "#/components/schemas/AtlasRelease"
 ",
-    "bytes": 675587,
+    "bytes": 675651,
     "headers": [
       "atlas-release: sha256:atlas-release",
       "cache-control: public, max-age=300, must-revalidate",
       "content-type: application/yaml",
-      "etag: "sha256-_-d6tcqIdA4a5xnttAhxXG3XpxTmgNV7hkqlQfENnxU"",
+      "etag: "sha256-QpCQ09c2YAZ_O6uX-lk-oDRKiA1ryBEvLef3PNcTMQI"",
       "vary: accept-encoding",
     ],
     "status": 200,

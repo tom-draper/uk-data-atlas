@@ -802,8 +802,9 @@ only **available** when its endpoint, contract and provenance are published.
       ward-level, England and Wales, 1995-2022, each period the year ending
       December. The final edition's year ending March 2023 is not comparable
       and is not published. Values sit under the ward codes the publisher used,
-      which are December 2020 codes but for two wards in Leeds. One of those,
-      Temple Newsam, is moved onto its identical 2020 ward. Declared `non-aggregatable`: a median of medians is not
+      which are December 2020 codes but for two wards in Leeds. Both,
+      Temple Newsam and Garforth & Swillington, are moved onto the 2020 wards
+      covering the same ground. Declared `non-aggregatable`: a median of medians is not
       the median of the underlying sales, and aggregation and conversion both
       refuse with that reason.
 - [x] Return the English Index of Multiple Deprivation 2019 through
