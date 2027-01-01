@@ -2405,6 +2405,24 @@
 			"sliverWidthM": 400
 		},
 		{
+			"id": "ward-2020-12-uk-bgc-to-local-authority-2023-05-uk-bgc-v2-geometric-containment",
+			"method": "geometric-containment",
+			"quality": "derived",
+			"relationshipPurpose": "membership",
+			"weighting": {
+				"status": "not-applicable"
+			},
+			"from": {
+				"geography": "ward",
+				"boundaryRelease": "2020-12-uk-bgc"
+			},
+			"to": {
+				"geography": "localAuthority",
+				"boundaryRelease": "2023-05-uk-bgc-v2"
+			},
+			"sliverWidthM": 400
+		},
+		{
 			"id": "ward-2021-12-uk-bgc-to-local-authority-2023-05-uk-bgc-v2-geometric-containment",
 			"method": "geometric-containment",
 			"quality": "derived",
