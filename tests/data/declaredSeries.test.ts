@@ -85,6 +85,13 @@ it.each(["median", "mean"])(
 	},
 );
 
+it("weights mean house prices by sales, and leaves medians unweighted", () => {
+	expect(seriesOf("house-price", "mean")?.weightMeasure).toBe(
+		"house-price-sales",
+	);
+	expect(seriesOf("house-price", "median")?.weightMeasure).toBeUndefined();
+});
+
 describe("the claimant count history card", () => {
 	it("reads the monthly history, not the single month the map shows", () => {
 		expect(seriesOf("claimant-count", "rate")?.request).toEqual({

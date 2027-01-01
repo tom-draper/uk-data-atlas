@@ -229,6 +229,12 @@ export type DisplaySeries = {
 	 * chosen.
 	 */
 	countOf?: Record<string, DisplaySeriesMeasure>;
+	/**
+	 * For a measure that is a mean, the measure of what it is taken over, keyed
+	 * by the mean's measure id, so the card weights each area by it. Used in
+	 * place of `combine`.
+	 */
+	weightOf?: Record<string, string>;
 	/** Where the series breaks, marked on the line. */
 	breaks?: DisplaySeriesBreak[];
 	/**

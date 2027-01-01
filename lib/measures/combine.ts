@@ -49,6 +49,30 @@ export function meanSeries(payload: MeasureValuesPayload): SeriesPoint[] {
 }
 
 /**
+ * Each period's mean over every area in the response, each counting by its
+ * weight, such as a mean price by the sales it is taken over. Areas missing
+ * either are left out of that period.
+ */
+export function weightedMeanSeries(
+	means: MeasureValuesPayload,
+	weights: MeasureValuesPayload,
+): SeriesPoint[] {
+	return means.columns.map((column) => {
+		const weight = columnFor(weights, column.period)
+			? valuesByCode(weights, column.period)
+			: new Map<string, number>();
+		let top = 0;
+		let base = 0;
+		for (const [code, value] of valuesByCode(means, column.period)) {
+			const by = weight.get(code) ?? 0;
+			top += value * by;
+			base += by;
+		}
+		return { period: column.period, value: base > 0 ? top / base : null };
+	});
+}
+
+/**
  * A rate over every area in the response, as a percentage. A rate cannot be
  * averaged, so each area's count over its rate gives the base the rate is of,
  * and the figure is the counts over the bases. Areas missing either, or with

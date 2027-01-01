@@ -10,7 +10,11 @@ import { PlaceFigure } from "@/components/charts/PlaceFigure";
 import { CompareLabel } from "@/components/charts/CompareMarker";
 import { SparklineBackground } from "@/components/measures/SparklineBackground";
 import { useIsDark } from "@/lib/context/ThemeContext";
-import { ratioSeries, readSeries } from "@/lib/measures/combine";
+import {
+	ratioSeries,
+	readSeries,
+	weightedMeanSeries,
+} from "@/lib/measures/combine";
 import {
 	type EarlierArea,
 	type EarlierPayload,
@@ -65,8 +69,9 @@ export function breakPositions(
 /**
  * What a card shows of one area's history, or, with no area, of every area
  * in the response together. A rate with the counts it is of combines by their
- * implied base; a measure that adds up is summed. An area's periods under
- * earlier codes fill those before its own. Null if there are no values.
+ * implied base, a mean with its weights by those, and a measure that adds up
+ * is summed. An area's periods under earlier codes fill those before its own.
+ * Null if there are no values.
  */
 export function seriesView(
 	payload: MeasureValuesPayload,
@@ -76,18 +81,21 @@ export function seriesView(
 	breaks: ReadonlyArray<{ period: string }> = [],
 	earlier: readonly EarlierPayload[] = [],
 	compared: string | null = null,
+	weights: MeasureValuesPayload | null = null,
 ): SeriesView | null {
 	const points =
 		area === null && counts
 			? ratioSeries(payload, counts)
-			: area !== null && earlier.length
-				? withEarlierPeriods(
-						readSeries(payload, area, combine),
-						earlier.map((e) =>
-							readSeries(e.payload, e.area, combine),
-						),
-					)
-				: readSeries(payload, area, combine);
+			: area === null && weights
+				? weightedMeanSeries(payload, weights)
+				: area !== null && earlier.length
+					? withEarlierPeriods(
+							readSeries(payload, area, combine),
+							earlier.map((e) =>
+								readSeries(e.payload, e.area, combine),
+							),
+						)
+					: readSeries(payload, area, combine);
 	const latest = latestPoint(points);
 	if (!latest) return null;
 	const drawn = numericPoints(points);
@@ -144,6 +152,8 @@ type Props = {
 	countMeasure?: string;
 	/** The member of each dimension of `countMeasure` to read, where not the default. */
 	countDimensions?: Record<string, string[]>;
+	/** For a mean, the measure each area is weighted by, to combine areas. */
+	weightMeasure?: string;
 	/** The selected area's earlier codes and the releases that hold them. */
 	earlier?: readonly EarlierArea[];
 	/** Where the series breaks, marked on the line. */
@@ -178,6 +188,7 @@ export function MeasureSeriesCard({
 	compared = null,
 	countMeasure,
 	countDimensions,
+	weightMeasure,
 	earlier = NONE,
 	breaks,
 	combine,
@@ -207,9 +218,17 @@ export function MeasureSeriesCard({
 				}
 			: null,
 	);
+	const weights = useMeasureSeries(
+		scoped && weightMeasure
+			? { ...scoped, measure: weightMeasure, dimensions: undefined }
+			: null,
+	);
 	const before = useEarlierSeries(request, area === null ? NONE : earlier);
-	// A rate shown for every area needs the counts it is of, so waits for them.
-	const waitingOnCounts = !area && countMeasure && counts.status !== "ready";
+	// Every area together needs the counts or weights they combine by.
+	const waitingOnCounts =
+		!area &&
+		((countMeasure && counts.status !== "ready") ||
+			(weightMeasure && weights.status !== "ready"));
 	const waitingOnEarlier = before.status === "loading";
 	const view =
 		state.status === "ready" && !waitingOnCounts && !waitingOnEarlier
@@ -221,6 +240,7 @@ export function MeasureSeriesCard({
 					breaks,
 					before.status === "ready" ? before.value : [],
 					compared,
+					weights.status === "ready" ? weights.data : null,
 				)
 			: null;
 	// Every area in scope together, for the same period, to set beside one area.
@@ -229,12 +249,17 @@ export function MeasureSeriesCard({
 		view &&
 		area !== null &&
 		state.status === "ready" &&
-		(!countMeasure || counts.status === "ready")
+		(!countMeasure || counts.status === "ready") &&
+		(!weightMeasure || weights.status === "ready")
 			? seriesView(
 					state.data,
 					null,
 					counts.status === "ready" ? counts.data : null,
 					combine,
+					[],
+					[],
+					null,
+					weights.status === "ready" ? weights.data : null,
 				)
 			: null;
 	const comparedLabel = view?.compared && (
@@ -257,6 +282,7 @@ export function MeasureSeriesCard({
 	const loading =
 		state.status === "loading" ||
 		counts.status === "loading" ||
+		weights.status === "loading" ||
 		waitingOnEarlier ||
 		chartsLoading ||
 		scope === null;

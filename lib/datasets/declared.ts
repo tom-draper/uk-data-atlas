@@ -324,6 +324,7 @@ const seriesFor = (
 	);
 	const count = series.countOf?.[measure];
 	const counted = count === undefined ? undefined : read(count);
+	const weight = series.weightOf?.[measure];
 	const datasetId = series.release?.datasetId ?? declaration.id;
 	const geography = series.release?.geography ?? declaration.boundary.type;
 	const boundaryYear =
@@ -343,6 +344,7 @@ const seriesFor = (
 		},
 		...(counted ? { countMeasure: counted.measure } : {}),
 		...(counted?.dimensions ? { countDimensions: counted.dimensions } : {}),
+		...(weight ? { weightMeasure: weight } : {}),
 		...(earlier.length ? { earlier } : {}),
 		...(series.breaks ? { breaks: series.breaks } : {}),
 		...(series.combine ? { combine: series.combine } : {}),

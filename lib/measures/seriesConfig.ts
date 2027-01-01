@@ -20,6 +20,8 @@ export interface SeriesCardConfig {
 	countMeasure?: string;
 	/** The member of each dimension of `countMeasure` to read, where not the default. */
 	countDimensions?: Record<string, string[]>;
+	/** The measure each area's mean is weighted by when areas combine. */
+	weightMeasure?: string;
 	/**
 	 * Earlier boundary years whose releases hold an area's periods from
 	 * before its code changed, under the code it had then.
