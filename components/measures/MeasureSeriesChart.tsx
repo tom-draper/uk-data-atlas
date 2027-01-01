@@ -97,6 +97,7 @@ export default function MeasureSeriesChart({
 			earlier={earlier}
 			countMeasure={series.countMeasure}
 			countDimensions={series.countDimensions}
+			weightMeasure={series.weightMeasure}
 			breaks={series.breaks}
 			combine={series.combine}
 			heading={series.heading}

@@ -158,6 +158,7 @@ export const housePrice = defineDataset<HousePriceDataset>({
 				mean: "house-price-mean",
 			},
 			combine: "mean",
+			weightOf: { "house-price-mean": "house-price-sales" },
 			release: { boundaryYear: 2020 },
 		},
 		measures: [

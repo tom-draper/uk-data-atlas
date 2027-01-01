@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ratioSeries, readSeries, summedSeries } from "@/lib/measures/combine";
+import {
+	ratioSeries,
+	readSeries,
+	summedSeries,
+	weightedMeanSeries,
+} from "@/lib/measures/combine";
 import { areaCodesInScope, requestAreas } from "@/lib/measures/scope";
 import { MAX_AREAS } from "@/lib/measures/request";
 import type { MeasureValuesPayload } from "@/lib/measures/types";
@@ -57,6 +62,29 @@ describe("readSeries", () => {
 		expect(readSeries(both, "B")).toEqual([{ period: "2020", value: 2 }]);
 		expect(readSeries(both, null)).toEqual([{ period: "2020", value: 3 }]);
 		expect(readSeries(both, "Z")).toEqual([]);
+	});
+});
+
+describe("weightedMeanSeries", () => {
+	it("counts each area by its weight, leaving out those missing either", () => {
+		expect(
+			weightedMeanSeries(
+				payload(
+					["A", "B", "C"],
+					[
+						{ period: "2021", values: [100, 400, null] },
+						{ period: "2022", values: [100, null, null] },
+					],
+				),
+				payload(
+					["A", "B", "C"],
+					[{ period: "2021", values: [30, 10, 0] }],
+				),
+			),
+		).toEqual([
+			{ period: "2021", value: 175 },
+			{ period: "2022", value: null },
+		]);
 	});
 });
 
