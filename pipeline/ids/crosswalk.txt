@@ -654,3 +654,4 @@ county-electoral-division-2025-05-en-bgc-to-2026-05-en-bgc-postcode-overlap
 ward-2021-12-uk-bgc-to-local-authority-2023-05-uk-bgc-v2-geometric-containment
 ward-2022-12-uk-bgc-to-local-authority-2023-05-uk-bgc-v2-geometric-containment
 ward-2023-12-uk-bgc-to-local-authority-2023-12-uk-bgc-geometric-containment
+ward-2020-12-uk-bgc-to-local-authority-2023-05-uk-bgc-v2-geometric-containment
