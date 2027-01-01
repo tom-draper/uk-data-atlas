@@ -10,6 +10,10 @@
 /** Dataset types whose records hold year maps. */
 const YEAR_DATASET_TYPES: ReadonlySet<unknown> = new Set(["house-price"]);
 
+/** Whether the browser sees a dataset's year maps keyed by year, not by index. */
+export const holdsYearMaps = (datasetType: string) =>
+	YEAR_DATASET_TYPES.has(datasetType);
+
 /** The fields of a record that map a year to a price. */
 const YEAR_FIELDS = ["prices", "meanPrices", "sales"] as const;
 

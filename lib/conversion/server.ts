@@ -6,6 +6,7 @@ import {
 	type DisplayMapView,
 	calculateTotal,
 } from "@uk-data-atlas/datasets";
+import { holdsYearMaps } from "@uk-data-atlas/catalogue";
 import {
 	openReadOnlyDatabase,
 	type ReadOnlyDatabase,
@@ -460,13 +461,15 @@ const placements = (
 		}
 		// The key a period label is written under, as the payload names it.
 		const periodKeys = payload?.periodKeys ?? [];
-		const keyOfPeriod = field.period
-			? (label: string) =>
-					periodKeys.find(
-						(candidate) =>
-							field.period!(candidate, {}).label === label,
-					)
-			: (label: string) => label;
+		// Year maps reach the browser keyed by year, so converted ones match.
+		const keyOfPeriod =
+			field.period && !holdsYearMaps(declaration.id)
+				? (label: string) =>
+						periodKeys.find(
+							(candidate) =>
+								field.period!(candidate, {}).label === label,
+						)
+				: (label: string) => label;
 		placed.set(one.id, {
 			path,
 			periodBound: { at: periodAt, keyOf: keyOfPeriod },
