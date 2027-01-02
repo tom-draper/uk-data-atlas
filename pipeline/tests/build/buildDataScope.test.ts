@@ -157,8 +157,11 @@ test("a folder listed as a required output counts as present while it holds file
 	// A removed file reruns the stage, and so does a removed folder.
 	rmSync(join(root, "data/build/observations/one.json"));
 	assert.equal(cache().lookup(catalog, []), null);
-	write("data/build/observations/one.json", "1");
+	write("data/build/observations/one.json", "2");
 	assert.equal(cache().lookup(catalog, []), null);
+	// Put back as it was, the file is current again.
+	write("data/build/observations/one.json", "1");
+	assert.equal(cache().lookup(catalog, []), digest);
 	rmSync(join(root, "data/build/observations"), { recursive: true });
 	assert.equal(cache().lookup(catalog, []), null);
 });

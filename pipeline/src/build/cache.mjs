@@ -453,6 +453,30 @@ export function createStageCache({
 		);
 	};
 
+	/**
+	 * Whether these files still hold what the record says. One with a new mtime
+	 * but the same size is hashed, as a check or a script may have written the
+	 * same bytes again, and its new stamp is kept so it is hashed only once.
+	 * The stamps of every file are compared first, so nothing is hashed when one
+	 * is missing or has another size.
+	 */
+	const holdsRecorded = (record, paths) => {
+		const rewritten = [];
+		for (const path of paths) {
+			const entry = record.outputs[path];
+			const stamp = fileStamp(path);
+			if (!entry || !stamp) return false;
+			if (sameStamp(stamp, entry)) continue;
+			if (!entry.sha256 || stamp.size !== entry.size) return false;
+			rewritten.push([path, entry, stamp]);
+		}
+		for (const [path, { sha256 }, stamp] of rewritten) {
+			if (hashFile(join(root, path)) !== sha256) return false;
+			record.outputs[path] = { ...stamp, sha256 };
+		}
+		return true;
+	};
+
 	/** Every stage the named one depends on, directly or not, from the records. */
 	const upstreamOf = (name) => {
 		const seen = new Set();
@@ -583,11 +607,11 @@ export function createStageCache({
 			const record = state.stages[name];
 			if (!record?.digest) return null;
 			if (!paths) return record.digest;
+			if (!holdsRecorded(record, paths)) return null;
 			const outputs = new Map();
 			for (const path of paths) {
 				const entry = record.outputs[path];
-				if (!entry?.sha256 || !sameStamp(fileStamp(path), entry))
-					return null;
+				if (!entry.sha256) return null;
 				outputs.set(path, entry);
 			}
 			return `files:${hashOutputs(outputs)}`;
@@ -595,8 +619,8 @@ export function createStageCache({
 
 		/**
 		 * The stage's output digest if it can be skipped, else null. It can be
-		 * skipped when its key is unchanged and every file it wrote still has
-		 * the size and mtime it had then. Nothing is hashed here.
+		 * skipped when its key is unchanged and every file it wrote still
+		 * holds what it did then. Only files with a new mtime are hashed.
 		 */
 		lookup(stage, dependencyDigests) {
 			const record = state.stages[stage.name];
@@ -605,9 +629,9 @@ export function createStageCache({
 			// A required output that is gone is recreated by its stage.
 			if (stage.requiredOutputs?.some((path) => !isPresent(path)))
 				return null;
-			for (const [path, entry] of Object.entries(record.outputs))
-				if (!sameStamp(fileStamp(path), entry)) return null;
-			return record.digest;
+			return holdsRecorded(record, Object.keys(record.outputs))
+				? record.digest
+				: null;
 		},
 
 		/**
