@@ -22,6 +22,7 @@ import {
 	RANKINGS_DIR,
 	serialiseRankings,
 } from "./map-rankings";
+import { RELATIONSHIPS_PATH, serialiseRelationships } from "./relationships";
 
 await writeFile(
 	MAP_FIGURES_PATH,
@@ -38,6 +39,10 @@ await writeFile(RANKING_PAGES_PATH, pages);
 buildLog.detail(
 	`Wrote ${formatCount(files.size)} rankings to ${repoPath(RANKINGS_DIR)}`,
 );
+
+// Reads the rankings written above.
+await writeFile(RELATIONSHIPS_PATH, await serialiseRelationships());
+buildLog.detail(`Wrote ${repoPath(RELATIONSHIPS_PATH)}`);
 
 await writeFile(PLACE_ELECTIONS_PATH, serialisePlaceElections());
 buildLog.detail(`Wrote ${repoPath(PLACE_ELECTIONS_PATH)}`);

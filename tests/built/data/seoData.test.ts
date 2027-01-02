@@ -11,6 +11,10 @@ import {
 	RANKINGS_DIR,
 	serialiseRankings,
 } from "@/scripts/map-rankings";
+import {
+	RELATIONSHIPS_PATH,
+	serialiseRelationships,
+} from "@/scripts/relationships";
 
 describe("map page data; run node --import tsx scripts/build-seo-data.mts if stale", () => {
 	it("figures match the local datasets", async () => {
@@ -34,4 +38,9 @@ describe("map page data; run node --import tsx scripts/build-seo-data.mts if sta
 			).toBe(contents);
 		expect(await readFile(RANKING_PAGES_PATH, "utf8")).toBe(pages);
 	}, 120_000);
+
+	it("relationships match the local datasets", async () => {
+		const compiled = await readFile(RELATIONSHIPS_PATH, "utf8");
+		expect(await serialiseRelationships()).toBe(compiled);
+	}, 60_000);
 });
