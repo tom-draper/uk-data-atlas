@@ -22,7 +22,7 @@ describe("MCP server", () => {
 			listed.map((tool) => tool.name).sort(),
 			tools.map((tool) => tool.name).sort(),
 		);
-		assert.ok(listed.length >= 6 && listed.length <= 8);
+		assert.ok(listed.length >= 6 && listed.length <= 9);
 		for (const tool of listed) {
 			assert.ok(tool.description!.length > 80, tool.name);
 			assert.equal(tool.annotations?.readOnlyHint, true, tool.name);

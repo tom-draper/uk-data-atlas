@@ -36,6 +36,7 @@ test("generated route contracts match the published description", async () => {
 		"/atlas-lookups/{lookup-id}.json",
 		"/atlas-pages/{page-id}.json",
 		"/coordinates:convert",
+		"/standing",
 		"/translations",
 		"/attribution",
 		"/analysis-geographies",

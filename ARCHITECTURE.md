@@ -85,9 +85,9 @@ build; wards render on first visit. Place search fetches the index from the
 website on focus. A missing copy fails rendering rather than returning a false
 missing place.
 
-The "Where do you stand?" page answers from `@uk-data-atlas/datasets/standing`,
-which reads a small committed file of national pay, income and wealth
-percentiles. They describe the whole UK rather than areas, so they are not a
+The "Where do you stand?" page and the API's `/v1/standing` both answer from
+`@uk-data-atlas/datasets/standing`, which reads a small committed file of
+national pay, income and wealth percentiles. They describe the whole UK rather than areas, so they are not a
 catalogue dataset. `pnpm --dir pipeline fetch:standing-figures` rewrites the
 file from the published tables.
 

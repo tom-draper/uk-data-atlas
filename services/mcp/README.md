@@ -2,7 +2,7 @@
 
 An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant
 answer UK place questions with the UK Data Atlas API's data instead of from
-memory. It exposes the API's front-door routes as eight read-only tools.
+memory. It exposes the API's front-door routes as nine read-only tools.
 
 It is a thin HTTP client over the public API. It imports nothing from
 `services/api`, holds no data of its own, sends only `GET` requests and needs
@@ -22,6 +22,7 @@ say what was defaulted and where a figure came from.
 | `get_area`          | `GET /areas/{geography}/{release}/{code}` and its `history`, `parents`, `children` | Read one area, what it replaced or became, what contains it, or what it contains.                                |
 | `convert_code`      | `GET /translations`                                                                | Translate a code between boundary releases through a published crosswalk.                                        |
 | `boundary_releases` | `GET /boundary-releases`, `/boundary-releases/{geography}/{release}`, `:resolve`   | List releases, pick the one current on a date, or get a release with licence and download links.                 |
+| `where_do_i_stand`  | `GET /standing`                                                                    | Say how a salary or a household's wealth compares nationally and by age.                                         |
 
 `locate` and `boundary_releases` choose their route from the arguments given,
 and say so when the arguments conflict instead of guessing.

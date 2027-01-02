@@ -65,6 +65,24 @@ export const QUERY_RULES = {
 			default: 5,
 		},
 	},
+	"GET /standing": {
+		pay: {
+			minimum: 0,
+			maximum: 1000000000,
+		},
+		wealth: {
+			minimum: 0,
+			maximum: 1000000000000,
+		},
+		age: {
+			minimum: 18,
+			maximum: 120,
+		},
+		employees: {
+			values: ["fullTime", "all"],
+			default: "fullTime",
+		},
+	},
 	"GET /data/{measure-id}": {
 		geography: {
 			values: [

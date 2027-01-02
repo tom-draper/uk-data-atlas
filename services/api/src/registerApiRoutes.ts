@@ -21,6 +21,7 @@ import { legacyPostRoute } from "./contract/legacyHandler";
 import type { ContractDispatch } from "./contract/registerGetRoute";
 import { rootRoutes } from "./contract/rootRoutes";
 import { coordinateFastifyRoutes } from "./coordinates/coordinateFastifyRoutes";
+import { standingFastifyRoutes } from "./standing/standingFastifyRoutes";
 import { crosswalkFastifyRoutes } from "./crosswalks/crosswalkFastifyRoutes";
 import { translationFastifyRoutes } from "./crosswalks/translationFastifyRoutes";
 import { dataFastifyRoutes } from "./data/dataFastifyRoutes";
@@ -45,6 +46,7 @@ const routePlugins: ReadonlyArray<
 	documentFastifyRoutes,
 	atlasAssetFastifyRoutes,
 	coordinateFastifyRoutes,
+	standingFastifyRoutes,
 	translationFastifyRoutes,
 	attributionFastifyRoutes,
 	analysisFastifyRoutes,

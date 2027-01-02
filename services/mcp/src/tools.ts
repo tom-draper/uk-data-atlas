@@ -478,6 +478,57 @@ export const convertCode = defineTool({
 		call(client, "/translations", { from, code, to, purpose }),
 });
 
+export const standing = defineTool({
+	name: "where_do_i_stand",
+	title: "Compare someone's pay or wealth with everyone else's",
+	description:
+		"Say where a salary or a household's wealth stands in the UK: among employees, income tax payers " +
+		'and people of the same age. Use it for questions like "is £80,000 a good salary at 42?" or "how ' +
+		"does my household's wealth compare?\". Each comparison has a `summary` to repeat and a `place` " +
+		"among 100 people. The figures are national, so it can't compare within one area. Pay is one " +
+		"person's, wealth is the whole household's. Ask for a missing figure instead of guessing it, and " +
+		"send round figures with nothing that identifies the person. Name the period in `sources`.",
+	inputSchema: {
+		pay: z
+			.number()
+			.int()
+			.min(0)
+			.max(1_000_000_000)
+			.optional()
+			.describe(
+				"One person's yearly pay before tax, in whole pounds. Give this, `wealth` or both.",
+			),
+		wealth: z
+			.number()
+			.int()
+			.min(0)
+			.max(1_000_000_000_000)
+			.optional()
+			.describe(
+				"The household's total wealth in whole pounds: property, pensions, savings and belongings, less debts. 0 if the debts are larger.",
+			),
+		age: z
+			.number()
+			.int()
+			.min(18)
+			.max(120)
+			.optional()
+			.describe(
+				"The person's age, to compare with people of a similar age too.",
+			),
+		employees: z
+			.enum(["fullTime", "all"])
+			.optional()
+			.describe(
+				"Who pay is compared with: full-time employees (the default), or `all` to count part-time ones too.",
+			),
+	},
+	run: async ({ pay, wealth, age, employees }, client) =>
+		pay === undefined && wealth === undefined
+			? inputError("Give `pay`, `wealth` or both, in whole pounds.")
+			: call(client, "/standing", { pay, wealth, age, employees }),
+});
+
 /** Turn the root-relative links in a release's `downloads` into full URLs. */
 const absoluteLinks = (origin: string) =>
 	function walk(value: unknown): unknown {
@@ -573,4 +624,5 @@ export const tools = [
 	getArea,
 	convertCode,
 	boundaryReleases,
+	standing,
 ];
