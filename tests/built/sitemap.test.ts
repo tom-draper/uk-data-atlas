@@ -32,6 +32,7 @@ describe("sitemap", () => {
 				"/maps/england/adult-social-care-activity",
 				"/places",
 				"/places/compare",
+				"/relationships",
 				"/places/aberdeen",
 				"/places/E08000003",
 				"/places/E05004705",
