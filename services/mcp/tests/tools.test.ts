@@ -9,6 +9,7 @@ import {
 	getSeries,
 	getValue,
 	locate,
+	standing,
 } from "../src/tools.ts";
 import { envelope, jsonOf, mockApi, params, textOf } from "./helpers.ts";
 
@@ -563,5 +564,27 @@ describe("boundary_releases", () => {
 			client,
 		);
 		assert.match(textOf(result), /unknown_release/);
+	});
+});
+
+describe("where_do_i_stand", () => {
+	it("asks /standing with only the figures given", async () => {
+		const { client, requests } = mockApi();
+		await standing.run({ pay: 80000, age: 42 }, client);
+		assert.equal(requests[0]!.url.pathname, "/v1/standing");
+		assert.deepEqual(params(requests[0]!), { pay: "80000", age: "42" });
+	});
+
+	it("keeps a household with no wealth", async () => {
+		const { client, requests } = mockApi();
+		await standing.run({ wealth: 0 }, client);
+		assert.deepEqual(params(requests[0]!), { wealth: "0" });
+	});
+
+	it("asks for a figure before making a request", async () => {
+		const { client, requests } = mockApi();
+		const result = await standing.run({ age: 42 }, client);
+		assert.equal(result.isError, true);
+		assert.equal(requests.length, 0);
 	});
 });

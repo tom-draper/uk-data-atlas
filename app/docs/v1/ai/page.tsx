@@ -141,6 +141,10 @@ export default function AiPage() {
 						"`boundary_releases`",
 						"Which boundaries applied on a date",
 					],
+					[
+						"`where_do_i_stand`",
+						"How a salary or a household's wealth compares",
+					],
 				]}
 			/>
 			<P>
