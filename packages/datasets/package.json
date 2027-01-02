@@ -12,6 +12,7 @@
 		"./census-details": "./src/declaration/nationCensus/details.ts",
 		"./csv": "./src/helpers/parseCsv.ts",
 		"./gazetteer": "./src/data/gazetteer/loader.ts",
+		"./standing": "./src/standing/index.ts",
 		"./types": "./src/types/index.ts",
 		"./registry": "./src/declaration/registry.ts"
 	},

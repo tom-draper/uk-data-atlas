@@ -157,6 +157,7 @@ describe("shared packages", () => {
 				"./census-details",
 				"./csv",
 				"./gazetteer",
+				"./standing",
 				"./types",
 				"./registry",
 			],

@@ -30,7 +30,7 @@ export TypeScript source and are imported by their `@uk-data-atlas/` names.
 | `atlas-db`      | Opens atlas.sqlite and resolves data file locations.                   | `.`, `./search`, `./search/node`                                                 |
 | `atlas-loader`  | Loads a complete atlas release by wiring the domain packages together. | `.`                                                                              |
 | `catalogue`     | The catalogue of boundaries, units, corrections and place facts.       | `.`, `./place-facts`, `./compactPayload`, `./place-profile`, `./node`            |
-| `datasets`      | Declares datasets and compiles their contents.                         | `.`, `./types`                                                                   |
+| `datasets`      | Declares datasets and compiles their contents.                         | `.`, `./types`, `./standing`                                                     |
 | `geography`     | Area codes, kinds, coordinates and geometry primitives.                | `.`                                                                              |
 | `geometry`      | Stores, loads and queries area geometry.                               | `.`, `./shapefile`, `./terrain`, `./tiles`, `./tiles/node`, `./tiles/featureIds` |
 | `measures`      | Measure definitions, quality, reconciliation and unit conversion.      | `.`                                                                              |
@@ -84,6 +84,12 @@ Current councils, constituencies and named places prerender during the website
 build; wards render on first visit. Place search fetches the index from the
 website on focus. A missing copy fails rendering rather than returning a false
 missing place.
+
+The "Where do you stand?" page answers from `@uk-data-atlas/datasets/standing`,
+which reads a small committed file of national pay, income and wealth
+percentiles. They describe the whole UK rather than areas, so they are not a
+catalogue dataset. `pnpm --dir pipeline fetch:standing-figures` rewrites the
+file from the published tables.
 
 The API builds from raw `data/` without `public/data/`. The shared `datasets`
 stage compiles every catalogue dataset once into `data/build/datasets/` (see

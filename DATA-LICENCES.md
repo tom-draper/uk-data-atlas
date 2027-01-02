@@ -20,6 +20,12 @@ listed in the [dataset catalogue in the README](./README.md) and in the
 generated API catalogues. Boundary releases carry the same information in
 their release metadata.
 
+The "Where do you stand?" figures in `packages/datasets/src/standing` are
+outside that catalogue. They come from the ONS Annual Survey of Hours and
+Earnings (Table 6.7a), the ONS Wealth and Assets Survey (Table 2.11) and
+HMRC's income percentile points (Table 3.1a), all under the Open Government
+Licence v3.0.
+
 The main licence terms are:
 
 - [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/)
