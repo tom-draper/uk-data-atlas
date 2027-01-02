@@ -74,7 +74,7 @@ function routeLine(site: string, example: FrontDoorExample): string {
 function toolLines(site: string): string[] {
 	const standing = `${site}${STANDING_PATH}`;
 	return [
-		`- [Where do you stand?](${standing}): how a salary compares with UK employees, people of the same age and income tax payers, and how household wealth compares by age. \`${standing}?age=42&pay=80000\` opens on the answer, in the page's HTML. Add \`wealth=400000\` for the household's wealth, or \`employees=all\` to count part-time employees`,
+		`- [Where do you stand?](${standing}): how a salary compares with UK employees, people of the same age and income tax payers, and how household wealth compares by age. \`${standing}?age=42&pay=80000\` opens on the answer, in the page's HTML. Add \`wealth=400000\` for the household's wealth, or \`employees=all\` to count part-time employees. \`${API_BASE_URL}/standing\` takes the same parameters and answers in JSON`,
 		`- [Compare places](${site}/places/compare): two places side by side. \`${site}/places/compare/E08000003-vs-E08000035\`, by GSS code, lower code first`,
 		`- [Relationships](${site}/relationships): one measure against another across the UK's councils. \`${site}/relationships?x=pay&y=house-price\`, from ${MEASURES.map(({ id }) => `\`${id}\``).join(", ")}. Needs a browser`,
 		`- [Interactive map](${site}/atlas): every dataset on one map. Needs a browser`,

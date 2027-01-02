@@ -216,6 +216,16 @@ export const ENDPOINTS: Record<string, EndpointContent> = {
 			"Every measure must publish the requested geography and period. The response excludes areas that are missing any selected value and gives their count.",
 		],
 	},
+	getStanding: {
+		title: "Compare pay or wealth",
+		intro: "Find out where someone's salary or household wealth stands among everyone else, and among people their age. It answers the same question as [Where do you stand?](/where-do-you-stand), from the same published figures.",
+		tips: [
+			"Each comparison has a `summary` sentence you can show as it is, and a `place` with the figures behind it.",
+			"`estimate` is missing where nothing is published to read between: at the top and bottom of the pay scale, and for all wealth, which is published in wide bands.",
+			"The pay figures are for employees, so they leave out people who are self-employed.",
+			"Round figures are enough, and URLs can end up in logs. Don't add anything that says who the person is.",
+		],
+	},
 	getSourceExactMeasureChange: {
 		title: "Rank areas by change",
 		intro: "Find where things changed most between two periods, such as where population grew fastest between 2011 and 2022. Add `place` to see one area's change and where it ranks against all the others.",
