@@ -4,6 +4,7 @@ import { buildLlmsFullTxt, buildLlmsTxt } from "@/lib/docs/llms";
 import { frontDoorExamples } from "@/lib/docs/frontDoor";
 import { datasetPageHref, readingOrder } from "@/lib/docs/navigation";
 import { loadApiContract } from "@/lib/docs/openapi";
+import { readView } from "@/lib/standing/view";
 import { directionRoutes } from "./directionRoutes";
 
 const SITE = "https://example.test";
@@ -19,6 +20,7 @@ describe("llms.txt", () => {
 		expect(sections).toEqual([
 			"## Docs",
 			"## Front door",
+			"## Website tools",
 			"## Datasets",
 			"## Optional",
 		]);
@@ -37,10 +39,19 @@ describe("llms.txt", () => {
 		const pages = new Set(
 			readingOrder(contract).map((link) => `${SITE}${link.href}`),
 		);
+		const tools = [
+			"/where-do-you-stand",
+			"/places/compare",
+			"/relationships",
+			"/atlas",
+			"/fix",
+		];
 		const links = [...text.matchAll(/\]\((\S+?)\)/g)].map((m) => m[1]);
 		for (const link of links.filter((link) => link.startsWith(SITE))) {
 			expect(
-				pages.has(link) || link === `${SITE}/llms-full.txt`,
+				pages.has(link) ||
+					tools.includes(link.slice(SITE.length)) ||
+					link === `${SITE}/llms-full.txt`,
 				link,
 			).toBe(true);
 		}
@@ -71,10 +82,20 @@ describe("llms.txt", () => {
 			).toHaveLength(1);
 	});
 
+	it("gives addresses that open on an answer", () => {
+		const [address] = text.match(/\S+\?age=[^`]+/)!;
+		expect(
+			readView(new URL(address.replace("`", "")).searchParams),
+		).toEqual({
+			view: { age: 42, pay: 80_000, workers: "fullTime" },
+			answered: true,
+		});
+	});
+
 	it("lists every front-door route once, with its curl example", () => {
 		const front = lines.slice(
 			lines.indexOf("## Front door") + 1,
-			lines.indexOf("## Datasets"),
+			lines.indexOf("## Website tools"),
 		);
 		const routes = front.filter((line) => line.startsWith("- "));
 		const examples = frontDoorExamples(contract);
