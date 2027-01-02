@@ -55,6 +55,14 @@ const PAGES: SiteEntry[] = [
 	},
 	{
 		type: "Page",
+		label: "Where do you stand?",
+		detail: "How your pay and wealth compare",
+		href: "/where-do-you-stand",
+		keywords:
+			"salary percentile calculator income wealth pay by age top 10% good salary tool",
+	},
+	{
+		type: "Page",
 		label: "Fix your data",
 		detail: "Match names and codes, and move figures between boundaries",
 		href: "/fix",

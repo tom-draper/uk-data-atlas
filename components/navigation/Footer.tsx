@@ -20,6 +20,7 @@ const GROUPS: NavGroup[] = [
 			{ href: "/maps", label: "Maps and rankings" },
 			{ href: "/places/compare", label: "Compare places" },
 			{ href: "/relationships", label: "Relationships" },
+			{ href: "/where-do-you-stand", label: "Where do you stand?" },
 			{ href: "/fix", label: "Fix your data" },
 		],
 	},

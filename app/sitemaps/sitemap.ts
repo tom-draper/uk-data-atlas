@@ -153,6 +153,11 @@ export default async function sitemap(props: {
 			changeFrequency: "monthly",
 			priority: 0.7,
 		},
+		{
+			url: `${SITE_URL}/where-do-you-stand`,
+			changeFrequency: "monthly",
+			priority: 0.7,
+		},
 		...["/topics", ...TOPIC_PAGES.map(({ slug }) => topicPath(slug))].map(
 			(path) => ({
 				url: `${SITE_URL}${path}`,

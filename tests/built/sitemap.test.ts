@@ -33,6 +33,7 @@ describe("sitemap", () => {
 				"/places",
 				"/places/compare",
 				"/relationships",
+				"/where-do-you-stand",
 				"/places/aberdeen",
 				"/places/E08000003",
 				"/places/E05004705",

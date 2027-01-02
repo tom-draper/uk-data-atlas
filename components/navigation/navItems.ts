@@ -21,6 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
 		links: [
 			{ href: "/places/compare", label: "Compare places" },
 			{ href: "/relationships", label: "Relationships" },
+			{ href: "/where-do-you-stand", label: "Where do you stand?" },
 			{ href: "/fix", label: "Fix your data" },
 		],
 	},
