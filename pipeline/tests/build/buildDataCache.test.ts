@@ -965,6 +965,28 @@ test("a missing or edited output reruns its stage and the stages that read it", 
 	assert.deepEqual(await runs(), ["download"]);
 });
 
+test("an output written again with the same bytes is hashed once and stays current", async () => {
+	const { runs, root, write, hashed, outputs } = fixture();
+	await runs();
+	write(outputs.compile, readFileSync(join(root, outputs.compile), "utf8"));
+	touch(root, outputs.compile);
+	hashed.length = 0;
+	assert.deepEqual(await runs(), ["download"]);
+	assert.deepEqual(hashed, [outputs.compile]);
+	hashed.length = 0;
+	assert.deepEqual(await runs(), ["download"]);
+	assert.deepEqual(hashed, []);
+});
+
+test("an output edited without changing its size reruns its stage", async () => {
+	const { runs, root, write, outputs } = fixture();
+	await runs();
+	const text = readFileSync(join(root, outputs.report), "utf8");
+	write(outputs.report, text.replace("report", "edited"));
+	touch(root, outputs.report);
+	assert.deepEqual(await runs(), ["download", "report"]);
+});
+
 test("a failed stage is rebuilt next time even if its outputs look unchanged", async () => {
 	const { runs, build, failing, ran } = fixture();
 	await runs();
@@ -1428,10 +1450,10 @@ const touch = (root: string, path: string) => {
 };
 
 test("a stage that rewrites identical bytes does not rerun its dependants", async () => {
-	const { runs, root, outputs, fixed } = fixture();
+	const { runs, root, write, outputs, fixed } = fixture();
 	fixed.compile = "stable\n";
 	await runs();
-	touch(root, outputs.compile);
+	write(outputs.compile, "edited\n");
 	assert.deepEqual(await runs(), ["download", "compile"]);
 	assert.deepEqual(await runs(), ["download"]);
 	unlinkSync(join(root, outputs.compile));
@@ -1440,11 +1462,11 @@ test("a stage that rewrites identical bytes does not rerun its dependants", asyn
 });
 
 test("a stage that writes different bytes reruns its dependants", async () => {
-	const { runs, root, outputs, fixed } = fixture();
+	const { runs, write, outputs, fixed } = fixture();
 	fixed.compile = "stable\n";
 	await runs();
 	fixed.compile = "changed\n";
-	touch(root, outputs.compile);
+	write(outputs.compile, "edited\n");
 	assert.deepEqual(await runs(), ["download", "compile", "report"]);
 	assert.deepEqual(await runs(), ["download"]);
 });
@@ -1452,7 +1474,7 @@ test("a stage that writes different bytes reruns its dependants", async () => {
 test("a scoped dependency skips its consumer when a sibling output changes", async () => {
 	const primary = "data/build/datasets/compiled.json";
 	const sibling = "data/build/datasets/other.json";
-	const { runs, build, root, write, fixed } = fixture(
+	const { runs, build, write, fixed } = fixture(
 		stages.map((entry) =>
 			entry.name === "report"
 				? { ...entry, dependencyOutputs: { compile: [primary] } }
@@ -1477,7 +1499,7 @@ test("a scoped dependency skips its consumer when a sibling output changes", asy
 	assert.deepEqual(await runs(), ["download", "compile", "summary"]);
 
 	fixed.compile = "changed primary\n";
-	touch(root, primary);
+	write(primary, "edited\n");
 	assert.deepEqual(await runs(), [
 		"download",
 		"compile",
@@ -1509,12 +1531,12 @@ test("scoped digests use recorded hashes and require every selected file", async
 	unlinkSync(join(root, sibling));
 	assert.equal(cache.outputDigest("compile", [primary]), scoped);
 	assert.equal(cache.outputDigest("compile", [primary, sibling]), null);
-	touch(root, primary);
+	write(primary, "edited\n");
 	assert.equal(cache.outputDigest("compile", [primary]), null);
 });
 
 test("files with unchanged size and mtime are not hashed again", async () => {
-	const { runs, root, write, hashed, outputs } = fixture();
+	const { runs, write, hashed, outputs } = fixture();
 	write("data/build/datasets/kept.json", "kept\n");
 	await runs();
 	assert.deepEqual(
@@ -1530,7 +1552,7 @@ test("files with unchanged size and mtime are not hashed again", async () => {
 	assert.deepEqual(await runs(), ["download"]);
 	assert.equal(hashed.length, 0);
 	// compile reruns, but kept.json still matches its record.
-	touch(root, outputs.compile);
+	write(outputs.compile, "edited\n");
 	await runs();
 	assert.ok(hashed.includes(outputs.compile));
 	assert.ok(!hashed.includes("data/build/datasets/kept.json"));
