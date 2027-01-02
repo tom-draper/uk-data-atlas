@@ -57,7 +57,8 @@ checkout, move its raw folders and `.source-release.json` from `data/` into
 `data/source/`, leaving `data/build/` in place.
 
 `map-figures.json`, `ranking-pages.json` and `rankings/*.json` hold map
-headlines and ranked areas, compiled by `scripts/build-seo-data.mts` from the datasets. The website owns that
+headlines and ranked areas, and `relationships.json` each council's figures for
+the Relationships page, all compiled by `scripts/build-seo-data.mts` from the datasets. The website owns that
 step: `pnpm dev` and `pnpm build` run it, and `data:build` does not.
 Rankings read the precomputed `ward-areas` page from SQLite.
 
