@@ -20,6 +20,7 @@ import {
 	handleTerrainRoutesAsync,
 } from "./terrain/terrainRoutes";
 import { handleCoordinateRoutes } from "./coordinates/coordinateRoutes";
+import { handleStandingRoutes } from "./standing/standingRoutes";
 import { handleDataRoutes } from "./data/dataRoutes";
 import { handleDataSeriesRoutes } from "./data/dataSeriesRoutes";
 import { handleDataReleaseRoutes } from "./data/dataReleaseRoutes";
@@ -166,6 +167,7 @@ export const bindings = {
 				: undefined,
 	},
 	coordinates: { handle: handleCoordinateRoutes },
+	standing: { handle: handleStandingRoutes },
 	analysisGeographies: { handle: handleAnalysisGeographyRoutes },
 	data: { handle: handleDataRoutes },
 	dataSeries: { handle: handleDataSeriesRoutes },

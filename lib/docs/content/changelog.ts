@@ -29,6 +29,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
 	{
+		date: "2027-01-02",
+		title: "Compare pay and wealth",
+		changes: [
+			"New `GET /v1/standing`: give a salary, a household's wealth or both, and get where they stand in the country. Add `age` to compare with people of a similar age. It is marked `x-stability: experimental`.",
+		],
+		surface: "2bfc134817c5",
+	},
+	{
 		date: "2027-01-01",
 		title: "Residential property sales by ward",
 		changes: [

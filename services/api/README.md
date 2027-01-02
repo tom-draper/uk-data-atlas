@@ -750,6 +750,10 @@ only **available** when its endpoint, contract and provenance are published.
       `GET /v1/areas/{geography}/{code}/similar`, choosing up to ten numeric
       measures for one period. The response names the distance method and its
       scaling statistics, and excludes areas missing any chosen value.
+- [x] Place a salary or a household's wealth among the country, and among
+      people of a similar age, through `GET /v1/standing`. It answers from
+      `@uk-data-atlas/datasets/standing`, as the website's "Where do you
+      stand?" page does, and is experimental.
 - [x] Compare two source-exact areas through
       `GET /v1/data/{measure-id}/compare`, with explicitly named baseline and
       comparison sides, a directed same-unit difference, and no relative
@@ -3218,6 +3222,7 @@ second inventory to maintain:
 
 **Trend**
 
+- `GET /v1/standing`, See where someone's pay or household wealth stands
 - `GET /v1/analysis-geographies`, List reviewed analysis geography conversions
 - `GET /v1/analysis:plan`, Preflight a reviewed source-to-analysis conversion
 - `GET /v1/data/{measure-id}/convert`, Regroup an extensive measure through a published crosswalk or relationship path

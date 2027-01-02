@@ -34,6 +34,7 @@ export const indexResponse = (releaseId: string): ApiResponse => {
 				"/v1/terrain/{terrain-id}",
 				"/v1/terrain/elevation/point",
 				"/v1/coordinates:convert",
+				"/v1/standing",
 				"/v1/datasets",
 				"/v1/datasets/{dataset-id}",
 				"/v1/measures",

@@ -24,6 +24,9 @@ import { atlasPageMetadata } from "../atlas/atlasPageMetadata";
 import { coordinateContract } from "../coordinates/coordinateContract";
 import { coordinateFastifyRoutes } from "../coordinates/coordinateFastifyRoutes";
 import { coordinateMetadata } from "../coordinates/coordinateMetadata";
+import { standingContract } from "../standing/standingContract";
+import { standingFastifyRoutes } from "../standing/standingFastifyRoutes";
+import { standingMetadata } from "../standing/standingMetadata";
 import { translationContract } from "../crosswalks/translationContract";
 import { translationFastifyRoutes } from "../crosswalks/translationFastifyRoutes";
 import { translationMetadata } from "../crosswalks/translationMetadata";
@@ -215,6 +218,7 @@ export const createContractApp = async (
 	await app.register(documentFastifyRoutes, { context });
 	await app.register(atlasAssetFastifyRoutes, { context });
 	await app.register(coordinateFastifyRoutes, { context });
+	await app.register(standingFastifyRoutes, { context });
 	await app.register(translationFastifyRoutes, { context });
 	await app.register(attributionFastifyRoutes, { context });
 	await app.register(analysisFastifyRoutes, { context });
@@ -345,6 +349,7 @@ export const generatedPaths = async () => {
 		],
 		["/atlas-pages/{page-id}.json", atlasPageMetadata, atlasPageContract],
 		["/coordinates:convert", coordinateMetadata, coordinateContract],
+		["/standing", standingMetadata, standingContract],
 		["/translations", translationMetadata, translationContract],
 		["/attribution", attributionMetadata, attributionContract],
 		[

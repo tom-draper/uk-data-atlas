@@ -386,6 +386,7 @@ paths:
   /terrain/{terrain-id}:
   /terrain/elevation/point:
   /coordinates:convert:
+  /standing:
   /datasets:
   /datasets/{dataset-id}:
   /measures:
