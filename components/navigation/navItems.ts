@@ -20,6 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
 		label: "Tools",
 		links: [
 			{ href: "/places/compare", label: "Compare places" },
+			{ href: "/relationships", label: "Relationships" },
 			{ href: "/fix", label: "Fix your data" },
 		],
 	},

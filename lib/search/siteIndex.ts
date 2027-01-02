@@ -48,6 +48,13 @@ const PAGES: SiteEntry[] = [
 	},
 	{
 		type: "Page",
+		label: "Relationships",
+		detail: "Plot two measures against each other",
+		href: "/relationships",
+		keywords: "scatter plot correlation compare measures chart tool",
+	},
+	{
+		type: "Page",
 		label: "Fix your data",
 		detail: "Match names and codes, and move figures between boundaries",
 		href: "/fix",
