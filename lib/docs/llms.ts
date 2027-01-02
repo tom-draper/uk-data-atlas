@@ -12,6 +12,8 @@ import {
 	USING_THE_API,
 	type NavLink,
 } from "./navigation";
+import { MEASURES } from "@/lib/relationships/measures";
+import { STANDING_PATH } from "@/lib/standing/view";
 import { API_BASE_URL, type ApiContract } from "./openapi";
 
 /**
@@ -68,6 +70,18 @@ function routeLine(site: string, example: FrontDoorExample): string {
 	return `- [${title}](${site}${example.href}): ${route.question} \`${example.curl}\``;
 }
 
+/** The website's own tools, with the addresses that open on an answer. */
+function toolLines(site: string): string[] {
+	const standing = `${site}${STANDING_PATH}`;
+	return [
+		`- [Where do you stand?](${standing}): how a salary compares with UK employees, people of the same age and income tax payers, and how household wealth compares by age. \`${standing}?age=42&pay=80000\` opens on the answer, in the page's HTML. Add \`wealth=400000\` for the household's wealth, or \`employees=all\` to count part-time employees`,
+		`- [Compare places](${site}/places/compare): two places side by side. \`${site}/places/compare/E08000003-vs-E08000035\`, by GSS code, lower code first`,
+		`- [Relationships](${site}/relationships): one measure against another across the UK's councils. \`${site}/relationships?x=pay&y=house-price\`, from ${MEASURES.map(({ id }) => `\`${id}\``).join(", ")}. Needs a browser`,
+		`- [Interactive map](${site}/atlas): every dataset on one map. Needs a browser`,
+		`- [Fix your data](${site}/fix): correct the names and codes in a spreadsheet and add the areas each row is in. Needs a browser`,
+	];
+}
+
 export function buildLlmsTxt(contract: ApiContract, site: string): string {
 	const examples = frontDoorExamples(contract);
 	return [
@@ -83,6 +97,8 @@ export function buildLlmsTxt(contract: ApiContract, site: string): string {
 		].join("\n"),
 		"## Front door",
 		examples.map((example) => routeLine(site, example)).join("\n"),
+		"## Website tools",
+		toolLines(site).join("\n"),
 		"## Datasets",
 		`- [All datasets](${site}${DATASETS_HREF}): every dataset by theme and topic, with what it covers and how to request it`,
 		...datasetSections(site),

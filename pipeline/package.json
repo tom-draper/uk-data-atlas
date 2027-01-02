@@ -17,6 +17,7 @@
 		"fetch:os-open-uprn": "tsx src/sources/fetch-os-open-uprn.ts",
 		"fetch:boundaries": "tsx --max-old-space-size=3072 src/sources/fetch-ons-boundaries.ts",
 		"fetch:scottish-boundaries": "tsx src/sources/fetch-scottish-boundaries.ts",
+		"fetch:standing-figures": "tsx src/sources/fetch-standing-figures.ts",
 		"typecheck": "tsc --noEmit -p tsconfig.json"
 	},
 	"dependencies": {
